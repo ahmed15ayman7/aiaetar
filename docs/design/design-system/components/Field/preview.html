@@ -1,0 +1,17 @@
+<!-- @dsCard group="Forms" height=230 -->
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>preview</title>
+<style>body{margin:0;padding:16px;background:var(--bg)} .demo{display:grid;gap:12px;}</style></head>
+<body>
+<div id="root" class="ai-root" dir="rtl"></div>
+<script>
+  var A = window.Aiaetar, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', {className:'demo', style:{gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))'}},
+    h(A.Field, {label:'الاسم بالعربية', required:true, defaultValue:'سارة محمود'}),
+    h(A.Field, {label:'نوع الوثيقة', options:[{value:'TRN',label:'شهادة إتمام برنامج تدريبي متخصص'},{value:'AUD',label:'شهادة تأهيل مراجع نظم إدارة (ISO)'},{value:'DIP',label:'شهادة الدبلومة المهنية'}]}),
+    h(A.Field, {label:'الرقم القومي', mono:true, defaultValue:'2990101', error:'الرقم القومي لازم يكون 14 رقم'}),
+    h(A.Field, {label:'رقم الوثيقة', mono:true, defaultValue:'AIAETAR-TRN-123', hint:'يتولد تلقائيًا في خطوة توليد الأرقام', disabled:true})));
+</script>
+</body>
+</html>

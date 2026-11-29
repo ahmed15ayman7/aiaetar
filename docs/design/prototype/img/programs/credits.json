@@ -1,0 +1,106 @@
+[
+ {
+  "code": "PRG-DIP-001",
+  "title": "Hotel Reception",
+  "creator": null,
+  "license": "CC0",
+  "source": "rawpixel",
+  "landing": "https://www.rawpixel.com/image/5969742/hotel-reception",
+  "file": "img/programs/PRG-DIP-001.jpg",
+  "size": [
+   1024,
+   576
+  ]
+ },
+ {
+  "code": "PRG-DIP-004",
+  "title": "Office Graph",
+  "creator": "Matt Moloney",
+  "license": "CC0",
+  "source": "stocksnap",
+  "landing": "https://stocksnap.io/photo/office-graph-3PLFDQQZ5M",
+  "file": "img/programs/PRG-DIP-004.jpg",
+  "size": [
+   960,
+   540
+  ]
+ },
+ {
+  "code": "PRG-DIP-014",
+  "title": "holiday-vacation-hotel-luxury",
+  "creator": "pixellaphoto",
+  "license": "CC0",
+  "source": "flickr",
+  "landing": "https://www.flickr.com/photos/137643065@N06/23958235129",
+  "file": "img/programs/PRG-DIP-014.jpg",
+  "size": [
+   1024,
+   576
+  ]
+ },
+ {
+  "code": "PRG-DIP-009",
+  "title": "Airport Security Guards",
+  "creator": "Bartlomiej Mostek",
+  "license": "CC0",
+  "source": "flickr",
+  "landing": "https://www.flickr.com/photos/118509905@N07/33073842915",
+  "file": "img/programs/PRG-DIP-009.jpg",
+  "size": [
+   1024,
+   576
+  ]
+ },
+ {
+  "code": "PRG-CRS-019",
+  "title": "A neatly arranged hotel room bed featuring a white bedspread and large pillows",
+  "creator": "Alina Kakshapati",
+  "license": "CC0",
+  "source": "wordpress",
+  "landing": "https://wordpress.org/photos/photo/48068d22bb/",
+  "file": "img/programs/PRG-CRS-019.jpg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "code": "PRG-CRS-027",
+  "title": "Conferenceroom Meeting",
+  "creator": "Christina Morillo",
+  "license": "CC0",
+  "source": "stocksnap",
+  "landing": "https://stocksnap.io/photo/conferenceroom-meeting-GVUWVKUHZE",
+  "file": "img/programs/PRG-CRS-027.jpg",
+  "size": [
+   960,
+   540
+  ]
+ },
+ {
+  "code": "PRG-CRS-025",
+  "title": "Wiki Education - First aid training, February 20180938",
+  "creator": "Frank Schulenburg (Wiki Education)",
+  "license": "CC0",
+  "source": "wikimedia",
+  "landing": "https://commons.wikimedia.org/w/index.php?curid=66676970",
+  "file": "img/programs/PRG-CRS-025.jpg",
+  "size": [
+   1280,
+   720
+  ]
+ },
+ {
+  "code": "PRG-ONL-002",
+  "title": "Typing Working",
+  "creator": "Startup Stock Photos",
+  "license": "CC0",
+  "source": "stocksnap",
+  "landing": "https://stocksnap.io/photo/typing-working-T1NUHZ0SU7",
+  "file": "img/programs/PRG-ONL-002.jpg",
+  "size": [
+   960,
+   540
+  ]
+ }
+]

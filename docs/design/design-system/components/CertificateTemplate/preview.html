@@ -1,0 +1,33 @@
+<!-- @dsCard group="Certificates" height=1180 -->
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>preview</title>
+<style>body{margin:0;padding:16px;background:var(--bg)} .demo{display:grid;gap:20px;max-width:900px}</style></head>
+<body>
+<div id="root" class="ai-root" dir="rtl"></div>
+<script>
+  var A = window.Aiaetar, h = React.createElement, F = function () { return h.apply(null, [React.Fragment, null].concat([].slice.call(arguments))); };
+  var SEAL = '/_blob/f51e49518f554e337a33f74eb0f42204', PAT = '/_blob/dbcaa8cd9ce86771109c7d22dfbc9bf7';
+  var PARTNERS = [{ src: '/_blob/99d5da7f13d562b7b3e824048b35451c', alt: 'المعهد القومي للجودة وهيئة المواصفات والجودة', label: 'المعهد القومي للجودة (NQI) وهيئة المواصفات والجودة' }, { src: '/_blob/650cafebbc82afa9265026dda9600c6e', alt: 'كلية أكسفورد للاقتصاد', label: 'كلية أكسفورد للاقتصاد' }];
+  var IMS = 'AIAETAR – QMS – IMS';
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'demo' },
+    h(A.CertificateTemplate, { family: 'individual', logoSrc: SEAL, patternSrc: PAT, partners: PARTNERS,
+      eyebrow: 'نموذج شهادات الأفراد (03) • برامج بناء القدرات والتدريب المهني والتنفيذي', title: 'شهادة إتمام برنامج تدريبي متخصص',
+      statement: 'تُمنح هذه الشهادة إلى السيد / السيدة', name: 'سارة محمود عبد الله',
+      lines: ['تقديراً لإتمامه بنجاح البرنامج التدريبي التطبيقي المتخصص في مجال', { text: 'أساسيات الجودة والاعتمادية', strong: true },
+        F('والمنعقد بمعرفة ', h('b', null, IMS), ' بالتعاون مع شركاء الجودة والاعتماد الأكاديمي'), F(h('b', null, 'المعهد القومي للجودة (NQI – EOS) وكلية أكسفورد للاقتصاد.'))],
+      cells: [{ label: 'فترة الانعقاد', value: F('من ', h('bdi', { dir: 'ltr' }, '2026-09-06'), ' إلى ', h('bdi', { dir: 'ltr' }, '2026-10-14')) }, { label: 'الساعات التدريبية', value: '30 ساعة' }, { label: 'مكان الانعقاد', value: 'القاهرة' }],
+      idLabel: 'رقم الشهادة', number: 'AIAETAR-TRN-123', verifyCode: 'K7Q2-9XMA', issued: '2026-10-14',
+      signs: [['مدير التدريب والتطوير', IMS], ['المدير التنفيذي للمعهد', 'AIAETAR']] }),
+    h(A.CertificateTemplate, { family: 'institution', logoSrc: SEAL, patternSrc: PAT, partners: PARTNERS, status: 'revoked',
+      eyebrow: 'نموذج تأهيل المؤسسات (01) • الاستشارات الفنية ونظم الإدارة المتكاملة', title: 'شهادة تأهيل مؤسسي وإعداد فني',
+      statement: 'يشهد المعهد الأمريكي للدراسات التطبيقية للسياحة والبحوث الإدارية (AIAETAR) بأن منشأة', name: 'فندق النخيل',
+      lines: [F('الموقع: ', h('b', null, 'الغردقة – البحر الأحمر – جمهورية مصر العربية')), 'قد أتمت مرحلة الإعداد الفني والتأهيل المؤسسي وبناء منظومة',
+        { text: 'الدليل المؤسسي الشامل للسياسات وإجراءات التشغيل القياسية ونظم الإدارة المتكاملة (SOPs & IMS)', strong: true }, 'تحت الإشراف الفني والاستشاري للمعهد وبما يتوافق مع المرجعيات الدولية القياسية.'],
+      cells: [{ label: 'الكود المرجعي للدليل', value: 'AIAETAR-SOP-HTL-009', mono: true }, { label: 'المرجعيات الفنية', value: ['ISO 9001:2015', 'ISO 14001:2015', 'ISO 45001:2018', 'ISO 22000:2018', 'ISO 19011'] }],
+      note: F(h('b', null, 'تنبيه مؤسسي:'), ' تتولى AIAETAR الإعداد والتأهيل والدعم الفني والاستشاري، وتظل مسؤولية اعتماد السياسات وتوفير الموارد والتنفيذ والامتثال القانوني على إدارة المنشأة. هذه الوثيقة شهادة تأهيل فني وليست شهادة مطابقة ISO معتمدة أو ترخيصًا حكوميًا.'),
+      idLabel: 'رقم التسجيل', number: 'AIAETAR-INST-009', verifyCode: 'F4LN-7CZE', issued: '2026-08-21',
+      signs: [['كبير الاستشاريين الفنيين', IMS], ['المدير التنفيذي للمعهد', 'AIAETAR']] })));
+</script>
+</body>
+</html>

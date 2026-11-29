@@ -1,0 +1,1 @@
+The official AIAETAR badge (QMS – IMS) and the Arabic wordmark, copied from the site's `public/` folder. Use them unaltered: no recoloring, cropping or effects (IMS Coding Guide, Annex 5). The seal reads on both navy and light grounds; the wordmark only on light grounds.

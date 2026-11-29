@@ -1,0 +1,1 @@
+`guilloche-2026.png` is the certificate security pattern (Sworn Geometry, seed 2026), navy lines on a transparent ground, used at 10% opacity behind the certificate text. `gilded-record-plate.png` is the brand art plate (navy and gilt) for covers and the public site, never inside the dashboard.

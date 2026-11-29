@@ -1,0 +1,21 @@
+<!-- @dsCard group="Forms" height=480 -->
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>preview</title>
+<style>body{margin:0;padding:16px;background:var(--bg);min-height:460px} .demo{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));max-width:760px;align-items:start}</style></head>
+<body>
+<div id="root" class="ai-root" dir="rtl"></div>
+<script>
+  var A = window.Aiaetar, h = React.createElement;
+  function Demo() {
+    var s = React.useState('2026-11-24'), v = s[0], set = s[1];
+    return h('div', { className: 'demo' },
+      h(A.Field, { label: 'تاريخ الإصدار', type: 'date', value: v, onChange: function (e) { set(e.target.value); } }),
+      h('div', { className: 'ai-field' }, h('label', { className: 'ai-field-label', htmlFor: 'dp-long' }, 'المراجعة القادمة'),
+        h(A.DatePicker, { id: 'dp-long', defaultValue: '2027-02-10', format: 'long', min: '2026-11-24', today: '2026-11-24' })),
+      h(A.Field, { label: 'تاريخ النهاية', type: 'date', hint: 'لازم يكون بعد تاريخ البداية' }));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

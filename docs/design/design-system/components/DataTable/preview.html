@@ -1,0 +1,28 @@
+<!-- @dsCard group="Dashboard" height=520 -->
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>preview</title>
+<style>body{margin:0;padding:16px;background:var(--bg)} .demo{display:grid;gap:12px;}</style></head>
+<body>
+<div id="root" class="ai-root" dir="rtl"></div>
+<script>
+  var A = window.Aiaetar, h = React.createElement;
+  var rows = [
+    {id:1, no:'AIAETAR-TRN-123', name:'سارة محمود', type:'إتمام برنامج تدريبي', date:'2026-10-14', s:'valid'},
+    {id:2, no:'AIAETAR-DIP-047', name:'أحمد علي', type:'الدبلومة المهنية', date:'2026-09-02', s:'superseded'},
+    {id:3, no:'AIAETAR-INST-009', name:'فندق النخيل', type:'تأهيل مؤسسي', date:'2026-08-21', s:'revoked'},
+    {id:4, no:'AIAETAR-FEL-021', name:'منى حسن', type:'اعتماد مهني وزمالة', date:'—', s:'pending'},
+    {id:5, no:'AIAETAR-AUD-072', name:'كريم يوسف', type:'تأهيل مراجع نظم إدارة', date:'2026-07-30', s:'valid'},
+    {id:6, no:'AIAETAR-TRN-015', name:'ليلى مصطفى', type:'إتمام برنامج تدريبي', date:'—', s:'draft'},
+    {id:7, no:'AIAETAR-OPS-004', name:'منتجع الشاطئ', type:'الجاهزية التشغيلية وHACCP', date:'2026-06-11', s:'valid'}];
+  var cols = [{key:'no', label:'رقم الوثيقة', mono:true}, {key:'name', label:'الاسم'}, {key:'type', label:'النوع'}, {key:'date', label:'تاريخ الإصدار', mono:true},
+    {key:'s', label:'الحالة', render:function(r){ return h(A.StatusBadge, {status:r.s}); }}];
+  cols[2].filter = true; cols[4].filterValue = function(r){ return {valid:'سارية', superseded:'مستبدلة', revoked:'ملغاة', pending:'بانتظار الاعتماد', draft:'مسودة'}[r.s]; }; cols[4].filter = true;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(A.DataTable, {title:'الشهادات', columns:cols, rows:rows, pageSize:5, selectable:true,
+    bulkActions: function(sel, clear){ return [h(A.Button, {key:'x', size:'sm', variant:'outline', icon:'download', onClick:clear}, 'تصدير ' + sel.length)]; },
+    rowActions: function(r){ return [{label:'فتح الوثيقة', icon:'eye'}, {label:'نسخ رابط التحقق', icon:'link'}, '-', {label:'إلغاء الوثيقة', icon:'ban', danger:true}]; },
+    renderDetail: function(r){ return h('div', null, 'رقم الوثيقة ', h('span', {className:'ai-mono'}, r.no), ' · صدرت بتاريخ ', h('span', {className:'ai-mono'}, r.date)); },
+    actions:h(A.Button, {icon:'plus'}, 'وثيقة جديدة')}));
+</script>
+</body>
+</html>

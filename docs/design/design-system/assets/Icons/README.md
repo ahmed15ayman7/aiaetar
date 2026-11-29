@@ -1,0 +1,1 @@
+Lucide icons (ISC license), the set the codebase uses through `lucide-react`, exported in `brand-navy` (#0c2c59) ink for previews here. In the interface draw them with `currentColor` at 16px via the `Icon` component. One icon per dashboard section; directional chevrons mirror in RTL.

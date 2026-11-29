@@ -1,0 +1,454 @@
+{
+ "v": 3,
+ "layout": "files",
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-24T08:36:54Z"
+ },
+ "title": "AIAETAR Design System",
+ "namespace": "Aiaetar",
+ "libraries": [
+  {
+   "name": "react",
+   "version": "18"
+  },
+  {
+   "name": "react-dom",
+   "version": "18"
+  },
+  {
+   "name": "qrcode-generator",
+   "version": "1.4.4",
+   "global": "qrcode",
+   "file": "components/lib/qrcode.js"
+  }
+ ],
+ "sections": {},
+ "groups": [
+  "Logos",
+  "Patterns",
+  "Icons"
+ ],
+ "assetGroups": {
+  "Logos": {
+   "name": "Logos",
+   "tile": "l",
+   "order": [
+    "aiaetar-seal.png",
+    "aiaetar-wordmark-ar.jpg",
+    "partner-nqi-eos.jpg",
+    "partner-oxford.jpg"
+   ],
+   "files": {
+    "aiaetar-seal.png": {
+     "name": "aiaetar-seal.png",
+     "blob": "f51e49518f554e337a33f74eb0f42204",
+     "size": 998548,
+     "type": "image/png"
+    },
+    "aiaetar-wordmark-ar.jpg": {
+     "name": "aiaetar-wordmark-ar.jpg",
+     "blob": "f07373aa2aeb69a99bd9a8fb4aebd4e4",
+     "size": 84075,
+     "type": "image/jpeg"
+    },
+    "partner-nqi-eos.jpg": {
+     "name": "partner-nqi-eos.jpg",
+     "blob": "99d5da7f13d562b7b3e824048b35451c",
+     "size": 40338,
+     "type": "image/jpeg"
+    },
+    "partner-oxford.jpg": {
+     "name": "partner-oxford.jpg",
+     "blob": "650cafebbc82afa9265026dda9600c6e",
+     "size": 11035,
+     "type": "image/jpeg"
+    }
+   }
+  },
+  "Patterns": {
+   "name": "Patterns",
+   "tile": "l",
+   "order": [
+    "guilloche-2026.png",
+    "gilded-record-plate.png"
+   ],
+   "files": {
+    "guilloche-2026.png": {
+     "name": "guilloche-2026.png",
+     "blob": "dbcaa8cd9ce86771109c7d22dfbc9bf7",
+     "size": 1505942,
+     "type": "image/png"
+    },
+    "gilded-record-plate.png": {
+     "name": "gilded-record-plate.png",
+     "blob": "2b41fd62b22cb8b7a2ee0f3452083c7c",
+     "size": 796084,
+     "type": "image/png"
+    }
+   }
+  },
+  "Icons": {
+   "name": "Icons",
+   "tile": "xs",
+   "order": [
+    "users.svg",
+    "building-2.svg",
+    "book-open.svg",
+    "presentation.svg",
+    "calendar-check.svg",
+    "clipboard-check.svg",
+    "award.svg",
+    "handshake.svg",
+    "shield-check.svg",
+    "chart-column.svg",
+    "user-cog.svg",
+    "layout-dashboard.svg",
+    "search.svg",
+    "download.svg",
+    "plus.svg",
+    "qr-code.svg",
+    "bell.svg",
+    "history.svg",
+    "ban.svg",
+    "refresh-cw.svg",
+    "check.svg",
+    "file-text.svg",
+    "upload.svg",
+    "triangle-alert.svg",
+    "circle-check.svg",
+    "x.svg",
+    "chevron-left.svg",
+    "chevron-right.svg",
+    "log-out.svg",
+    "eye.svg",
+    "sun.svg",
+    "moon.svg",
+    "languages.svg",
+    "user.svg",
+    "chevron-down.svg",
+    "menu.svg",
+    "settings.svg",
+    "sliders-horizontal.svg",
+    "monitor.svg",
+    "log-in.svg",
+    "ellipsis-vertical.svg",
+    "columns-3.svg",
+    "list-filter.svg",
+    "rows-3.svg",
+    "chevron-up.svg",
+    "copy.svg",
+    "link.svg",
+    "archive.svg",
+    "pencil.svg"
+   ],
+   "files": {
+    "users.svg": {
+     "name": "users.svg",
+     "blob": "a6ca6709745c55c7eb0b743e015d2592",
+     "size": 406,
+     "type": "image/svg+xml"
+    },
+    "building-2.svg": {
+     "name": "building-2.svg",
+     "blob": "75fecb1f6aca2ecf48554d9715414637",
+     "size": 514,
+     "type": "image/svg+xml"
+    },
+    "book-open.svg": {
+     "name": "book-open.svg",
+     "blob": "e8d84c8e016ae9dd951b099c4b33c5a6",
+     "size": 395,
+     "type": "image/svg+xml"
+    },
+    "presentation.svg": {
+     "name": "presentation.svg",
+     "blob": "e497cbddfdc70e12537a631d9b029696",
+     "size": 341,
+     "type": "image/svg+xml"
+    },
+    "calendar-check.svg": {
+     "name": "calendar-check.svg",
+     "blob": "7d47cd14e683e65c2f79e5801b9d4ff4",
+     "size": 396,
+     "type": "image/svg+xml"
+    },
+    "clipboard-check.svg": {
+     "name": "clipboard-check.svg",
+     "blob": "37d31e1d147e33727de837c25a62e8e0",
+     "size": 411,
+     "type": "image/svg+xml"
+    },
+    "award.svg": {
+     "name": "award.svg",
+     "blob": "868c7ebac43cdd90bd738efd0f54a558",
+     "size": 391,
+     "type": "image/svg+xml"
+    },
+    "handshake.svg": {
+     "name": "handshake.svg",
+     "blob": "3f383f1f4bdd533124e3898dd1cda184",
+     "size": 537,
+     "type": "image/svg+xml"
+    },
+    "shield-check.svg": {
+     "name": "shield-check.svg",
+     "blob": "88eee504dde93125fe3643b5de112775",
+     "size": 435,
+     "type": "image/svg+xml"
+    },
+    "chart-column.svg": {
+     "name": "chart-column.svg",
+     "blob": "ad9ddeef969d994930bc79ef55fec349",
+     "size": 350,
+     "type": "image/svg+xml"
+    },
+    "user-cog.svg": {
+     "name": "user-cog.svg",
+     "blob": "9f9856efef13eb43e0f68435288c1a5b",
+     "size": 631,
+     "type": "image/svg+xml"
+    },
+    "layout-dashboard.svg": {
+     "name": "layout-dashboard.svg",
+     "blob": "7ac814733aa142eddbcc4b21f5f87546",
+     "size": 450,
+     "type": "image/svg+xml"
+    },
+    "search.svg": {
+     "name": "search.svg",
+     "blob": "f273616d5cc63b9ab45d4e4aa17d33e0",
+     "size": 289,
+     "type": "image/svg+xml"
+    },
+    "download.svg": {
+     "name": "download.svg",
+     "blob": "17dd6a8b5fbab1a3634d8d400a61645d",
+     "size": 373,
+     "type": "image/svg+xml"
+    },
+    "plus.svg": {
+     "name": "plus.svg",
+     "blob": "0f0a9c2885e79cdb71f16feae9f8a867",
+     "size": 268,
+     "type": "image/svg+xml"
+    },
+    "qr-code.svg": {
+     "name": "qr-code.svg",
+     "blob": "051fc7929a7f4e982350cb14b6a6456f",
+     "size": 685,
+     "type": "image/svg+xml"
+    },
+    "bell.svg": {
+     "name": "bell.svg",
+     "blob": "c32d486f36e3d87a7f59ae21914e0594",
+     "size": 323,
+     "type": "image/svg+xml"
+    },
+    "history.svg": {
+     "name": "history.svg",
+     "blob": "89fc083840392ea4cc237c8154338be3",
+     "size": 344,
+     "type": "image/svg+xml"
+    },
+    "ban.svg": {
+     "name": "ban.svg",
+     "blob": "de89ead04cda9b22a1506f93c1c683a3",
+     "size": 291,
+     "type": "image/svg+xml"
+    },
+    "refresh-cw.svg": {
+     "name": "refresh-cw.svg",
+     "blob": "d15a91ded7fa556931c1a18151a4e47e",
+     "size": 420,
+     "type": "image/svg+xml"
+    },
+    "check.svg": {
+     "name": "check.svg",
+     "blob": "576447bb9baa90823b35ac0f7b861285",
+     "size": 247,
+     "type": "image/svg+xml"
+    },
+    "file-text.svg": {
+     "name": "file-text.svg",
+     "blob": "823e6163cc5c074524c5581d7bb1395e",
+     "size": 424,
+     "type": "image/svg+xml"
+    },
+    "upload.svg": {
+     "name": "upload.svg",
+     "blob": "db356277420cebed5ad40316123afd0b",
+     "size": 368,
+     "type": "image/svg+xml"
+    },
+    "triangle-alert.svg": {
+     "name": "triangle-alert.svg",
+     "blob": "8f0181050031b4f69029d5825a975472",
+     "size": 372,
+     "type": "image/svg+xml"
+    },
+    "circle-check.svg": {
+     "name": "circle-check.svg",
+     "blob": "442cc67e6f1bd60916463da4df2a191b",
+     "size": 295,
+     "type": "image/svg+xml"
+    },
+    "x.svg": {
+     "name": "x.svg",
+     "blob": "c2a1da91822b0633dea5091ac31eb5f5",
+     "size": 269,
+     "type": "image/svg+xml"
+    },
+    "chevron-left.svg": {
+     "name": "chevron-left.svg",
+     "blob": "dba6f57049702fb1a6ddf49316719f41",
+     "size": 253,
+     "type": "image/svg+xml"
+    },
+    "chevron-right.svg": {
+     "name": "chevron-right.svg",
+     "blob": "9336410009c76bb7c0707eab04fa06dd",
+     "size": 253,
+     "type": "image/svg+xml"
+    },
+    "log-out.svg": {
+     "name": "log-out.svg",
+     "blob": "f1f031063baf3077b34e20e58a94de14",
+     "size": 370,
+     "type": "image/svg+xml"
+    },
+    "eye.svg": {
+     "name": "eye.svg",
+     "blob": "47a4d2fea8824d06be61df8d8ed36b11",
+     "size": 373,
+     "type": "image/svg+xml"
+    },
+    "sun.svg": {
+     "name": "sun.svg",
+     "blob": "b40baa49ef218cfe69b2f97c60639169",
+     "size": 533,
+     "type": "image/svg+xml"
+    },
+    "moon.svg": {
+     "name": "moon.svg",
+     "blob": "269ccb737f8c65c729107af99e1f1e5c",
+     "size": 265,
+     "type": "image/svg+xml"
+    },
+    "languages.svg": {
+     "name": "languages.svg",
+     "blob": "7bd47bef2082bcee9b4d6a8fc4aeddb6",
+     "size": 399,
+     "type": "image/svg+xml"
+    },
+    "user.svg": {
+     "name": "user.svg",
+     "blob": "a055b136353d4df6a0820a4a86d45e2f",
+     "size": 313,
+     "type": "image/svg+xml"
+    },
+    "chevron-down.svg": {
+     "name": "chevron-down.svg",
+     "blob": "ef904c1f17e43542274eb6a688cbd2cf",
+     "size": 251,
+     "type": "image/svg+xml"
+    },
+    "menu.svg": {
+     "name": "menu.svg",
+     "blob": "3fccd765aa1beec777c146381faa29d7",
+     "size": 349,
+     "type": "image/svg+xml"
+    },
+    "settings.svg": {
+     "name": "settings.svg",
+     "blob": "2209d6ba9e7468674ab0c527cbb10792",
+     "size": 842,
+     "type": "image/svg+xml"
+    },
+    "sliders-horizontal.svg": {
+     "name": "sliders-horizontal.svg",
+     "blob": "ac35addc8c793f6a97bd0e9ae3cb517e",
+     "size": 644,
+     "type": "image/svg+xml"
+    },
+    "monitor.svg": {
+     "name": "monitor.svg",
+     "blob": "2feb414c6ddb1a23fbf2ce8a5088f2a5",
+     "size": 366,
+     "type": "image/svg+xml"
+    },
+    "log-in.svg": {
+     "name": "log-in.svg",
+     "blob": "502ec36eac227e7623102db1db6f7724",
+     "size": 371,
+     "type": "image/svg+xml"
+    },
+    "ellipsis-vertical.svg": {
+     "name": "ellipsis-vertical.svg",
+     "blob": "60542bb1bcfc1588d7285368b3c9f7cd",
+     "size": 348,
+     "type": "image/svg+xml"
+    },
+    "columns-3.svg": {
+     "name": "columns-3.svg",
+     "blob": "f4ef9602f1b98dea558f5bb671df8a70",
+     "size": 330,
+     "type": "image/svg+xml"
+    },
+    "list-filter.svg": {
+     "name": "list-filter.svg",
+     "blob": "942285037333de4d0934f05e6e205b04",
+     "size": 303,
+     "type": "image/svg+xml"
+    },
+    "rows-3.svg": {
+     "name": "rows-3.svg",
+     "blob": "81e281568a579a6792309bcec4fbd5af",
+     "size": 327,
+     "type": "image/svg+xml"
+    },
+    "chevron-up.svg": {
+     "name": "chevron-up.svg",
+     "blob": "1b6e7cc1c1816a210c314564051fadcf",
+     "size": 251,
+     "type": "image/svg+xml"
+    },
+    "copy.svg": {
+     "name": "copy.svg",
+     "blob": "fd818f431ca6138c47e840763573c306",
+     "size": 351,
+     "type": "image/svg+xml"
+    },
+    "link.svg": {
+     "name": "link.svg",
+     "blob": "d46fc0c2293e027533489c3064820d5c",
+     "size": 371,
+     "type": "image/svg+xml"
+    },
+    "archive.svg": {
+     "name": "archive.svg",
+     "blob": "3d84aa1268e512bdaccbc13a6ef75bbc",
+     "size": 360,
+     "type": "image/svg+xml"
+    },
+    "pencil.svg": {
+     "name": "pencil.svg",
+     "blob": "56dc16588f6c170df38ee822873962af",
+     "size": 391,
+     "type": "image/svg+xml"
+    }
+   }
+  }
+ },
+ "blobs": {},
+ "docs": {
+  "readme": "project/README.md",
+  "sections": []
+ },
+ "lastChange": {
+  "by": "Claude",
+  "at": "2026-11-25T19:30:00Z",
+  "via": "Claude Code",
+  "note": "Highlighted table rows use the light palette for their contents, so nested chips stay readable in dark mode"
+ }
+}

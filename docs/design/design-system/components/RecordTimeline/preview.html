@@ -1,0 +1,17 @@
+<!-- @dsCard group="Records" height=330 -->
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>preview</title>
+<style>body{margin:0;padding:16px;background:var(--bg)} .demo{display:grid;gap:12px;}</style></head>
+<body>
+<div id="root" class="ai-root" dir="rtl"></div>
+<script>
+  var A = window.Aiaetar, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(A.RecordTimeline, {events:[
+    {kind:'revoke', action:'إلغاء الوثيقة', at:'2026-11-02 10:14', actor:'منى حسن · مسؤول الشهادات', note:'السبب: خطأ في اسم البرنامج. صدرت وثيقة بديلة.'},
+    {kind:'replace', action:'إصدار وثيقة بديلة AIAETAR-TRN-158', at:'2026-11-02 10:12', actor:'منى حسن · مسؤول الشهادات'},
+    {kind:'approve', action:'اعتماد وإتاحة', at:'2026-10-14 13:40', actor:'المدير التنفيذي'},
+    {kind:'issue', action:'توليد الرقم وملف PDF', at:'2026-10-14 13:02', actor:'النظام'}]}));
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!-- @dsCard group="Forms" height=430 -->
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>preview</title>
+<style>body{margin:0;padding:16px;background:var(--bg);min-height:400px} .demo{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));max-width:760px;align-items:start}</style></head>
+<body>
+<div id="root" class="ai-root" dir="rtl"></div>
+<script>
+  var A = window.Aiaetar, h = React.createElement;
+  function Demo() {
+    var s = React.useState('TRN'), v = s[0], set = s[1];
+    var f = React.useState(''), fv = f[0], setF = f[1];
+    return h('div', { className: 'demo' },
+      h('div', { className: 'ai-field' }, h('label', { className: 'ai-field-label', htmlFor: 'd-type' }, 'نوع الوثيقة'),
+        h(A.Select, { id: 'd-type', value: v, onChange: function (e) { set(e.target.value); }, options: [
+          { value: 'INST', label: 'شهادة تأهيل مؤسسي وإعداد فني', hint: 'INST · المؤسسات 01' },
+          { value: 'OPS', label: 'شهادة الجاهزية التشغيلية وتطبيق نظام HACCP', hint: 'OPS · المؤسسات 02' },
+          { value: 'DIP', label: 'شهادة الدبلومة المهنية', hint: 'DIP · الأفراد 01' },
+          { value: 'AUD', label: 'شهادة تأهيل مراجع نظم إدارة (ISO)', hint: 'AUD · الأفراد 02' },
+          { value: 'TRN', label: 'شهادة إتمام برنامج تدريبي متخصص', hint: 'TRN · الأفراد 03' },
+          { value: 'FEL', label: 'شهادة اعتماد مهني وزمالة استشارية', hint: 'FEL · الأفراد 04' }] })),
+      h('div', { className: 'ai-field' }, h('label', { className: 'ai-field-label', htmlFor: 'd-st' }, 'تصفية حسب الحالة'),
+        h(A.Select, { id: 'd-st', value: fv, active: fv !== '', onChange: function (e) { setF(e.target.value); }, options: [{ value: '', label: 'كل الحالات' }, 'سارية', 'مستبدلة', 'ملغاة', 'بانتظار الاعتماد'] })),
+      h(A.Field, { label: 'المتدرب', defaultValue: 'STD-0412', options: [{ value: 'STD-0412', label: 'سارة محمود عبد الله' }, { value: 'STD-0398', label: 'أحمد علي حسن' }] }));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

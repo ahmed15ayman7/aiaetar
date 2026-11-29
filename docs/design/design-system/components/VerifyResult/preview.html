@@ -1,0 +1,18 @@
+<!-- @dsCard group="Certificates" height=360 -->
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>preview</title>
+<style>body{margin:0;padding:16px;background:var(--bg)} .demo{display:grid;gap:12px;}</style></head>
+<body>
+<div id="root" class="ai-root" dir="rtl"></div>
+<script>
+  var A = window.Aiaetar, h = React.createElement;
+  var rec = {number:'AIAETAR-TRN-123', name:'سارة محمود', type:'شهادة إتمام برنامج تدريبي متخصص', program:'إدارة الجودة في الفنادق', issued:'2026-10-14'};
+  function Demo(){ var s = React.useState('valid'), st = s[0], set = s[1];
+    var notes = {valid:null, superseded:'الوثيقة الأحدث: AIAETAR-TRN-158', revoked:'أُلغيت بتاريخ 2026-11-02، وسجلها محفوظ.', notfound:null};
+    return h('div', {className:'demo'}, h('div', {className:'ai-row'}, ['valid','superseded','revoked','notfound'].map(function(k){ return h(A.Button, {key:k, size:'sm', variant: st===k ? 'navy' : 'outline', onClick:function(){ set(k); }}, {valid:'سارية', superseded:'مستبدلة', revoked:'ملغاة', notfound:'غير موجودة'}[k]); })),
+      h(A.VerifyResult, {status:st, record:rec, note:notes[st]})); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>
+</body>
+</html>

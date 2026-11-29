@@ -1,0 +1,15 @@
+<!-- @dsCard group="Actions" height=120 -->
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>preview</title>
+<style>body{margin:0;padding:16px;background:var(--bg)} .demo{display:grid;gap:12px;}</style></head>
+<body>
+<div id="root" class="ai-root" dir="rtl"></div>
+<script>
+  var A = window.Aiaetar, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', {className:'demo'},
+    h('div', {className:'ai-row'}, h(A.Button, {variant:'primary', icon:'award'}, 'إصدار الشهادة'), h(A.Button, {variant:'navy'}, 'حفظ كمسودة'), h(A.Button, {variant:'outline', icon:'download'}, 'تصدير Excel'), h(A.Button, {variant:'ghost'}, 'رجوع'), h(A.Button, {variant:'danger', icon:'ban'}, 'إلغاء الوثيقة')),
+    h('div', {className:'ai-row'}, h(A.Button, {size:'sm', variant:'outline', icon:'plus'}, 'إضافة'), h(A.Button, {size:'lg', icon:'qr-code'}, 'تحقق من الوثيقة'), h(A.Button, {disabled:true}, 'غير متاح'))));
+</script>
+</body>
+</html>
