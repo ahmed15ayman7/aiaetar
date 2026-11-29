@@ -178,7 +178,7 @@ Packages: `xunit`, `Moq`, `FluentAssertions` (check the license; v8 is commercia
 Each follows `dotnet_feature_prompt.md` (entity, configuration, specs, service, DTOs, validators, controller, seed, tests):
 
 1. **Identity: done 2026-11-29**, see [`identity.md`](identity.md). Covers `User`, role templates, per-user permissions, JWT + rotating refresh tokens, TOTP 2FA, remember-me (24 h), lockout and `IdentitySeeder`. Still to do: the NBomber load test on login.
-2. **People**: person registry; national ID stored encrypted + a hash for search; the "duplicate ID links to the existing person" rule.
+2. **People: done 2026-11-29**, see [`people.md`](people.md). Covers the person registry with roles, AES-256-GCM encrypted national ID / passport / mobile with HMAC search, a duplicate ID linking to the existing person, and birth date and gender from the national ID.
 3. **Programs**: programs, cohorts, enrollments, InstaPay payment status and receipt (manual confirmation by the CEO).
 4. **Certificates**: the 20 templates, numbering via an atomic counter on `IUnitOfWork`, draft → approve → issue, versions (v2 with the same number), suspend/revoke, PDF + signature, `integrations/object-storage` for MinIO.
 5. **Verification**: public endpoint under `VerifyPolicy`, cached lookups (`aiaetar:verify:<serial>`), invalidated on every status change.
@@ -241,3 +241,12 @@ Verified on 2026-11-29:
 | `Authorization/` folder (permission requirement, handler, 401/403 envelope) | One policy per permission. The handler checks live state, as feature prompt Rule 6 requires when a claim can go stale. |
 | `Bogus` referenced by `Aiaetar.WebAPI` | For `MockDataSeeder`, which CLAUDE.md says should use it. It's only called in Development. |
 | Local `dotnet-ef` tool (`dotnet-tools.json`) | Run `dotnet tool restore` once, then the migration commands in the README. |
+
+### People feature: differences
+
+| Change | Why |
+|---|---|
+| `Aiaetar.Data/Security/`: `IFieldEncryptor`, `AesGcmFieldEncryptor`, `[Encrypted]` + `EncryptedStringConverter` | The scope's column-level encryption ("EF value converter, key outside the database"). The DbContext applies the converter to every `[Encrypted]` property, so the next personal-data column only needs the attribute. |
+| All `Guid` primary keys are `ValueGenerated.Never` (set in `AiaetarDbContext`) | Keys are UUID v7 created in code. Without this, EF treats a new child added to a loaded entity's collection as an existing row and updates instead of inserting. |
+| `PaginationSpecification`: 25 rows by default, 100 maximum | The scope's table rule (25 by default, with 50 or 100 on offer), replacing P1's 10/50. |
+| `MockDataSeeder.SeedAsync(context, encryptor)` | Seeding encrypted columns and their hashes needs the encryptor. |

@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.Localization;
 
+using Aiaetar.Repository.Specifications.Paginated;
 using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.UserService.Dtos;
@@ -22,6 +23,6 @@ public class UserQueryDtoValidator : AbstractValidator<UserQueryDto>
             .GreaterThanOrEqualTo(1).WithMessage(localizer["Validation.PageIndex"]);
 
         RuleFor(x => x.PageSize)
-            .InclusiveBetween(1, 50).WithMessage(localizer["Validation.PageSize", 50]);
+            .InclusiveBetween(1, PaginationSpecification.MaxPageSize).WithMessage(localizer["Validation.PageSize", PaginationSpecification.MaxPageSize]);
     }
 }

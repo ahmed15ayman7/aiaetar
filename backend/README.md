@@ -1,6 +1,11 @@
 # AIAETAR Backend (.NET 10)
 
-ASP.NET Core API for the AIAETAR platform. The foundation is in place: layers, error boundary, localization (en/ar), auth plumbing, caching, rate limiting, observability, and architecture tests. Features built so far: **Identity** (sign-in, 2FA, sessions, users and permissions); see [`../docs/backend/identity.md`](../docs/backend/identity.md). The order of the next features is in [`../docs/backend/scaffold-plan.md`](../docs/backend/scaffold-plan.md), section 6.
+ASP.NET Core API for the AIAETAR platform. The foundation is in place: layers, error boundary, localization (en/ar), auth plumbing, caching, rate limiting, observability, and architecture tests. Features built so far:
+
+- **Identity:** sign-in, 2FA, sessions, users and permissions; see [`../docs/backend/identity.md`](../docs/backend/identity.md).
+- **People:** the person registry, with encrypted national ID / passport / mobile; see [`../docs/backend/people.md`](../docs/backend/people.md).
+
+ The order of the next features is in [`../docs/backend/scaffold-plan.md`](../docs/backend/scaffold-plan.md), section 6.
 
 - How to build anything here: [`CLAUDE.md`](CLAUDE.md) (`<Solution>` = `Aiaetar`)
 - Adding a feature: [`.claude/rules/dotnet_feature_prompt.md`](.claude/rules/dotnet_feature_prompt.md) + [`.claude/templates/`](.claude/templates/)
@@ -24,10 +29,18 @@ Needs the .NET 10 SDK, plus Postgres and Redis.
    docker compose -f docker-compose.dev.yml up -d
    ```
 
-2. Set the JWT signing key once. It's a secret, so it never goes in appsettings.
+2. Set the secrets once. They never go in appsettings.
 
    ```bash
    dotnet user-secrets set "Jwt:Key" "$(openssl rand -base64 48)" --project Aiaetar.WebAPI
+   ```
+
+   ```bash
+   dotnet user-secrets set "Encryption:Keys:1" "$(openssl rand -base64 32)" --project Aiaetar.WebAPI
+   ```
+
+   ```bash
+   dotnet user-secrets set "Encryption:HmacKey" "$(openssl rand -base64 32)" --project Aiaetar.WebAPI
    ```
 
 3. Run the API.
@@ -81,6 +94,7 @@ Set these as environment variables. None of them belong in appsettings files.
 | `DATABASE_URL` or `ConnectionStrings__AiaetarDB` | Postgres connection |
 | `Redis__ConnectionString` | e.g. `redis:6379` |
 | `Jwt__Key` | at least 32 random bytes |
+| `Encryption__Keys__1`, `Encryption__HmacKey` | 32 random bytes each, base64. **Losing them makes national IDs and phones unreadable: back them up outside the server.** |
 | `Cors__AllowedOrigins__0`, `__1` | public site and admin URLs |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | optional, e.g. Seq's OTLP endpoint |
 | `Seed__AdminEmail`, `Seed__AdminPassword`, `Seed__AdminName`, `Seed__AdminNameAr` | first CEO account; used once, while no CEO exists |

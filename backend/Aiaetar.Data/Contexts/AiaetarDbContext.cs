@@ -1,15 +1,20 @@
+using System.Reflection;
+
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 using Aiaetar.Data.Entities;
+using Aiaetar.Data.Security;
 
 namespace Aiaetar.Data.Contexts;
 
-public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options)
+public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IFieldEncryptor fieldEncryptor)
     : IdentityDbContext<User, Role, Guid, IdentityUserClaim<Guid>, UserRole, IdentityUserLogin<Guid>,
         IdentityRoleClaim<Guid>, IdentityUserToken<Guid>>(options)
 {
+    public DbSet<Person> People => Set<Person>();
+    public DbSet<PersonRole> PersonRoles => Set<PersonRole>();
     public DbSet<UserPermission> UserPermissions => Set<UserPermission>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
@@ -18,5 +23,34 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AiaetarDbContext).Assembly);
+        ApplyClientGeneratedKeys(modelBuilder);
+        ApplyEncryption(modelBuilder);
+    }
+
+    // Every Guid key is a UUID v7 set in code when the entity is constructed. Telling EF it never generates them
+    // means a new child added to a loaded entity's collection is saved as an INSERT; otherwise EF sees a key that's
+    // already set and issues an UPDATE for a row that doesn't exist.
+    private static void ApplyClientGeneratedKeys(ModelBuilder modelBuilder)
+    {
+        foreach (var entity in modelBuilder.Model.GetEntityTypes())
+        {
+            var key = entity.FindPrimaryKey();
+            if (key is { Properties: [{ ClrType: var type } single] } && type == typeof(Guid))
+                single.ValueGenerated = Microsoft.EntityFrameworkCore.Metadata.ValueGenerated.Never;
+        }
+    }
+
+    // Every [Encrypted] string property is stored through the AES-GCM converter.
+    private void ApplyEncryption(ModelBuilder modelBuilder)
+    {
+        var converter = new EncryptedStringConverter(fieldEncryptor);
+        foreach (var entity in modelBuilder.Model.GetEntityTypes())
+        {
+            foreach (var property in entity.GetProperties())
+            {
+                if (property.PropertyInfo?.GetCustomAttribute<EncryptedAttribute>() is not null)
+                    property.SetValueConverter(converter);
+            }
+        }
     }
 }

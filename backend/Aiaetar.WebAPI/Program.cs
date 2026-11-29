@@ -67,6 +67,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
         options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
 });
 
+builder.Services.AddFieldEncryption(builder.Configuration);
 var connectionString = ConnectionStringResolver.Resolve(builder.Configuration);
 builder.Services.AddDbContext<AiaetarDbContext>(options => options.UseNpgsql(connectionString));
 

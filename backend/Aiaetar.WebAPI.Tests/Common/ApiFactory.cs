@@ -39,6 +39,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:3000");
         builder.UseSetting("RateLimiting:AuthPermitLimit", "1000");
         builder.UseSetting("RateLimiting:GeneralPermitLimit", "1000");
+        builder.UseSetting("Encryption:Keys:1", TestKeys.EncryptionKey);
+        builder.UseSetting("Encryption:HmacKey", TestKeys.HmacKey);
 
         builder.ConfigureTestServices(services =>
         {
@@ -54,6 +56,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.Remove(initializer);
             services.AddHostedService<TestDatabaseInitializer>();
         });
+    }
+
+    // Reads a column straight from the database, bypassing EF's decryption — to prove what is stored at rest.
+    public string? ReadRaw(string sql)
+    {
+        using var command = _connection.CreateCommand();
+        command.CommandText = sql;
+        return command.ExecuteScalar()?.ToString();
     }
 
     protected override void Dispose(bool disposing)
@@ -73,6 +83,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             await context.Database.EnsureCreatedAsync(cancellationToken);
             await IdentitySeeder.SeedAsync(scope.ServiceProvider, configuration, logger);
             await MockDataSeeder.SeedUsersAsync(context);
+            await MockDataSeeder.SeedPeopleAsync(context, scope.ServiceProvider.GetRequiredService<Aiaetar.Data.Security.IFieldEncryptor>());
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

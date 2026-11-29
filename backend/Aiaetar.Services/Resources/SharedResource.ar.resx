@@ -50,4 +50,21 @@
   <data name="Users.LastManager" xml:space="preserve"><value>هذا آخر حساب يمكنه إدارة المستخدمين، والتعديل سيمنع الجميع من إدارتهم.</value></data>
   <data name="Users.TwoFactorReset" xml:space="preserve"><value>تمت إعادة ضبط التحقق بخطوتين، وسيعيد المستخدم إعداده عند الدخول القادم.</value></data>
   <data name="Auth.OtherSessionsRevoked" xml:space="preserve"><value>تم تسجيل الخروج من كل الأجهزة الأخرى.</value></data>
+  <data name="Validation.LatinName" xml:space="preserve"><value>استخدم حروفاً إنجليزية فقط، كما في وثيقة الهوية.</value></data>
+  <data name="Validation.ArabicName" xml:space="preserve"><value>استخدم حروفاً عربية فقط.</value></data>
+  <data name="Validation.UnknownIdDocumentType" xml:space="preserve"><value>نوع الوثيقة يجب أن يكون رقماً قومياً أو جواز سفر.</value></data>
+  <data name="Validation.InvalidNationalId" xml:space="preserve"><value>أدخل رقماً قومياً صحيحاً من 14 رقماً.</value></data>
+  <data name="Validation.InvalidPassport" xml:space="preserve"><value>رقم جواز السفر من 6 إلى 20 حرفاً ورقماً.</value></data>
+  <data name="Validation.InvalidNationality" xml:space="preserve"><value>الجنسية كود دولة من حرفين، مثل EG.</value></data>
+  <data name="Validation.NationalIdRequiresEgypt" xml:space="preserve"><value>حامل الرقم القومي جنسيته EG.</value></data>
+  <data name="Validation.UnknownGender" xml:space="preserve"><value>النوع يجب أن يكون Male أو Female.</value></data>
+  <data name="Validation.InvalidBirthDate" xml:space="preserve"><value>أدخل تاريخ ميلاد بين 1900 واليوم.</value></data>
+  <data name="Validation.InvalidPhone" xml:space="preserve"><value>أدخل رقم موبايل مثل 01001234567، أو بكود الدولة مثل ‎+971501234567.</value></data>
+  <data name="Validation.PersonRoleRequired" xml:space="preserve"><value>اختر دوراً واحداً على الأقل: متدرب أو مدرب أو موظف.</value></data>
+  <data name="Validation.DuplicatePersonRole" xml:space="preserve"><value>كل دور يُذكر مرة واحدة فقط.</value></data>
+  <data name="Validation.UnknownPersonRole" xml:space="preserve"><value>الدور يجب أن يكون Trainee أو Trainer أو Staff.</value></data>
+  <data name="People.NotFound" xml:space="preserve"><value>الشخص غير موجود.</value></data>
+  <data name="People.Created" xml:space="preserve"><value>تم تسجيل الشخص.</value></data>
+  <data name="People.Updated" xml:space="preserve"><value>تم تحديث بيانات الشخص.</value></data>
+  <data name="People.DuplicateIdNumber" xml:space="preserve"><value>وثيقة الهوية مسجلة بالفعل، ومرفق بيانات الشخص المسجل.</value></data>
 </root>

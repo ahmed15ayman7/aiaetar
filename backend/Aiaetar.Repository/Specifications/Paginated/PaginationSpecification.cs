@@ -2,8 +2,9 @@ namespace Aiaetar.Repository.Specifications.Paginated;
 
 public class PaginationSpecification
 {
-    private const int MaxPageSize = 50;
-    private int _pageSize = 10;
+    // Scope: 25 rows by default, with 50 or 100 on offer.
+    public const int MaxPageSize = 100;
+    private int _pageSize = 25;
 
     public int PageIndex { get; set; } = 1;
 

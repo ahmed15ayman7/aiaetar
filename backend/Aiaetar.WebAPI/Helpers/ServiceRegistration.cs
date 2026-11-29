@@ -8,6 +8,7 @@ using Aiaetar.Repository.Interfaces;
 using Aiaetar.Repository.Repositories;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.AuthService;
+using Aiaetar.Services.Services.PeopleService;
 using Aiaetar.Services.Services.PermissionService;
 using Aiaetar.Services.Services.TokenService;
 using Aiaetar.Services.Services.UserService;
@@ -29,6 +30,9 @@ public static class ServiceRegistration
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserService, UserService>();
+
+        // People registry
+        services.AddScoped<IPeopleService, PeopleService>();
 
         // Validation: every validator in Aiaetar.Services, run by FluentValidationFilter on each action.
         // Mapping is explicit in each service (no AutoMapper — see docs/backend/scaffold-plan.md).

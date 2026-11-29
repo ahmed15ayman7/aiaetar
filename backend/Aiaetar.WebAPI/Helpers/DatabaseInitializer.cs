@@ -22,7 +22,7 @@ public class DatabaseInitializer(IServiceScopeFactory scopeFactory, IHostEnviron
         await IdentitySeeder.SeedAsync(scope.ServiceProvider, configuration, logger);
 
         if (environment.IsDevelopment())
-            await MockDataSeeder.SeedAsync(context);
+            await MockDataSeeder.SeedAsync(context, scope.ServiceProvider.GetRequiredService<Aiaetar.Data.Security.IFieldEncryptor>());
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

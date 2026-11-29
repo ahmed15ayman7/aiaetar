@@ -50,4 +50,21 @@
   <data name="Users.LastManager" xml:space="preserve"><value>This is the last account that can manage users, so the change would lock everyone out.</value></data>
   <data name="Users.TwoFactorReset" xml:space="preserve"><value>Two-factor authentication was reset. The user sets it up again at next sign-in.</value></data>
   <data name="Auth.OtherSessionsRevoked" xml:space="preserve"><value>Signed out of all other devices.</value></data>
+  <data name="Validation.LatinName" xml:space="preserve"><value>Use English letters only, as on the ID document.</value></data>
+  <data name="Validation.ArabicName" xml:space="preserve"><value>Use Arabic letters only.</value></data>
+  <data name="Validation.UnknownIdDocumentType" xml:space="preserve"><value>The ID document must be NationalId or Passport.</value></data>
+  <data name="Validation.InvalidNationalId" xml:space="preserve"><value>Enter a valid 14-digit national ID.</value></data>
+  <data name="Validation.InvalidPassport" xml:space="preserve"><value>A passport number is 6 to 20 letters and digits.</value></data>
+  <data name="Validation.InvalidNationality" xml:space="preserve"><value>Nationality is a two-letter country code, e.g. EG.</value></data>
+  <data name="Validation.NationalIdRequiresEgypt" xml:space="preserve"><value>A national ID holder&#x27;s nationality is EG.</value></data>
+  <data name="Validation.UnknownGender" xml:space="preserve"><value>Gender must be Male or Female.</value></data>
+  <data name="Validation.InvalidBirthDate" xml:space="preserve"><value>Enter a birth date between 1900 and today.</value></data>
+  <data name="Validation.InvalidPhone" xml:space="preserve"><value>Enter a mobile number like 01001234567, or with its country code like +971501234567.</value></data>
+  <data name="Validation.PersonRoleRequired" xml:space="preserve"><value>Choose at least one role: Trainee, Trainer or Staff.</value></data>
+  <data name="Validation.DuplicatePersonRole" xml:space="preserve"><value>Each role can be listed once.</value></data>
+  <data name="Validation.UnknownPersonRole" xml:space="preserve"><value>The role must be Trainee, Trainer or Staff.</value></data>
+  <data name="People.NotFound" xml:space="preserve"><value>Person not found.</value></data>
+  <data name="People.Created" xml:space="preserve"><value>Person registered.</value></data>
+  <data name="People.Updated" xml:space="preserve"><value>Person updated.</value></data>
+  <data name="People.DuplicateIdNumber" xml:space="preserve"><value>This ID document is already registered. The existing person is attached.</value></data>
 </root>
