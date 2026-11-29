@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 
+using Aiaetar.WebAPI.Tests.Common;
+
 namespace Aiaetar.WebAPI.Tests.Integration;
 
 public class PipelineTests(ApiFactory factory) : IClassFixture<ApiFactory>

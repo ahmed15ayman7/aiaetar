@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 
@@ -5,6 +6,7 @@ using Microsoft.Extensions.Localization;
 
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
+using Aiaetar.WebAPI.Helpers;
 using Aiaetar.WebAPI.Settings;
 
 namespace Aiaetar.WebAPI.Extensions;
@@ -41,6 +43,9 @@ public static class RateLimitingExtension
 
             options.OnRejected = async (context, cancellationToken) =>
             {
+                var culture = await RequestCultureResolver.ResolveAsync(context.HttpContext);
+                CultureInfo.CurrentCulture = culture;
+                CultureInfo.CurrentUICulture = culture;
                 var localizer = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResource>>();
                 var result = ServiceResult.Fail(
                     localizer[ErrorCodes.RateLimitExceeded], ErrorCodes.RateLimitExceeded, StatusCodes.Status429TooManyRequests);

@@ -1,0 +1,29 @@
+using Microsoft.EntityFrameworkCore;
+
+using Aiaetar.Data.Contexts;
+
+namespace Aiaetar.WebAPI.Helpers;
+
+// Runs once when the host starts, before it accepts requests. It's a hosted service rather than inline
+// Program.cs code so integration tests can swap it for a SQLite schema.
+// Development: migrate (scaffold edge case 9), seed roles and the first CEO, then mock data (edge case 11).
+// Every other environment: migrations are an explicit deploy step, so only the role/admin seed runs.
+public class DatabaseInitializer(IServiceScopeFactory scopeFactory, IHostEnvironment environment, IConfiguration configuration,
+    ILogger<DatabaseInitializer> logger) : IHostedService
+{
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AiaetarDbContext>();
+
+        if (environment.IsDevelopment())
+            await context.Database.MigrateAsync(cancellationToken);
+
+        await IdentitySeeder.SeedAsync(scope.ServiceProvider, configuration, logger);
+
+        if (environment.IsDevelopment())
+            await MockDataSeeder.SeedAsync(context);
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}

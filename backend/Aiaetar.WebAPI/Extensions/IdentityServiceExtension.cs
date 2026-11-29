@@ -1,11 +1,17 @@
 using System.Text;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
-using Aiaetar.WebAPI.Settings;
+using Aiaetar.Data.Contexts;
+using Aiaetar.Data.Entities;
+using Aiaetar.Services.Authorization;
+using Aiaetar.Services.Settings;
+using Aiaetar.Services.Validators;
+using Aiaetar.WebAPI.Authorization;
 
 namespace Aiaetar.WebAPI.Extensions;
 
@@ -18,15 +24,31 @@ public static class IdentityServiceExtension
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        // Lockout stated explicitly, not left to framework defaults (CLAUDE.md "Security").
-        // The Identity store (User, roles, AddIdentityCore) is wired by the Identity feature.
-        services.Configure<IdentityOptions>(options =>
-        {
-            options.Lockout.MaxFailedAccessAttempts = 5;
-            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
-            options.Lockout.AllowedForNewUsers = true;
-            options.User.RequireUniqueEmail = true;
-        });
+        services.AddOptions<SessionSettings>()
+            .Bind(configuration.GetSection(SessionSettings.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services
+            .AddIdentityCore<User>(options =>
+            {
+                // Lockout stated explicitly, not left to framework defaults (CLAUDE.md "Security").
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                options.Lockout.AllowedForNewUsers = true;
+
+                options.User.RequireUniqueEmail = true;
+
+                options.Password.RequiredLength = PasswordRules.MinimumLength;
+                options.Password.RequireDigit = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireNonAlphanumeric = false;
+                options.Password.RequiredUniqueChars = 4;
+            })
+            .AddRoles<Role>()
+            .AddEntityFrameworkStores<AiaetarDbContext>()
+            .AddDefaultTokenProviders();
 
         services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -47,8 +69,19 @@ public static class IdentityServiceExtension
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
                     ValidateLifetime = true,
                     ClockSkew = TimeSpan.FromSeconds(30),
+                    NameClaimType = "name",
                 };
             });
+
+        // One policy per permission, named by its code: [Authorize(Policy = Permissions.UsersManage)].
+        var authorization = services.AddAuthorizationBuilder();
+        foreach (var permission in Permissions.All)
+            authorization.AddPolicy(permission.Code, policy => policy
+                .RequireAuthenticatedUser()
+                .AddRequirements(new PermissionRequirement(permission.Code)));
+
+        services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
+        services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, ServiceResultAuthorizationResultHandler>();
 
         return services;
     }

@@ -15,4 +15,11 @@ public interface IUnitOfWork : IAsyncDisposable
     Task CommitAsync(CancellationToken cancellationToken = default);
 
     Task RollbackAsync(CancellationToken cancellationToken = default);
+
+    // Revokes every live session of a user in one statement (logout everywhere, deactivation, password change).
+    // Atomic ExecuteUpdate, so it lives here rather than on the generic repository (Architecture rule 3).
+    // Marks a refresh token used only if nobody used it first; false means another request won the race.
+    Task<bool> TryConsumeRefreshTokenAsync(Guid tokenId, DateTime now, CancellationToken cancellationToken = default);
+
+    Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default);
 }

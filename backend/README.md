@@ -1,6 +1,6 @@
 # AIAETAR Backend (.NET 10)
 
-ASP.NET Core API for the AIAETAR platform. The foundation is in place: layers, error boundary, localization (en/ar), auth plumbing, caching, rate limiting, observability, and architecture tests. No feature code yet; the first feature is Identity (see [`../docs/backend/scaffold-plan.md`](../docs/backend/scaffold-plan.md) section 6).
+ASP.NET Core API for the AIAETAR platform. The foundation is in place: layers, error boundary, localization (en/ar), auth plumbing, caching, rate limiting, observability, and architecture tests. Features built so far: **Identity** (sign-in, 2FA, sessions, users and permissions); see [`../docs/backend/identity.md`](../docs/backend/identity.md). The order of the next features is in [`../docs/backend/scaffold-plan.md`](../docs/backend/scaffold-plan.md), section 6.
 
 - How to build anything here: [`CLAUDE.md`](CLAUDE.md) (`<Solution>` = `Aiaetar`)
 - Adding a feature: [`.claude/rules/dotnet_feature_prompt.md`](.claude/rules/dotnet_feature_prompt.md) + [`.claude/templates/`](.claude/templates/)
@@ -42,11 +42,11 @@ What you get:
 - **Swagger:** http://localhost:5200/swagger
 - **Health check:** http://localhost:5200/health
 
-In Development, startup applies migrations and seeds mock data automatically. Other environments never do either.
+In Development, startup applies migrations and seeds 29 sample accounts automatically, all with the password `Aiaetar-Dev-2026`, e.g. `ceo@dev.aiaetar.local` (2FA on; see `identity.md` for its authenticator key) and `it@dev.aiaetar.local`. Other environments never apply migrations or seed mock data. They only create the role templates, and the first CEO account from the `Seed__*` variables.
 
 ## Migrations
 
-`Aiaetar.Data` owns the model, and `Aiaetar.WebAPI` is the startup project. Both flags are always needed.
+`Aiaetar.Data` owns the model, and `Aiaetar.WebAPI` is the startup project. Both flags are always needed. `dotnet-ef` is a local tool: run `dotnet tool restore` once.
 
 ```bash
 dotnet ef migrations add <Name> --project Aiaetar.Data --startup-project Aiaetar.WebAPI
@@ -83,5 +83,6 @@ Set these as environment variables. None of them belong in appsettings files.
 | `Jwt__Key` | at least 32 random bytes |
 | `Cors__AllowedOrigins__0`, `__1` | public site and admin URLs |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | optional, e.g. Seq's OTLP endpoint |
+| `Seed__AdminEmail`, `Seed__AdminPassword`, `Seed__AdminName`, `Seed__AdminNameAr` | first CEO account; used once, while no CEO exists |
 
 The container listens on port 8080. Build it with `docker build -t aiaetar-api .` from this folder.

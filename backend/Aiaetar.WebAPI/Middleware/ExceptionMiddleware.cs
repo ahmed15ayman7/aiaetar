@@ -1,9 +1,11 @@
+using System.Globalization;
 using System.Text.Json;
 
 using Microsoft.Extensions.Localization;
 
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
+using Aiaetar.WebAPI.Helpers;
 
 namespace Aiaetar.WebAPI.Middleware;
 
@@ -24,6 +26,9 @@ public class ExceptionMiddleware(
         }
         catch (Exception ex) when (!context.Response.HasStarted)
         {
+            var culture = await RequestCultureResolver.ResolveAsync(context);
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = culture;
             var result = Map(ex);
             if (result.StatusCode >= 500)
                 logger.LogError(ex, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);

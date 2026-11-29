@@ -10,4 +10,44 @@
   <data name="Auth.Unauthorized" xml:space="preserve"><value>يجب تسجيل الدخول أولاً.</value></data>
   <data name="Auth.Forbidden" xml:space="preserve"><value>ليس لديك صلاحية لتنفيذ هذا الإجراء.</value></data>
   <data name="RateLimit.Exceeded" xml:space="preserve"><value>طلبات كثيرة جداً. انتظر قليلاً ثم حاول مرة أخرى.</value></data>
+  <data name="Validation.Required" xml:space="preserve"><value>هذا الحقل مطلوب.</value></data>
+  <data name="Validation.InvalidEmail" xml:space="preserve"><value>أدخل بريداً إلكترونياً صحيحاً.</value></data>
+  <data name="Validation.MaxLength" xml:space="preserve"><value>يجب ألا يزيد عن {0} حرفاً.</value></data>
+  <data name="Validation.PasswordTooShort" xml:space="preserve"><value>يجب ألا تقل كلمة المرور عن {0} حرفاً.</value></data>
+  <data name="Validation.PasswordSameAsCurrent" xml:space="preserve"><value>يجب أن تختلف كلمة المرور الجديدة عن الحالية.</value></data>
+  <data name="Validation.TwoFactorCodeFormat" xml:space="preserve"><value>أدخل الكود المكوّن من 6 أرقام من تطبيق المصادقة.</value></data>
+  <data name="Validation.TwoFactorOneOf" xml:space="preserve"><value>أرسل كود تطبيق المصادقة أو كود الاسترداد، وليس الاثنين.</value></data>
+  <data name="Validation.UnknownRole" xml:space="preserve"><value>الدور غير معروف.</value></data>
+  <data name="Validation.UnknownLanguage" xml:space="preserve"><value>يجب أن تكون اللغة ar أو en.</value></data>
+  <data name="Validation.UnknownPermission" xml:space="preserve"><value>الصلاحية غير معروفة.</value></data>
+  <data name="Validation.PermissionGrantedAndDenied" xml:space="preserve"><value>لا يمكن منح الصلاحية ومنعها في نفس الوقت.</value></data>
+  <data name="Validation.PageIndex" xml:space="preserve"><value>رقم الصفحة يبدأ من 1.</value></data>
+  <data name="Validation.PageSize" xml:space="preserve"><value>يجب أن يكون حجم الصفحة بين 1 و{0}.</value></data>
+  <data name="Auth.InvalidCredentials" xml:space="preserve"><value>البريد الإلكتروني أو كلمة المرور غير صحيحة.</value></data>
+  <data name="Auth.LockedOut" xml:space="preserve"><value>محاولات خاطئة كثيرة. تم قفل الحساب لمدة 15 دقيقة.</value></data>
+  <data name="Auth.AccountDisabled" xml:space="preserve"><value>هذا الحساب موقوف. تواصل مع مدير النظام.</value></data>
+  <data name="Auth.ChallengeExpired" xml:space="preserve"><value>انتهت مهلة خطوة التحقق. سجّل الدخول مرة أخرى.</value></data>
+  <data name="Auth.InvalidTwoFactorCode" xml:space="preserve"><value>كود التحقق غير صحيح.</value></data>
+  <data name="Auth.InvalidRefreshToken" xml:space="preserve"><value>انتهت الجلسة. سجّل الدخول مرة أخرى.</value></data>
+  <data name="Auth.LoggedOut" xml:space="preserve"><value>تم تسجيل الخروج.</value></data>
+  <data name="Auth.WrongCurrentPassword" xml:space="preserve"><value>كلمة المرور الحالية غير صحيحة.</value></data>
+  <data name="Auth.PasswordRejected" xml:space="preserve"><value>كلمة المرور لا تطابق الشروط المطلوبة.</value></data>
+  <data name="Auth.PasswordChanged" xml:space="preserve"><value>تم تغيير كلمة المرور، وتم تسجيل الخروج من الأجهزة الأخرى.</value></data>
+  <data name="Auth.TwoFactorAlreadyEnabled" xml:space="preserve"><value>التحقق بخطوتين مفعّل بالفعل.</value></data>
+  <data name="Auth.TwoFactorNotEnabled" xml:space="preserve"><value>التحقق بخطوتين غير مفعّل.</value></data>
+  <data name="Auth.TwoFactorMandatory" xml:space="preserve"><value>صلاحياتك تتطلب التحقق بخطوتين، لذلك لا يمكن إيقافه.</value></data>
+  <data name="Auth.TwoFactorDisabled" xml:space="preserve"><value>تم إيقاف التحقق بخطوتين.</value></data>
+  <data name="Auth.TwoFactorRequiredForAction" xml:space="preserve"><value>هذا الإجراء يتطلب جلسة تم التحقق منها بخطوتين.</value></data>
+  <data name="Auth.SessionNotFound" xml:space="preserve"><value>الجلسة غير موجودة.</value></data>
+  <data name="Auth.SessionRevoked" xml:space="preserve"><value>تم إنهاء الجلسة.</value></data>
+  <data name="Users.NotFound" xml:space="preserve"><value>المستخدم غير موجود.</value></data>
+  <data name="Users.EmailExists" xml:space="preserve"><value>يوجد حساب بهذا البريد الإلكتروني بالفعل.</value></data>
+  <data name="Users.Created" xml:space="preserve"><value>تم إنشاء المستخدم.</value></data>
+  <data name="Users.Updated" xml:space="preserve"><value>تم تحديث المستخدم.</value></data>
+  <data name="Users.PermissionsUpdated" xml:space="preserve"><value>تم تحديث الصلاحيات.</value></data>
+  <data name="Users.CannotEditOwnAccess" xml:space="preserve"><value>لا يمكنك تعديل دورك أو حالتك أو صلاحياتك بنفسك.</value></data>
+  <data name="Users.SensitiveGrantForbidden" xml:space="preserve"><value>هذا التعديل يمسّ صلاحيات حساسة، ولا يملكه إلا من له صلاحية منحها.</value></data>
+  <data name="Users.LastManager" xml:space="preserve"><value>هذا آخر حساب يمكنه إدارة المستخدمين، والتعديل سيمنع الجميع من إدارتهم.</value></data>
+  <data name="Users.TwoFactorReset" xml:space="preserve"><value>تمت إعادة ضبط التحقق بخطوتين، وسيعيد المستخدم إعداده عند الدخول القادم.</value></data>
+  <data name="Auth.OtherSessionsRevoked" xml:space="preserve"><value>تم تسجيل الخروج من كل الأجهزة الأخرى.</value></data>
 </root>

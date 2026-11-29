@@ -1,0 +1,24 @@
+using Aiaetar.Services.Helper;
+using Aiaetar.Services.Services.AuthService.Dtos;
+
+namespace Aiaetar.Services.Services.AuthService;
+
+public interface IAuthService
+{
+    Task<ServiceResult<LoginResultDto>> LoginAsync(LoginDto dto, ClientInfo client);
+    Task<ServiceResult<LoginResultDto>> CompleteTwoFactorLoginAsync(TwoFactorLoginDto dto, ClientInfo client);
+    Task<ServiceResult<TokenPairDto>> RefreshAsync(RefreshTokenDto dto);
+    Task<ServiceResult> LogoutAsync(RefreshTokenDto dto);
+
+    Task<ServiceResult<CurrentUserDto>> GetCurrentUserAsync(Guid userId);
+    Task<ServiceResult> ChangePasswordAsync(Guid userId, Guid sessionId, ChangePasswordDto dto);
+
+    Task<ServiceResult<TwoFactorSetupDto>> GetTwoFactorSetupAsync(Guid userId);
+    Task<ServiceResult<TwoFactorEnabledDto>> EnableTwoFactorAsync(Guid userId, Guid sessionId, TwoFactorCodeDto dto, ClientInfo client);
+    Task<ServiceResult> DisableTwoFactorAsync(Guid userId, TwoFactorCodeDto dto);
+    Task<ServiceResult<RecoveryCodesDto>> RegenerateRecoveryCodesAsync(Guid userId, TwoFactorCodeDto dto);
+
+    Task<ServiceResult<IReadOnlyList<SessionDto>>> GetSessionsAsync(Guid userId, Guid currentSessionId);
+    Task<ServiceResult> RevokeSessionAsync(Guid userId, Guid sessionId);
+    Task<ServiceResult> RevokeOtherSessionsAsync(Guid userId, Guid currentSessionId);
+}

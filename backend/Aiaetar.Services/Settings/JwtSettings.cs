@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Aiaetar.WebAPI.Settings;
+namespace Aiaetar.Services.Settings;
 
 public class JwtSettings
 {

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
 using Aiaetar.Data.Contexts;
@@ -56,6 +57,21 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
         await _transaction.DisposeAsync();
         _transaction = null;
     }
+
+    public async Task<bool> TryConsumeRefreshTokenAsync(Guid tokenId, DateTime now, CancellationToken cancellationToken = default) =>
+        await context.RefreshTokens
+            .Where(x => x.Id == tokenId && x.ConsumedAt == null)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(x => x.ConsumedAt, now).SetProperty(x => x.UpdatedAt, now),
+                cancellationToken) == 1;
+
+    public Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default) =>
+        context.UserSessions
+            .Where(x => x.UserId == userId && x.RevokedAt == null && x.ExpiresAt > now
+                && (exceptSessionId == null || x.Id != exceptSessionId))
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(x => x.RevokedAt, now).SetProperty(x => x.UpdatedAt, now),
+                cancellationToken);
 
     public async ValueTask DisposeAsync()
     {

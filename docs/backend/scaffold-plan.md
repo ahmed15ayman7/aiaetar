@@ -177,7 +177,7 @@ Packages: `xunit`, `Moq`, `FluentAssertions` (check the license; v8 is commercia
 
 Each follows `dotnet_feature_prompt.md` (entity, configuration, specs, service, DTOs, validators, controller, seed, tests):
 
-1. **Identity**: `User`, roles, per-user permissions, JWT + refresh token, TOTP 2FA, remember-me (24 h), lockout, `IdentitySeeder`. Load test (NBomber) on login.
+1. **Identity: done 2026-11-29**, see [`identity.md`](identity.md). Covers `User`, role templates, per-user permissions, JWT + rotating refresh tokens, TOTP 2FA, remember-me (24 h), lockout and `IdentitySeeder`. Still to do: the NBomber load test on login.
 2. **People**: person registry; national ID stored encrypted + a hash for search; the "duplicate ID links to the existing person" rule.
 3. **Programs**: programs, cohorts, enrollments, InstaPay payment status and receipt (manual confirmation by the CEO).
 4. **Certificates**: the 20 templates, numbering via an atomic counter on `IUnitOfWork`, draft → approve → issue, versions (v2 with the same number), suspend/revoke, PDF + signature, `integrations/object-storage` for MinIO.
@@ -229,3 +229,15 @@ Verified on 2026-11-29:
   - the password was masked in the startup log.
 - `dotnet publish` output contains `ar/` and `en/` satellites.
 - The Dockerfile hasn't been built yet: there was no Docker daemon in the build environment. The Dockerfile fails its own build if `ar/` is missing.
+
+### Identity feature: differences from the scaffold
+
+| Change | Why |
+|---|---|
+| Database migration and seeding moved from inline `Program.cs` code to `Helpers/DatabaseInitializer.cs`, an `IHostedService` registered in the pipeline's "HostedServices" slot | It still migrates and seeds mock data only in Development (edge cases 9 and 11). As a hosted service, integration tests can swap it for an in-memory SQLite schema. |
+| `IdentitySeeder` (role templates + the first CEO) runs in every environment | It is real data the app needs, as CLAUDE.md "Development Data Seeding" describes. |
+| `SharedResource.resx` is the neutral (English) file; `SharedResource.ar.resx` is the Arabic satellite | A request whose culture isn't set yet falls back to English text instead of the raw key. |
+| `Helpers/RequestCultureResolver.cs` | `UseRateLimiter` and `ExceptionMiddleware` sit before `UseRequestLocalization` (scaffold order). They resolve the caller's language themselves, so 429 and 500 answers are in Arabic too. |
+| `Authorization/` folder (permission requirement, handler, 401/403 envelope) | One policy per permission. The handler checks live state, as feature prompt Rule 6 requires when a claim can go stale. |
+| `Bogus` referenced by `Aiaetar.WebAPI` | For `MockDataSeeder`, which CLAUDE.md says should use it. It's only called in Development. |
+| Local `dotnet-ef` tool (`dotnet-tools.json`) | Run `dotnet tool restore` once, then the migration commands in the README. |

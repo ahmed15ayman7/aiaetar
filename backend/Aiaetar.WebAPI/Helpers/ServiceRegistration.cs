@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using Asp.Versioning;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
@@ -5,6 +7,10 @@ using Microsoft.AspNetCore.Authorization;
 using Aiaetar.Repository.Interfaces;
 using Aiaetar.Repository.Repositories;
 using Aiaetar.Services.Resources;
+using Aiaetar.Services.Services.AuthService;
+using Aiaetar.Services.Services.PermissionService;
+using Aiaetar.Services.Services.TokenService;
+using Aiaetar.Services.Services.UserService;
 
 namespace Aiaetar.WebAPI.Helpers;
 
@@ -16,8 +22,19 @@ public static class ServiceRegistration
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped(typeof(IGenericRepository<,>), typeof(GenericRepository<,>));
 
+        services.AddSingleton(TimeProvider.System);
+
+        // Identity and access
+        services.AddSingleton<ITokenService, TokenService>();
+        services.AddScoped<IPermissionService, PermissionService>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IUserService, UserService>();
+
         // Validation: every validator in Aiaetar.Services, run by FluentValidationFilter on each action.
         // Mapping is explicit in each service (no AutoMapper — see docs/backend/scaffold-plan.md).
+        // Error keys match the JSON field names clients send (camelCase), e.g. "email", "grants[0]".
+        ValidatorOptions.Global.PropertyNameResolver = (_, member, _) =>
+            member is null ? null : JsonNamingPolicy.CamelCase.ConvertName(member.Name);
         services.AddValidatorsFromAssemblyContaining<SharedResource>();
         services.AddScoped<FluentValidationFilter>();
         services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o => o.Filters.AddService<FluentValidationFilter>());

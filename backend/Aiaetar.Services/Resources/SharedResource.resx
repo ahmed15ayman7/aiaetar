@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Validation.Failed" xml:space="preserve"><value>Validation failed.</value></data>
+  <data name="Server.Error" xml:space="preserve"><value>An unexpected error occurred. Please try again later.</value></data>
+  <data name="Resource.NotFound" xml:space="preserve"><value>The requested resource was not found.</value></data>
+  <data name="Auth.Unauthorized" xml:space="preserve"><value>You need to sign in to continue.</value></data>
+  <data name="Auth.Forbidden" xml:space="preserve"><value>You don&#x27;t have permission to do this.</value></data>
+  <data name="RateLimit.Exceeded" xml:space="preserve"><value>Too many requests. Please wait a moment and try again.</value></data>
+  <data name="Validation.Required" xml:space="preserve"><value>This field is required.</value></data>
+  <data name="Validation.InvalidEmail" xml:space="preserve"><value>Enter a valid email address.</value></data>
+  <data name="Validation.MaxLength" xml:space="preserve"><value>Must be {0} characters or fewer.</value></data>
+  <data name="Validation.PasswordTooShort" xml:space="preserve"><value>The password must be at least {0} characters.</value></data>
+  <data name="Validation.PasswordSameAsCurrent" xml:space="preserve"><value>The new password must differ from the current one.</value></data>
+  <data name="Validation.TwoFactorCodeFormat" xml:space="preserve"><value>Enter the 6-digit code from your authenticator app.</value></data>
+  <data name="Validation.TwoFactorOneOf" xml:space="preserve"><value>Send either the authenticator code or a recovery code, not both.</value></data>
+  <data name="Validation.UnknownRole" xml:space="preserve"><value>Unknown role.</value></data>
+  <data name="Validation.UnknownLanguage" xml:space="preserve"><value>Language must be ar or en.</value></data>
+  <data name="Validation.UnknownPermission" xml:space="preserve"><value>Unknown permission.</value></data>
+  <data name="Validation.PermissionGrantedAndDenied" xml:space="preserve"><value>A permission can&#x27;t be both granted and denied.</value></data>
+  <data name="Validation.PageIndex" xml:space="preserve"><value>The page number starts at 1.</value></data>
+  <data name="Validation.PageSize" xml:space="preserve"><value>Page size must be between 1 and {0}.</value></data>
+  <data name="Auth.InvalidCredentials" xml:space="preserve"><value>The email or password is incorrect.</value></data>
+  <data name="Auth.LockedOut" xml:space="preserve"><value>Too many failed attempts. The account is locked for 15 minutes.</value></data>
+  <data name="Auth.AccountDisabled" xml:space="preserve"><value>This account is deactivated. Contact the system administrator.</value></data>
+  <data name="Auth.ChallengeExpired" xml:space="preserve"><value>The verification step expired. Sign in again.</value></data>
+  <data name="Auth.InvalidTwoFactorCode" xml:space="preserve"><value>The verification code is incorrect.</value></data>
+  <data name="Auth.InvalidRefreshToken" xml:space="preserve"><value>Your session has ended. Sign in again.</value></data>
+  <data name="Auth.LoggedOut" xml:space="preserve"><value>Signed out.</value></data>
+  <data name="Auth.WrongCurrentPassword" xml:space="preserve"><value>The current password is incorrect.</value></data>
+  <data name="Auth.PasswordRejected" xml:space="preserve"><value>The password doesn&#x27;t meet the password rules.</value></data>
+  <data name="Auth.PasswordChanged" xml:space="preserve"><value>Password changed. Other devices were signed out.</value></data>
+  <data name="Auth.TwoFactorAlreadyEnabled" xml:space="preserve"><value>Two-factor authentication is already on.</value></data>
+  <data name="Auth.TwoFactorNotEnabled" xml:space="preserve"><value>Two-factor authentication isn&#x27;t on.</value></data>
+  <data name="Auth.TwoFactorMandatory" xml:space="preserve"><value>Your permissions require two-factor authentication, so it can&#x27;t be turned off.</value></data>
+  <data name="Auth.TwoFactorDisabled" xml:space="preserve"><value>Two-factor authentication turned off.</value></data>
+  <data name="Auth.TwoFactorRequiredForAction" xml:space="preserve"><value>This action needs a session verified with two-factor authentication.</value></data>
+  <data name="Auth.SessionNotFound" xml:space="preserve"><value>Session not found.</value></data>
+  <data name="Auth.SessionRevoked" xml:space="preserve"><value>Signed out of the session.</value></data>
+  <data name="Users.NotFound" xml:space="preserve"><value>User not found.</value></data>
+  <data name="Users.EmailExists" xml:space="preserve"><value>An account with this email already exists.</value></data>
+  <data name="Users.Created" xml:space="preserve"><value>User created.</value></data>
+  <data name="Users.Updated" xml:space="preserve"><value>User updated.</value></data>
+  <data name="Users.PermissionsUpdated" xml:space="preserve"><value>Permissions updated.</value></data>
+  <data name="Users.CannotEditOwnAccess" xml:space="preserve"><value>You can&#x27;t change your own role, status or permissions.</value></data>
+  <data name="Users.SensitiveGrantForbidden" xml:space="preserve"><value>Only someone allowed to grant sensitive permissions can make this change.</value></data>
+  <data name="Users.LastManager" xml:space="preserve"><value>This is the last account that can manage users, so the change would lock everyone out.</value></data>
+  <data name="Users.TwoFactorReset" xml:space="preserve"><value>Two-factor authentication was reset. The user sets it up again at next sign-in.</value></data>
+  <data name="Auth.OtherSessionsRevoked" xml:space="preserve"><value>Signed out of all other devices.</value></data>
+</root>

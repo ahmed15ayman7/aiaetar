@@ -6,8 +6,16 @@
 
   <ItemGroup>
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.15" />
     <PackageReference Include="Microsoft.Extensions.Localization" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="10.0.15" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
   </ItemGroup>
 
+
+  <PropertyGroup>
+    <!-- SharedResource.resx is English; a request in any other culture falls back to it, never to the raw key. -->
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
 
 </Project>

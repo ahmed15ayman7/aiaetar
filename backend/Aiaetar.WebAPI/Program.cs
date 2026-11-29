@@ -76,6 +76,7 @@ builder.Services.AddDataProtection()
     .PersistKeysToStackExchangeRedis(redis, "aiaetar-dataprotection-keys");
 
 builder.Services.AddApplicationServices();
+builder.Services.AddHostedService<DatabaseInitializer>();
 builder.Services.AddIdentityService(builder.Configuration);
 builder.Services.AddRateLimiting(builder.Configuration);
 builder.Services.AddSwaggerDocumentation();
@@ -91,13 +92,6 @@ app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment())
 {
-    await using (var scope = app.Services.CreateAsyncScope())
-    {
-        var context = scope.ServiceProvider.GetRequiredService<AiaetarDbContext>();
-        await context.Database.MigrateAsync();
-        await MockDataSeeder.SeedAsync(context);
-    }
-
     app.UseOpenApi();
     app.UseSwaggerUi();
     app.UseHttpLogging();

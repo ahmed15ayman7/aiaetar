@@ -1,0 +1,466 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+using Aiaetar.Data.Entities;
+using Aiaetar.Data.Enums;
+using Aiaetar.Repository.Interfaces;
+using Aiaetar.Repository.Specifications.IdentitySpecifications;
+using Aiaetar.Services.Authorization;
+using Aiaetar.Services.Helper;
+using Aiaetar.Services.Resources;
+using Aiaetar.Services.Services.AuthService.Dtos;
+using Aiaetar.Services.Services.PermissionService;
+using Aiaetar.Services.Services.TokenService;
+using Aiaetar.Services.Settings;
+
+namespace Aiaetar.Services.Services.AuthService;
+
+public class AuthService(
+    UserManager<User> userManager,
+    IUnitOfWork unitOfWork,
+    ITokenService tokenService,
+    IPermissionService permissionService,
+    IDistributedCache cache,
+    IOptions<SessionSettings> sessionOptions,
+    TimeProvider timeProvider,
+    IStringLocalizer<SharedResource> localizer,
+    ILogger<AuthService> logger) : IAuthService
+{
+    private const int RecoveryCodeCount = 10;
+    private static readonly User TimingDummy = new() { FullName = "timing" };
+    private static readonly string TimingDummyHash = new PasswordHasher<User>().HashPassword(TimingDummy, Guid.NewGuid().ToString());
+    private readonly SessionSettings _sessions = sessionOptions.Value;
+
+    private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
+
+    public async Task<ServiceResult<LoginResultDto>> LoginAsync(LoginDto dto, ClientInfo client)
+    {
+        logger.LogInformation("Login attempt from {IpAddress}", client.IpAddress);
+
+        var user = await userManager.FindByEmailAsync(dto.Email);
+        if (user is null)
+        {
+            // Same hashing cost as a real check, so response time doesn't reveal which emails exist.
+            userManager.PasswordHasher.VerifyHashedPassword(TimingDummy, TimingDummyHash, dto.Password);
+            return InvalidCredentials<LoginResultDto>();
+        }
+
+        if (await userManager.IsLockedOutAsync(user))
+            return LockedOut<LoginResultDto>(user);
+
+        if (!await userManager.CheckPasswordAsync(user, dto.Password))
+        {
+            await userManager.AccessFailedAsync(user);
+            return await userManager.IsLockedOutAsync(user) ? LockedOut<LoginResultDto>(user) : InvalidCredentials<LoginResultDto>();
+        }
+
+        // Reachable only with the right password, so it reveals nothing to someone guessing (CLAUDE.md "Security").
+        if (!user.IsActive)
+        {
+            logger.LogWarning("Login refused for deactivated user {UserId}", user.Id);
+            return ServiceResult<LoginResultDto>.Forbidden(localizer["Auth.AccountDisabled"], "Auth.AccountDisabled");
+        }
+
+        await userManager.ResetAccessFailedCountAsync(user);
+
+        if (user.TwoFactorEnabled)
+        {
+            var (challengeToken, expiresAt) = await CreateChallengeAsync(user.Id, dto.RememberMe);
+            return ServiceResult<LoginResultDto>.Ok(new LoginResultDto
+            {
+                Status = LoginStatus.TwoFactorRequired,
+                ChallengeToken = challengeToken,
+                ChallengeExpiresAt = expiresAt,
+            });
+        }
+
+        var tokens = await OpenSessionAsync(user, AuthenticationLevel.Password, dto.RememberMe, client);
+        var permissions = await permissionService.GetEffectivePermissionsAsync(user.Id);
+        return ServiceResult<LoginResultDto>.Ok(new LoginResultDto
+        {
+            Status = LoginStatus.Succeeded,
+            Tokens = tokens,
+            TwoFactorSetupRequired = PermissionCalculator.RequiresTwoFactor(permissions),
+        });
+    }
+
+    public async Task<ServiceResult<LoginResultDto>> CompleteTwoFactorLoginAsync(TwoFactorLoginDto dto, ClientInfo client)
+    {
+        var key = ChallengeKey(dto.ChallengeToken);
+        var stored = await cache.GetStringAsync(key);
+        var challenge = stored is null ? null : JsonSerializer.Deserialize<TwoFactorChallenge>(stored);
+        if (challenge is null)
+        {
+            logger.LogWarning("Two-factor login with an unknown or expired challenge");
+            return ServiceResult<LoginResultDto>.Unauthorized(localizer["Auth.ChallengeExpired"], "Auth.ChallengeExpired");
+        }
+
+        var user = await userManager.FindByIdAsync(challenge.UserId.ToString());
+        if (user is null || !user.IsActive)
+        {
+            await cache.RemoveAsync(key);
+            return ServiceResult<LoginResultDto>.Unauthorized(localizer["Auth.ChallengeExpired"], "Auth.ChallengeExpired");
+        }
+
+        if (await userManager.IsLockedOutAsync(user))
+        {
+            await cache.RemoveAsync(key);
+            return LockedOut<LoginResultDto>(user);
+        }
+
+        var verified = !string.IsNullOrWhiteSpace(dto.RecoveryCode)
+            ? (await userManager.RedeemTwoFactorRecoveryCodeAsync(user, NormalizeRecoveryCode(dto.RecoveryCode))).Succeeded
+            : await VerifyAuthenticatorCodeAsync(user, dto.Code);
+
+        if (!verified)
+        {
+            await userManager.AccessFailedAsync(user);
+            var attempts = challenge.Attempts + 1;
+            if (attempts >= _sessions.TwoFactorChallengeMaxAttempts)
+                await cache.RemoveAsync(key);
+            else
+                await cache.SetStringAsync(key, JsonSerializer.Serialize(challenge with { Attempts = attempts }), ChallengeCacheOptions(challenge.ExpiresAt));
+
+            logger.LogWarning("Wrong two-factor code for user {UserId}, attempt {Attempt}", user.Id, attempts);
+            return await userManager.IsLockedOutAsync(user)
+                ? LockedOut<LoginResultDto>(user)
+                : ServiceResult<LoginResultDto>.Unauthorized(localizer["Auth.InvalidTwoFactorCode"], "Auth.InvalidTwoFactorCode");
+        }
+
+        await cache.RemoveAsync(key); // single use
+        await userManager.ResetAccessFailedCountAsync(user);
+
+        var tokens = await OpenSessionAsync(user, AuthenticationLevel.MultiFactor, challenge.RememberMe, client);
+        return ServiceResult<LoginResultDto>.Ok(new LoginResultDto { Status = LoginStatus.Succeeded, Tokens = tokens });
+    }
+
+    public async Task<ServiceResult<TokenPairDto>> RefreshAsync(RefreshTokenDto dto)
+    {
+        var now = Now;
+        var token = await unitOfWork.Repository<RefreshToken, Guid>()
+            .GetByIdWithSpecAsync(new RefreshTokenWithSpecs(tokenService.Hash(dto.RefreshToken)));
+        if (token?.Session?.User is null)
+            return InvalidRefreshToken<TokenPairDto>();
+
+        var session = token.Session;
+        if (token.ConsumedAt is not null)
+        {
+            // A used token came back: it was copied. End the whole session so neither copy works.
+            logger.LogWarning("Refresh token reuse on session {SessionId} of user {UserId}; revoking the session", session.Id, session.UserId);
+            await RevokeSessionEntityAsync(session, now);
+            return InvalidRefreshToken<TokenPairDto>();
+        }
+
+        if (session.RevokedAt is not null || session.ExpiresAt <= now || !session.User.IsActive)
+            return InvalidRefreshToken<TokenPairDto>();
+
+        if (!await unitOfWork.TryConsumeRefreshTokenAsync(token.Id, now))
+            return InvalidRefreshToken<TokenPairDto>(); // a parallel refresh with the same token got there first
+
+        var (refreshToken, hash) = tokenService.CreateRefreshToken();
+        await unitOfWork.Repository<RefreshToken, Guid>().AddAsync(new RefreshToken { SessionId = session.Id, TokenHash = hash });
+        session.LastUsedAt = now;
+        session.UpdatedAt = now;
+        unitOfWork.Repository<UserSession, Guid>().Update(session);
+        await unitOfWork.SaveChangesAsync();
+
+        var (accessToken, accessExpiresAt) = tokenService.CreateAccessToken(session.User, session.Id, session.AuthenticationLevel);
+        return ServiceResult<TokenPairDto>.Ok(new TokenPairDto
+        {
+            AccessToken = accessToken,
+            AccessTokenExpiresAt = accessExpiresAt,
+            RefreshToken = refreshToken,
+            RefreshTokenExpiresAt = session.ExpiresAt,
+            SessionId = session.Id,
+        });
+    }
+
+    public async Task<ServiceResult> LogoutAsync(RefreshTokenDto dto)
+    {
+        var token = await unitOfWork.Repository<RefreshToken, Guid>()
+            .GetByIdWithSpecAsync(new RefreshTokenWithSpecs(tokenService.Hash(dto.RefreshToken)));
+
+        // Logging out with an unknown or already-ended token is not an error: the outcome the caller wants holds.
+        if (token?.Session is { RevokedAt: null } session)
+        {
+            await RevokeSessionEntityAsync(session, Now);
+            logger.LogInformation("User {UserId} logged out of session {SessionId}", session.UserId, session.Id);
+        }
+
+        return ServiceResult.Ok(localizer["Auth.LoggedOut"]);
+    }
+
+    public async Task<ServiceResult<CurrentUserDto>> GetCurrentUserAsync(Guid userId)
+    {
+        var user = await unitOfWork.Repository<User, Guid>().GetByIdWithSpecAsync(new UserWithSpecs(userId));
+        if (user is null || !user.IsActive)
+            return ServiceResult<CurrentUserDto>.Unauthorized(localizer[ErrorCodes.Unauthorized], ErrorCodes.Unauthorized);
+
+        var permissions = await permissionService.GetEffectivePermissionsAsync(userId);
+        var role = user.UserRoles.Select(r => r.Role).FirstOrDefault();
+        return ServiceResult<CurrentUserDto>.Ok(new CurrentUserDto
+        {
+            Id = user.Id,
+            Email = user.Email ?? string.Empty,
+            FullName = LocalizedText.Pick(user.FullName, user.FullNameAr),
+            PreferredLanguage = user.PreferredLanguage.ToString().ToLowerInvariant(),
+            Role = role?.Name,
+            RoleDisplayName = role is null ? null : LocalizedText.Pick(role.DisplayName, role.DisplayNameAr),
+            TwoFactorEnabled = user.TwoFactorEnabled,
+            TwoFactorRequired = PermissionCalculator.RequiresTwoFactor(permissions),
+            Permissions = permissions.Order().ToList(),
+        });
+    }
+
+    public async Task<ServiceResult> ChangePasswordAsync(Guid userId, Guid sessionId, ChangePasswordDto dto)
+    {
+        logger.LogInformation("User {UserId} changing password", userId);
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+            return ServiceResult.Unauthorized(localizer[ErrorCodes.Unauthorized], ErrorCodes.Unauthorized);
+
+        var result = await userManager.ChangePasswordAsync(user, dto.CurrentPassword, dto.NewPassword);
+        if (!result.Succeeded)
+        {
+            logger.LogWarning("Password change rejected for user {UserId}", userId);
+            return result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.PasswordMismatch))
+                ? ServiceResult.Fail(localizer["Auth.WrongCurrentPassword"], "Auth.WrongCurrentPassword")
+                : ServiceResult.ValidationError(IdentityErrors("newPassword", result), localizer["Auth.PasswordRejected"], "Auth.PasswordRejected");
+        }
+
+        // Every other device must sign in again with the new password.
+        await unitOfWork.RevokeUserSessionsAsync(userId, Now, exceptSessionId: sessionId);
+        return ServiceResult.Ok(localizer["Auth.PasswordChanged"]);
+    }
+
+    public async Task<ServiceResult<TwoFactorSetupDto>> GetTwoFactorSetupAsync(Guid userId)
+    {
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+            return ServiceResult<TwoFactorSetupDto>.Unauthorized(localizer[ErrorCodes.Unauthorized], ErrorCodes.Unauthorized);
+
+        if (user.TwoFactorEnabled)
+            return ServiceResult<TwoFactorSetupDto>.Conflict(localizer["Auth.TwoFactorAlreadyEnabled"], "Auth.TwoFactorAlreadyEnabled");
+
+        var key = await userManager.GetAuthenticatorKeyAsync(user);
+        if (string.IsNullOrEmpty(key))
+        {
+            await userManager.ResetAuthenticatorKeyAsync(user);
+            key = await userManager.GetAuthenticatorKeyAsync(user);
+        }
+
+        var issuer = Uri.EscapeDataString(_sessions.AuthenticatorIssuer);
+        var account = Uri.EscapeDataString(user.Email ?? user.Id.ToString());
+        return ServiceResult<TwoFactorSetupDto>.Ok(new TwoFactorSetupDto
+        {
+            SharedKey = string.Join(' ', key!.Chunk(4).Select(c => new string(c))).ToLowerInvariant(),
+            AuthenticatorUri = $"otpauth://totp/{issuer}:{account}?secret={key}&issuer={issuer}&digits=6",
+        });
+    }
+
+    public async Task<ServiceResult<TwoFactorEnabledDto>> EnableTwoFactorAsync(Guid userId, Guid sessionId, TwoFactorCodeDto dto, ClientInfo client)
+    {
+        logger.LogInformation("User {UserId} enabling two-factor authentication", userId);
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+            return ServiceResult<TwoFactorEnabledDto>.Unauthorized(localizer[ErrorCodes.Unauthorized], ErrorCodes.Unauthorized);
+
+        if (user.TwoFactorEnabled)
+            return ServiceResult<TwoFactorEnabledDto>.Conflict(localizer["Auth.TwoFactorAlreadyEnabled"], "Auth.TwoFactorAlreadyEnabled");
+
+        if (!await VerifyAuthenticatorCodeAsync(user, dto.Code))
+            return ServiceResult<TwoFactorEnabledDto>.Fail(localizer["Auth.InvalidTwoFactorCode"], "Auth.InvalidTwoFactorCode");
+
+        await userManager.SetTwoFactorEnabledAsync(user, true);
+        var recoveryCodes = await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, RecoveryCodeCount);
+
+        // Swap the password-only session the request came from for a multi-factor one.
+        var current = await unitOfWork.Repository<UserSession, Guid>().GetByIdWithSpecAsync(new UserSessionWithSpecs(sessionId, userId));
+        var rememberMe = current?.RememberMe ?? false;
+        if (current is { RevokedAt: null })
+            await RevokeSessionEntityAsync(current, Now);
+
+        var tokens = await OpenSessionAsync(user, AuthenticationLevel.MultiFactor, rememberMe, client);
+        return ServiceResult<TwoFactorEnabledDto>.Ok(new TwoFactorEnabledDto
+        {
+            RecoveryCodes = recoveryCodes?.ToList() ?? [],
+            Tokens = tokens,
+        });
+    }
+
+    public async Task<ServiceResult> DisableTwoFactorAsync(Guid userId, TwoFactorCodeDto dto)
+    {
+        logger.LogInformation("User {UserId} disabling two-factor authentication", userId);
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+            return ServiceResult.Unauthorized(localizer[ErrorCodes.Unauthorized], ErrorCodes.Unauthorized);
+
+        if (!user.TwoFactorEnabled)
+            return ServiceResult.Conflict(localizer["Auth.TwoFactorNotEnabled"], "Auth.TwoFactorNotEnabled");
+
+        var permissions = await permissionService.GetEffectivePermissionsAsync(userId);
+        if (PermissionCalculator.RequiresTwoFactor(permissions))
+            return ServiceResult.Forbidden(localizer["Auth.TwoFactorMandatory"], "Auth.TwoFactorMandatory");
+
+        if (!await VerifyAuthenticatorCodeAsync(user, dto.Code))
+            return ServiceResult.Fail(localizer["Auth.InvalidTwoFactorCode"], "Auth.InvalidTwoFactorCode");
+
+        await userManager.SetTwoFactorEnabledAsync(user, false);
+        await userManager.ResetAuthenticatorKeyAsync(user);
+        return ServiceResult.Ok(localizer["Auth.TwoFactorDisabled"]);
+    }
+
+    public async Task<ServiceResult<RecoveryCodesDto>> RegenerateRecoveryCodesAsync(Guid userId, TwoFactorCodeDto dto)
+    {
+        logger.LogInformation("User {UserId} regenerating recovery codes", userId);
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+            return ServiceResult<RecoveryCodesDto>.Unauthorized(localizer[ErrorCodes.Unauthorized], ErrorCodes.Unauthorized);
+
+        if (!user.TwoFactorEnabled)
+            return ServiceResult<RecoveryCodesDto>.Conflict(localizer["Auth.TwoFactorNotEnabled"], "Auth.TwoFactorNotEnabled");
+
+        if (!await VerifyAuthenticatorCodeAsync(user, dto.Code))
+            return ServiceResult<RecoveryCodesDto>.Fail(localizer["Auth.InvalidTwoFactorCode"], "Auth.InvalidTwoFactorCode");
+
+        var codes = await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, RecoveryCodeCount);
+        return ServiceResult<RecoveryCodesDto>.Ok(new RecoveryCodesDto { RecoveryCodes = codes?.ToList() ?? [] });
+    }
+
+    public async Task<ServiceResult<IReadOnlyList<SessionDto>>> GetSessionsAsync(Guid userId, Guid currentSessionId)
+    {
+        var sessions = await unitOfWork.Repository<UserSession, Guid>().ListAllWithSpecAsync(new UserSessionWithSpecs(userId, Now));
+        IReadOnlyList<SessionDto> items = sessions.Select(s => new SessionDto
+        {
+            Id = s.Id,
+            IsCurrent = s.Id == currentSessionId,
+            RememberMe = s.RememberMe,
+            MultiFactor = s.AuthenticationLevel == AuthenticationLevel.MultiFactor,
+            IpAddress = s.IpAddress,
+            UserAgent = s.UserAgent,
+            CreatedAt = s.CreatedAt,
+            LastUsedAt = s.LastUsedAt,
+            ExpiresAt = s.ExpiresAt,
+        }).ToList();
+
+        return ServiceResult<IReadOnlyList<SessionDto>>.Ok(items);
+    }
+
+    public async Task<ServiceResult> RevokeSessionAsync(Guid userId, Guid sessionId)
+    {
+        var session = await unitOfWork.Repository<UserSession, Guid>().GetByIdWithSpecAsync(new UserSessionWithSpecs(sessionId, userId));
+        if (session is null)
+        {
+            logger.LogWarning("Session {SessionId} not found for user {UserId}", sessionId, userId);
+            return ServiceResult.NotFound(localizer["Auth.SessionNotFound"], "Auth.SessionNotFound");
+        }
+
+        if (session.RevokedAt is null)
+            await RevokeSessionEntityAsync(session, Now);
+
+        return ServiceResult.Ok(localizer["Auth.SessionRevoked"]);
+    }
+
+    public async Task<ServiceResult> RevokeOtherSessionsAsync(Guid userId, Guid currentSessionId)
+    {
+        var count = await unitOfWork.RevokeUserSessionsAsync(userId, Now, exceptSessionId: currentSessionId);
+        logger.LogInformation("Revoked {Count} other sessions of user {UserId}", count, userId);
+        return ServiceResult.Ok(localizer["Auth.OtherSessionsRevoked"]);
+    }
+
+    private async Task<TokenPairDto> OpenSessionAsync(User user, AuthenticationLevel level, bool rememberMe, ClientInfo client)
+    {
+        var now = Now;
+        var session = new UserSession
+        {
+            UserId = user.Id,
+            AuthenticationLevel = level,
+            RememberMe = rememberMe,
+            IpAddress = client.IpAddress,
+            UserAgent = Truncate(client.UserAgent, 512),
+            CreatedAt = now,
+            UpdatedAt = now,
+            LastUsedAt = now,
+            ExpiresAt = now.AddHours(rememberMe ? _sessions.RememberMeHours : _sessions.SessionHours),
+        };
+        var (refreshToken, hash) = tokenService.CreateRefreshToken();
+        session.RefreshTokens.Add(new RefreshToken { TokenHash = hash, CreatedAt = now, UpdatedAt = now });
+
+        user.LastLoginAt = now;
+        user.UpdatedAt = now;
+
+        await unitOfWork.Repository<UserSession, Guid>().AddAsync(session);
+        unitOfWork.Repository<User, Guid>().Update(user);
+        await unitOfWork.SaveChangesAsync();
+        logger.LogInformation("User {UserId} signed in, session {SessionId}, level {Level}", user.Id, session.Id, level);
+
+        var (accessToken, accessExpiresAt) = tokenService.CreateAccessToken(user, session.Id, level);
+        return new TokenPairDto
+        {
+            AccessToken = accessToken,
+            AccessTokenExpiresAt = accessExpiresAt,
+            RefreshToken = refreshToken,
+            RefreshTokenExpiresAt = session.ExpiresAt,
+            SessionId = session.Id,
+        };
+    }
+
+    private async Task RevokeSessionEntityAsync(UserSession session, DateTime now)
+    {
+        session.RevokedAt = now;
+        session.UpdatedAt = now;
+        unitOfWork.Repository<UserSession, Guid>().Update(session);
+        await unitOfWork.SaveChangesAsync();
+    }
+
+    private async Task<(string Token, DateTime ExpiresAt)> CreateChallengeAsync(Guid userId, bool rememberMe)
+    {
+        var token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        var expiresAt = Now.AddMinutes(_sessions.TwoFactorChallengeMinutes);
+        var challenge = new TwoFactorChallenge(userId, rememberMe, expiresAt, Attempts: 0);
+        await cache.SetStringAsync(ChallengeKey(token), JsonSerializer.Serialize(challenge), ChallengeCacheOptions(expiresAt));
+        return (token, expiresAt);
+    }
+
+    private static DistributedCacheEntryOptions ChallengeCacheOptions(DateTime expiresAt) =>
+        new() { AbsoluteExpiration = new DateTimeOffset(expiresAt, TimeSpan.Zero) };
+
+    private string ChallengeKey(string challengeToken) => $"aiaetar:auth:2fa-challenge:{tokenService.Hash(challengeToken)}";
+
+    private async Task<bool> VerifyAuthenticatorCodeAsync(User user, string? code)
+    {
+        var cleaned = code?.Replace(" ", string.Empty).Replace("-", string.Empty);
+        return !string.IsNullOrEmpty(cleaned)
+            && await userManager.VerifyTwoFactorTokenAsync(user, userManager.Options.Tokens.AuthenticatorTokenProvider, cleaned);
+    }
+
+    private static string NormalizeRecoveryCode(string code) => code.Replace(" ", string.Empty).Trim();
+
+    private static string? Truncate(string? value, int max) => value is { Length: > 0 } && value.Length > max ? value[..max] : value;
+
+    private ServiceResult<T> InvalidCredentials<T>()
+    {
+        logger.LogWarning("Login failed: invalid credentials");
+        return ServiceResult<T>.Unauthorized(localizer["Auth.InvalidCredentials"], "Auth.InvalidCredentials");
+    }
+
+    private ServiceResult<T> LockedOut<T>(User user)
+    {
+        logger.LogWarning("Login refused: user {UserId} is locked out until {LockoutEnd}", user.Id, user.LockoutEnd);
+        return ServiceResult<T>.Fail(localizer["Auth.LockedOut"], "Auth.LockedOut", 423);
+    }
+
+    private ServiceResult<T> InvalidRefreshToken<T>() =>
+        ServiceResult<T>.Unauthorized(localizer["Auth.InvalidRefreshToken"], "Auth.InvalidRefreshToken");
+
+    private static Dictionary<string, string[]> IdentityErrors(string field, IdentityResult result) =>
+        new() { [field] = result.Errors.Select(e => e.Code).ToArray() };
+
+    private sealed record TwoFactorChallenge(Guid UserId, bool RememberMe, DateTime ExpiresAt, int Attempts);
+}
