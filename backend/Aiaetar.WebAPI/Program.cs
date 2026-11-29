@@ -1,0 +1,131 @@
+using System.Globalization;
+using System.Net;
+using System.Text.Json.Serialization;
+
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Serilog;
+
+using Aiaetar.Data.Contexts;
+using Aiaetar.Services.Helper;
+using Aiaetar.WebAPI.Extensions;
+using Aiaetar.WebAPI.Helpers;
+using Aiaetar.WebAPI.Middleware;
+using Aiaetar.WebAPI.Settings;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog((context, services, logger) => logger
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext()
+    .WriteTo.Console());
+
+// Controllers: enums as strings; model-binding failures use the same ServiceResult shape as validation (422).
+builder.Services
+    .AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
+    .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = context =>
+    {
+        var errors = context.ModelState
+            .Where(entry => entry.Value is { Errors.Count: > 0 })
+            .ToDictionary(entry => entry.Key, entry => entry.Value!.Errors.Select(e => e.ErrorMessage).ToArray());
+        var result = ServiceResult.ValidationError(errors);
+        return new ObjectResult(result) { StatusCode = result.StatusCode };
+    });
+
+// Localization: en default, en/ar from Accept-Language (CLAUDE.md "Localization").
+builder.Services.AddLocalization();
+var supportedCultures = new[] { new CultureInfo("en"), new CultureInfo("ar") };
+builder.Services.Configure<RequestLocalizationOptions>(options =>
+{
+    options.DefaultRequestCulture = new RequestCulture("en");
+    options.SupportedCultures = supportedCultures;
+    options.SupportedUICultures = supportedCultures;
+    options.RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()];
+});
+
+builder.Services.AddObservability(builder.Configuration);
+
+var corsSettings = builder.Configuration.GetSection(CorsSettings.SectionName).Get<CorsSettings>() ?? new CorsSettings();
+builder.Services.AddCors(options => options.AddPolicy(CorsSettings.PolicyName, policy => policy
+    .WithOrigins(corsSettings.AllowedOrigins)
+    .AllowAnyHeader()
+    .AllowAnyMethod()));
+
+// Behind Coolify's reverse proxy the client IP arrives in X-Forwarded-For; rate limiting depends on it.
+// Only private networks (the proxy's docker network) are trusted to set it.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+    foreach (var network in builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [])
+        options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+});
+
+var connectionString = ConnectionStringResolver.Resolve(builder.Configuration);
+builder.Services.AddDbContext<AiaetarDbContext>(options => options.UseNpgsql(connectionString));
+
+builder.Services.AddCaching(builder.Configuration, out var redis);
+builder.Services.AddDataProtection()
+    .SetApplicationName("Aiaetar")
+    .PersistKeysToStackExchangeRedis(redis, "aiaetar-dataprotection-keys");
+
+builder.Services.AddApplicationServices();
+builder.Services.AddIdentityService(builder.Configuration);
+builder.Services.AddRateLimiting(builder.Configuration);
+builder.Services.AddSwaggerDocumentation();
+
+if (builder.Environment.IsDevelopment())
+    builder.Services.AddHttpLogging(_ => { });
+
+var app = builder.Build();
+
+app.Logger.LogInformation("Database: {ConnectionString}", ConnectionStringResolver.Mask(connectionString));
+
+app.UseForwardedHeaders();
+
+if (app.Environment.IsDevelopment())
+{
+    await using (var scope = app.Services.CreateAsyncScope())
+    {
+        var context = scope.ServiceProvider.GetRequiredService<AiaetarDbContext>();
+        await context.Database.MigrateAsync();
+        await MockDataSeeder.SeedAsync(context);
+    }
+
+    app.UseOpenApi();
+    app.UseSwaggerUi();
+    app.UseHttpLogging();
+}
+
+if (app.Environment.IsProduction())
+    app.UseHsts();
+
+app.UseMiddleware<SecurityHeadersMiddleware>();
+app.UseHttpsRedirection();
+
+app.UseCors(CorsSettings.PolicyName);
+
+app.UseExceptionHandler("/error");
+app.UseMiddleware<ExceptionMiddleware>();
+
+app.UseRateLimiter();
+
+app.UseRequestLocalization();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+
+// Liveness probe for Coolify/Docker. Public on purpose: it reveals nothing beyond "the process is up".
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous().DisableRateLimiting();
+
+await app.RunAsync();
+
+public partial class Program;

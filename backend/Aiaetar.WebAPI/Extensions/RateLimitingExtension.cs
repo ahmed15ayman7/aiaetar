@@ -1,0 +1,66 @@
+using System.Text.Json;
+using System.Threading.RateLimiting;
+
+using Microsoft.Extensions.Localization;
+
+using Aiaetar.Services.Helper;
+using Aiaetar.Services.Resources;
+using Aiaetar.WebAPI.Settings;
+
+namespace Aiaetar.WebAPI.Extensions;
+
+public static class RateLimitingExtension
+{
+    // Login, 2FA, refresh-token, forgot/reset password — every OTP-driven endpoint.
+    public const string AuthPolicy = "auth";
+
+    // The public certificate/badge verification endpoint.
+    public const string VerifyPolicy = "verify";
+
+    public static IServiceCollection AddRateLimiting(this IServiceCollection services, IConfiguration configuration)
+    {
+        var settings = configuration.GetSection(RateLimitingSettings.SectionName).Get<RateLimitingSettings>()
+            ?? new RateLimitingSettings();
+
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+            // General policy: every endpoint, per client IP.
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => Window(
+                    settings.GeneralPermitLimit, settings.GeneralWindowSeconds)));
+
+            options.AddPolicy(AuthPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => Window(
+                    settings.AuthPermitLimit, settings.AuthWindowSeconds)));
+
+            options.AddPolicy(VerifyPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => Window(
+                    settings.VerifyPermitLimit, settings.VerifyWindowSeconds)));
+
+            options.OnRejected = async (context, cancellationToken) =>
+            {
+                var localizer = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<SharedResource>>();
+                var result = ServiceResult.Fail(
+                    localizer[ErrorCodes.RateLimitExceeded], ErrorCodes.RateLimitExceeded, StatusCodes.Status429TooManyRequests);
+                context.HttpContext.Response.ContentType = "application/json";
+                await context.HttpContext.Response.WriteAsync(
+                    JsonSerializer.Serialize(result, new JsonSerializerOptions(JsonSerializerDefaults.Web)), cancellationToken);
+            };
+        });
+
+        return services;
+    }
+
+    // RemoteIpAddress is the real client only because UseForwardedHeaders runs first (behind Coolify's proxy).
+    private static string ClientKey(HttpContext context) =>
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+    private static FixedWindowRateLimiterOptions Window(int permitLimit, int windowSeconds) => new()
+    {
+        PermitLimit = permitLimit,
+        Window = TimeSpan.FromSeconds(windowSeconds),
+        QueueLimit = 0,
+    };
+}

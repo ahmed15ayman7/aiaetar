@@ -1,0 +1,49 @@
+using Asp.Versioning;
+using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
+
+using Aiaetar.Repository.Interfaces;
+using Aiaetar.Repository.Repositories;
+using Aiaetar.Services.Resources;
+
+namespace Aiaetar.WebAPI.Helpers;
+
+public static class ServiceRegistration
+{
+    public static IServiceCollection AddApplicationServices(this IServiceCollection services)
+    {
+        // Data access
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped(typeof(IGenericRepository<,>), typeof(GenericRepository<,>));
+
+        // Validation: every validator in Aiaetar.Services, run by FluentValidationFilter on each action.
+        // Mapping is explicit in each service (no AutoMapper — see docs/backend/scaffold-plan.md).
+        services.AddValidatorsFromAssemblyContaining<SharedResource>();
+        services.AddScoped<FluentValidationFilter>();
+        services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o => o.Filters.AddService<FluentValidationFilter>());
+
+        // API versioning: /api/v1/...
+        services
+            .AddApiVersioning(options =>
+            {
+                options.DefaultApiVersion = new ApiVersion(1, 0);
+                options.AssumeDefaultVersionWhenUnspecified = false;
+                options.ReportApiVersions = true;
+                options.ApiVersionReader = new UrlSegmentApiVersionReader();
+            })
+            .AddMvc()
+            .AddApiExplorer(options =>
+            {
+                options.GroupNameFormat = "'v'VVV";
+                options.SubstituteApiVersionInUrl = true;
+            });
+
+        // Authorization: secure by default. Every endpoint needs an authenticated caller unless it is
+        // explicitly marked [AllowAnonymous] with a comment saying why it is public (feature prompt Rule 6).
+        // Permission policies (certificates.issue, payments.confirm, ...) arrive with the Identity feature.
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+        return services;
+    }
+}

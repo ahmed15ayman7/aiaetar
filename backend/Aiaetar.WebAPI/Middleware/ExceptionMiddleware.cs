@@ -1,0 +1,58 @@
+using System.Text.Json;
+
+using Microsoft.Extensions.Localization;
+
+using Aiaetar.Services.Helper;
+using Aiaetar.Services.Resources;
+
+namespace Aiaetar.WebAPI.Middleware;
+
+// The one error boundary (CLAUDE.md "Error handling"): decides the HTTP shape of every unexpected failure.
+public class ExceptionMiddleware(
+    RequestDelegate next,
+    ILogger<ExceptionMiddleware> logger,
+    IHostEnvironment environment,
+    IStringLocalizer<SharedResource> localizer)
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        try
+        {
+            await next(context);
+        }
+        catch (Exception ex) when (!context.Response.HasStarted)
+        {
+            var result = Map(ex);
+            if (result.StatusCode >= 500)
+                logger.LogError(ex, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);
+            else
+                logger.LogWarning("{ExceptionType} on {Method} {Path}", ex.GetType().Name, context.Request.Method, context.Request.Path);
+
+            context.Response.Clear();
+            context.Response.StatusCode = result.StatusCode;
+            context.Response.ContentType = "application/json";
+            await context.Response.WriteAsync(JsonSerializer.Serialize(result, JsonOptions));
+        }
+    }
+
+    private ServiceResult<string> Map(Exception ex) => ex switch
+    {
+        ValidationException validation => ServiceResult<string>.ValidationError(
+            validation.Errors, localizer[ErrorCodes.ValidationFailed]),
+        NotFoundException notFound => ServiceResult<string>.NotFound(
+            environment.IsDevelopment() ? notFound.Message : localizer[ErrorCodes.ResourceNotFound],
+            ErrorCodes.ResourceNotFound),
+        _ => environment.IsDevelopment()
+            ? new ServiceResult<string>
+            {
+                Success = false,
+                Message = ex.Message,
+                ErrorCode = ErrorCodes.ServerError,
+                StatusCode = 500,
+                Data = ex.ToString(),
+            }
+            : ServiceResult<string>.ServerError(localizer[ErrorCodes.ServerError]),
+    };
+}

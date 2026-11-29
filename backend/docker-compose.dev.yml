@@ -1,0 +1,25 @@
+# Local development only: Postgres + Redis matching appsettings.Development.json.
+# docker compose -f docker-compose.dev.yml up -d
+# The passwords below are throwaway values for a disposable local database. Never reuse them anywhere else.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: aiaetar
+      POSTGRES_USER: aiaetar
+      POSTGRES_PASSWORD: aiaetar_local_only
+    ports:
+      - "5432:5432"
+    volumes:
+      - aiaetar-postgres:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+    volumes:
+      - aiaetar-redis:/data
+
+volumes:
+  aiaetar-postgres:
+  aiaetar-redis:

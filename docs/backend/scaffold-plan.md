@@ -1,6 +1,14 @@
 # Backend foundation plan (scaffold, before any feature)
 
-Written against `backend/CLAUDE.md` and `backend/.claude/rules/dotnet_scaffold_prompt.md` (Phase 1 + Phase 2). The rules say no C# is written until this plan is approved. Status: **waiting for approval**.
+Written against `backend/CLAUDE.md` and `backend/.claude/rules/dotnet_scaffold_prompt.md` (Phase 1 + Phase 2).
+
+Status: **approved 2026-11-29 and scaffolded.** Approved choices:
+
+- The rules replace the scope's modular-monolith shape.
+- Redis runs from day one.
+- Tests use FluentAssertions, pinned to 7.x.
+
+Section 8 lists where the build differs from this plan and why.
 
 `<Solution>` = `Aiaetar`. The solution lives in `backend/`.
 
@@ -177,10 +185,47 @@ Each follows `dotnet_feature_prompt.md` (entity, configuration, specs, service, 
 6. **Notifications (email)**: SMTP, bilingual templates, a DB-backed send queue + `IHostedService`.
 7. **Audit**: append-only audit log written from a `SaveChanges` interceptor.
 
-## 7. Approval needed
+## 7. Approval (done)
 
 1. The scope reconciliation in section 1. The rules replace the modular-monolith shape.
 2. Redis as a day-one container on the VPS.
 3. The test assertion library (FluentAssertions 7.x pinned, or Shouldly).
 
 After approval: install the .NET 10 SDK, run `dotnet new` for the 5 projects, write the files above, run `dotnet build` + `dotnet test` + `dotnet list package --vulnerable --include-transitive`, and update section "المعمارية" of the scope doc to match.
+
+## 8. As built: differences from the plan
+
+Found while installing packages and running the vulnerability scan, which the scaffold prompt requires before writing code:
+
+| Plan said | Built | Why |
+|---|---|---|
+| AutoMapper | **No mapping library.** Each service maps explicitly (allowed by CLAUDE.md: "AutoMapper or manual"). | The last free AutoMapper (14.0.0) has 3 high-severity advisories (GHSA-rvv3-g6hj-g44x, GHSA-gpwp-5797-mjff, GHSA-6vhm-j9h7-f9gh). The fixed versions (15+) need a paid license. |
+| `FluentValidation.AspNetCore` auto-validation | `FluentValidation.DependencyInjectionExtensions` + `Helpers/FluentValidationFilter.cs` | The package is marked deprecated (legacy). The filter runs every registered validator before the action and throws `ValidationException`, which `ExceptionMiddleware` maps to 422. Same behavior, no deprecated package. |
+| xunit 2 | xunit.v3 on Microsoft.Testing.Platform (`global.json`) | xunit 2 is deprecated, and .NET 10's `dotnet test` no longer runs VSTest. |
+| `Microsoft.AspNetCore.OpenApi` | Removed | NSwag generates the docs, so the package had no call site (dependencies rule). |
+| `coverlet.collector` | Removed | VSTest-only, so it does nothing under the new runner. Add coverage when CI exists. |
+| `OpenTelemetry.Instrumentation.EntityFrameworkCore` | `1.21.0-beta.2` | It has never shipped a stable release. This beta matches the other OpenTelemetry packages (1.21.0). |
+| Microsoft packages "latest" | Pinned to 10.0.x (Npgsql 10.0.4) | The latest is 11.0, which needs .NET 11 (STS). We stay on .NET 10 LTS. |
+| — | `UseForwardedHeaders` first in the pipeline, trusting only private networks | Behind Coolify's proxy every request would otherwise come from the proxy's IP, and per-IP rate limiting would throttle all users together. |
+| — | Fallback authorization policy: authenticated user | Secure by default. A public endpoint must say `[AllowAnonymous]` with a comment explaining why (feature prompt Rule 6). |
+| — | `GET /health` (anonymous, no rate limit) and `Controllers/ErrorController.cs` (`[ApiVersionNeutral]`) | Liveness for Coolify, and the target `UseExceptionHandler("/error")` needs. |
+| — | `Settings/` folder for typed options; `.dockerignore` | Typed settings classes from the pipeline-order list need a home. |
+
+Verified on 2026-11-29:
+
+- `dotnet build`: 0 warnings.
+- `dotnet test`: 14/14 pass. Covers:
+  - layering rules 1 and 4;
+  - en/ar resources for every foundation key;
+  - `/health`;
+  - the security headers;
+  - an Arabic `ServiceResult` from `/error`.
+- `dotnet list package --vulnerable --include-transitive`: none.
+- `dotnet list package --deprecated`: none.
+- A real Development run against Postgres 16 and Redis:
+  - the database was created and migrations applied;
+  - Swagger returned 200;
+  - a protected route returned 401;
+  - the password was masked in the startup log.
+- `dotnet publish` output contains `ar/` and `en/` satellites.
+- The Dockerfile hasn't been built yet: there was no Docker daemon in the build environment. The Dockerfile fails its own build if `ar/` is missing.

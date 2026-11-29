@@ -4,11 +4,11 @@ Nov 26, 2026 · @Ahmed Ayman
 
 ## الملخص والقرارات المعتمدة
 
-الباك إند هيبقى Modular Monolith بـ .NET 10 وPostgreSQL، وهيتنشر بـ Docker على VPS عن طريق Coolify. أول إطلاق (MVP) هيكون الشهادات الموقّعة رقمياً والتحقق العام بالـ QR. كل نقطة تكامل مستقبلية (LMS، الدفع، الجهات الخارجية، ERP) ليها مكان محجوز في التصميم من أول يوم.
+الباك إند هيبقى تطبيق .NET 10 واحد بأربع طبقات (حسب قواعد backend/CLAUDE.md) وPostgreSQL، وهيتنشر بـ Docker على VPS عن طريق Coolify. أول إطلاق (MVP) هيكون الشهادات الموقّعة رقمياً والتحقق العام بالـ QR. كل نقطة تكامل مستقبلية (LMS، الدفع، الجهات الخارجية، ERP) ليها مكان محجوز في التصميم من أول يوم.
 
 | المحور | القرار | السبب |
 | --- | --- | --- |
-| المعمارية | Modular Monolith | نشر واحد وصيانة سهلة، وأي موديول يتفصل لخدمة بعدين |
+| المعمارية | تطبيق واحد بأربع طبقات: Data وRepository وServices وWebAPI (اتغيّرت من Modular Monolith في 2026-11-29) | نشر واحد وصيانة سهلة، والموديولات فولدرات جوه كل طبقة ممكن تتفصل بعدين |
 | اللغة والإطار | .NET 10 (LTS) + ASP.NET Core | دعم طويل المدى حتى نوفمبر 2028 |
 | قاعدة البيانات | PostgreSQL + EF Core | نفس اللي الموقع شغال عليها، وschema منفصل لكل موديول |
 | الواجهة | Next.js (لوحة التحكم + الموقع العام) | نفس هوية البروتوتايب والـ Design System |
@@ -42,7 +42,7 @@ Nov 26, 2026 · @Ahmed Ayman
 | صفحة التحقق | مسار على الموقع الأساسي (/verify) | الـ QR بيشاور على <الدومين>/verify/\<VerifyCode> |
 | الإيميل | SMTP إيميل المعهد الحالي | حدود الإرسال اليومية بتتراعى في طابور الإرسال بتاع الإصدار الجماعي |
 | النسخ الاحتياطي الخارجي | مش دلوقتي | snapshots مزوّد الـ VPS بس، والخطر متسجل في المخاطر |
-| الحجم | أقل من 5 آلاف شهادة في السنة، وأقل من 10 موظفين | سيرفر واحد يكفي، ومفيش داعي لـ Redis في R1 |
+| الحجم | أقل من 5 آلاف شهادة في السنة، وأقل من 10 موظفين | سيرفر واحد يكفي. Redis موجود من أول يوم للكاش ومفاتيح الحماية (حسب قواعد الباك) |
 | الاحتفاظ بالبيانات | للأبد | ملفات الاستيراد والتصدير بس اللي بتتمسح بعد 90 يوم |
 | لغة الواجهة | حسب المستخدم | User.PreferredLanguage، واللغة الافتراضية إنجليزي |
 
@@ -86,41 +86,39 @@ Nov 26, 2026 · @Ahmed Ayman
 
 ## المعمارية
 
-السيستم عبارة عن تطبيق .NET واحد، بيتنشر كـ api وworker، وجواه 11 موديول معزولين عن بعض. الواجهات التلاتة بتكلم الـ API بس، ومفيش واحدة فيهم بتلمس القاعدة.
+> **تحديث 2026-11-29:** المعمارية اتغيّرت عشان تمشي على قواعد ‎.NET‏ المعتمدة (`backend/CLAUDE.md`). التفاصيل كاملة في `docs/backend/scaffold-plan.md`.
 
-&#91;embedded content: معمارية السيستم · 3 واجهات، 11 موديول، 4 خدمات بنية تحتية\]
-
-الشغل التقيل بيتنفذ في الـ worker، زي الـ PDF والإصدار الجماعي والإشعارات، فالـ API بيفضل سريع. أي حاجة بتكلم نظام خارجي بتعدي على adapter.
+السيستم عبارة عن تطبيق .NET واحد (‎.NET 10 LTS‏)، متقسم لأربع طبقات، كل طبقة مشروع لوحده، والاتجاه بينهم في ناحية واحدة بس. الواجهات التلاتة بتكلم الـ API بس، ومفيش واحدة فيهم بتلمس القاعدة.
 
 ### هيكل الحل
 
 ```text
-Aiaetar.sln
-├─ src/
-│  ├─ Host/Aiaetar.Api            ← Program.cs والـ middleware وتسجيل الموديولات
-│  ├─ Host/Aiaetar.Worker         ← Hangfire والـ Outbox والمهام المجدولة
-│  ├─ BuildingBlocks/             ← Domain وApplication وInfrastructure المشتركين (Result، Outbox، Audit، Files)
-│  └─ Modules/
-│     └─ Certificates/
-│        ├─ Certificates.Domain          ← الكيانات والقواعد والحالات
-│        ├─ Certificates.Application     ← الـ features كـ vertical slices (Command/Query + Handler + Validator)
-│        ├─ Certificates.Infrastructure  ← الـ DbContext والـ schema والـ migrations والـ PDF والتوقيع
-│        ├─ Certificates.Endpoints       ← Minimal APIs
-│        └─ Certificates.Contracts       ← اللي مسموح للموديولات التانية تشوفه بس (DTOs + أحداث)
-└─ tests/  (Unit · Integration · Architecture)
+backend/
+├─ Aiaetar.Data          ← الكيانات، إعدادات EF، الـ DbContext، الـ migrations
+├─ Aiaetar.Repository    ← Generic Repository + Unit of Work + Specifications
+├─ Aiaetar.Services      ← الـ services والـ DTOs والـ validators والمهام الخلفية وملفات الترجمة (en/ar)
+├─ Aiaetar.WebAPI        ← الـ controllers والـ middleware وتسجيل الخدمات
+└─ Aiaetar.WebAPI.Tests  ← اختبارات المعمارية والوحدات والتكامل
 ```
 
+- **الموديولات الـ11:** بقت فولدرات feature جوه كل طبقة، زي `Services/CertificateService/` و`Controllers/CertificatesController.cs`. لو احتجنا نفصل موديول لخدمة مستقلة بعدين، بنطلّع الفولدرات بتاعته.
+- **طريقة الشغل:** service و controller رفيع وغلاف رد واحد (`ServiceResult`) فيه `ErrorCode` ثابت. مفيش mediator.
+- **الشغل الخلفي:** الإصدار الجماعي والـ PDF والإيميلات بتتنفذ بـ `IHostedService` جوه الـ API، وبتعتمد على صفوف jobs محفوظة في القاعدة. مفيش worker منفصل ولا Hangfire في R1.
+- **بين الموديولات:** عملية واحدة على قاعدة واحدة، والكتابة على أكتر من جدول بتبقى جوه transaction. الـ Outbox هيرجع مع الـ Webhooks في R3.
 - **المكتبات:**
-  - EF Core 10 + Npgsql للقاعدة.
-  - FluentValidation للتحقق من المدخلات.
-  - mediator مفتوح المصدر بيتولّد وقت الـ build (بدل MediatR اللي بقى مدفوع).
-  - Hangfire للمهام الخلفية.
-  - Serilog وOpenTelemetry للمراقبة.
-- **التواصل بين الموديولات:** الحدث بيتكتب في الـ Outbox في نفس الـ transaction، والـ worker هو اللي بيوصّله. لما موديول يتفصل بعدين، الـ Outbox بيبعت لـ RabbitMQ بدل التوصيل جوه نفس العملية، ومن غير ما نغيّر الـ handlers.
+  - EF Core 10 + Npgsql.
+  - ASP.NET Identity + JWT.
+  - FluentValidation.
+  - Redis للكاش ومفاتيح الحماية من أول يوم.
+  - Serilog وOpenTelemetry.
+  - NSwag.
+  - Asp.Versioning.
+- **التحويل بين الكيانات والـ DTOs:** بيتكتب يدوي في كل service. AutoMapper اتشال لأن نسخته المجانية فيها ثغرات والنسخ المصلّحة بفلوس.
+- **النصوص ثنائية اللغة:** عمود `Name` (إنجليزي) + `NameAr`. الـ API بيرجّع حقل واحد حسب `Accept-Language`.
 
 ## الموديولات
 
-السيستم مقسوم لـ 11 موديول. كل موديول ليه schema لوحده في القاعدة، ومابيقراش جداول موديول تاني مباشرة. التواصل بينهم بطريقتين بس: واجهة عامة (Contracts) للاستعلام، أو حدث (Integration Event) عن طريق الـ Outbox. ده اللي يخلي فصل أي موديول لخدمة مستقلة بعدين ممكن.
+السيستم مقسوم لـ 11 موديول، وكل موديول فولدر feature جوه كل طبقة (شوف قسم المعمارية). القاعدة واحدة بـ DbContext واحد. الأحداث اللي في الجدول تحت بقت أسماء للعمليات، ومش رسايل بتتبعت بين موديولات في R1.
 
 | الموديول | مسؤول عن | أهم الأحداث اللي بيطلعها | الإصدار |
 | --- | --- | --- | --- |
@@ -162,7 +160,7 @@ Aiaetar.sln
 | BulkIssueJob (certificates) | الملف المرفوع، نتيجة التحقق من كل صف، التقدم، الأخطاء | → شهادات |
 | StoredFile (files) | Bucket، Key، ContentType، Size، Sha256، OwnerModule | بيشاور على MinIO |
 | AuditEntry (audit) | ActorId، Action، Entity، EntityId، Before/After (jsonb)، Ip، At | للإضافة بس، مايتعدلش ولا يتمسح |
-| OutboxMessage (كل schema) | Type، Payload، OccurredAt، ProcessedAt، Attempts | توصيل الأحداث بضمان |
+| OutboxMessage (R3) | Type، Payload، OccurredAt، ProcessedAt، Attempts | بيرجع مع الـ Webhooks في R3، ومش موجود في R1 |
 
 قواعد ثابتة في كل الجداول:
 
@@ -733,12 +731,12 @@ AIAETAR · {عنوان_المعهد} · {إيميل_التواصل}
 | الحاوية | الدور | ملاحظات |
 | --- | --- | --- |
 | api | ASP.NET Core: الـ API والـ SignalR | stateless، فنقدر نشغّل منه أكتر من نسخة |
-| worker | نفس الكود بـ profile مختلف: الـ Outbox، الإصدار الجماعي، الإشعارات، المهام المجدولة | Hangfire بتخزين على PostgreSQL |
+| (جوه api) | المهام الخلفية بـ IHostedService: الإصدار الجماعي، الإشعارات، المهام المجدولة | مفيش worker منفصل في R1. بيتفصل لما الحمل يطلب |
 | pdf-renderer | Chromium من غير واجهة (Playwright) بيحوّل قالب الشهادة لـ PDF | معزول ومالوش وصول للإنترنت |
 | web | Next.js: لوحة التحكم والموقع العام وصفحة التحقق | ممكن تتقسم لتطبيقين بعدين |
 | postgres | PostgreSQL 17 | volume مستقل، ومابيتفتحش على الإنترنت |
 | minio | تخزين الملفات | buckets: certificates (ماتتمسحش)، photos، imports، exports |
-| redis | cache + backplane للـ SignalR لما يبقى فيه أكتر من نسخة api | مش محتاجينه بالحجم ده، نضيفه لما نشغّل أكتر من نسخة api |
+| redis | الكاش ومفاتيح Data Protection من أول يوم، وبعدين backplane للـ SignalR في R2 | مطلوب حسب قواعد الباك |
 | seq أو Grafana stack | اللوجز والمراقبة | تفاصيلها في قسم الجودة |
 
 - **الدومينات:** الموقع العام على الدومين الأساسي، واللوحة على app.، والـ API على api.، والتحقق على المسار /verify في الموقع العام.
@@ -757,7 +755,7 @@ AIAETAR · {عنوان_المعهد} · {إيميل_التواصل}
 | النوع | الأداة | بيغطي إيه |
 | --- | --- | --- |
 | Unit | xUnit | قواعد الدومين: حالات الشهادة، الترقيم، التحقق من الرقم القومي |
-| Integration | xUnit + Testcontainers (PostgreSQL وMinIO حقيقيين) | الـ endpoints من أولها لآخرها، الصلاحيات، الـ Outbox |
+| Integration | xUnit v3 + Testcontainers (PostgreSQL وRedis وMinIO حقيقيين) | الـ endpoints من أولها لآخرها، الصلاحيات، المهام الخلفية |
 | Architecture | NetArchTest | مفيش موديول بيستخدم الداخل بتاع موديول تاني، وكل endpoint ليه صلاحية |
 | شكل الـ PDF | Snapshot لصورة الشهادة + فحص صحة التوقيع | العربي مايتكسرش، والتوقيع صحيح |
 | E2E | Playwright على staging | رحلات البروتوتايب الأساسية: إصدار واعتماد وتحقق |
@@ -766,7 +764,7 @@ AIAETAR · {عنوان_المعهد} · {إيميل_التواصل}
 
 - **اللوجز:** منظّمة بـ Serilog، وكل طلب ليه correlation id بيظهر كمان في رسالة الخطأ.
 - **القياسات:** OpenTelemetry للـ traces والـ metrics، وتتعرض في Seq في R1 أو Grafana بعدين.
-- **التنبيهات:** لو الـ API وقع، أو نسبة أخطاء 5xx زادت، أو الـ Outbox اتأخر أكتر من 5 دقايق، أو النسخ الاحتياطي فشل، أو شهادة التوقيع فاضل على انتهائها أقل من 30 يوم.
+- **التنبيهات:** لو الـ API وقع، أو نسبة أخطاء 5xx زادت، أو مهمة خلفية اتأخرت أكتر من 5 دقايق، أو النسخ الاحتياطي فشل، أو شهادة التوقيع فاضل على انتهائها أقل من 30 يوم.
 - **فحص الصحة:** endpoints /health/live و/health/ready، وCoolify بيستخدمهم في النشر من غير وقف للخدمة.
 
 ### قواعد الشغل مع Claude وCursor
@@ -788,7 +786,7 @@ AIAETAR · {عنوان_المعهد} · {إيميل_التواصل}
 - [ ] CI على GitHub Actions فيه build واختبارات واختبارات معمارية
 - [ ] VPS وCoolify وبيئة staging بدومين وTLS
 - [ ] موديول Identity: الدخول، والـ refresh، والـ 2FA، والصلاحيات، وأول مستخدم لـ د. فرحات
-- [ ] سجل التدقيق والـ Outbox والـ worker
+- [ ] سجل التدقيق والمهام الخلفية (IHostedService)
 - [ ] شاشة الدخول وهيكل لوحة التحكم في Next.js من الـ Design System، مربوطين بالـ API
 
 ### R1a — شهادات الأفراد والتحقق (من أسبوع 3 لأسبوع 8)، وبعده R1b (من أسبوع 9 لأسبوع 14) — تفاصيله في قسم القوالب والبادجات
