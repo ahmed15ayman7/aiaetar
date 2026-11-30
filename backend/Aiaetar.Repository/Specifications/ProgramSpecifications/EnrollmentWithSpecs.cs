@@ -39,6 +39,16 @@ public class EnrollmentWithSpecs : BaseSpecification<Enrollment>
     // hash index is safe here, unlike a short OTP).
     public static EnrollmentWithSpecs ByReceiptLink(string tokenHash) => new(x => x.ReceiptLinkTokenHash == tokenHash, fullIncludes: true);
 
+    // Cohort start reminders: everyone still registered in a cohort that starts on that day, with what the email needs.
+    public static EnrollmentWithSpecs StartingOn(DateOnly day) =>
+        new(x => x.Cohort!.StartDate == day && x.Status == EnrollmentStatus.Registered && x.Cohort.Status != CohortStatus.Cancelled, fullIncludes: true);
+
+    // The CEO's daily digest: transfers waiting for a decision (no navigations; only the dates are read).
+    public static EnrollmentWithSpecs ReceiptsWaiting() => new(x => x.PaymentStatus == PaymentStatus.ReceiptSubmitted);
+
+    // Several enrollments with person, cohort and program, for emails after a bulk change.
+    public static EnrollmentWithSpecs ByIdsWithDetails(IReadOnlyCollection<Guid> ids) => new(x => ids.Contains(x.Id), fullIncludes: true);
+
     private EnrollmentWithSpecs(Expression<Func<Enrollment, bool>> criteria, bool fullIncludes = false)
         : base(criteria)
     {

@@ -56,6 +56,17 @@ public class CertificateWithSpecs : BaseSpecification<Certificate>
         ForVerification(x => x.Serial != null && x.PersonId == personId && x.Status == CertificateStatus.Issued
             && (x.ExpiresAt == null || x.ExpiresAt > now));
 
+    // Expiry reminders: issued certificates whose validity ends inside the window.
+    public static CertificateWithSpecs ExpiringBetween(DateTime from, DateTime to) =>
+        ForVerification(x => x.Serial != null && x.Status == CertificateStatus.Issued && x.ExpiresAt != null && x.ExpiresAt >= from && x.ExpiresAt < to);
+
+    // A lost-certificate link: every issued certificate of the person (any status but draft).
+    public static CertificateWithSpecs AllIssuedForPerson(Guid personId) => ForVerification(x => x.Serial != null && x.PersonId == personId);
+
+    // The CEO's daily digest: how many are waiting for approval.
+    public static CertificateWithSpecs AwaitingApproval() =>
+        new(x => x.Versions.Any(v => v.State == CertificateVersionState.PendingApproval));
+
     private static CertificateWithSpecs ForVerification(Expression<Func<Certificate, bool>> criteria)
     {
         var spec = new CertificateWithSpecs(criteria);

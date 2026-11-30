@@ -8,6 +8,7 @@ public class CreateUserDto
     public string Role { get; set; } = string.Empty;
     public string PreferredLanguage { get; set; } = "ar";
 
-    // Temporary: replaced by an invitation email once the Notifications feature exists.
-    public string Password { get; set; } = string.Empty;
+    // Normally empty: the new user gets an invitation email to choose their own password (link valid one hour).
+    // A password set here is for a user who can't receive email yet; they should change it at first sign-in.
+    public string? Password { get; set; }
 }

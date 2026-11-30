@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 
 using QRCoder;
 
+using Aiaetar.Services.Helper;
+
 namespace Aiaetar.Services.Services.CertificatePdfService;
 
 // The certificate as one self-contained HTML page (A4 landscape), in the Design System's navy and gold.
@@ -15,9 +17,6 @@ public static partial class CertificateHtmlBuilder
     // Scope: on every certificate.
     public const string Disclaimer =
         "مستند تأهيل / تدريب صادر عن AIAETAR وفق نطاقه المبيّن، ولا يُعد اعتمادًا حكوميًا أو شهادة مطابقة ISO صادرة عن جهة منح شهادات معتمدة.";
-
-    private static readonly string[] ArabicMonths =
-        ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 
     // preview: the verification page's image, marked "نسخة عرض" so it can't pass for the signed document.
     public static string Build(CertificatePdfModel m, bool preview = false)
@@ -124,7 +123,7 @@ public static partial class CertificateHtmlBuilder
                 ? $"<bdi>{E(value)}</bdi>"
                 : "—");
 
-    private static string ArabicDate(DateTime date) => $"{date.Day} {ArabicMonths[date.Month - 1]} {date.Year}";
+    private static string ArabicDate(DateTime date) => DateText.Ar(date);
 
     private static string E(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
 

@@ -35,6 +35,32 @@ public class AuthController(IAuthService authService) : ControllerBase
     public async Task<IActionResult> LoginTwoFactor([FromBody] TwoFactorLoginDto dto) =>
         new ResultActionResult<LoginResultDto>(await authService.CompleteTwoFactorLoginAsync(dto, HttpContext.GetClientInfo()));
 
+    // Public: someone who forgot their password can't sign in. Always the same answer, under the auth rate limit.
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingExtension.AuthPolicy)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto) =>
+        new ResultActionResult(await authService.ForgotPasswordAsync(dto));
+
+    // Public: the emailed token (invitation or reset; one hour, single use) is the credential.
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingExtension.AuthPolicy)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto) =>
+        new ResultActionResult(await authService.ResetPasswordAsync(dto));
+
+    // Public: pressed from a security alert email, possibly while someone else holds the account. The signed token
+    // in the email is the credential, and all it can do is end that account's sessions.
+    [HttpPost("not-me")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingExtension.AuthPolicy)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> NotMe([FromBody] NotMeDto dto) =>
+        new ResultActionResult(await authService.NotMeAsync(dto));
+
     // Public: the access token has expired by the time this is called; the refresh token is the credential.
     [HttpPost("refresh")]
     [AllowAnonymous]

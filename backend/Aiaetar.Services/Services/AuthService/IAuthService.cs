@@ -13,6 +13,15 @@ public interface IAuthService
     Task<ServiceResult<CurrentUserDto>> GetCurrentUserAsync(Guid userId);
     Task<ServiceResult> ChangePasswordAsync(Guid userId, Guid sessionId, ChangePasswordDto dto);
 
+    // Always the same answer, whether or not the email exists (CLAUDE.md "Security": account enumeration).
+    Task<ServiceResult> ForgotPasswordAsync(ForgotPasswordDto dto);
+
+    // Sets a password from an invitation or reset link (one hour, single use); ends every session.
+    Task<ServiceResult> ResetPasswordAsync(ResetPasswordDto dto);
+
+    // "This wasn't me" in a security alert: ends every session of the account and voids pending reset links.
+    Task<ServiceResult> NotMeAsync(NotMeDto dto);
+
     Task<ServiceResult<TwoFactorSetupDto>> GetTwoFactorSetupAsync(Guid userId);
     Task<ServiceResult<TwoFactorEnabledDto>> EnableTwoFactorAsync(Guid userId, Guid sessionId, TwoFactorCodeDto dto, ClientInfo client);
     Task<ServiceResult> DisableTwoFactorAsync(Guid userId, TwoFactorCodeDto dto);

@@ -10,6 +10,7 @@ using Aiaetar.Data.Security;
 using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Services.FileService;
+using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.PeopleService.Rules;
 
 using Person = Aiaetar.Data.Entities.Person;
@@ -34,6 +35,61 @@ public static class MockDataSeeder
         await SeedCertificatesAsync(context);
         await SeedFilesAsync(context, storage);
         await SeedVerificationAsync(context, storage);
+        await SeedEmailsAsync(context);
+    }
+
+    // The send log with every state: sent (with an attachment), waiting for a retry after a server error, given up,
+    // and skipped for a trainee who unsubscribed (who is marked opted out). Bodies are empty: these were never real.
+    public static async Task SeedEmailsAsync(AiaetarDbContext context)
+    {
+        if (await context.EmailMessages.AnyAsync())
+            return;
+
+        var now = DateTime.UtcNow;
+        var people = await context.People.Where(p => p.DeletedAt == null && p.Email != null).OrderBy(p => p.FullName).Take(4).ToListAsync();
+        var ceo = await context.Users.FirstAsync(u => u.Email == "ceo@dev.aiaetar.local");
+        if (people.Count < 4)
+            return;
+
+        people[3].EmailOptOut = true;
+        people[3].EmailOptOutAt = now.AddDays(-10);
+
+        EmailMessage Message(string key, string subject, EmailStatus status, DateTime createdAt, Person? person = null, User? user = null) => new()
+        {
+            TemplateKey = key,
+            ToAddress = person?.Email ?? user!.Email!,
+            ToName = person?.FullName ?? user!.FullName,
+            Subject = subject,
+            Status = status,
+            Priority = EmailPriority.Normal,
+            Attempts = status == EmailStatus.Skipped ? 0 : 1,
+            NextAttemptAt = createdAt,
+            SentAt = status == EmailStatus.Sent ? createdAt.AddMinutes(1) : null,
+            PersonId = person?.Id,
+            UserId = user?.Id,
+            CreatedAt = createdAt,
+            UpdatedAt = createdAt,
+        };
+
+        var retrying = Message(EmailTemplateCatalog.PaymentConfirmed, "تم استلام دفعتك | Payment received", EmailStatus.Pending, now.AddMinutes(-20), people[1]);
+        retrying.Attempts = 2;
+        retrying.NextAttemptAt = now.AddMinutes(10);
+        retrying.LastError = "Connection refused (mail.example.com:587)";
+        retrying.HtmlBody = "<p>Sample message (development data).</p>"; // it will really go out, to the pickup folder
+        retrying.TextBody = "Sample message (development data).";
+
+        var failed = Message(EmailTemplateCatalog.CohortReminder, "تذكير | Reminder", EmailStatus.Failed, now.AddDays(-2), people[2]);
+        failed.Attempts = 5;
+        failed.LastError = "550 5.1.1 Mailbox does not exist";
+
+        var skipped = Message(EmailTemplateCatalog.ExpiryReminder, "تذكير انتهاء الصلاحية | Expiry reminder", EmailStatus.Skipped, now.AddDays(-1), people[3]);
+        skipped.LastError = "Recipient unsubscribed";
+
+        context.EmailMessages.AddRange(
+            Message(EmailTemplateCatalog.CertificateReady, "شهادتك من AIAETAR جاهزة | Your AIAETAR certificate is ready", EmailStatus.Sent, now.AddDays(-3), people[0]),
+            Message(EmailTemplateCatalog.DailyDigest, "مستني اعتمادك | Waiting for you", EmailStatus.Sent, now.AddHours(-4), user: ceo),
+            retrying, failed, skipped);
+        await context.SaveChangesAsync();
     }
 
     // Two months of checks on the public page (every result, a guessed code, a right serial with the wrong name)

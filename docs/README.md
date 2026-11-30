@@ -6,7 +6,7 @@ Everything the system is built from: the agreed scope, the institute's own docum
 |---|---|
 | [`scope/AIAETAR-System-Scope.md`](scope/AIAETAR-System-Scope.md) | The full system scope and every decision from the question rounds (Arabic). Snapshot of the live doc at https://claude.ai/artifact/1uAurSydGg1KjyCnvwBYQv. Its 4 diagrams are only in the live doc. |
 | [`backend/scaffold-plan.md`](backend/scaffold-plan.md) | The backend foundation plan, file by file, written against `backend/CLAUDE.md` (approved and built). |
-| `backend/identity.md`, `people.md`, `programs.md`, `certificates.md`, `files-and-pdf.md`, `verification.md` | One page per backend feature: rules, endpoints, development data, what's left. |
+| `backend/identity.md`, `people.md`, `programs.md`, `certificates.md`, `files-and-pdf.md`, `verification.md`, `notifications.md` | One page per backend feature: rules, endpoints, development data, what's left. |
 | [`references/source/`](references/source/) | The institute's original files: the 20 certificate templates, the badges policy guide, the master institutional manual, the IMS coding guide, and the institute profile. |
 | [`references/markdown/`](references/markdown/) | The same documents converted to Markdown, for search and for AI agents. |
 | [`design/design-system/`](design/design-system/) | The AIAETAR design system: `tokens.json`, `components/bundle.js` + `bundle.css`, component READMEs and previews. Live version: https://claude.ai/artifact/FkJNJ81NdpduWKzAzoESbJ |

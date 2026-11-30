@@ -13,6 +13,7 @@ public class CertificateVersionWithSpecs : BaseSpecification<CertificateVersion>
         : base(x => x.Id == id)
     {
         AddInclude("Certificate.Template");
+        AddInclude("Certificate.Person");
     }
 
     // The PDF job's next batch: approved versions waiting for their PDF, oldest approval first.

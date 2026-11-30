@@ -13,6 +13,7 @@ using Aiaetar.Data.Enums;
 using Aiaetar.Data.Security;
 using Aiaetar.Repository.Interfaces;
 using Aiaetar.Repository.Specifications.CertificateSpecifications;
+using Aiaetar.Repository.Specifications.NotificationSpecifications;
 using Aiaetar.Repository.Specifications.Paginated;
 using Aiaetar.Repository.Specifications.PeopleSpecifications;
 using Aiaetar.Repository.Specifications.VerificationSpecifications;
@@ -22,6 +23,7 @@ using Aiaetar.Services.Services.CertificatePdfService;
 using Aiaetar.Services.Services.CertificateService;
 using Aiaetar.Services.Services.FileService;
 using Aiaetar.Services.Services.FileService.Dtos;
+using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.PeopleService.Rules;
 using Aiaetar.Services.Services.VerificationService.Dtos;
 using Aiaetar.Services.Settings;
@@ -33,6 +35,8 @@ public class VerificationService(
     IFileService fileService,
     IFieldEncryptor encryptor,
     ITurnstileVerifier turnstile,
+    INotificationService notifications,
+    LinkTokens linkTokens,
     IDistributedCache cache,
     IOptions<VerificationSettings> settings,
     IOptions<PdfSettings> site,
@@ -95,6 +99,53 @@ public class VerificationService(
     public Task<ServiceResult<FileDownload>> GetPdfAsync(string code) => DownloadAsync(code, s => s.PdfFileId, "pdf");
 
     public Task<ServiceResult<FileDownload>> GetPreviewAsync(string code) => DownloadAsync(code, s => s.PreviewFileId, "png");
+
+    public async Task<ServiceResult> RequestLostCertificatesAsync(LostCertificatesRequestDto dto, VerificationContext context)
+    {
+        if (await ChallengeAsync(context) is { } challenge)
+            return ServiceResult.Fail(challenge.Message, challenge.Code, challenge.Status);
+
+        var type = dto.IdType is null ? IdDocumentType.NationalId : Enum.Parse<IdDocumentType>(dto.IdType, ignoreCase: true);
+        var hash = encryptor.Hash(PersonalDataRules.IdHashInput(type, PersonalDataRules.NormalizeIdNumber(type, dto.IdNumber)));
+        var person = await unitOfWork.Repository<Person, Guid>().GetByIdWithSpecAsync(PersonWithSpecs.ByIdNumberHash(hash));
+
+        if (person is null)
+        {
+            // Counts like a failed check: guessing ID numbers here meets the human check too.
+            await CountFailureAsync(FailuresKey(context.IpAddress ?? "unknown"));
+        }
+        else if (!string.IsNullOrWhiteSpace(person.Email)
+            && await unitOfWork.Repository<Certificate, Guid>().CountWithSpecAsync(CertificateWithSpecs.AllIssuedForPerson(person.Id)) > 0
+            && await unitOfWork.Repository<EmailMessage, Guid>().CountWithSpecAsync(new EmailMessageWithSpecs(new EmailMessageFilter(
+                null, EmailTemplateCatalog.LostCertificates, person.Id, null, Now.AddHours(-1), null))) == 0)
+        {
+            // At most one such email an hour per person, so the form can't be used to flood someone's inbox.
+            await notifications.QueueLostCertificatesAsync(person);
+            await unitOfWork.SaveChangesAsync();
+            logger.LogInformation("Lost-certificate link queued for person {PersonId}", person.Id);
+        }
+
+        return ServiceResult.Ok(localizer["Verification.LostRequestReceived"]);
+    }
+
+    public async Task<ServiceResult<VerificationSearchResultDto>> GetHolderCertificatesAsync(string token)
+    {
+        if (linkTokens.Read(LinkTokens.LostCertificates, token) is not { } personId)
+        {
+            logger.LogWarning("Lost-certificate link refused");
+            return ServiceResult<VerificationSearchResultDto>.NotFound(localizer["Notifications.LinkInvalid"], "Notifications.LinkInvalid");
+        }
+
+        var certificates = await unitOfWork.Repository<Certificate, Guid>().ListAllWithSpecAsync(CertificateWithSpecs.AllIssuedForPerson(personId));
+        return ServiceResult<VerificationSearchResultDto>.Ok(new VerificationSearchResultDto
+        {
+            Results = certificates.OrderByDescending(c => c.IssuedAt).Select(c =>
+            {
+                var snapshot = ToSnapshot(c);
+                return ToResult(StatusOf(snapshot), snapshot);
+            }).ToList(),
+        });
+    }
 
     public async Task<ServiceResult<VerificationReportDetailsDto>> SubmitReportAsync(
         CreateVerificationReportDto dto, Stream? file, string? fileName, VerificationContext context)

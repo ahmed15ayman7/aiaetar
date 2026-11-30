@@ -61,6 +61,19 @@ public class PublicVerificationController(IVerificationService verificationServi
     public async Task<IActionResult> Preview(string code) =>
         new FileResultActionResult(await verificationService.GetPreviewAsync(code), inline: true);
 
+    // "بدل فاقد": always the same answer; a 24-hour link goes to the email on file if the number is registered.
+    [HttpPost("lost-certificates")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> LostCertificates([FromBody] LostCertificatesRequestDto dto) =>
+        new ResultActionResult(await verificationService.RequestLostCertificatesAsync(dto, HttpContext.GetVerificationContext()));
+
+    // The page that link opens.
+    [HttpGet("holder/{token}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> HolderCertificates(string token) =>
+        new ResultActionResult<VerificationSearchResultDto>(await verificationService.GetHolderCertificatesAsync(token));
+
     // "بلّغ المعهد": multipart name, organization, email, note, triedValue, and optionally the file as "file".
     [HttpPost("reports")]
     [RequestSizeLimit(UploadLimits.DocumentRequestBytes)]

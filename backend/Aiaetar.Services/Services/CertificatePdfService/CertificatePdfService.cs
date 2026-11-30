@@ -9,11 +9,13 @@ using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
 using Aiaetar.Repository.Interfaces;
 using Aiaetar.Repository.Specifications.CertificateSpecifications;
+using Aiaetar.Repository.Specifications.NotificationSpecifications;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.CertificateService;
 using Aiaetar.Services.Services.FileService;
 using Aiaetar.Services.Services.FileService.Dtos;
+using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.VerificationService;
 using Aiaetar.Services.Settings;
 
@@ -25,6 +27,7 @@ public class CertificatePdfService(
     IPdfRenderer renderer,
     IPdfSigner signer,
     IDistributedCache cache,
+    INotificationService notifications,
     IOptions<PdfSettings> settings,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
@@ -124,6 +127,15 @@ public class CertificatePdfService(
             tracked.PdfError = null;
             tracked.PdfRenderedAt = Now;
             tracked.UpdatedAt = Now;
+
+            // "Certificate ready", with this PDF attached, saved together with it. Only for the version the world sees
+            // now, and once per version: a retried render doesn't email again.
+            if (certificate.Status == CertificateStatus.Issued && version.State == CertificateVersionState.Approved
+                && version.Number == certificate.CurrentVersion
+                && await unitOfWork.Repository<EmailMessage, Guid>().CountWithSpecAsync(
+                    EmailMessageWithSpecs.ForRelated(version.Number > 1 ? EmailTemplateCatalog.CertificateCorrected : EmailTemplateCatalog.CertificateReady, [version.Id])) == 0)
+                await notifications.QueueCertificateReadyAsync(certificate, version, file);
+
             await unitOfWork.SaveChangesAsync(cancellationToken);
             logger.LogInformation("Rendered the PDF of {Serial} v{Version} ({Size} bytes)", certificate.Serial, version.Number, pdf.Length);
         }

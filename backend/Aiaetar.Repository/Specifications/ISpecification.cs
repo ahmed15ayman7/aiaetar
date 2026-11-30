@@ -9,6 +9,9 @@ public interface ISpecification<TEntity>
     List<string> IncludeStrings { get; }
     Expression<Func<TEntity, object>>? OrderBy { get; }
     Expression<Func<TEntity, object>>? OrderByDescending { get; }
+
+    // A second sort key, applied ascending after OrderBy / OrderByDescending.
+    Expression<Func<TEntity, object>>? ThenBy { get; }
     int Skip { get; }
     int Take { get; }
     bool IsPagingEnabled { get; }

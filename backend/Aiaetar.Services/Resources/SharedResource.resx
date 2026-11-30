@@ -166,4 +166,23 @@
   <data name="Verification.ReportNotFound" xml:space="preserve"><value>Report not found.</value></data>
   <data name="Verification.ReportAlreadyReviewed" xml:space="preserve"><value>This report is already reviewed.</value></data>
   <data name="Verification.ReportReviewed" xml:space="preserve"><value>Report marked as reviewed.</value></data>
+  <data name="Notifications.EmailNotFound" xml:space="preserve"><value>Email not found.</value></data>
+  <data name="Notifications.EmailNotFailed" xml:space="preserve"><value>Only an email that failed can be sent again.</value></data>
+  <data name="Notifications.EmailQueued" xml:space="preserve"><value>The email will be sent again.</value></data>
+  <data name="Notifications.UnknownVariable" xml:space="preserve"><value>Unknown variable: {{{0}}}</value></data>
+  <data name="Notifications.UnknownVariables" xml:space="preserve"><value>The text uses variables this email doesn't have.</value></data>
+  <data name="Notifications.ButtonRequired" xml:space="preserve"><value>This email has a button: enter its text in both languages.</value></data>
+  <data name="Notifications.TemplateSaved" xml:space="preserve"><value>Email template saved.</value></data>
+  <data name="Notifications.TemplateReset" xml:space="preserve"><value>Email template restored to the original wording.</value></data>
+  <data name="Notifications.TemplateNotFound" xml:space="preserve"><value>Email template not found.</value></data>
+  <data name="Notifications.Unsubscribed" xml:space="preserve"><value>You won't receive these emails any more. Your certificate emails will still reach you.</value></data>
+  <data name="Notifications.LinkInvalid" xml:space="preserve"><value>This link is invalid or has expired.</value></data>
+  <data name="Auth.ResetEmailSent" xml:space="preserve"><value>If this email belongs to an active account, a link to choose a new password is on its way.</value></data>
+  <data name="Auth.ResetLinkInvalid" xml:space="preserve"><value>This link is invalid, expired or already used. Ask for a new one.</value></data>
+  <data name="Auth.PasswordSet" xml:space="preserve"><value>Your password is set. Sign in with it.</value></data>
+  <data name="Auth.SessionsEnded" xml:space="preserve"><value>Every session on your account has ended. Sign in again and change your password.</value></data>
+  <data name="Users.CreatedInvited" xml:space="preserve"><value>Account created. An invitation email is on its way to choose a password.</value></data>
+  <data name="Users.AlreadyActivated" xml:space="preserve"><value>This user has already chosen a password; they can use "Forgot password".</value></data>
+  <data name="Users.InvitationSent" xml:space="preserve"><value>Invitation sent again.</value></data>
+  <data name="Verification.LostRequestReceived" xml:space="preserve"><value>If this number is registered with us, a link to your certificates will reach your email.</value></data>
 </root>

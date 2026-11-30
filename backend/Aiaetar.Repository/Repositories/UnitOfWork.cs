@@ -66,6 +66,17 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
                 setters => setters.SetProperty(x => x.ConsumedAt, now).SetProperty(x => x.UpdatedAt, now),
                 cancellationToken) == 1;
 
+    public async Task<bool> TryClaimEmailAsync(Guid messageId, int expectedAttempts, DateTime leaseUntil, DateTime now,
+        CancellationToken cancellationToken = default) =>
+        await context.EmailMessages
+            .Where(x => x.Id == messageId && x.Status == EmailStatus.Pending && x.Attempts == expectedAttempts && x.NextAttemptAt <= now)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(x => x.Attempts, expectedAttempts + 1)
+                    .SetProperty(x => x.NextAttemptAt, leaseUntil)
+                    .SetProperty(x => x.UpdatedAt, now),
+                cancellationToken) == 1;
+
     public void ClearTracking() => context.ChangeTracker.Clear();
 
     public async Task<bool> TryClaimPdfRenderAsync(Guid versionId, int expectedAttempts, DateTime now, CancellationToken cancellationToken = default) =>

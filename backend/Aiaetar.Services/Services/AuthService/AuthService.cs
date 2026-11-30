@@ -14,6 +14,7 @@ using Aiaetar.Repository.Specifications.IdentitySpecifications;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.AuthService.Dtos;
+using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.PermissionService;
 using Aiaetar.Services.Services.TokenService;
 using Aiaetar.Services.Settings;
@@ -25,6 +26,8 @@ public class AuthService(
     IUnitOfWork unitOfWork,
     ITokenService tokenService,
     IPermissionService permissionService,
+    INotificationService notifications,
+    LinkTokens linkTokens,
     IDistributedCache cache,
     IOptions<SessionSettings> sessionOptions,
     TimeProvider timeProvider,
@@ -238,6 +241,59 @@ public class AuthService(
         return ServiceResult.Ok(localizer["Auth.PasswordChanged"]);
     }
 
+    public async Task<ServiceResult> ForgotPasswordAsync(ForgotPasswordDto dto)
+    {
+        var user = await userManager.FindByEmailAsync(dto.Email);
+        if (user is { IsActive: true })
+        {
+            await notifications.QueuePasswordResetAsync(user, await userManager.GeneratePasswordResetTokenAsync(user));
+            await unitOfWork.SaveChangesAsync();
+            logger.LogInformation("Password reset email queued for user {UserId}", user.Id);
+        }
+        else
+        {
+            logger.LogInformation("Password reset requested for an unknown or inactive account");
+        }
+
+        return ServiceResult.Ok(localizer["Auth.ResetEmailSent"]);
+    }
+
+    public async Task<ServiceResult> ResetPasswordAsync(ResetPasswordDto dto)
+    {
+        var user = await userManager.FindByIdAsync(dto.UserId.ToString());
+        if (user is not { IsActive: true })
+            return ResetLinkInvalid(dto.UserId);
+
+        var result = await userManager.ResetPasswordAsync(user, dto.Token, dto.NewPassword);
+        if (!result.Succeeded)
+        {
+            return result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.InvalidToken))
+                ? ResetLinkInvalid(dto.UserId)
+                : ServiceResult.ValidationError(IdentityErrors("newPassword", result), localizer["Auth.PasswordRejected"], "Auth.PasswordRejected");
+        }
+
+        // A reset is also how a locked-out user gets back in; and every existing session ends.
+        await userManager.SetLockoutEndDateAsync(user, null);
+        await userManager.ResetAccessFailedCountAsync(user);
+        await unitOfWork.RevokeUserSessionsAsync(user.Id, Now);
+        logger.LogInformation("User {UserId} set a new password from an email link", user.Id);
+        return ServiceResult.Ok(localizer["Auth.PasswordSet"]);
+    }
+
+    public async Task<ServiceResult> NotMeAsync(NotMeDto dto)
+    {
+        if (linkTokens.Read(LinkTokens.NotMe, dto.Token) is not { } userId || await userManager.FindByIdAsync(userId.ToString()) is not { } user)
+        {
+            logger.LogWarning("\"Not me\" link refused");
+            return ServiceResult.Fail(localizer["Notifications.LinkInvalid"], "Notifications.LinkInvalid");
+        }
+
+        var ended = await unitOfWork.RevokeUserSessionsAsync(user.Id, Now);
+        await userManager.UpdateSecurityStampAsync(user); // voids any reset or invitation link already sent
+        logger.LogWarning("User {UserId} reported unrecognized activity: {Count} sessions ended", user.Id, ended);
+        return ServiceResult.Ok(localizer["Auth.SessionsEnded"]);
+    }
+
     public async Task<ServiceResult<TwoFactorSetupDto>> GetTwoFactorSetupAsync(Guid userId)
     {
         var user = await userManager.FindByIdAsync(userId.ToString());
@@ -394,6 +450,15 @@ public class AuthService(
         user.LastLoginAt = now;
         user.UpdatedAt = now;
 
+        // Scope: an alert for a sign-in from a device (browser) this account never used. Not for the first sign-in ever.
+        var sessions = unitOfWork.Repository<UserSession, Guid>();
+        if (await sessions.CountWithSpecAsync(UserSessionWithSpecs.FromDevice(user.Id, session.UserAgent)) == 0
+            && await sessions.CountWithSpecAsync(UserSessionWithSpecs.AllOf(user.Id)) > 0)
+        {
+            await notifications.QueueSecurityAlertAsync(user, SecurityEvent.NewDeviceSignIn, subjectName: null, actor: null,
+                device: $"{Truncate(client.UserAgent, 120) ?? "—"} · {IpMasker.Mask(client.IpAddress) ?? "—"}");
+        }
+
         await unitOfWork.Repository<UserSession, Guid>().AddAsync(session);
         unitOfWork.Repository<User, Guid>().Update(user);
         await unitOfWork.SaveChangesAsync();
@@ -442,6 +507,12 @@ public class AuthService(
     private static string NormalizeRecoveryCode(string code) => code.Replace(" ", string.Empty).Trim();
 
     private static string? Truncate(string? value, int max) => value is { Length: > 0 } && value.Length > max ? value[..max] : value;
+
+    private ServiceResult ResetLinkInvalid(Guid userId)
+    {
+        logger.LogWarning("Password link refused for user {UserId}", userId);
+        return ServiceResult.Fail(localizer["Auth.ResetLinkInvalid"], "Auth.ResetLinkInvalid");
+    }
 
     private ServiceResult<T> InvalidCredentials<T>()
     {

@@ -134,5 +134,5 @@ The migration makes these changes:
 | The final certificate design, the real seal and Dr. Farhat's signature image | Waiting for the institute; only the HTML template and two assets change |
 | The CA-issued signing certificate | Waiting for the institute; a configuration change |
 | InstaPay number on the public receipt page | Waiting for the number; it goes in site settings |
-| Emailing / WhatsApp-ing the receipt link and the "certificate ready" PDF | Notifications feature |
+| WhatsApp-ing the receipt link and the certificate (email is done: `notifications.md`) | R2 |
 | Virus scanning of uploads | Before opening uploads beyond staff and receipt links, if the institute wants it; the type check already refuses anything but JPEG/PNG/PDF |

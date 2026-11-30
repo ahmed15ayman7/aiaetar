@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 using Aiaetar.Data.Entities;
 
 namespace Aiaetar.Repository.Specifications.IdentitySpecifications;
@@ -16,5 +18,17 @@ public class UserSessionWithSpecs : BaseSpecification<UserSession>
         : base(x => x.UserId == userId && x.RevokedAt == null && x.ExpiresAt > now)
     {
         ApplyOrderByDescending(x => x.LastUsedAt);
+    }
+
+    // Every session this user ever opened (for "is this their first sign-in at all?").
+    public static UserSessionWithSpecs AllOf(Guid userId) => new(x => x.UserId == userId);
+
+    // This user's sessions from one browser/app: none means a new device.
+    public static UserSessionWithSpecs FromDevice(Guid userId, string? userAgent) =>
+        new(x => x.UserId == userId && x.UserAgent == userAgent);
+
+    private UserSessionWithSpecs(Expression<Func<UserSession, bool>> criteria)
+        : base(criteria)
+    {
     }
 }

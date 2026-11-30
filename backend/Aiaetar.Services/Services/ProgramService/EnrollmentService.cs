@@ -16,6 +16,7 @@ using Aiaetar.Repository.Specifications.ProgramSpecifications;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.FileService;
+using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.ProgramService.Dtos;
 using Aiaetar.Services.Services.StepUpService;
 using Aiaetar.Services.Settings;
@@ -26,6 +27,7 @@ public class EnrollmentService(
     IUnitOfWork unitOfWork,
     IStepUpService stepUp,
     IFileService fileService,
+    INotificationService notifications,
     IOptions<PdfSettings> siteSettings,
     IDistributedCache cache,
     TimeProvider timeProvider,
@@ -126,6 +128,11 @@ public class EnrollmentService(
         if (person.Roles.All(r => r.Role != PersonRoleType.Trainee))
             person.Roles.Add(new PersonRole { Role = PersonRoleType.Trainee, CreatedAt = now, UpdatedAt = now });
 
+        // Scope: the registration email carries the trainee's private receipt link (open cohorts); contract cohorts get
+        // the confirmation without the payment part. Both are saved with the enrollment.
+        var link = contract ? ((string Url, DateTime ExpiresAt)?)null : IssueReceiptLink(enrollment);
+        await notifications.QueueRegistrationAsync(enrollment, cohort, person, link?.Url, link?.ExpiresAt);
+
         await unitOfWork.Repository<Enrollment, Guid>().AddAsync(enrollment);
         await unitOfWork.SaveChangesAsync();
         await ProgramService.InvalidatePublicCatalogAsync(cache); // seats left changed
@@ -186,18 +193,13 @@ public class EnrollmentService(
         if (enrollment.PaymentStatus == PaymentStatus.Confirmed)
             return ServiceResult<ReceiptLinkDto>.Conflict(localizer["Enrollments.AlreadyPaid"], "Enrollments.AlreadyPaid");
 
-        // Only the hash is kept: the token itself exists in the link and nowhere else.
-        var token = Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-        enrollment.ReceiptLinkTokenHash = HashToken(token);
-        enrollment.ReceiptLinkExpiresAt = Now.Add(ReceiptLinkLifetime);
+        var (url, expiresAt) = IssueReceiptLink(enrollment);
         var saved = await SaveAsync(enrollment, string.Empty);
         if (!saved.Success)
             return ServiceResult<ReceiptLinkDto>.Fail(saved.Message!, saved.ErrorCode!, saved.StatusCode);
 
         logger.LogInformation("User {CallerId} made a receipt link for enrollment {EnrollmentId}", callerId, id);
-        return ServiceResult<ReceiptLinkDto>.Ok(
-            new ReceiptLinkDto { Url = $"{siteSettings.Value.PublicBaseUrl.TrimEnd('/')}/receipt/{token}", ExpiresAt = enrollment.ReceiptLinkExpiresAt.Value },
-            localizer["Enrollments.ReceiptLinkCreated"]);
+        return ServiceResult<ReceiptLinkDto>.Ok(new ReceiptLinkDto { Url = url, ExpiresAt = expiresAt }, localizer["Enrollments.ReceiptLinkCreated"]);
     }
 
     public async Task<ServiceResult<PublicReceiptDto>> GetPublicReceiptAsync(string token)
@@ -244,6 +246,7 @@ public class EnrollmentService(
             return Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
 
         Decide(enrollment, PaymentStatus.Confirmed, callerId, reason: null);
+        await notifications.QueuePaymentConfirmedAsync(enrollment);
         return await SaveAsync(enrollment, localizer["Enrollments.PaymentConfirmed"]);
     }
 
@@ -257,9 +260,12 @@ public class EnrollmentService(
         if (enrollment.PaymentStatus != PaymentStatus.ReceiptSubmitted)
             return Fail(localizer["Enrollments.NoReceiptToDecide"], "Enrollments.NoReceiptToDecide", 409);
 
-        // The trainee is emailed the reason and a new upload link once the Notifications feature exists.
         Decide(enrollment, PaymentStatus.Rejected, callerId, dto.Reason.Trim());
         enrollment.PaidAmount = null;
+
+        // Scope: the trainee gets the reason and a fresh upload link (which replaces any earlier one).
+        var (url, expiresAt) = IssueReceiptLink(enrollment);
+        await notifications.QueuePaymentRejectedAsync(enrollment, url, expiresAt);
         return await SaveAsync(enrollment, localizer["Enrollments.PaymentRejected"]);
     }
 
@@ -291,6 +297,18 @@ public class EnrollmentService(
             Decide(enrollment, PaymentStatus.Confirmed, callerId, reason: null);
             enrollment.UpdatedAt = now;
             enrollment.RowVersion = Guid.NewGuid().ToByteArray();
+        }
+
+        // The "payment received" emails, from a read-only copy with person and program (one query), saved together
+        // with the confirmations.
+        var confirmedIds = result.Items.Where(i => i.ReasonCode is null).Select(i => i.EnrollmentId).ToList();
+        if (confirmedIds.Count > 0)
+        {
+            foreach (var details in await repo.ListAllWithSpecAsync(EnrollmentWithSpecs.ByIdsWithDetails(confirmedIds)))
+            {
+                details.PaymentDecidedAt = now;
+                await notifications.QueuePaymentConfirmedAsync(details);
+            }
         }
 
         try
@@ -393,6 +411,16 @@ public class EnrollmentService(
         CanUpload = ReceiptBlocker(e) is null,
         ExpiresAt = e.ReceiptLinkExpiresAt ?? default,
     };
+
+    // A new private upload link (replacing any earlier one). Only the hash is kept: the token itself exists in the
+    // link and nowhere else.
+    private (string Url, DateTime ExpiresAt) IssueReceiptLink(Enrollment enrollment)
+    {
+        var token = Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+        enrollment.ReceiptLinkTokenHash = HashToken(token);
+        enrollment.ReceiptLinkExpiresAt = Now.Add(ReceiptLinkLifetime);
+        return ($"{siteSettings.Value.PublicBaseUrl.TrimEnd('/')}/receipt/{token}", enrollment.ReceiptLinkExpiresAt.Value);
+    }
 
     private static string HashToken(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 

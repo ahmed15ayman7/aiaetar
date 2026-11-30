@@ -11,10 +11,14 @@ public static class SpecificationEvaluator<TEntity> where TEntity : class
         if (spec.Criteria is not null)
             query = query.Where(spec.Criteria);
 
+        IOrderedQueryable<TEntity>? ordered = null;
         if (spec.OrderBy is not null)
-            query = query.OrderBy(spec.OrderBy);
+            ordered = query.OrderBy(spec.OrderBy);
         else if (spec.OrderByDescending is not null)
-            query = query.OrderByDescending(spec.OrderByDescending);
+            ordered = query.OrderByDescending(spec.OrderByDescending);
+
+        if (ordered is not null)
+            query = spec.ThenBy is null ? ordered : ordered.ThenBy(spec.ThenBy);
 
         if (spec.IsPagingEnabled)
             query = query.Skip(spec.Skip).Take(spec.Take);

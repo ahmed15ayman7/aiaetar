@@ -15,6 +15,7 @@ public abstract class BaseSpecification<TEntity> : ISpecification<TEntity>
     public List<string> IncludeStrings { get; } = [];
     public Expression<Func<TEntity, object>>? OrderBy { get; private set; }
     public Expression<Func<TEntity, object>>? OrderByDescending { get; private set; }
+    public Expression<Func<TEntity, object>>? ThenBy { get; private set; }
     public int Skip { get; private set; }
     public int Take { get; private set; }
     public bool IsPagingEnabled { get; private set; }
@@ -29,6 +30,8 @@ public abstract class BaseSpecification<TEntity> : ISpecification<TEntity>
 
     protected void ApplyOrderByDescending(Expression<Func<TEntity, object>> orderByDescendingExpression) =>
         OrderByDescending = orderByDescendingExpression;
+
+    protected void ApplyThenBy(Expression<Func<TEntity, object>> thenByExpression) => ThenBy = thenByExpression;
 
     protected void ApplyPaging(int skip, int take)
     {

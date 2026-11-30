@@ -18,6 +18,7 @@ using Aiaetar.Data.Contexts;
 using Aiaetar.Services.BackgroundJobs;
 using Aiaetar.Services.Services.CertificatePdfService;
 using Aiaetar.Services.Services.FileService;
+using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.VerificationService;
 using Aiaetar.WebAPI.Helpers;
 
@@ -47,6 +48,25 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public ApiFactory() => _connection.Open();
 
+    // Extra configuration for one test, e.g. a lower Email:DailyLimit. Read when the host starts.
+    public IReadOnlyDictionary<string, string> Settings { get; init; } = new Dictionary<string, string>();
+
+    public FakeEmailSender Email { get; } = new();
+    public TestTimeProvider Clock { get; } = new();
+
+    // What the email jobs do on their next cycle, run on demand.
+    public async Task<int> DispatchEmailsAsync()
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IEmailOutboxService>().DispatchDueAsync(100);
+    }
+
+    public async Task<ScheduledEmails> RunNotificationSchedulerAsync()
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<INotificationScheduler>().RunAsync();
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -64,6 +84,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Storage:Provider", "FileSystem");
         builder.UseSetting("Storage:RootPath", _storageRoot);
         builder.UseSetting("RateLimiting:VerifyPermitLimit", "1000");
+        foreach (var (key, value) in Settings)
+            builder.UseSetting(key, value);
 
         builder.ConfigureTestServices(services =>
         {
@@ -83,6 +105,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IPdfRenderer>();
             services.AddSingleton<IPdfRenderer>(PdfRenderer);
             services.Remove(services.Single(d => d.ImplementationType == typeof(CertificatePdfJob)));
+
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(Email);
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(Clock);
+            foreach (var job in new[] { typeof(EmailDispatchJob), typeof(NotificationSchedulerJob) })
+                services.Remove(services.Single(d => d.ImplementationType == job));
 
             services.RemoveAll<ITurnstileVerifier>();
             services.AddSingleton<ITurnstileVerifier>(Turnstile);
@@ -133,12 +162,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             await context.Database.EnsureCreatedAsync(cancellationToken);
             await IdentitySeeder.SeedAsync(scope.ServiceProvider, configuration, logger);
             await CertificateTemplateSeeder.SeedAsync(context, logger);
+            await EmailTemplateSeeder.SeedAsync(context, logger);
             await MockDataSeeder.SeedUsersAsync(context);
             await MockDataSeeder.SeedPeopleAsync(context, scope.ServiceProvider.GetRequiredService<Aiaetar.Data.Security.IFieldEncryptor>());
             await MockDataSeeder.SeedProgramsAsync(context);
             await MockDataSeeder.SeedCertificatesAsync(context);
             await MockDataSeeder.SeedFilesAsync(context, scope.ServiceProvider.GetRequiredService<IFileStorage>());
             await MockDataSeeder.SeedVerificationAsync(context, scope.ServiceProvider.GetRequiredService<IFileStorage>());
+            await MockDataSeeder.SeedEmailsAsync(context);
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

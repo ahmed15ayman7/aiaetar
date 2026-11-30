@@ -38,6 +38,11 @@ public class Person
     [MaxLength(256)]
     public string? Email { get; set; }
 
+    // The person used the unsubscribe link: no more reminders or payment emails. Their certificate email still goes
+    // out (scope), and so do emails they ask for themselves (a lost-certificate link).
+    public bool EmailOptOut { get; set; }
+    public DateTime? EmailOptOutAt { get; set; }
+
     // Set once the Files feature exists.
     public Guid? PhotoFileId { get; set; }
 

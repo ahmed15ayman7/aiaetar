@@ -63,7 +63,7 @@ What you get:
 - **Swagger:** http://localhost:5200/swagger
 - **Health check:** http://localhost:5200/health
 
-Uploaded files and PDFs go to `Aiaetar.WebAPI/storage/` (git-ignored). Development signs PDFs with a temporary self-signed certificate.
+Uploaded files and PDFs go to `Aiaetar.WebAPI/storage/` (git-ignored), and every email is written there as an `.eml` file (`storage/mail/`) instead of being sent. Development signs PDFs with a temporary self-signed certificate.
 
 In Development, startup applies migrations and seeds 29 sample accounts automatically, all with the password `Aiaetar-Dev-2026`, e.g. `ceo@dev.aiaetar.local` (2FA on; see `identity.md` for its authenticator key) and `it@dev.aiaetar.local`. Other environments never apply migrations or seed mock data. They only create the role templates, and the first CEO account from the `Seed__*` variables.
 
@@ -113,6 +113,9 @@ Set these as environment variables. None of them belong in appsettings files.
 | `Signing__PfxBase64`, `Signing__PfxPassword` | the certificate signing PDFs (below). **Required: the API won't start without it.** |
 | `Pdf__PublicBaseUrl` | the public site, e.g. `https://aiaetar.com`; QR codes and receipt links point here |
 | `Pdf__SignatoryName`, `Pdf__SignatoryTitle` | the signature line, if it changes |
+| `Email__Provider`, `Email__Host`, `Email__Port`, `Email__Username`, `Email__Password` | `Smtp` and the institute's mail server (see `docs/backend/notifications.md` for every email setting). The domain also needs SPF, DKIM and DMARC |
+| `Email__DailyLimit` | the mail server's daily allowance (default 450) |
+| `Payments__InstaPayNumber`, `Payments__InstaPayAccountName` | printed in the registration email |
 | `Verification__TurnstileSecretKey` | Cloudflare Turnstile secret for the human check after repeated failed verifications. Empty turns the check off: **set it in production** |
 
 ### The PDF signing certificate

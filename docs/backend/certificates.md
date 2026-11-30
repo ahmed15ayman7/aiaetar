@@ -74,7 +74,6 @@ All 20 from the 2026 catalogue are seeded in every environment from `TemplateCat
 
 | What | Where it lands |
 |---|---|
-| Emails: certificate ready (with PDF), and a revocation notice to the CEO | Notifications feature |
 | Bulk issue from Excel | After Files |
 | Facility holders and the R1b templates | Facilities module (R1b) |
 | Badges registry | R1b |

@@ -15,6 +15,12 @@ public interface IVerificationService
     Task<ServiceResult<FileDownload>> GetPdfAsync(string code);
     Task<ServiceResult<FileDownload>> GetPreviewAsync(string code);
 
+    // Lost certificate: always the same answer; an email goes out only if the number is registered with an email.
+    Task<ServiceResult> RequestLostCertificatesAsync(LostCertificatesRequestDto dto, VerificationContext context);
+
+    // The page that link opens: every certificate of that person, with what each status allows.
+    Task<ServiceResult<VerificationSearchResultDto>> GetHolderCertificatesAsync(string token);
+
     Task<ServiceResult<VerificationReportDetailsDto>> SubmitReportAsync(CreateVerificationReportDto dto, Stream? file, string? fileName, VerificationContext context);
 
     // Staff (quality.view).

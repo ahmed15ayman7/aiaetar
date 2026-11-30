@@ -50,6 +50,9 @@ public static class IdentityServiceExtension
             .AddEntityFrameworkStores<AiaetarDbContext>()
             .AddDefaultTokenProviders();
 
+        // Invitation and password-reset links (scope: valid one hour, single use; the security stamp changes once used).
+        services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(1));
+
         services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer();

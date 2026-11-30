@@ -27,6 +27,9 @@ public class UserWithSpecs : BaseSpecification<User>
     // Every active account with its role and exceptions: used to protect the last user who can manage users.
     public static UserWithSpecs ActiveWithAccess() => new(x => x.IsActive);
 
+    // Who gets the CEO's emails (daily digest, security alerts): active accounts with that role.
+    public static UserWithSpecs ActiveInRole(string roleName) => new(x => x.IsActive && x.UserRoles.Any(r => r.Role!.Name == roleName));
+
     private UserWithSpecs(Expression<Func<User, bool>> criteria)
         : base(criteria)
     {

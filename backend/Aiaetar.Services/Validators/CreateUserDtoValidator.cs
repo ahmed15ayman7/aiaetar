@@ -31,8 +31,8 @@ public class CreateUserDtoValidator : AbstractValidator<CreateUserDto>
             .Must(UserFieldRules.IsKnownLanguage).WithMessage(localizer["Validation.UnknownLanguage"]);
 
         RuleFor(x => x.Password)
-            .NotEmpty().WithMessage(localizer["Validation.Required"])
             .MinimumLength(PasswordRules.MinimumLength).WithMessage(localizer["Validation.PasswordTooShort", PasswordRules.MinimumLength])
-            .MaximumLength(128).WithMessage(localizer["Validation.MaxLength", 128]);
+            .MaximumLength(128).WithMessage(localizer["Validation.MaxLength", 128])
+            .When(x => !string.IsNullOrEmpty(x.Password));
     }
 }

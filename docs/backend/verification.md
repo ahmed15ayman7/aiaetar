@@ -102,13 +102,16 @@ The migration makes these changes:
   - an older version uploaded.
 - **Reports:** one new, with an attached PDF; one reviewed, with a 2000-character note.
 
+## Lost certificate ("بدل فاقد")
+
+`POST /public/verify/lost-certificates` with `idNumber` (+ `idType`) always gives the same answer. If the number belongs to someone with an email and issued certificates, a 24-hour link to all their certificates goes to that email (at most one an hour). `GET /public/verify/holder/{token}` lists them. See `notifications.md`.
+
 ## Left for later
 
 | What | Where it lands |
 |---|---|
 | The `/verify` page itself: server-rendered, mobile-first, Open Graph tags, status colour + word + icon, Turnstile widget | `web/` |
-| Lost-certificate request ("بدل فاقد"): ID number → a 24-hour link with all their certificates, emailed | Notifications feature |
-| Email alert to the CEO and quality manager for a new report | Notifications feature |
+| An email to the CEO and quality manager for each new report (the scope only asks for it on their dashboard) | If the institute wants it: one more template |
 | Country and city of each check (GeoLite2), and the verification report | Reports (R2) |
 | Partner API (`GET /v1/certificates/{serial}` with a key per organization) | R3 |
 | Load test of verification (200–500 users), with the login load test still open | Before release. NBomber is the tool the rules name, but recent versions need a paid license for business use: decide that first |

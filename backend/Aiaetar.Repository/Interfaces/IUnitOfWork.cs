@@ -34,5 +34,9 @@ public interface IUnitOfWork : IAsyncDisposable
     // first. Lets more than one API instance run the PDF job without rendering the same version twice.
     Task<bool> TryClaimPdfRenderAsync(Guid versionId, int expectedAttempts, DateTime now, CancellationToken cancellationToken = default);
 
+    // Claims an outbox message for one send attempt (counts the attempt and moves its next try to leaseUntil), only
+    // if no other worker claimed it first. Lets more than one API instance send mail without sending twice.
+    Task<bool> TryClaimEmailAsync(Guid messageId, int expectedAttempts, DateTime leaseUntil, DateTime now, CancellationToken cancellationToken = default);
+
     Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default);
 }

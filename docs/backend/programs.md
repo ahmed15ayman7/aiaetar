@@ -91,8 +91,7 @@ The public catalog is cached in Redis per language for 15 minutes. Every change 
 
 | What | Where it lands |
 |---|---|
-| Sending the receipt link to the trainee by email/WhatsApp (the link itself is done: `files-and-pdf.md`) | Notifications feature |
-| Emails: registration and payment details, confirmation, rejection with a new link, cohort reminders | Notifications feature |
+| Sending the receipt link by WhatsApp (email is done: `notifications.md`) | R2 |
 | Registration requests from the public site's form, reviewed in the inbox | Public site / Inbox feature |
 | Program cover image | Files feature |
 | Facilities and contracts as their own records | R2 (Facilities, Contracts) |

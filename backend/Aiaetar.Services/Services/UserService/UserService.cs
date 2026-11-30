@@ -10,6 +10,7 @@ using Aiaetar.Repository.Specifications.Paginated;
 using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
+using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.PermissionService;
 using Aiaetar.Services.Services.UserService.Dtos;
 
@@ -19,6 +20,7 @@ public class UserService(
     UserManager<User> userManager,
     IUnitOfWork unitOfWork,
     IPermissionService permissionService,
+    INotificationService notifications,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<UserService> logger) : IUserService
@@ -75,7 +77,8 @@ public class UserService(
         await using var transaction = await unitOfWork.BeginTransactionAsync();
         try
         {
-            var created = await userManager.CreateAsync(user, dto.Password);
+            var invite = string.IsNullOrEmpty(dto.Password);
+            var created = invite ? await userManager.CreateAsync(user) : await userManager.CreateAsync(user, dto.Password!);
             if (!created.Succeeded)
             {
                 await transaction.RollbackAsync();
@@ -84,6 +87,10 @@ public class UserService(
                     new() { ["password"] = created.Errors.Select(e => e.Code).ToArray() },
                     localizer["Auth.PasswordRejected"], "Auth.PasswordRejected");
             }
+
+            // The invitation is written before AddToRoleAsync, whose save commits it with the account.
+            if (invite)
+                await notifications.QueueInvitationAsync(user, await userManager.GeneratePasswordResetTokenAsync(user));
 
             var added = await userManager.AddToRoleAsync(user, dto.Role);
             if (!added.Succeeded)
@@ -98,7 +105,8 @@ public class UserService(
         }
 
         var reloaded = await LoadAsync(user.Id);
-        return ServiceResult<UserDetailsDto>.Created(reloaded!.ToDetailsDto(Now), localizer["Users.Created"]);
+        return ServiceResult<UserDetailsDto>.Created(reloaded!.ToDetailsDto(Now),
+            localizer[string.IsNullOrEmpty(dto.Password) ? "Users.CreatedInvited" : "Users.Created"]);
     }
 
     public async Task<ServiceResult<UserDetailsDto>> UpdateAsync(Guid callerId, Guid id, UpdateUserDto dto)
@@ -132,6 +140,10 @@ public class UserService(
         user.PreferredLanguage = ParseLanguage(dto.PreferredLanguage);
         user.IsActive = dto.IsActive;
         user.UpdatedAt = Now;
+
+        // Written before userManager.UpdateAsync, whose save commits it inside this transaction.
+        if (roleChanges)
+            await notifications.QueueSecurityNoticeAsync(SecurityEvent.PermissionsChanged, user.FullName, callerId, id);
 
         await using var transaction = await unitOfWork.BeginTransactionAsync();
         try
@@ -188,11 +200,32 @@ public class UserService(
         foreach (var existing in user.Permissions.ToList())
             repo.Delete(existing);
         await repo.AddRangeAsync(requested);
+        if (!before.SetEquals(after))
+            await notifications.QueueSecurityNoticeAsync(SecurityEvent.PermissionsChanged, user.FullName, callerId, id);
         await unitOfWork.SaveChangesAsync();
         await permissionService.InvalidateAsync(id);
 
         var reloaded = await LoadAsync(id);
         return ServiceResult<UserDetailsDto>.Ok(reloaded!.ToDetailsDto(Now), localizer["Users.PermissionsUpdated"]);
+    }
+
+    public async Task<ServiceResult> ResendInvitationAsync(Guid callerId, Guid id)
+    {
+        logger.LogInformation("User {CallerId} re-sending the invitation of {UserId}", callerId, id);
+        var user = await userManager.FindByIdAsync(id.ToString());
+        if (user is null)
+        {
+            logger.LogWarning("User {UserId} not found", id);
+            return ServiceResult.NotFound(localizer["Users.NotFound"], "Users.NotFound");
+        }
+
+        // Someone who already chose a password uses "forgot password" instead.
+        if (await userManager.HasPasswordAsync(user))
+            return ServiceResult.Conflict(localizer["Users.AlreadyActivated"], "Users.AlreadyActivated");
+
+        await notifications.QueueInvitationAsync(user, await userManager.GeneratePasswordResetTokenAsync(user));
+        await unitOfWork.SaveChangesAsync();
+        return ServiceResult.Ok(localizer["Users.InvitationSent"]);
     }
 
     public async Task<ServiceResult> ResetTwoFactorAsync(Guid callerId, Guid id)

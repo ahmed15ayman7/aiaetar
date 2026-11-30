@@ -11,5 +11,8 @@ public interface IUserService
     Task<ServiceResult<UserDetailsDto>> UpdateAsync(Guid callerId, Guid id, UpdateUserDto dto);
     Task<ServiceResult<UserDetailsDto>> UpdatePermissionsAsync(Guid callerId, Guid id, UpdateUserPermissionsDto dto);
     Task<ServiceResult> ResetTwoFactorAsync(Guid callerId, Guid id);
+
+    // Sends the invitation again (a new one-hour link), for an account that hasn't chosen a password yet.
+    Task<ServiceResult> ResendInvitationAsync(Guid callerId, Guid id);
     ServiceResult<PermissionCatalogDto> GetCatalog();
 }

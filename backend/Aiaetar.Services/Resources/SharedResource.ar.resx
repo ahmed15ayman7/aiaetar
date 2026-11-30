@@ -166,4 +166,23 @@
   <data name="Verification.ReportNotFound" xml:space="preserve"><value>البلاغ غير موجود.</value></data>
   <data name="Verification.ReportAlreadyReviewed" xml:space="preserve"><value>تمت مراجعة هذا البلاغ من قبل.</value></data>
   <data name="Verification.ReportReviewed" xml:space="preserve"><value>تم تعليم البلاغ كمُراجَع.</value></data>
+  <data name="Notifications.EmailNotFound" xml:space="preserve"><value>الرسالة غير موجودة.</value></data>
+  <data name="Notifications.EmailNotFailed" xml:space="preserve"><value>إعادة الإرسال متاحة فقط لرسالة فشل إرسالها.</value></data>
+  <data name="Notifications.EmailQueued" xml:space="preserve"><value>سيُعاد إرسال الرسالة.</value></data>
+  <data name="Notifications.UnknownVariable" xml:space="preserve"><value>متغير غير معروف: {{{0}}}</value></data>
+  <data name="Notifications.UnknownVariables" xml:space="preserve"><value>النص يستخدم متغيرات غير متاحة لهذه الرسالة.</value></data>
+  <data name="Notifications.ButtonRequired" xml:space="preserve"><value>هذه الرسالة بها زر: أدخل نصه باللغتين.</value></data>
+  <data name="Notifications.TemplateSaved" xml:space="preserve"><value>تم حفظ قالب الرسالة.</value></data>
+  <data name="Notifications.TemplateReset" xml:space="preserve"><value>تمت استعادة الصياغة الأصلية لقالب الرسالة.</value></data>
+  <data name="Notifications.TemplateNotFound" xml:space="preserve"><value>قالب الرسالة غير موجود.</value></data>
+  <data name="Notifications.Unsubscribed" xml:space="preserve"><value>لن تصلك هذه الرسائل بعد الآن. ستظل رسائل الشهادات تصلك.</value></data>
+  <data name="Notifications.LinkInvalid" xml:space="preserve"><value>هذا الرابط غير صالح أو انتهت صلاحيته.</value></data>
+  <data name="Auth.ResetEmailSent" xml:space="preserve"><value>إذا كان هذا البريد لحساب نشط، فسيصله رابط لاختيار كلمة مرور جديدة.</value></data>
+  <data name="Auth.ResetLinkInvalid" xml:space="preserve"><value>هذا الرابط غير صالح أو انتهت صلاحيته أو استُخدم من قبل. اطلب رابطاً جديداً.</value></data>
+  <data name="Auth.PasswordSet" xml:space="preserve"><value>تم تعيين كلمة المرور. سجّل الدخول بها.</value></data>
+  <data name="Auth.SessionsEnded" xml:space="preserve"><value>تم إنهاء كل الجلسات على حسابك. سجّل الدخول من جديد وغيّر كلمة المرور.</value></data>
+  <data name="Users.CreatedInvited" xml:space="preserve"><value>تم إنشاء الحساب، وأُرسلت دعوة بالبريد لاختيار كلمة المرور.</value></data>
+  <data name="Users.AlreadyActivated" xml:space="preserve"><value>اختار هذا المستخدم كلمة مرور بالفعل؛ يمكنه استخدام «نسيت كلمة المرور».</value></data>
+  <data name="Users.InvitationSent" xml:space="preserve"><value>تمت إعادة إرسال الدعوة.</value></data>
+  <data name="Verification.LostRequestReceived" xml:space="preserve"><value>إذا كان هذا الرقم مسجلاً لدينا، فسيصل إلى بريدك رابط بشهاداتك.</value></data>
 </root>

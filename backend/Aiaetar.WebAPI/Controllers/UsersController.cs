@@ -56,4 +56,11 @@ public class UsersController(IUserService userService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> ResetTwoFactor(Guid id) =>
         new ResultActionResult(await userService.ResetTwoFactorAsync(User.GetUserId(), id));
+
+    // A new one-hour invitation link, for someone who hasn't chosen a password yet.
+    [HttpPost("{id:guid}/invitation")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ResendInvitation(Guid id) =>
+        new ResultActionResult(await userService.ResendInvitationAsync(User.GetUserId(), id));
 }

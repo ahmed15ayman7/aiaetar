@@ -17,6 +17,7 @@ using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.CertificateService.Dtos;
+using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.PermissionService;
 using Aiaetar.Services.Services.ProgramService;
 using Aiaetar.Services.Services.StepUpService;
@@ -28,6 +29,7 @@ public class CertificateService(
     IUnitOfWork unitOfWork,
     IStepUpService stepUp,
     IDistributedCache cache,
+    INotificationService notifications,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<CertificateService> logger) : ICertificateService
@@ -432,7 +434,8 @@ public class CertificateService(
 
         certificate.Events.Add(Event(CertificateEventType.Revoked, callerId, now, certificate.CurrentVersion, reason.ToString(), dto.Note.Trim()));
 
-        // Revocation is final and direct (no approval); the CEO is told by email once Notifications exists.
+        // Revocation is final and direct (no approval); scope: the CEO hears about every one (saved together with it).
+        await notifications.QueueSecurityNoticeAsync(SecurityEvent.CertificateRevoked, certificate.Serial!, callerId, affectedUserId: null);
         var result = await SaveAsync(certificate, localizer["Certificates.Revoked"]);
         if (result.Success)
             logger.LogWarning("Certificate {Serial} revoked by {CallerId}: {Reason}", certificate.Serial, callerId, reason);

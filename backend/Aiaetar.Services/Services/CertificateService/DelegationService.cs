@@ -7,6 +7,7 @@ using Aiaetar.Repository.Specifications.CertificateSpecifications;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.CertificateService.Dtos;
+using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.PermissionService;
 
 namespace Aiaetar.Services.Services.CertificateService;
@@ -14,6 +15,7 @@ namespace Aiaetar.Services.Services.CertificateService;
 public class DelegationService(
     IUnitOfWork unitOfWork,
     IPermissionService permissionService,
+    INotificationService notifications,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<DelegationService> logger) : IDelegationService
@@ -54,6 +56,7 @@ public class DelegationService(
             UpdatedAt = now,
         };
         await unitOfWork.Repository<ApprovalDelegation, Guid>().AddAsync(delegation);
+        await notifications.QueueSecurityNoticeAsync(SecurityEvent.DelegationStarted, target.FullName, callerId, target.Id);
         await unitOfWork.SaveChangesAsync();
         await permissionService.InvalidateAsync(target.Id);
 
