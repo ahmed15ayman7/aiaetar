@@ -14,6 +14,9 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 using Aiaetar.Data.Contexts;
+using Aiaetar.Services.BackgroundJobs;
+using Aiaetar.Services.Services.CertificatePdfService;
+using Aiaetar.Services.Services.FileService;
 using Aiaetar.WebAPI.Helpers;
 
 namespace Aiaetar.WebAPI.Tests.Common;
@@ -24,6 +27,16 @@ namespace Aiaetar.WebAPI.Tests.Common;
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly string _storageRoot = Path.Combine(Path.GetTempPath(), "aiaetar-tests", Guid.NewGuid().ToString("N"));
+
+    public FakePdfRenderer PdfRenderer { get; } = new();
+
+    // What CertificatePdfJob does on its next cycle, run on demand so tests don't wait on a timer.
+    public async Task<int> RenderPendingPdfsAsync()
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ICertificatePdfService>().RenderPendingAsync(50);
+    }
 
     public ApiFactory() => _connection.Open();
 
@@ -41,6 +54,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("RateLimiting:GeneralPermitLimit", "1000");
         builder.UseSetting("Encryption:Keys:1", TestKeys.EncryptionKey);
         builder.UseSetting("Encryption:HmacKey", TestKeys.HmacKey);
+        builder.UseSetting("Storage:Provider", "FileSystem");
+        builder.UseSetting("Storage:RootPath", _storageRoot);
+        builder.UseSetting("RateLimiting:VerifyPermitLimit", "1000");
 
         builder.ConfigureTestServices(services =>
         {
@@ -55,6 +71,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             var initializer = services.Single(d => d.ImplementationType == typeof(DatabaseInitializer));
             services.Remove(initializer);
             services.AddHostedService<TestDatabaseInitializer>();
+
+            // No Chromium in tests, and no timer: tests run the PDF job themselves (RenderPendingPdfsAsync).
+            services.RemoveAll<IPdfRenderer>();
+            services.AddSingleton<IPdfRenderer>(PdfRenderer);
+            services.Remove(services.Single(d => d.ImplementationType == typeof(CertificatePdfJob)));
         });
     }
 
@@ -70,7 +91,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     {
         base.Dispose(disposing);
         if (disposing)
+        {
             _connection.Dispose();
+            if (Directory.Exists(_storageRoot))
+                Directory.Delete(_storageRoot, recursive: true);
+        }
     }
 
     private sealed class TestDatabaseInitializer(IServiceScopeFactory scopeFactory, IConfiguration configuration,
@@ -87,6 +112,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             await MockDataSeeder.SeedPeopleAsync(context, scope.ServiceProvider.GetRequiredService<Aiaetar.Data.Security.IFieldEncryptor>());
             await MockDataSeeder.SeedProgramsAsync(context);
             await MockDataSeeder.SeedCertificatesAsync(context);
+            await MockDataSeeder.SeedFilesAsync(context, scope.ServiceProvider.GetRequiredService<IFileStorage>());
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

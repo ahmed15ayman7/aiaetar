@@ -328,12 +328,27 @@ namespace Aiaetar.Data.Migrations
                     b.Property<Guid?>("OnBehalfOfId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("PdfAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PdfError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<Guid?>("PdfFileId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("PdfRenderedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("PdfSha256")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<string>("PdfStatus")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.Property<DateTime>("PreparedAt")
                         .HasColumnType("timestamp with time zone");
@@ -364,6 +379,9 @@ namespace Aiaetar.Data.Migrations
                     b.Property<DateTime?>("SubmittedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("SupportingDocumentFileId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("SupportingDocumentRef")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -377,8 +395,12 @@ namespace Aiaetar.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("PdfSha256");
+
                     b.HasIndex("CertificateId", "Number")
                         .IsUnique();
+
+                    b.HasIndex("PdfStatus", "DecidedAt");
 
                     b.HasIndex("State", "SubmittedAt");
 
@@ -566,6 +588,13 @@ namespace Aiaetar.Data.Migrations
                     b.Property<Guid?>("ReceiptFileId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("ReceiptLinkExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReceiptLinkTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<DateTime?>("ReceiptSubmittedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -588,6 +617,9 @@ namespace Aiaetar.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("PersonId");
+
+                    b.HasIndex("ReceiptLinkTokenHash")
+                        .IsUnique();
 
                     b.HasIndex("CohortId", "PersonId")
                         .IsUnique();
@@ -842,6 +874,57 @@ namespace Aiaetar.Data.Migrations
                         .HasDatabaseName("RoleNameIndex");
 
                     b.ToTable("AspNetRoles", (string)null);
+                });
+
+            modelBuilder.Entity("Aiaetar.Data.Entities.StoredFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Bucket")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("OriginalName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UploadedById")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Sha256");
+
+                    b.HasIndex("Bucket", "Key")
+                        .IsUnique();
+
+                    b.ToTable("Files", (string)null);
                 });
 
             modelBuilder.Entity("Aiaetar.Data.Entities.TrainingProgram", b =>

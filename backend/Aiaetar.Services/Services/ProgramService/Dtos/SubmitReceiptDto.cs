@@ -1,6 +1,7 @@
 namespace Aiaetar.Services.Services.ProgramService.Dtos;
 
-// Staff recording a transfer the trainee sent another way (the public upload page arrives with Files).
+// A transfer receipt: typed by staff for a transfer the trainee sent another way, or by the trainee on the
+// public upload page. Sent as multipart form fields, with the receipt image or PDF as the "file" part.
 public class SubmitReceiptDto
 {
     // InstaPay transaction reference.

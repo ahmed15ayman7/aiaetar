@@ -61,8 +61,8 @@ public class EnrollmentPaymentTests
 
         var (rejected, rejectedBody) = await client.SendAsync(HttpMethod.Post, $"/api/v1/enrollments/{enrollmentId}/payment/reject",
             new { reason = "The amount isn't visible." }, ceo);
-        var (resubmitted, resubmittedBody) = await client.SendAsync(HttpMethod.Post, $"/api/v1/enrollments/{enrollmentId}/receipt",
-            new { paymentRef = "IP99990000", paidAmount = 9500 }, staff);
+        var (resubmitted, resubmittedBody) = await client.SendFormAsync($"/api/v1/enrollments/{enrollmentId}/receipt",
+            SampleFiles.Receipt("IP99990000"), token: staff);
 
         rejected.Should().Be(HttpStatusCode.OK);
         rejectedBody["data"]!["paymentRejectionReason"]!.GetValue<string>().Should().Be("The amount isn't visible.");
@@ -105,8 +105,8 @@ public class EnrollmentPaymentTests
         var (_, cohorts) = await client.SendAsync(HttpMethod.Get, "/api/v1/cohorts?type=Contract", token: staff);
         var cohortId = cohorts["data"]!["items"]![0]!["id"]!.GetValue<string>();
 
-        var (receipt, _) = await client.SendAsync(HttpMethod.Post,
-            $"/api/v1/enrollments/{await FirstEnrollmentAsync(client, staff, cohortId)}/receipt", new { paymentRef = "x", paidAmount = 10 }, staff);
+        var (receipt, _) = await client.SendFormAsync(
+            $"/api/v1/enrollments/{await FirstEnrollmentAsync(client, staff, cohortId)}/receipt", SampleFiles.Receipt("x", 10), token: staff);
         var (paid, _) = await client.SendAsync(HttpMethod.Post, $"/api/v1/cohorts/{cohortId}/contract-payment/confirm",
             new { paymentRef = "BANK-7781", twoFactorCode = Totp.Now(MockDataSeeder.DevAuthenticatorKey) }, ceo);
         var (_, unpaidAfter) = await client.SendAsync(HttpMethod.Get, $"/api/v1/enrollments?cohortId={cohortId}&paymentStatus=Unpaid", token: staff);
@@ -149,7 +149,7 @@ public class EnrollmentPaymentTests
     {
         var (_, body) = await Register(client, staff, await OpenHotelCohortAsync(client, staff), await StaffPersonAsync(client, staff));
         var id = body["data"]!["id"]!.GetValue<string>();
-        await client.SendAsync(HttpMethod.Post, $"/api/v1/enrollments/{id}/receipt", new { paymentRef = "IP12345678", paidAmount = 9500 }, staff);
+        await client.SendFormAsync($"/api/v1/enrollments/{id}/receipt", SampleFiles.Receipt(), SampleFiles.Png, token: staff);
         return id;
     }
 

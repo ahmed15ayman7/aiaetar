@@ -140,6 +140,8 @@ public static class ProgramMappings
         AmountDiffers = e.AmountDiffers(),
         PaymentRef = e.PaymentRef,
         ReceiptSubmittedAt = e.ReceiptSubmittedAt,
+        ReceiptFileId = e.ReceiptFileId,
+        ReceiptLinkExpiresAt = e.ReceiptLinkTokenHash is null ? null : e.ReceiptLinkExpiresAt,
         PaymentDecidedAt = e.PaymentDecidedAt,
         PaymentRejectionReason = e.PaymentRejectionReason,
         CompletedAt = e.CompletedAt,

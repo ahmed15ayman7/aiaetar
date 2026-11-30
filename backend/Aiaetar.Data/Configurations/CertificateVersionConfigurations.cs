@@ -21,6 +21,12 @@ public class CertificateVersionConfigurations : IEntityTypeConfiguration<Certifi
         builder.Property(x => x.SupportingDocumentRef).HasMaxLength(200);
         builder.Property(x => x.ReturnReason).HasMaxLength(1000);
         builder.Property(x => x.PdfSha256).HasMaxLength(64);
+        builder.Property(x => x.PdfStatus).HasConversion<string>().HasMaxLength(16);
+        builder.Property(x => x.PdfError).HasMaxLength(1000);
+
+        // The PDF job's queue, and the verification page's "is this PDF ours?" lookup by fingerprint.
+        builder.HasIndex(x => new { x.PdfStatus, x.DecidedAt });
+        builder.HasIndex(x => x.PdfSha256);
 
         builder.HasIndex(x => new { x.CertificateId, x.Number }).IsUnique();
 

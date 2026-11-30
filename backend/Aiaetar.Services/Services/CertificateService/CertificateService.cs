@@ -303,6 +303,11 @@ public class CertificateService(
         if (dto.Fields is not null && FieldErrors(certificate.Template!, dto.Fields) is { } fieldError)
             return fieldError;
 
+        // The supporting document must be an uploaded document, not a receipt or a certificate PDF.
+        var document = await unitOfWork.Repository<StoredFile, Guid>().GetByIdAsync(dto.SupportingDocumentFileId!.Value);
+        if (document is not { Bucket: FileBucket.Documents })
+            return Fail(localizer["Certificates.SupportingDocumentNotFound"], "Certificates.SupportingDocumentNotFound", 400);
+
         var latest = certificate.Latest();
         if (latest.State == CertificateVersionState.PendingApproval)
             return Fail(localizer["Certificates.CorrectionPending"], "Certificates.CorrectionPending", 409);
@@ -325,7 +330,8 @@ public class CertificateService(
         version.Warnings = [];
         version.EligibilityConfirmed = true;
         version.CorrectionReason = dto.Reason.Trim();
-        version.SupportingDocumentRef = dto.SupportingDocumentRef.Trim();
+        version.SupportingDocumentRef = string.IsNullOrWhiteSpace(dto.SupportingDocumentRef) ? null : dto.SupportingDocumentRef.Trim();
+        version.SupportingDocumentFileId = document.Id;
         version.PreparedById = callerId;
         version.PreparedAt = now;
 
@@ -454,6 +460,8 @@ public class CertificateService(
         pending.DecidedById = approverId;
         pending.DecidedAt = now;
         pending.OnBehalfOfId = onBehalfOf;
+        pending.PdfStatus = PdfStatus.Pending; // CertificatePdfJob renders and signs it
+        pending.PdfAttempts = 0;
         pending.UpdatedAt = now;
         certificate.CurrentVersion = pending.Number;
         certificate.UpdatedAt = now;

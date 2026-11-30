@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 
 using Aiaetar.Data.Contexts;
+using Aiaetar.Services.Services.FileService;
 
 namespace Aiaetar.WebAPI.Helpers;
 
@@ -23,7 +24,8 @@ public class DatabaseInitializer(IServiceScopeFactory scopeFactory, IHostEnviron
         await CertificateTemplateSeeder.SeedAsync(context, logger);
 
         if (environment.IsDevelopment())
-            await MockDataSeeder.SeedAsync(context, scope.ServiceProvider.GetRequiredService<Aiaetar.Data.Security.IFieldEncryptor>());
+            await MockDataSeeder.SeedAsync(context, scope.ServiceProvider.GetRequiredService<Aiaetar.Data.Security.IFieldEncryptor>(),
+                scope.ServiceProvider.GetRequiredService<IFileStorage>());
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

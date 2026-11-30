@@ -27,6 +27,34 @@ public static class ApiClient
         return (response.StatusCode, string.IsNullOrEmpty(text) ? new JsonObject() : JsonNode.Parse(text)!);
     }
 
+    // A multipart form, as the upload endpoints take it: fields plus an optional "file" part.
+    public static async Task<(HttpStatusCode Status, JsonNode Body)> SendFormAsync(
+        this HttpClient client, string url, IReadOnlyDictionary<string, string> fields, byte[]? file = null, string fileName = "receipt.png",
+        string? token = null)
+    {
+        using var form = new MultipartFormDataContent();
+        foreach (var (name, value) in fields)
+            form.Add(new StringContent(value), name);
+        if (file is not null)
+            form.Add(new ByteArrayContent(file), "file", fileName);
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = form };
+        if (token is not null)
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        return (response.StatusCode, string.IsNullOrEmpty(text) ? new JsonObject() : JsonNode.Parse(text)!);
+    }
+
+    // Raw response, for downloads.
+    public static async Task<HttpResponseMessage> GetRawAsync(this HttpClient client, string url, string token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
     public static string ErrorCode(this JsonNode body) => body["errorCode"]?.GetValue<string>() ?? string.Empty;
 
     // Signs in an account without 2FA; returns its access and refresh tokens.

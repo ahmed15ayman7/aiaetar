@@ -37,13 +37,28 @@ public class EnrollmentsController(IEnrollmentService enrollmentService) : Contr
     public async Task<IActionResult> UpdateDiscount(Guid id, [FromBody] UpdateDiscountDto dto) =>
         new ResultActionResult<EnrollmentDetailsDto>(await enrollmentService.UpdateDiscountAsync(id, dto));
 
-    // Staff recording a transfer the trainee sent another way (scope: "التسجيل اليدوي").
+    // Staff recording a transfer the trainee sent another way (scope: "التسجيل اليدوي"). Multipart: paymentRef,
+    // paidAmount, and optionally the receipt as "file" (JPEG, PNG or PDF up to 5 MB).
     [HttpPost("{id:guid}/receipt")]
+    [Authorize(Policy = Permissions.ProgramsManage)]
+    [RequestSizeLimit(UploadLimits.ReceiptRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = UploadLimits.ReceiptRequestBytes)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> SubmitReceipt(Guid id, [FromForm] SubmitReceiptDto dto, IFormFile? file)
+    {
+        await using var content = file?.OpenReadStream();
+        var receipt = file is null ? null : new ReceiptUpload(content!, file.FileName);
+        return new ResultActionResult<EnrollmentDetailsDto>(await enrollmentService.SubmitReceiptAsync(User.GetUserId(), id, dto, receipt));
+    }
+
+    // The trainee's private upload link (14 days). Making a new one cancels the previous link.
+    [HttpPost("{id:guid}/receipt-link")]
     [Authorize(Policy = Permissions.ProgramsManage)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> SubmitReceipt(Guid id, [FromBody] SubmitReceiptDto dto) =>
-        new ResultActionResult<EnrollmentDetailsDto>(await enrollmentService.SubmitReceiptAsync(User.GetUserId(), id, dto));
+    public async Task<IActionResult> CreateReceiptLink(Guid id) =>
+        new ResultActionResult<ReceiptLinkDto>(await enrollmentService.CreateReceiptLinkAsync(User.GetUserId(), id));
 
     [HttpPost("{id:guid}/payment/confirm")]
     [Authorize(Policy = Permissions.PaymentsConfirm)]

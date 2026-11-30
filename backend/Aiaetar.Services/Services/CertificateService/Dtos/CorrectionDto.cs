@@ -15,6 +15,9 @@ public class CorrectionDto
 
     public string Reason { get; set; } = string.Empty;
 
-    // The supporting document (memo number, letter reference). Becomes a file upload with the Files feature.
-    public string SupportingDocumentRef { get; set; } = string.Empty;
+    // CERT-F06: the supporting document, uploaded first with POST /certificates/files. Required.
+    public Guid? SupportingDocumentFileId { get; set; }
+
+    // Optional reference printed on it (memo number, letter reference).
+    public string? SupportingDocumentRef { get; set; }
 }

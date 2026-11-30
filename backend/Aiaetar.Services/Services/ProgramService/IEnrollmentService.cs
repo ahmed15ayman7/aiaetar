@@ -12,7 +12,13 @@ public interface IEnrollmentService
     Task<ServiceResult<EnrollmentDetailsDto>> RegisterAsync(Guid callerId, Guid cohortId, CreateEnrollmentDto dto);
     Task<ServiceResult<EnrollmentDetailsDto>> UpdateDiscountAsync(Guid id, UpdateDiscountDto dto);
 
-    Task<ServiceResult<EnrollmentDetailsDto>> SubmitReceiptAsync(Guid callerId, Guid id, SubmitReceiptDto dto);
+    // Staff recording a transfer; the receipt file is optional (it may have arrived on paper).
+    Task<ServiceResult<EnrollmentDetailsDto>> SubmitReceiptAsync(Guid callerId, Guid id, SubmitReceiptDto dto, ReceiptUpload? receipt);
+
+    // A private 14-day link for the trainee to upload the receipt themselves. Making a new one cancels the old one.
+    Task<ServiceResult<ReceiptLinkDto>> CreateReceiptLinkAsync(Guid callerId, Guid id);
+    Task<ServiceResult<PublicReceiptDto>> GetPublicReceiptAsync(string token);
+    Task<ServiceResult<PublicReceiptDto>> SubmitPublicReceiptAsync(string token, SubmitReceiptDto dto, ReceiptUpload receipt);
     Task<ServiceResult<EnrollmentDetailsDto>> ConfirmPaymentAsync(Guid callerId, Guid id, ConfirmPaymentDto dto);
     Task<ServiceResult<EnrollmentDetailsDto>> RejectPaymentAsync(Guid callerId, Guid id, RejectPaymentDto dto);
 

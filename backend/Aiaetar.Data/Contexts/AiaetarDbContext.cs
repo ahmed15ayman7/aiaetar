@@ -26,6 +26,7 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
     public DbSet<CertificateEvent> CertificateEvents => Set<CertificateEvent>();
     public DbSet<CertificateSerialCounter> CertificateSerialCounters => Set<CertificateSerialCounter>();
     public DbSet<ApprovalDelegation> ApprovalDelegations => Set<ApprovalDelegation>();
+    public DbSet<StoredFile> Files => Set<StoredFile>();
     public DbSet<UserPermission> UserPermissions => Set<UserPermission>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();

@@ -1,6 +1,6 @@
 # Certificates (Certificates feature, lifecycle)
 
-Status: **lifecycle done** in `backend/`. Covered by integration tests, and run end to end against Postgres + Redis. The signed PDF is the next feature (see "Left for later").
+Status: **done** in `backend/`, including the signed PDF ([`files-and-pdf.md`](files-and-pdf.md)). Covered by integration tests, and run end to end against Postgres + Redis.
 
 ## The lifecycle
 
@@ -18,14 +18,14 @@ Draft ──submit──▶ PendingApproval ──approve (someone else + 2FA co
 | Separation of duties | The approver can never be the one who prepared that version. Enforced by the server even for someone holding both permissions or a delegation. |
 | Approval security | `certificates.approve`, a 2FA session, and a fresh 2FA code (step-up). |
 | Numbering | `{type}-{template}-{year}-{5 digits}`, e.g. `TRN-001-2026-00045`. Reserved at the first approval from a counter per template per year: one atomic upsert, verified with 50 concurrent calls on Postgres giving 1–50 with no duplicates. The counter and the certificate commit together, so a failed approval doesn't burn a number. |
-| Verification code | 10 random Crockford Base32 characters (no I, L, O or U), about 50 bits. Unique. The QR will point to `/verify/{code}`. |
+| Verification code | 10 random Crockford Base32 characters (no I, L, O or U), about 50 bits. Unique. The QR on the PDF points to `/verify/{code}`. |
 | Snapshot | A draft freezes the name in both languages, program title, hours and cohort dates. Editing a draft takes a fresh snapshot; an approved version never changes. |
 | Payment before a draft | Program-based templates (TRN, ATT, DIP, TOT) need the trainee's registration, and its payment must be confirmed: `409 Certificates.PaymentNotConfirmed`. |
 | Eligibility (CERT-F02) | The preparer ticks "attendance and assessment confirmed" before submitting; the system doesn't compute them. |
 | One per registration | A second live certificate of the same template for the same registration returns 409 with the existing one. |
 | Warnings | E.g. no Arabic name, or the registration isn't marked completed. Shown to the approver, and a certificate with warnings is **left out of bulk approval**. |
 | Bulk approval | Up to 200, one 2FA code, a preview first, all or nothing. Each item reports Approved or Skipped with a reason. |
-| Correction (CERT-F06) | Needs a reason **and** a supporting-document reference. Same serial, same verification code, new version through approval; the older version becomes Superseded. One correction waits at a time; a returned one is reworked in place. |
+| Correction (CERT-F06) | Needs a reason **and** an uploaded supporting document (`supportingDocumentFileId`, see `files-and-pdf.md`); a memo reference is optional. Same serial, same verification code, new version through approval; the older version becomes Superseded. One correction waits at a time; a returned one is reworked in place. |
 | Suspension (CERT-F08) | Reasons from the manual: material change without reassessment, serious nonconformity, standard revised, misuse. Needs a note and a 2FA code. Reinstating needs a documented note. |
 | Revocation | Final. Reasons from the manual: forgery, material error, not eligible, administrative decision. Note + 2FA code. A correction still waiting is closed with it. |
 | History | Every step is an event (who, when, version, reason, note): the "السجل" tab. |
@@ -74,10 +74,8 @@ All 20 from the 2026 catalogue are seeded in every environment from `TemplateCat
 
 | What | Where it lands |
 |---|---|
-| The certificate PDF (HTML template with embedded fonts, QR), PAdES signature, SHA-256 fingerprint, storage in MinIO | **Next feature: PDF + Files.** The version already has `PdfFileId` and `PdfSha256`. |
 | Public verification (QR, serial + name, PDF upload) with a short cache cleared on suspend and revoke | Verification feature |
 | Emails: certificate ready (with PDF), and a revocation notice to the CEO | Notifications feature |
-| Supporting document as an uploaded file instead of a reference | Files feature |
 | Bulk issue from Excel | After Files |
 | Facility holders and the R1b templates | Facilities module (R1b) |
 | Badges registry | R1b |

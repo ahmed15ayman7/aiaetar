@@ -31,8 +31,14 @@ public class Enrollment
     [MaxLength(64)]
     public string? PaymentRef { get; set; }
 
-    // The receipt image or PDF; set once the Files feature exists.
+    // The receipt image or PDF.
     public Guid? ReceiptFileId { get; set; }
+
+    // The private upload link sent to the trainee: SHA-256 of a 32-byte random token. Valid until it expires
+    // (14 days) or the payment is confirmed (scope).
+    [MaxLength(64)]
+    public string? ReceiptLinkTokenHash { get; set; }
+    public DateTime? ReceiptLinkExpiresAt { get; set; }
     public DateTime? ReceiptSubmittedAt { get; set; }
     public Guid? ReceiptSubmittedById { get; set; }
 

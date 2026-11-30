@@ -108,7 +108,7 @@
   <data name="Enrollments.PaymentRejected" xml:space="preserve"><value>تم رفض الإيصال.</value></data>
   <data name="Enrollments.BulkConfirmed" xml:space="preserve"><value>تم تأكيد {0} عملية دفع.</value></data>
   <data name="Enrollments.NotRegistered" xml:space="preserve"><value>يمكن إكمال أو سحب التسجيل النشط فقط.</value></data>
-  <data name="Validation.SupportingDocumentRequired" xml:space="preserve"><value>أضف مرجع المستند الداعم (CERT-F06).</value></data>
+  <data name="Validation.SupportingDocumentRequired" xml:space="preserve"><value>أرفق المستند الداعم (CERT-F06).</value></data>
   <data name="Validation.EndInPast" xml:space="preserve"><value>النهاية لا يمكن أن تكون في الماضي.</value></data>
   <data name="Validation.DelegationTooLong" xml:space="preserve"><value>التفويض يصل إلى {0} يوماً كحد أقصى.</value></data>
   <data name="Certificates.NotFound" xml:space="preserve"><value>الشهادة غير موجودة.</value></data>
@@ -143,4 +143,19 @@
   <data name="Delegations.Created" xml:space="preserve"><value>تم تفويض الاعتماد.</value></data>
   <data name="Delegations.NotFound" xml:space="preserve"><value>التفويض غير موجود.</value></data>
   <data name="Delegations.Revoked" xml:space="preserve"><value>تم إنهاء التفويض.</value></data>
+  <data name="Files.TooLarge" xml:space="preserve"><value>حجم الملف أكبر من {0} ميجابايت.</value></data>
+  <data name="Files.Empty" xml:space="preserve"><value>الملف فاضي.</value></data>
+  <data name="Files.TypeNotAllowed" xml:space="preserve"><value>مسموح فقط بملفات JPEG أو PNG أو PDF.</value></data>
+  <data name="Files.NotFound" xml:space="preserve"><value>الملف غير موجود.</value></data>
+  <data name="Files.Uploaded" xml:space="preserve"><value>تم رفع الملف.</value></data>
+  <data name="Certificates.PdfNotFound" xml:space="preserve"><value>هذا الإصدار ليس له ملف PDF؛ الإصدارات المعتمدة فقط لها ملف.</value></data>
+  <data name="Certificates.PdfPending" xml:space="preserve"><value>ملف PDF قيد التجهيز. حاول بعد لحظات.</value></data>
+  <data name="Certificates.PdfFailed" xml:space="preserve"><value>تعذّر إنشاء ملف PDF. أعد المحاولة من صفحة الشهادة.</value></data>
+  <data name="Certificates.PdfNotFailed" xml:space="preserve"><value>إعادة المحاولة متاحة فقط لملف PDF فشل إنشاؤه.</value></data>
+  <data name="Certificates.PdfQueued" xml:space="preserve"><value>سيتم تجهيز ملف PDF من جديد.</value></data>
+  <data name="Certificates.SupportingDocumentNotFound" xml:space="preserve"><value>ارفع المستند الداعم أولاً ثم أرسل معرّفه.</value></data>
+  <data name="Enrollments.AlreadyPaid" xml:space="preserve"><value>تم تأكيد هذا الدفع بالفعل.</value></data>
+  <data name="Enrollments.ReceiptLinkCreated" xml:space="preserve"><value>رابط الرفع جاهز. أرسله للمتدرب.</value></data>
+  <data name="Enrollments.ReceiptLinkInvalid" xml:space="preserve"><value>الرابط غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً من المعهد.</value></data>
+  <data name="Enrollments.ReceiptReceived" xml:space="preserve"><value>تم استلام الإيصال. سنؤكد الدفع قريباً.</value></data>
 </root>

@@ -45,7 +45,13 @@ Needs the .NET 10 SDK, plus Postgres and Redis.
    dotnet user-secrets set "Encryption:HmacKey" "$(openssl rand -base64 32)" --project Aiaetar.WebAPI
    ```
 
-3. Run the API.
+3. Point the PDF renderer at a Chrome or Chromium binary (any recent one; the Docker image brings its own). Without it, approved certificates wait as `Pending` and the log says why.
+
+   ```bash
+   dotnet user-secrets set "Pdf:ChromiumPath" "/path/to/chrome" --project Aiaetar.WebAPI
+   ```
+
+4. Run the API.
 
    ```bash
    dotnet run --project Aiaetar.WebAPI --launch-profile http
@@ -56,6 +62,8 @@ What you get:
 - **API:** http://localhost:5200
 - **Swagger:** http://localhost:5200/swagger
 - **Health check:** http://localhost:5200/health
+
+Uploaded files and PDFs go to `Aiaetar.WebAPI/storage/` (git-ignored). Development signs PDFs with a temporary self-signed certificate.
 
 In Development, startup applies migrations and seeds 29 sample accounts automatically, all with the password `Aiaetar-Dev-2026`, e.g. `ceo@dev.aiaetar.local` (2FA on; see `identity.md` for its authenticator key) and `it@dev.aiaetar.local`. Other environments never apply migrations or seed mock data. They only create the role templates, and the first CEO account from the `Seed__*` variables.
 
@@ -100,5 +108,28 @@ Set these as environment variables. None of them belong in appsettings files.
 | `Cors__AllowedOrigins__0`, `__1` | public site and admin URLs |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | optional, e.g. Seq's OTLP endpoint |
 | `Seed__AdminEmail`, `Seed__AdminPassword`, `Seed__AdminName`, `Seed__AdminNameAr` | first CEO account; used once, while no CEO exists |
+| `Storage__Provider` | `S3` in production (the container can't write to its own folder) |
+| `Storage__ServiceUrl`, `Storage__AccessKey`, `Storage__SecretKey` | MinIO, e.g. `http://minio:9000`; buckets `aiaetar-certificates`, `-receipts`, `-documents` are created on first use |
+| `Signing__PfxBase64`, `Signing__PfxPassword` | the certificate signing PDFs (below). **Required: the API won't start without it.** |
+| `Pdf__PublicBaseUrl` | the public site, e.g. `https://aiaetar.com`; QR codes and receipt links point here |
+| `Pdf__SignatoryName`, `Pdf__SignatoryTitle` | the signature line, if it changes |
 
-The container listens on port 8080. Build it with `docker build -t aiaetar-api .` from this folder.
+### The PDF signing certificate
+
+Until the institute buys a CA-issued one, make a self-signed certificate once and keep the `.pfx` and its password somewhere safe outside the server. Changing it later is only a change of these two variables.
+
+```bash
+openssl req -x509 -newkey rsa:3072 -sha256 -days 1825 -nodes -keyout signing.key -out signing.crt -subj "/CN=AIAETAR Certificate Signing/O=AIAETAR/C=EG" -addext "keyUsage=critical,digitalSignature,nonRepudiation"
+```
+
+```bash
+openssl pkcs12 -export -inkey signing.key -in signing.crt -out signing.pfx -passout pass:CHOOSE-A-PASSWORD
+```
+
+```bash
+base64 -w0 signing.pfx
+```
+
+Put the output in `Signing__PfxBase64`, the password in `Signing__PfxPassword`, then delete `signing.key`.
+
+The container listens on port 8080 and includes Chrome's headless shell for PDFs (pinned by the `CHROME_VERSION` build argument). Build it with `docker build -t aiaetar-api .` from this folder.

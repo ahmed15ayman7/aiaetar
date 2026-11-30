@@ -16,6 +16,12 @@ public class CertificateVersionDto
     public bool EligibilityConfirmed { get; set; }
     public string? CorrectionReason { get; set; }
     public string? SupportingDocumentRef { get; set; }
+    public Guid? SupportingDocumentFileId { get; set; }
+
+    // The signed PDF: None until approved, then Pending → Rendered (or Failed after 5 attempts).
+    public required string PdfStatus { get; set; }
+    public string? PdfSha256 { get; set; }
+    public DateTime? PdfRenderedAt { get; set; }
     public Guid PreparedById { get; set; }
     public DateTime PreparedAt { get; set; }
     public DateTime? SubmittedAt { get; set; }

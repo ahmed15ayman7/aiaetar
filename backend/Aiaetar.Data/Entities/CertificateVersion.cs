@@ -28,9 +28,10 @@ public class CertificateVersion
     // CERT-F02: the preparer confirms attendance and assessment were met; the system doesn't compute them.
     public bool EligibilityConfirmed { get; set; }
 
-    // Corrections (v2+): why, and the supporting document. The document becomes a file with the Files feature.
+    // Corrections (v2+): why, and the supporting document (CERT-F06) — an uploaded file, plus an optional reference.
     public string? CorrectionReason { get; set; }
     public string? SupportingDocumentRef { get; set; }
+    public Guid? SupportingDocumentFileId { get; set; }
 
     public Guid PreparedById { get; set; }
     public DateTime PreparedAt { get; set; } = DateTime.UtcNow;
@@ -43,9 +44,13 @@ public class CertificateVersion
     public Guid? OnBehalfOfId { get; set; }
     public string? ReturnReason { get; set; }
 
-    // The signed PDF and its fingerprint; set by the PDF feature.
+    // The signed PDF and its fingerprint, made by the background job after approval.
+    public PdfStatus PdfStatus { get; set; } = PdfStatus.None;
     public Guid? PdfFileId { get; set; }
     public string? PdfSha256 { get; set; }
+    public int PdfAttempts { get; set; }
+    public string? PdfError { get; set; }
+    public DateTime? PdfRenderedAt { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

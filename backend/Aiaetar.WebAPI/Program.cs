@@ -77,6 +77,7 @@ builder.Services.AddDataProtection()
     .PersistKeysToStackExchangeRedis(redis, "aiaetar-dataprotection-keys");
 
 builder.Services.AddApplicationServices();
+builder.Services.AddFilesAndPdf(builder.Configuration, builder.Environment);
 builder.Services.AddHostedService<DatabaseInitializer>();
 builder.Services.AddIdentityService(builder.Configuration);
 builder.Services.AddRateLimiting(builder.Configuration);

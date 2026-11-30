@@ -5,7 +5,10 @@ using Microsoft.AspNetCore.Mvc;
 using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Services.CertificateService;
+using Aiaetar.Services.Services.CertificatePdfService;
 using Aiaetar.Services.Services.CertificateService.Dtos;
+using Aiaetar.Services.Services.FileService;
+using Aiaetar.Services.Services.FileService.Dtos;
 using Aiaetar.WebAPI.Helpers;
 
 namespace Aiaetar.WebAPI.Controllers;
@@ -13,7 +16,7 @@ namespace Aiaetar.WebAPI.Controllers;
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/certificates")]
-public class CertificatesController(ICertificateService certificateService) : ControllerBase
+public class CertificatesController(ICertificateService certificateService, ICertificatePdfService pdfService, IFileService fileService) : ControllerBase
 {
     [HttpGet("templates")]
     [Authorize(Policy = Permissions.CertificatesView)]
@@ -112,4 +115,32 @@ public class CertificatesController(ICertificateService certificateService) : Co
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> Revoke(Guid id, [FromBody] RevokeCertificateDto dto) =>
         new ResultActionResult<CertificateDetailsDto>(await certificateService.RevokeAsync(User.GetUserId(), id, dto));
+
+    // The signed PDF of an approved version (the current one by default). 409 while it's still being made.
+    [HttpGet("{id:guid}/pdf")]
+    [Authorize(Policy = Permissions.CertificatesView)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetPdf(Guid id, [FromQuery] int? version) =>
+        new FileResultActionResult(await pdfService.GetPdfAsync(id, version), inline: true);
+
+    [HttpPost("{id:guid}/pdf/retry")]
+    [Authorize(Policy = Permissions.CertificatesApprove)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RetryPdf(Guid id, [FromQuery] int? version) =>
+        new ResultActionResult(await pdfService.RetryAsync(User.GetUserId(), id, version));
+
+    // A correction's supporting document (CERT-F06): JPEG, PNG or PDF up to 10 MB. Send its id with the correction.
+    [HttpPost("files")]
+    [Authorize(Policy = Permissions.CertificatesDraft)]
+    [RequestSizeLimit(UploadLimits.DocumentRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = UploadLimits.DocumentRequestBytes)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status415UnsupportedMediaType)]
+    public async Task<IActionResult> UploadDocument(IFormFile file)
+    {
+        await using var content = file.OpenReadStream();
+        return new ResultActionResult<StoredFileDto>(await fileService.UploadDocumentAsync(content, file.FileName, User.GetUserId()));
+    }
 }

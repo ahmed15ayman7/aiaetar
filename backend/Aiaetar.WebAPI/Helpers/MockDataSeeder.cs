@@ -9,6 +9,7 @@ using Aiaetar.Data.Enums;
 using Aiaetar.Data.Security;
 using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
+using Aiaetar.Services.Services.FileService;
 using Aiaetar.Services.Services.PeopleService.Rules;
 
 using Person = Aiaetar.Data.Entities.Person;
@@ -25,13 +26,63 @@ public static class MockDataSeeder
     // Fixed authenticator key for the sample 2FA account, so a developer can add it to an authenticator app.
     public const string DevAuthenticatorKey = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
 
-    public static async Task SeedAsync(AiaetarDbContext context, IFieldEncryptor encryptor)
+    public static async Task SeedAsync(AiaetarDbContext context, IFieldEncryptor encryptor, IFileStorage storage)
     {
         await SeedUsersAsync(context);
         await SeedPeopleAsync(context, encryptor);
         await SeedProgramsAsync(context);
         await SeedCertificatesAsync(context);
+        await SeedFilesAsync(context, storage);
     }
+
+    // Sample files: a receipt image and a receipt PDF on two receipts waiting for review, and the supporting
+    // document of the corrected certificate. Edge case: an Arabic original file name.
+    public static async Task SeedFilesAsync(AiaetarDbContext context, IFileStorage storage)
+    {
+        if (await context.Files.AnyAsync())
+            return;
+
+        var now = DateTime.UtcNow;
+        async Task<StoredFile> Store(FileBucket bucket, byte[] bytes, string contentType, string extension, string name)
+        {
+            var key = $"{now:yyyy}/{now:MM}/{Guid.CreateVersion7():N}{extension}";
+            using (var stream = new MemoryStream(bytes))
+                await storage.PutAsync(bucket, key, stream, contentType);
+            var file = new StoredFile
+            {
+                Bucket = bucket,
+                Key = key,
+                ContentType = contentType,
+                Size = bytes.Length,
+                Sha256 = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)),
+                OriginalName = name,
+            };
+            context.Files.Add(file);
+            return file;
+        }
+
+        var receipts = await context.Enrollments.Where(e => e.PaymentStatus == PaymentStatus.ReceiptSubmitted)
+            .OrderBy(e => e.ReceiptSubmittedAt).Take(2).ToListAsync();
+        if (receipts.ElementAtOrDefault(0) is { } first)
+            first.ReceiptFileId = (await Store(FileBucket.Receipts, SamplePng, "image/png", ".png", "instapay-receipt.png")).Id;
+        if (receipts.ElementAtOrDefault(1) is { } second)
+            second.ReceiptFileId = (await Store(FileBucket.Receipts, SamplePdf, "application/pdf", ".pdf", "إيصال التحويل.pdf")).Id;
+
+        var correction = await context.CertificateVersions
+            .FirstOrDefaultAsync(v => v.CorrectionReason != null && v.SupportingDocumentFileId == null);
+        if (correction is not null)
+            correction.SupportingDocumentFileId = (await Store(FileBucket.Documents, SamplePdf, "application/pdf", ".pdf", "Memo QA-2026-114.pdf")).Id;
+
+        await context.SaveChangesAsync();
+    }
+
+    // A 1×1 PNG and a one-page blank PDF: real files of their type, small enough to inline.
+    private static readonly byte[] SamplePng = Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+    private static readonly byte[] SamplePdf = System.Text.Encoding.ASCII.GetBytes(
+        "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
+        "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
 
     // Every certificate state: issued (and one with a correction, v2), waiting for approval (one with a warning),
     // returned, suspended, revoked and expired. Serials continue from the counters seeded here.
@@ -154,6 +205,11 @@ public static class MockDataSeeder
         });
         corrected.CurrentVersion = 2;
         list.Add(corrected);
+
+        // Approved versions (current and superseded) get their PDF from CertificatePdfJob once the API is up.
+        foreach (var version in list.SelectMany(c => c.Versions)
+                     .Where(v => v.State is CertificateVersionState.Approved or CertificateVersionState.Superseded))
+            version.PdfStatus = PdfStatus.Pending;
 
         context.Certificates.AddRange(list);
 

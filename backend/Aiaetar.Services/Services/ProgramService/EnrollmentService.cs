@@ -1,7 +1,11 @@
+using System.Security.Cryptography;
+using System.Text;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
@@ -11,20 +15,27 @@ using Aiaetar.Repository.Specifications.PeopleSpecifications;
 using Aiaetar.Repository.Specifications.ProgramSpecifications;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
+using Aiaetar.Services.Services.FileService;
 using Aiaetar.Services.Services.ProgramService.Dtos;
 using Aiaetar.Services.Services.StepUpService;
+using Aiaetar.Services.Settings;
 
 namespace Aiaetar.Services.Services.ProgramService;
 
 public class EnrollmentService(
     IUnitOfWork unitOfWork,
     IStepUpService stepUp,
+    IFileService fileService,
+    IOptions<PdfSettings> siteSettings,
     IDistributedCache cache,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<EnrollmentService> logger) : IEnrollmentService
 {
     public const int MaxBulk = 200;
+
+    // Scope: the trainee's upload link lasts 14 days.
+    public static readonly TimeSpan ReceiptLinkLifetime = TimeSpan.FromDays(14);
 
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 
@@ -143,29 +154,79 @@ public class EnrollmentService(
         return await SaveAsync(enrollment, localizer["Enrollments.Updated"]);
     }
 
-    public async Task<ServiceResult<EnrollmentDetailsDto>> SubmitReceiptAsync(Guid callerId, Guid id, SubmitReceiptDto dto)
+    public async Task<ServiceResult<EnrollmentDetailsDto>> SubmitReceiptAsync(Guid callerId, Guid id, SubmitReceiptDto dto, ReceiptUpload? receipt)
     {
         logger.LogInformation("User {CallerId} recording a transfer receipt for enrollment {EnrollmentId}", callerId, id);
         var enrollment = await LoadAsync(id);
         if (enrollment is null)
             return NotFound(id);
 
-        if (enrollment.Cohort!.Type == CohortType.Contract)
-            return Fail(localizer["Enrollments.PaidByFacility"], "Enrollments.PaidByFacility");
+        if (ReceiptBlocker(enrollment) is { } blocker)
+            return Fail(localizer[blocker.Code], blocker.Code, blocker.Status);
 
-        if (enrollment.Status == EnrollmentStatus.Withdrawn)
-            return Fail(localizer["Enrollments.Withdrawn"], "Enrollments.Withdrawn", 409);
-
-        if (enrollment.PaymentStatus is PaymentStatus.ReceiptSubmitted or PaymentStatus.Confirmed)
-            return Fail(localizer["Enrollments.ReceiptAlreadyIn"], "Enrollments.ReceiptAlreadyIn", 409);
-
-        enrollment.PaymentStatus = PaymentStatus.ReceiptSubmitted;
-        enrollment.PaymentRef = dto.PaymentRef.Trim();
-        enrollment.PaidAmount = dto.PaidAmount;
-        enrollment.ReceiptSubmittedAt = Now;
-        enrollment.ReceiptSubmittedById = callerId;
-        enrollment.PaymentRejectionReason = null;
+        var applied = await ApplyReceiptAsync(enrollment, dto, receipt, callerId);
+        if (!applied.Success)
+            return Fail(applied.Message!, applied.ErrorCode!, applied.StatusCode);
         return await SaveAsync(enrollment, localizer["Enrollments.ReceiptRecorded"]);
+    }
+
+    public async Task<ServiceResult<ReceiptLinkDto>> CreateReceiptLinkAsync(Guid callerId, Guid id)
+    {
+        var enrollment = await LoadAsync(id);
+        if (enrollment is null)
+        {
+            logger.LogWarning("Enrollment {EnrollmentId} not found", id);
+            return ServiceResult<ReceiptLinkDto>.NotFound(localizer["Enrollments.NotFound"], "Enrollments.NotFound");
+        }
+
+        if (enrollment.Cohort!.Type == CohortType.Contract)
+            return ServiceResult<ReceiptLinkDto>.Fail(localizer["Enrollments.PaidByFacility"], "Enrollments.PaidByFacility");
+        if (enrollment.Status == EnrollmentStatus.Withdrawn)
+            return ServiceResult<ReceiptLinkDto>.Conflict(localizer["Enrollments.Withdrawn"], "Enrollments.Withdrawn");
+        if (enrollment.PaymentStatus == PaymentStatus.Confirmed)
+            return ServiceResult<ReceiptLinkDto>.Conflict(localizer["Enrollments.AlreadyPaid"], "Enrollments.AlreadyPaid");
+
+        // Only the hash is kept: the token itself exists in the link and nowhere else.
+        var token = Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+        enrollment.ReceiptLinkTokenHash = HashToken(token);
+        enrollment.ReceiptLinkExpiresAt = Now.Add(ReceiptLinkLifetime);
+        var saved = await SaveAsync(enrollment, string.Empty);
+        if (!saved.Success)
+            return ServiceResult<ReceiptLinkDto>.Fail(saved.Message!, saved.ErrorCode!, saved.StatusCode);
+
+        logger.LogInformation("User {CallerId} made a receipt link for enrollment {EnrollmentId}", callerId, id);
+        return ServiceResult<ReceiptLinkDto>.Ok(
+            new ReceiptLinkDto { Url = $"{siteSettings.Value.PublicBaseUrl.TrimEnd('/')}/receipt/{token}", ExpiresAt = enrollment.ReceiptLinkExpiresAt.Value },
+            localizer["Enrollments.ReceiptLinkCreated"]);
+    }
+
+    public async Task<ServiceResult<PublicReceiptDto>> GetPublicReceiptAsync(string token)
+    {
+        var enrollment = await LoadByReceiptLinkAsync(token);
+        return enrollment is null
+            ? ServiceResult<PublicReceiptDto>.NotFound(localizer["Enrollments.ReceiptLinkInvalid"], "Enrollments.ReceiptLinkInvalid")
+            : ServiceResult<PublicReceiptDto>.Ok(ToPublicDto(enrollment));
+    }
+
+    public async Task<ServiceResult<PublicReceiptDto>> SubmitPublicReceiptAsync(string token, SubmitReceiptDto dto, ReceiptUpload receipt)
+    {
+        var enrollment = await LoadByReceiptLinkAsync(token);
+        if (enrollment is null)
+            return ServiceResult<PublicReceiptDto>.NotFound(localizer["Enrollments.ReceiptLinkInvalid"], "Enrollments.ReceiptLinkInvalid");
+
+        if (ReceiptBlocker(enrollment) is { } blocker)
+            return ServiceResult<PublicReceiptDto>.Fail(localizer[blocker.Code], blocker.Code, blocker.Status);
+
+        var applied = await ApplyReceiptAsync(enrollment, dto, receipt, submittedById: null);
+        if (!applied.Success)
+            return ServiceResult<PublicReceiptDto>.Fail(applied.Message!, applied.ErrorCode!, applied.StatusCode);
+
+        var saved = await SaveAsync(enrollment, string.Empty);
+        if (!saved.Success)
+            return ServiceResult<PublicReceiptDto>.Fail(saved.Message!, saved.ErrorCode!, saved.StatusCode);
+
+        logger.LogInformation("Trainee uploaded a receipt for enrollment {EnrollmentId} through their link", enrollment.Id);
+        return ServiceResult<PublicReceiptDto>.Ok(ToPublicDto(enrollment), localizer["Enrollments.ReceiptReceived"]);
     }
 
     public async Task<ServiceResult<EnrollmentDetailsDto>> ConfirmPaymentAsync(Guid callerId, Guid id, ConfirmPaymentDto dto)
@@ -277,8 +338,72 @@ public class EnrollmentService(
         return result;
     }
 
+    // Why a receipt can't be recorded for this enrollment now, or null.
+    private static (string Code, int Status)? ReceiptBlocker(Enrollment enrollment) => enrollment switch
+    {
+        { Cohort.Type: CohortType.Contract } => ("Enrollments.PaidByFacility", 400),
+        { Status: EnrollmentStatus.Withdrawn } => ("Enrollments.Withdrawn", 409),
+        { PaymentStatus: PaymentStatus.ReceiptSubmitted or PaymentStatus.Confirmed } => ("Enrollments.ReceiptAlreadyIn", 409),
+        _ => null,
+    };
+
+    // Stages the file (if any) and records the receipt on the tracked enrollment; the caller saves both together.
+    private async Task<ServiceResult> ApplyReceiptAsync(Enrollment enrollment, SubmitReceiptDto dto, ReceiptUpload? receipt, Guid? submittedById)
+    {
+        if (receipt is not null)
+        {
+            var staged = await fileService.StageUploadAsync(FileBucket.Receipts, receipt.Content, receipt.FileName, submittedById);
+            if (!staged.Success)
+                return ServiceResult.Fail(staged.Message!, staged.ErrorCode!, staged.StatusCode);
+            enrollment.ReceiptFileId = staged.Data!.Id;
+        }
+
+        enrollment.PaymentStatus = PaymentStatus.ReceiptSubmitted;
+        enrollment.PaymentRef = dto.PaymentRef.Trim();
+        enrollment.PaidAmount = dto.PaidAmount;
+        enrollment.ReceiptSubmittedAt = Now;
+        enrollment.ReceiptSubmittedById = submittedById;
+        enrollment.PaymentRejectionReason = null;
+        return ServiceResult.Ok();
+    }
+
+    // A link that exists, hasn't expired, and whose payment isn't confirmed yet (scope: valid until either).
+    private async Task<Enrollment?> LoadByReceiptLinkAsync(string token)
+    {
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 64)
+            return null;
+        var enrollment = await unitOfWork.Repository<Enrollment, Guid>().GetByIdWithSpecAsync(EnrollmentWithSpecs.ByReceiptLink(HashToken(token)));
+        if (enrollment is null || enrollment.ReceiptLinkExpiresAt <= Now || enrollment.PaymentStatus == PaymentStatus.Confirmed)
+        {
+            logger.LogWarning("Receipt link refused (unknown, expired or already paid)");
+            return null;
+        }
+
+        return enrollment;
+    }
+
+    private static PublicReceiptDto ToPublicDto(Enrollment e) => new()
+    {
+        PersonName = e.Person is null ? string.Empty : LocalizedText.Pick(e.Person.FullName, e.Person.FullNameAr),
+        ProgramTitle = e.Cohort?.Program is null ? string.Empty : LocalizedText.Pick(e.Cohort.Program.Title, e.Cohort.Program.TitleAr),
+        CohortCode = e.Cohort?.Code ?? string.Empty,
+        AmountDue = e.AmountDue,
+        PaymentStatus = e.PaymentStatus.ToString(),
+        PaymentRejectionReason = e.PaymentRejectionReason,
+        CanUpload = ReceiptBlocker(e) is null,
+        ExpiresAt = e.ReceiptLinkExpiresAt ?? default,
+    };
+
+    private static string HashToken(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    private static string Base64UrlEncode(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
     private void Decide(Enrollment enrollment, PaymentStatus status, Guid callerId, string? reason)
     {
+        // A confirmed payment ends the trainee's upload link (scope).
+        if (status == PaymentStatus.Confirmed)
+            enrollment.ReceiptLinkTokenHash = null;
+
         enrollment.PaymentStatus = status;
         enrollment.PaymentDecidedById = callerId;
         enrollment.PaymentDecidedAt = Now;

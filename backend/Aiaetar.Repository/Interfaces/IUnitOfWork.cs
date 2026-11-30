@@ -16,6 +16,9 @@ public interface IUnitOfWork : IAsyncDisposable
 
     Task RollbackAsync(CancellationToken cancellationToken = default);
 
+    // Forgets every tracked change, so a failed step's leftovers aren't saved with the next SaveChanges.
+    void ClearTracking();
+
     // Revokes every live session of a user in one statement (logout everywhere, deactivation, password change).
     // Atomic ExecuteUpdate, so it lives here rather than on the generic repository (Architecture rule 3).
     // Marks a refresh token used only if nobody used it first; false means another request won the race.
@@ -26,6 +29,10 @@ public interface IUnitOfWork : IAsyncDisposable
 
     // The next serial for a template in a year, atomically: two approvals at once never get the same number.
     Task<int> NextCertificateSerialAsync(string templateCode, int year, CancellationToken cancellationToken = default);
+
+    // Claims a pending certificate PDF for rendering by counting the attempt, only if no other worker counted it
+    // first. Lets more than one API instance run the PDF job without rendering the same version twice.
+    Task<bool> TryClaimPdfRenderAsync(Guid versionId, int expectedAttempts, DateTime now, CancellationToken cancellationToken = default);
 
     Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default);
 }

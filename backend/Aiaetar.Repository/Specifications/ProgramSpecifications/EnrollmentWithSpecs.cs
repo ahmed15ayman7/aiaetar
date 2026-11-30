@@ -35,6 +35,10 @@ public class EnrollmentWithSpecs : BaseSpecification<Enrollment>
     public static EnrollmentWithSpecs ForCohortAndPerson(Guid cohortId, Guid personId) =>
         new(x => x.CohortId == cohortId && x.PersonId == personId);
 
+    // The trainee's private receipt link, looked up by the SHA-256 of its 32-byte token (high entropy, so a unique
+    // hash index is safe here, unlike a short OTP).
+    public static EnrollmentWithSpecs ByReceiptLink(string tokenHash) => new(x => x.ReceiptLinkTokenHash == tokenHash, fullIncludes: true);
+
     private EnrollmentWithSpecs(Expression<Func<Enrollment, bool>> criteria, bool fullIncludes = false)
         : base(criteria)
     {

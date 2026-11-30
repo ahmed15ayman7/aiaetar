@@ -24,6 +24,9 @@ public class EnrollmentConfigurations : IEntityTypeConfiguration<Enrollment>
         // A person's enrollments (their profile, and certificate eligibility).
         builder.HasIndex(x => x.PersonId);
 
+        // The public receipt page finds the enrollment by its link token's hash (a 32-byte token: safe to index).
+        builder.HasIndex(x => x.ReceiptLinkTokenHash).IsUnique();
+
         builder.HasOne(x => x.Person)
             .WithMany()
             .HasForeignKey(x => x.PersonId)

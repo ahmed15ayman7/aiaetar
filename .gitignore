@@ -24,3 +24,6 @@ coverage/
 # Node (admin/, web/)
 node_modules/
 .next/
+
+# Local file storage (Storage:Provider=FileSystem)
+backend/Aiaetar.WebAPI/storage/

@@ -15,8 +15,8 @@ public class CorrectionDtoValidator : AbstractValidator<CorrectionDto>
             .MaximumLength(1000).WithMessage(localizer["Validation.MaxLength", 1000]);
 
         // CERT-F06: no correction goes to approval without a supporting document.
-        RuleFor(x => x.SupportingDocumentRef).NotEmpty().WithMessage(localizer["Validation.SupportingDocumentRequired"])
-            .MaximumLength(200).WithMessage(localizer["Validation.MaxLength", 200]);
+        RuleFor(x => x.SupportingDocumentFileId).NotEmpty().WithMessage(localizer["Validation.SupportingDocumentRequired"]);
+        RuleFor(x => x.SupportingDocumentRef).MaximumLength(200).WithMessage(localizer["Validation.MaxLength", 200]);
         RuleFor(x => x.HolderName).MaximumLength(200).WithMessage(localizer["Validation.MaxLength", 200])
             .Matches(@"^[A-Za-z][A-Za-z .'\-]*$").WithMessage(localizer["Validation.LatinName"]).When(x => x.HolderName is not null);
         RuleFor(x => x.HolderNameAr).MaximumLength(200).WithMessage(localizer["Validation.MaxLength", 200]);

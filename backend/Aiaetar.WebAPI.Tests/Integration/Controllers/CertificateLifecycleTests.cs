@@ -115,9 +115,10 @@ public class CertificateLifecycleTests
         var (_, issued) = await client.SendAsync(HttpMethod.Post, $"{Certificates}/{id}/approve", new { twoFactorCode = CeoCode() }, ceo);
 
         var (noDocument, _) = await client.SendAsync(HttpMethod.Post, $"{Certificates}/{id}/corrections",
-            new { holderNameAr = "اسم مصحح", reason = "Arabic name typo", supportingDocumentRef = "" }, officer);
-        await client.SendAsync(HttpMethod.Post, $"{Certificates}/{id}/corrections",
             new { holderNameAr = "اسم مصحح", reason = "Arabic name typo", supportingDocumentRef = "Memo 77" }, officer);
+        var documentId = await UploadDocumentAsync(client, officer);
+        await client.SendAsync(HttpMethod.Post, $"{Certificates}/{id}/corrections",
+            new { holderNameAr = "اسم مصحح", reason = "Arabic name typo", supportingDocumentFileId = documentId, supportingDocumentRef = "Memo 77" }, officer);
         var (_, corrected) = await client.SendAsync(HttpMethod.Post, $"{Certificates}/{id}/approve", new { twoFactorCode = CeoCode() }, ceo);
 
         noDocument.Should().Be(HttpStatusCode.UnprocessableEntity);
@@ -164,9 +165,15 @@ public class CertificateLifecycleTests
         corrected["data"]!["totalItems"]!.GetValue<int>().Should().Be(1);
     }
 
-    private static string CeoCode() => Totp.Now(MockDataSeeder.DevAuthenticatorKey);
+    internal static async Task<string> UploadDocumentAsync(HttpClient client, string token)
+    {
+        var (_, uploaded) = await client.SendFormAsync($"{Certificates}/files", new Dictionary<string, string>(), SampleFiles.Pdf, "memo.pdf", token);
+        return uploaded["data"]!["id"]!.GetValue<string>();
+    }
 
-    private static async Task<string> SubmittedQualificationAsync(HttpClient client, string officer, string field = "Hotel Operations")
+    internal static string CeoCode() => Totp.Now(MockDataSeeder.DevAuthenticatorKey);
+
+    internal static async Task<string> SubmittedQualificationAsync(HttpClient client, string officer, string field = "Hotel Operations")
     {
         var (_, people) = await client.SendAsync(HttpMethod.Get, "/api/v1/people?role=Staff&pageSize=1", token: officer);
         var personId = people["data"]!["items"]![0]!["id"]!.GetValue<string>();
@@ -195,7 +202,7 @@ public class CertificateLifecycleTests
     }
 
     // Seeded accounts other than the CEO have no 2FA; enrol them so they get a multi-factor session.
-    private static async Task<(string Access, string Key)> SignInWithTwoFactorAsync(HttpClient client, string email)
+    internal static async Task<(string Access, string Key)> SignInWithTwoFactorAsync(HttpClient client, string email)
     {
         var (access, _) = await client.LoginAsync(email);
         var (_, setup) = await client.SendAsync(HttpMethod.Get, "/api/v1/auth/2fa/setup", token: access);

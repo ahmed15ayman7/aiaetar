@@ -24,7 +24,7 @@ Status: **done** in `backend/`. Covered by integration tests, and run end to end
 ## The payment flow (open cohorts)
 
 ```text
-Unpaid ──receipt (staff, or the public upload page later)──▶ ReceiptSubmitted ──confirm (2FA code)──▶ Confirmed
+Unpaid ──receipt (staff, or the trainee's private link)──▶ ReceiptSubmitted ──confirm (2FA code)──▶ Confirmed
                                                                │
                                                                └──reject (reason)──▶ Rejected ──new receipt──▶ ReceiptSubmitted
 ```
@@ -64,7 +64,8 @@ Unpaid ──receipt (staff, or the public upload page later)──▶ ReceiptSu
 | GET | `/enrollments` | `people.view` | `cohortId`, `personId`, `paymentStatus`, `cohortType`, `status`, `hasDiscountOnly` |
 | GET | `/enrollments/{id}` | `people.view` | details |
 | PUT | `/enrollments/{id}/discount` | `programs.manage` | only before a receipt is in |
-| POST | `/enrollments/{id}/receipt` | `programs.manage` | staff record a transfer: reference + amount |
+| POST | `/enrollments/{id}/receipt` | `programs.manage` | staff record a transfer: multipart reference + amount + optional file |
+| POST | `/enrollments/{id}/receipt-link` | `programs.manage` | the trainee's 14-day private upload link (see `files-and-pdf.md`) |
 | POST | `/enrollments/{id}/payment/confirm`, `…/reject` | `payments.confirm` | confirm needs a 2FA code; reject needs a reason |
 | POST | `/enrollments/payments/bulk-confirm/preview`, `…/bulk-confirm` | `payments.confirm` | up to 200 |
 | POST | `/enrollments/{id}/complete`, `…/withdraw` | `programs.manage` | |
@@ -90,7 +91,7 @@ The public catalog is cached in Redis per language for 15 minutes. Every change 
 
 | What | Where it lands |
 |---|---|
-| The trainee's own receipt-upload page (a private link valid for 14 days, with file-type checks, stored in MinIO) | Files + Notifications features |
+| Sending the receipt link to the trainee by email/WhatsApp (the link itself is done: `files-and-pdf.md`) | Notifications feature |
 | Emails: registration and payment details, confirmation, rejection with a new link, cohort reminders | Notifications feature |
 | Registration requests from the public site's form, reviewed in the inbox | Public site / Inbox feature |
 | Program cover image | Files feature |
