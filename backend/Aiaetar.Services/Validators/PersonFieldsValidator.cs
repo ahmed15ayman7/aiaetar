@@ -1,5 +1,6 @@
-using FluentValidation;
 using Microsoft.Extensions.Localization;
+
+using FluentValidation;
 
 using Aiaetar.Data.Enums;
 using Aiaetar.Services.Resources;
@@ -96,9 +97,3 @@ public abstract class PersonFieldsValidator<T> : AbstractValidator<T>
     private static bool Is(T dto, IdDocumentType type) =>
         Enum.TryParse<IdDocumentType>(dto.IdDocumentType, true, out var parsed) && parsed == type;
 }
-
-public class CreatePersonDtoValidator(IStringLocalizer<SharedResource> localizer, TimeProvider timeProvider)
-    : PersonFieldsValidator<CreatePersonDto>(localizer, timeProvider);
-
-public class UpdatePersonDtoValidator(IStringLocalizer<SharedResource> localizer, TimeProvider timeProvider)
-    : PersonFieldsValidator<UpdatePersonDto>(localizer, timeProvider);

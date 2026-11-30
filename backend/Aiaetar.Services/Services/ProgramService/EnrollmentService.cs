@@ -1,0 +1,354 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
+
+using Aiaetar.Data.Entities;
+using Aiaetar.Data.Enums;
+using Aiaetar.Repository.Interfaces;
+using Aiaetar.Repository.Specifications.Paginated;
+using Aiaetar.Repository.Specifications.PeopleSpecifications;
+using Aiaetar.Repository.Specifications.ProgramSpecifications;
+using Aiaetar.Services.Helper;
+using Aiaetar.Services.Resources;
+using Aiaetar.Services.Services.ProgramService.Dtos;
+using Aiaetar.Services.Services.StepUpService;
+
+namespace Aiaetar.Services.Services.ProgramService;
+
+public class EnrollmentService(
+    IUnitOfWork unitOfWork,
+    IStepUpService stepUp,
+    IDistributedCache cache,
+    TimeProvider timeProvider,
+    IStringLocalizer<SharedResource> localizer,
+    ILogger<EnrollmentService> logger) : IEnrollmentService
+{
+    public const int MaxBulk = 200;
+
+    private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
+
+    public async Task<ServiceResult<PaginatedResultDto<EnrollmentProfileDto>>> GetAllAsync(EnrollmentQueryDto query)
+    {
+        var paging = new PaginationSpecification { PageIndex = query.PageIndex, PageSize = query.PageSize };
+        var spec = new EnrollmentWithSpecs(new EnrollmentListFilter(
+            query.CohortId,
+            query.PersonId,
+            query.PaymentStatus is null ? null : Enum.Parse<PaymentStatus>(query.PaymentStatus, true),
+            query.CohortType is null ? null : Enum.Parse<CohortType>(query.CohortType, true),
+            query.Status is null ? null : Enum.Parse<EnrollmentStatus>(query.Status, true),
+            query.HasDiscountOnly), paging);
+        var repo = unitOfWork.Repository<Enrollment, Guid>();
+        var items = await repo.ListAllWithSpecAsync(spec);
+        var total = await repo.CountWithSpecAsync(spec);
+
+        return ServiceResult<PaginatedResultDto<EnrollmentProfileDto>>.Ok(new PaginatedResultDto<EnrollmentProfileDto>(
+            items.Select(e => e.ToProfileDto()).ToList(), paging.PageIndex, paging.PageSize, total,
+            (int)Math.Ceiling(total / (double)paging.PageSize)));
+    }
+
+    public async Task<ServiceResult<EnrollmentDetailsDto>> GetDetailsAsync(Guid id)
+    {
+        var enrollment = await LoadAsync(id);
+        return enrollment is null ? NotFound(id) : ServiceResult<EnrollmentDetailsDto>.Ok(enrollment.ToDetailsDto());
+    }
+
+    public async Task<ServiceResult<EnrollmentDetailsDto>> RegisterAsync(Guid callerId, Guid cohortId, CreateEnrollmentDto dto)
+    {
+        logger.LogInformation("User {CallerId} registering person {PersonId} in cohort {CohortId}", callerId, dto.PersonId, cohortId);
+        var cohort = await unitOfWork.Repository<Cohort, Guid>().GetByIdWithSpecAsync(new CohortWithSpecs(cohortId));
+        if (cohort is null)
+            return Fail(localizer["Cohorts.NotFound"], "Cohorts.NotFound", 404);
+
+        if (cohort.Status is CohortStatus.Completed or CohortStatus.Cancelled)
+            return Fail(localizer["Enrollments.CohortClosed"], "Enrollments.CohortClosed", 409);
+
+        var person = await unitOfWork.Repository<Person, Guid>().GetByIdWithSpecAsync(new PersonWithSpecs(dto.PersonId));
+        if (person is null)
+            return Fail(localizer["People.NotFound"], "People.NotFound", 404);
+
+        var existing = await unitOfWork.Repository<Enrollment, Guid>()
+            .GetByIdWithSpecAsync(EnrollmentWithSpecs.ForCohortAndPerson(cohortId, dto.PersonId));
+        if (existing is not null)
+        {
+            logger.LogWarning("Person {PersonId} is already registered in cohort {CohortId}", dto.PersonId, cohortId);
+            var duplicate = Fail(localizer["Enrollments.AlreadyRegistered"], "Enrollments.AlreadyRegistered", 409);
+            duplicate.Data = (await LoadAsync(existing.Id))!.ToDetailsDto();
+            return duplicate;
+        }
+
+        if (cohort.Capacity is { } capacity
+            && await unitOfWork.Repository<Enrollment, Guid>().CountWithSpecAsync(EnrollmentWithSpecs.ForCohorts([cohortId])) >= capacity)
+            return Fail(localizer["Enrollments.CohortFull"], "Enrollments.CohortFull", 409);
+
+        var contract = cohort.Type == CohortType.Contract;
+        if (contract && dto.DiscountAmount > 0)
+            return Fail(localizer["Enrollments.NoDiscountInContract"], "Enrollments.NoDiscountInContract");
+
+        var fee = cohort.EffectiveFee();
+        if (dto.DiscountAmount > fee)
+            return Fail(localizer["Enrollments.DiscountExceedsFee", fee], "Enrollments.DiscountExceedsFee");
+
+        var now = Now;
+        var enrollment = new Enrollment
+        {
+            CohortId = cohortId,
+            PersonId = dto.PersonId,
+            Fee = fee,
+            DiscountAmount = dto.DiscountAmount,
+            DiscountReason = dto.DiscountAmount > 0 ? dto.DiscountReason?.Trim() : null,
+            CreatedById = callerId,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+
+        // Joining a contract cohort the facility already paid for means this person is paid too.
+        if (contract && cohort.ContractPaid)
+        {
+            enrollment.PaymentStatus = PaymentStatus.Confirmed;
+            enrollment.PaidAmount = 0;
+            enrollment.PaymentDecidedById = cohort.ContractPaymentConfirmedById;
+            enrollment.PaymentDecidedAt = now;
+        }
+
+        // Registering makes them a trainee; saved with the enrollment in one SaveChanges.
+        if (person.Roles.All(r => r.Role != PersonRoleType.Trainee))
+            person.Roles.Add(new PersonRole { Role = PersonRoleType.Trainee, CreatedAt = now, UpdatedAt = now });
+
+        await unitOfWork.Repository<Enrollment, Guid>().AddAsync(enrollment);
+        await unitOfWork.SaveChangesAsync();
+        await ProgramService.InvalidatePublicCatalogAsync(cache); // seats left changed
+
+        return ServiceResult<EnrollmentDetailsDto>.Created((await LoadAsync(enrollment.Id))!.ToDetailsDto(), localizer["Enrollments.Created"]);
+    }
+
+    public async Task<ServiceResult<EnrollmentDetailsDto>> UpdateDiscountAsync(Guid id, UpdateDiscountDto dto)
+    {
+        logger.LogInformation("Changing the discount of enrollment {EnrollmentId}", id);
+        var enrollment = await LoadAsync(id);
+        if (enrollment is null)
+            return NotFound(id);
+
+        if (enrollment.PaymentStatus is PaymentStatus.ReceiptSubmitted or PaymentStatus.Confirmed)
+            return Fail(localizer["Enrollments.PaymentInProgress"], "Enrollments.PaymentInProgress", 409);
+
+        if (enrollment.Cohort!.Type == CohortType.Contract && dto.DiscountAmount > 0)
+            return Fail(localizer["Enrollments.NoDiscountInContract"], "Enrollments.NoDiscountInContract");
+
+        if (dto.DiscountAmount > enrollment.Fee)
+            return Fail(localizer["Enrollments.DiscountExceedsFee", enrollment.Fee], "Enrollments.DiscountExceedsFee");
+
+        enrollment.DiscountAmount = dto.DiscountAmount;
+        enrollment.DiscountReason = dto.DiscountAmount > 0 ? dto.DiscountReason?.Trim() : null;
+        return await SaveAsync(enrollment, localizer["Enrollments.Updated"]);
+    }
+
+    public async Task<ServiceResult<EnrollmentDetailsDto>> SubmitReceiptAsync(Guid callerId, Guid id, SubmitReceiptDto dto)
+    {
+        logger.LogInformation("User {CallerId} recording a transfer receipt for enrollment {EnrollmentId}", callerId, id);
+        var enrollment = await LoadAsync(id);
+        if (enrollment is null)
+            return NotFound(id);
+
+        if (enrollment.Cohort!.Type == CohortType.Contract)
+            return Fail(localizer["Enrollments.PaidByFacility"], "Enrollments.PaidByFacility");
+
+        if (enrollment.Status == EnrollmentStatus.Withdrawn)
+            return Fail(localizer["Enrollments.Withdrawn"], "Enrollments.Withdrawn", 409);
+
+        if (enrollment.PaymentStatus is PaymentStatus.ReceiptSubmitted or PaymentStatus.Confirmed)
+            return Fail(localizer["Enrollments.ReceiptAlreadyIn"], "Enrollments.ReceiptAlreadyIn", 409);
+
+        enrollment.PaymentStatus = PaymentStatus.ReceiptSubmitted;
+        enrollment.PaymentRef = dto.PaymentRef.Trim();
+        enrollment.PaidAmount = dto.PaidAmount;
+        enrollment.ReceiptSubmittedAt = Now;
+        enrollment.ReceiptSubmittedById = callerId;
+        enrollment.PaymentRejectionReason = null;
+        return await SaveAsync(enrollment, localizer["Enrollments.ReceiptRecorded"]);
+    }
+
+    public async Task<ServiceResult<EnrollmentDetailsDto>> ConfirmPaymentAsync(Guid callerId, Guid id, ConfirmPaymentDto dto)
+    {
+        logger.LogInformation("User {CallerId} confirming the payment of enrollment {EnrollmentId}", callerId, id);
+        var enrollment = await LoadAsync(id);
+        if (enrollment is null)
+            return NotFound(id);
+
+        if (enrollment.PaymentStatus != PaymentStatus.ReceiptSubmitted)
+            return Fail(localizer["Enrollments.NoReceiptToDecide"], "Enrollments.NoReceiptToDecide", 409);
+
+        var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
+        if (!verified.Success)
+            return Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
+
+        Decide(enrollment, PaymentStatus.Confirmed, callerId, reason: null);
+        return await SaveAsync(enrollment, localizer["Enrollments.PaymentConfirmed"]);
+    }
+
+    public async Task<ServiceResult<EnrollmentDetailsDto>> RejectPaymentAsync(Guid callerId, Guid id, RejectPaymentDto dto)
+    {
+        logger.LogInformation("User {CallerId} rejecting the payment of enrollment {EnrollmentId}", callerId, id);
+        var enrollment = await LoadAsync(id);
+        if (enrollment is null)
+            return NotFound(id);
+
+        if (enrollment.PaymentStatus != PaymentStatus.ReceiptSubmitted)
+            return Fail(localizer["Enrollments.NoReceiptToDecide"], "Enrollments.NoReceiptToDecide", 409);
+
+        // The trainee is emailed the reason and a new upload link once the Notifications feature exists.
+        Decide(enrollment, PaymentStatus.Rejected, callerId, dto.Reason.Trim());
+        enrollment.PaidAmount = null;
+        return await SaveAsync(enrollment, localizer["Enrollments.PaymentRejected"]);
+    }
+
+    public async Task<ServiceResult<BulkConfirmResultDto>> PreviewBulkConfirmAsync(BulkPreviewDto dto)
+    {
+        var enrollments = await LoadManyAsync(dto.EnrollmentIds);
+        return ServiceResult<BulkConfirmResultDto>.Ok(Summarize(dto.EnrollmentIds, enrollments, preview: true));
+    }
+
+    public async Task<ServiceResult<BulkConfirmResultDto>> BulkConfirmAsync(Guid callerId, BulkConfirmPaymentsDto dto)
+    {
+        logger.LogInformation("User {CallerId} bulk-confirming {Count} payments", callerId, dto.EnrollmentIds.Count);
+
+        // One code for the whole batch (scope).
+        var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
+        if (!verified.Success)
+            return ServiceResult<BulkConfirmResultDto>.Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
+
+        var enrollments = await LoadManyAsync(dto.EnrollmentIds);
+        var result = Summarize(dto.EnrollmentIds, enrollments, preview: false);
+        var now = Now;
+        var repo = unitOfWork.Repository<Enrollment, Guid>();
+        foreach (var item in result.Items.Where(i => i.ReasonCode is null))
+        {
+            // Attach only what changes: a concurrent edit to a skipped item can't fail the batch. The RowVersion as
+            // read becomes the original value, so a concurrent change to a confirmed item still does.
+            var enrollment = enrollments[item.EnrollmentId];
+            repo.Update(enrollment);
+            Decide(enrollment, PaymentStatus.Confirmed, callerId, reason: null);
+            enrollment.UpdatedAt = now;
+            enrollment.RowVersion = Guid.NewGuid().ToByteArray();
+        }
+
+        try
+        {
+            await unitOfWork.SaveChangesAsync(); // one SaveChanges: all confirmed, or none
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            logger.LogWarning("Bulk confirmation hit a concurrent change; nothing was confirmed");
+            return ServiceResult<BulkConfirmResultDto>.Conflict(localizer["Common.ChangedConcurrently"], "Common.ChangedConcurrently");
+        }
+
+        logger.LogInformation("Bulk confirmation by {CallerId}: {Confirmed} confirmed, {Skipped} skipped", callerId, result.ConfirmedCount, result.SkippedCount);
+        return ServiceResult<BulkConfirmResultDto>.Ok(result, localizer["Enrollments.BulkConfirmed", result.ConfirmedCount]);
+    }
+
+    public async Task<ServiceResult<EnrollmentDetailsDto>> CompleteAsync(Guid id)
+    {
+        logger.LogInformation("Marking enrollment {EnrollmentId} completed", id);
+        var enrollment = await LoadAsync(id);
+        if (enrollment is null)
+            return NotFound(id);
+
+        if (enrollment.Status != EnrollmentStatus.Registered)
+            return Fail(localizer["Enrollments.NotRegistered"], "Enrollments.NotRegistered", 409);
+
+        enrollment.Status = EnrollmentStatus.Completed;
+        enrollment.CompletedAt = Now;
+        return await SaveAsync(enrollment, localizer["Enrollments.Updated"]);
+    }
+
+    public async Task<ServiceResult<EnrollmentDetailsDto>> WithdrawAsync(Guid id)
+    {
+        logger.LogInformation("Withdrawing enrollment {EnrollmentId}", id);
+        var enrollment = await LoadAsync(id);
+        if (enrollment is null)
+            return NotFound(id);
+
+        if (enrollment.Status != EnrollmentStatus.Registered)
+            return Fail(localizer["Enrollments.NotRegistered"], "Enrollments.NotRegistered", 409);
+
+        enrollment.Status = EnrollmentStatus.Withdrawn;
+        var result = await SaveAsync(enrollment, localizer["Enrollments.Updated"]);
+        await ProgramService.InvalidatePublicCatalogAsync(cache); // a seat freed up
+        return result;
+    }
+
+    private void Decide(Enrollment enrollment, PaymentStatus status, Guid callerId, string? reason)
+    {
+        enrollment.PaymentStatus = status;
+        enrollment.PaymentDecidedById = callerId;
+        enrollment.PaymentDecidedAt = Now;
+        enrollment.PaymentRejectionReason = reason;
+    }
+
+    // Decided before anything changes, so the preview and the real run classify each item the same way.
+    private static BulkConfirmResultDto Summarize(List<Guid> requested, Dictionary<Guid, Enrollment> found, bool preview)
+    {
+        var items = requested.Distinct().Select(id =>
+        {
+            if (!found.TryGetValue(id, out var e))
+                return new BulkConfirmItemDto { EnrollmentId = id, Outcome = "Skipped", ReasonCode = "Enrollments.NotFound" };
+
+            var eligible = e.PaymentStatus == PaymentStatus.ReceiptSubmitted;
+            return new BulkConfirmItemDto
+            {
+                EnrollmentId = id,
+                Outcome = eligible ? (preview ? "WillConfirm" : "Confirmed") : "Skipped",
+                ReasonCode = eligible ? null : "Enrollments.NoReceiptToDecide",
+                PaidAmount = e.PaidAmount,
+                AmountDue = e.AmountDue,
+                AmountDiffers = e.AmountDiffers(),
+            };
+        }).ToList();
+
+        var confirmed = items.Where(i => i.ReasonCode is null).ToList();
+        return new BulkConfirmResultDto
+        {
+            ConfirmedCount = confirmed.Count,
+            SkippedCount = items.Count - confirmed.Count,
+            TotalAmount = confirmed.Sum(i => i.PaidAmount ?? 0),
+            AmountDiffersCount = confirmed.Count(i => i.AmountDiffers),
+            Items = items,
+        };
+    }
+
+    // One query for the whole batch (Architecture rule 11), untracked and without navigations, so attaching a
+    // row later touches only that enrollment.
+    private async Task<Dictionary<Guid, Enrollment>> LoadManyAsync(List<Guid> ids) =>
+        (await unitOfWork.Repository<Enrollment, Guid>().ListAllWithSpecAsync(EnrollmentWithSpecs.ByIds(ids.Distinct().ToList())))
+            .ToDictionary(e => e.Id);
+
+    private async Task<ServiceResult<EnrollmentDetailsDto>> SaveAsync(Enrollment enrollment, string message)
+    {
+        enrollment.UpdatedAt = Now;
+        enrollment.RowVersion = Guid.NewGuid().ToByteArray();
+        try
+        {
+            await unitOfWork.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // P2: someone else changed this enrollment since it was read; their change stands.
+            logger.LogWarning("Enrollment {EnrollmentId} changed concurrently", enrollment.Id);
+            return Fail(localizer["Common.ChangedConcurrently"], "Common.ChangedConcurrently", 409);
+        }
+
+        return ServiceResult<EnrollmentDetailsDto>.Ok(enrollment.ToDetailsDto(), message);
+    }
+
+    private Task<Enrollment?> LoadAsync(Guid id) =>
+        unitOfWork.Repository<Enrollment, Guid>().GetByIdWithSpecAsync(new EnrollmentWithSpecs(id));
+
+    private static ServiceResult<EnrollmentDetailsDto> Fail(string message, string code, int status = 400) =>
+        ServiceResult<EnrollmentDetailsDto>.Fail(message, code, status);
+
+    private ServiceResult<EnrollmentDetailsDto> NotFound(Guid id)
+    {
+        logger.LogWarning("Enrollment {EnrollmentId} not found", id);
+        return Fail(localizer["Enrollments.NotFound"], "Enrollments.NotFound", 404);
+    }
+}

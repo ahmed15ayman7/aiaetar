@@ -21,5 +21,8 @@ public interface IUnitOfWork : IAsyncDisposable
     // Marks a refresh token used only if nobody used it first; false means another request won the race.
     Task<bool> TryConsumeRefreshTokenAsync(Guid tokenId, DateTime now, CancellationToken cancellationToken = default);
 
+    // A paid contract cohort covers everyone in it: marks all its registered enrollments paid in one statement.
+    Task<int> ConfirmContractEnrollmentsAsync(Guid cohortId, Guid confirmedById, DateTime now, CancellationToken cancellationToken = default);
+
     Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default);
 }

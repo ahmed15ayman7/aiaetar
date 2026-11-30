@@ -1,6 +1,7 @@
-using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+
+using Asp.Versioning;
 
 using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Services.UserService;

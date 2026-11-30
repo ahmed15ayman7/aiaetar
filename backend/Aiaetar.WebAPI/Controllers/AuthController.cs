@@ -1,7 +1,8 @@
-using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+
+using Asp.Versioning;
 
 using Aiaetar.Services.Services.AuthService;
 using Aiaetar.Services.Services.AuthService.Dtos;

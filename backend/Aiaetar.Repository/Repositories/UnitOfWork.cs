@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
 using Aiaetar.Data.Contexts;
+using Aiaetar.Data.Enums;
 using Aiaetar.Repository.Interfaces;
 
 namespace Aiaetar.Repository.Repositories;
@@ -64,6 +65,19 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(x => x.ConsumedAt, now).SetProperty(x => x.UpdatedAt, now),
                 cancellationToken) == 1;
+
+    public Task<int> ConfirmContractEnrollmentsAsync(Guid cohortId, Guid confirmedById, DateTime now, CancellationToken cancellationToken = default) =>
+        context.Enrollments
+            .Where(x => x.CohortId == cohortId && x.PaymentStatus != PaymentStatus.Confirmed)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(x => x.PaymentStatus, PaymentStatus.Confirmed)
+                    .SetProperty(x => x.PaidAmount, 0m)
+                    .SetProperty(x => x.PaymentDecidedById, confirmedById)
+                    .SetProperty(x => x.PaymentDecidedAt, now)
+                    .SetProperty(x => x.UpdatedAt, now)
+                    .SetProperty(x => x.RowVersion, Guid.NewGuid().ToByteArray()),
+                cancellationToken);
 
     public Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default) =>
         context.UserSessions

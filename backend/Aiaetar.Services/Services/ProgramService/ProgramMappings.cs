@@ -1,0 +1,150 @@
+using Aiaetar.Data.Entities;
+using Aiaetar.Data.Enums;
+using Aiaetar.Services.Helper;
+using Aiaetar.Services.Services.ProgramService.Dtos;
+
+namespace Aiaetar.Services.Services.ProgramService;
+
+public static class ProgramMappings
+{
+    public static ProgramProfileDto ToProfileDto(this TrainingProgram p) => new()
+    {
+        Id = p.Id,
+        Code = p.Code,
+        Title = LocalizedText.Pick(p.Title, p.TitleAr),
+        Category = p.Category.ToString(),
+        Status = p.Status.ToString(),
+        Hours = p.Hours,
+        ValidityMonths = p.ValidityMonths,
+        Fee = p.Fee,
+    };
+
+    public static ProgramDetailsDto ToDetailsDto(this TrainingProgram p) => new()
+    {
+        Id = p.Id,
+        Code = p.Code,
+        DisplayTitle = LocalizedText.Pick(p.Title, p.TitleAr),
+        Title = p.Title,
+        TitleAr = p.TitleAr,
+        Description = p.Description,
+        DescriptionAr = p.DescriptionAr,
+        Category = p.Category.ToString(),
+        Status = p.Status.ToString(),
+        Hours = p.Hours,
+        ValidityMonths = p.ValidityMonths,
+        Fee = p.Fee,
+        Modules = p.Modules.OrderBy(m => m.Order).Select(m => new ProgramModuleDetailsDto
+        {
+            Order = m.Order,
+            Title = m.Title,
+            TitleAr = m.TitleAr,
+            Hours = m.Hours,
+            Objectives = m.Objectives,
+            ObjectivesAr = m.ObjectivesAr,
+        }).ToList(),
+    };
+
+    public static decimal EffectiveFee(this Cohort cohort) =>
+        cohort.Type == CohortType.Contract ? 0 : cohort.Fee ?? cohort.Program?.Fee ?? 0;
+
+    public static CohortProfileDto ToProfileDto(this Cohort c, int enrolledCount) => new()
+    {
+        Id = c.Id,
+        Code = c.Code,
+        ProgramId = c.ProgramId,
+        ProgramCode = c.Program?.Code ?? string.Empty,
+        ProgramTitle = c.Program is null ? string.Empty : LocalizedText.Pick(c.Program.Title, c.Program.TitleAr),
+        Type = c.Type.ToString(),
+        Status = c.Status.ToString(),
+        StartDate = c.StartDate,
+        EndDate = c.EndDate,
+        Location = c.Location is null ? null : LocalizedText.Pick(c.Location, c.LocationAr),
+        Fee = c.EffectiveFee(),
+        Capacity = c.Capacity,
+        EnrolledCount = enrolledCount,
+        FacilityName = c.FacilityName is null ? null : LocalizedText.Pick(c.FacilityName, c.FacilityNameAr),
+        ContractPaid = c.ContractPaid,
+    };
+
+    public static CohortDetailsDto ToDetailsDto(this Cohort c, int enrolledCount) => new()
+    {
+        Id = c.Id,
+        Code = c.Code,
+        ProgramId = c.ProgramId,
+        ProgramCode = c.Program?.Code ?? string.Empty,
+        ProgramTitle = c.Program is null ? string.Empty : LocalizedText.Pick(c.Program.Title, c.Program.TitleAr),
+        Type = c.Type.ToString(),
+        Status = c.Status.ToString(),
+        StartDate = c.StartDate,
+        EndDate = c.EndDate,
+        Location = c.Location,
+        LocationAr = c.LocationAr,
+        FacilityName = c.FacilityName,
+        FacilityNameAr = c.FacilityNameAr,
+        Capacity = c.Capacity,
+        FeeOverride = c.Fee,
+        EffectiveFee = c.EffectiveFee(),
+        EnrolledCount = enrolledCount,
+        ContractAmount = c.ContractAmount,
+        ContractPaid = c.ContractPaid,
+        ContractPaymentRef = c.ContractPaymentRef,
+        ContractPaymentConfirmedAt = c.ContractPaymentConfirmedAt,
+        Trainers = c.Trainers.Where(t => t.Person is not null).Select(t => new CohortTrainerDto
+        {
+            PersonId = t.PersonId,
+            Name = LocalizedText.Pick(t.Person!.FullName, t.Person.FullNameAr),
+        }).OrderBy(t => t.Name).ToList(),
+    };
+
+    public static bool AmountDiffers(this Enrollment e) => e.PaidAmount is { } paid && paid != e.AmountDue;
+
+    public static bool EligibleForCertificate(this Enrollment e) =>
+        e.PaymentStatus == PaymentStatus.Confirmed && e.Status != EnrollmentStatus.Withdrawn;
+
+    public static EnrollmentProfileDto ToProfileDto(this Enrollment e) => new()
+    {
+        Id = e.Id,
+        PersonId = e.PersonId,
+        PersonName = e.Person is null ? string.Empty : LocalizedText.Pick(e.Person.FullName, e.Person.FullNameAr),
+        CohortId = e.CohortId,
+        CohortCode = e.Cohort?.Code ?? string.Empty,
+        ProgramTitle = e.Cohort?.Program is null ? string.Empty : LocalizedText.Pick(e.Cohort.Program.Title, e.Cohort.Program.TitleAr),
+        CohortType = e.Cohort?.Type.ToString() ?? string.Empty,
+        Status = e.Status.ToString(),
+        PaymentStatus = e.PaymentStatus.ToString(),
+        AmountDue = e.AmountDue,
+        DiscountAmount = e.DiscountAmount,
+        PaidAmount = e.PaidAmount,
+        AmountDiffers = e.AmountDiffers(),
+        PaymentRef = e.PaymentRef,
+        ReceiptSubmittedAt = e.ReceiptSubmittedAt,
+        CreatedAt = e.CreatedAt,
+    };
+
+    public static EnrollmentDetailsDto ToDetailsDto(this Enrollment e) => new()
+    {
+        Id = e.Id,
+        PersonId = e.PersonId,
+        PersonName = e.Person is null ? string.Empty : LocalizedText.Pick(e.Person.FullName, e.Person.FullNameAr),
+        CohortId = e.CohortId,
+        CohortCode = e.Cohort?.Code ?? string.Empty,
+        ProgramTitle = e.Cohort?.Program is null ? string.Empty : LocalizedText.Pick(e.Cohort.Program.Title, e.Cohort.Program.TitleAr),
+        CohortType = e.Cohort?.Type.ToString() ?? string.Empty,
+        Status = e.Status.ToString(),
+        PaymentStatus = e.PaymentStatus.ToString(),
+        Fee = e.Fee,
+        DiscountAmount = e.DiscountAmount,
+        DiscountReason = e.DiscountReason,
+        AmountDue = e.AmountDue,
+        PaidAmount = e.PaidAmount,
+        AmountDiffers = e.AmountDiffers(),
+        PaymentRef = e.PaymentRef,
+        ReceiptSubmittedAt = e.ReceiptSubmittedAt,
+        PaymentDecidedAt = e.PaymentDecidedAt,
+        PaymentRejectionReason = e.PaymentRejectionReason,
+        CompletedAt = e.CompletedAt,
+        ExternalRef = e.ExternalRef,
+        CreatedAt = e.CreatedAt,
+        EligibleForCertificate = e.EligibleForCertificate(),
+    };
+}

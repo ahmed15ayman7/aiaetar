@@ -1,5 +1,6 @@
-using FluentValidation;
 using Microsoft.Extensions.Localization;
+
+using FluentValidation;
 
 using Aiaetar.Repository.Specifications.Paginated;
 using Aiaetar.Services.Authorization;

@@ -67,4 +67,45 @@
   <data name="People.Created" xml:space="preserve"><value>تم تسجيل الشخص.</value></data>
   <data name="People.Updated" xml:space="preserve"><value>تم تحديث بيانات الشخص.</value></data>
   <data name="People.DuplicateIdNumber" xml:space="preserve"><value>وثيقة الهوية مسجلة بالفعل، ومرفق بيانات الشخص المسجل.</value></data>
+  <data name="Validation.ProgramCode" xml:space="preserve"><value>استخدم من 3 إلى 32 حرفاً ورقماً وشرطة، مثل PRG-DIP-001.</value></data>
+  <data name="Validation.UnknownValue" xml:space="preserve"><value>قيمة غير معروفة.</value></data>
+  <data name="Validation.Range" xml:space="preserve"><value>يجب أن تكون القيمة بين {0} و{1}.</value></data>
+  <data name="Validation.EndBeforeStart" xml:space="preserve"><value>تاريخ النهاية لا يمكن أن يسبق تاريخ البداية.</value></data>
+  <data name="Validation.FacilityRequired" xml:space="preserve"><value>دفعة المنشأة تحتاج اسم المنشأة.</value></data>
+  <data name="Validation.DiscountReasonRequired" xml:space="preserve"><value>اكتب سبب الخصم.</value></data>
+  <data name="Validation.BulkLimit" xml:space="preserve"><value>حتى {0} عنصر في المرة الواحدة.</value></data>
+  <data name="Auth.StepUpFailed" xml:space="preserve"><value>كود التحقق غير صحيح. أدخل الكود الحالي من تطبيق المصادقة.</value></data>
+  <data name="Common.ChangedConcurrently" xml:space="preserve"><value>تم تعديل هذا السجل في نفس الوقت من شخص آخر. أعد تحميله وحاول مرة أخرى.</value></data>
+  <data name="Programs.NotFound" xml:space="preserve"><value>البرنامج غير موجود.</value></data>
+  <data name="Programs.Created" xml:space="preserve"><value>تم إنشاء البرنامج.</value></data>
+  <data name="Programs.Updated" xml:space="preserve"><value>تم تحديث البرنامج.</value></data>
+  <data name="Programs.CodeExists" xml:space="preserve"><value>يوجد برنامج بهذا الكود بالفعل.</value></data>
+  <data name="Programs.CodeLocked" xml:space="preserve"><value>لا يمكن تغيير الكود بعد إنشاء دفعات للبرنامج.</value></data>
+  <data name="Cohorts.NotFound" xml:space="preserve"><value>الدفعة غير موجودة.</value></data>
+  <data name="Cohorts.Created" xml:space="preserve"><value>تم إنشاء الدفعة.</value></data>
+  <data name="Cohorts.Updated" xml:space="preserve"><value>تم تحديث الدفعة.</value></data>
+  <data name="Cohorts.TypeLocked" xml:space="preserve"><value>لا يمكن تغيير نوع الدفعة بعد تسجيل متدربين فيها.</value></data>
+  <data name="Cohorts.CapacityBelowEnrolled" xml:space="preserve"><value>السعة لا يمكن أن تقل عن {0} مسجلين بالفعل.</value></data>
+  <data name="Cohorts.InvalidTrainer" xml:space="preserve"><value>كل مدرب يجب أن يكون شخصاً مسجلاً بدور مدرب.</value></data>
+  <data name="Cohorts.NotContract" xml:space="preserve"><value>دفع العقد خاص بدفعات المنشآت فقط.</value></data>
+  <data name="Cohorts.ContractAlreadyPaid" xml:space="preserve"><value>دفع هذه المنشأة مؤكد بالفعل.</value></data>
+  <data name="Cohorts.ContractPaid" xml:space="preserve"><value>تم تأكيد دفع المنشأة، وكل متدربي الدفعة أصبحوا مدفوعين.</value></data>
+  <data name="Enrollments.NotFound" xml:space="preserve"><value>التسجيل غير موجود.</value></data>
+  <data name="Enrollments.Created" xml:space="preserve"><value>تم التسجيل.</value></data>
+  <data name="Enrollments.Updated" xml:space="preserve"><value>تم تحديث التسجيل.</value></data>
+  <data name="Enrollments.CohortClosed" xml:space="preserve"><value>هذه الدفعة انتهت أو أُلغيت.</value></data>
+  <data name="Enrollments.CohortFull" xml:space="preserve"><value>هذه الدفعة مكتملة العدد.</value></data>
+  <data name="Enrollments.AlreadyRegistered" xml:space="preserve"><value>هذا الشخص مسجل بالفعل في هذه الدفعة، ومرفق التسجيل الموجود.</value></data>
+  <data name="Enrollments.NoDiscountInContract" xml:space="preserve"><value>دفعات المنشآت تدفعها المنشأة، فلا يوجد خصم فردي.</value></data>
+  <data name="Enrollments.DiscountExceedsFee" xml:space="preserve"><value>الخصم لا يمكن أن يزيد عن الرسوم ({0} جنيه).</value></data>
+  <data name="Enrollments.PaymentInProgress" xml:space="preserve"><value>لا يمكن تغيير الخصم بعد رفع الإيصال أو تأكيده.</value></data>
+  <data name="Enrollments.PaidByFacility" xml:space="preserve"><value>هذا المتدرب في دفعة منشأة، والدفع على المنشأة.</value></data>
+  <data name="Enrollments.Withdrawn" xml:space="preserve"><value>تم سحب هذا التسجيل.</value></data>
+  <data name="Enrollments.ReceiptAlreadyIn" xml:space="preserve"><value>يوجد إيصال قيد المراجعة أو مؤكد لهذا التسجيل بالفعل.</value></data>
+  <data name="Enrollments.ReceiptRecorded" xml:space="preserve"><value>تم تسجيل الإيصال، وهو في انتظار التأكيد.</value></data>
+  <data name="Enrollments.NoReceiptToDecide" xml:space="preserve"><value>لا يوجد إيصال مرفوع للتأكيد أو الرفض.</value></data>
+  <data name="Enrollments.PaymentConfirmed" xml:space="preserve"><value>تم تأكيد الدفع.</value></data>
+  <data name="Enrollments.PaymentRejected" xml:space="preserve"><value>تم رفض الإيصال.</value></data>
+  <data name="Enrollments.BulkConfirmed" xml:space="preserve"><value>تم تأكيد {0} عملية دفع.</value></data>
+  <data name="Enrollments.NotRegistered" xml:space="preserve"><value>يمكن إكمال أو سحب التسجيل النشط فقط.</value></data>
 </root>

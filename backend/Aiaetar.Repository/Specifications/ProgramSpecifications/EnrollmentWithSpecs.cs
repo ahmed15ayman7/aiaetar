@@ -1,0 +1,61 @@
+using System.Linq.Expressions;
+
+using Aiaetar.Data.Entities;
+using Aiaetar.Data.Enums;
+using Aiaetar.Repository.Specifications.Paginated;
+
+namespace Aiaetar.Repository.Specifications.ProgramSpecifications;
+
+public class EnrollmentWithSpecs : BaseSpecification<Enrollment>
+{
+    public EnrollmentWithSpecs(Guid id)
+        : base(x => x.Id == id)
+    {
+        AddFullIncludes();
+    }
+
+    public EnrollmentWithSpecs(EnrollmentListFilter filter, PaginationSpecification paging)
+        : base(BuildListPredicate(filter))
+    {
+        AddFullIncludes();
+        ApplyPaging(paging.PageSize * (paging.PageIndex - 1), paging.PageSize);
+
+        // Scope: the oldest uploaded receipt first; then by registration date.
+        ApplyOrderBy(x => x.ReceiptSubmittedAt ?? x.CreatedAt);
+    }
+
+    // Bulk confirmation: every requested enrollment in one query (Architecture rule 11). No navigations, so
+    // attaching the rows for update touches only the enrollments.
+    public static EnrollmentWithSpecs ByIds(IReadOnlyCollection<Guid> ids) => new(x => ids.Contains(x.Id));
+
+    // Enrollment counts for a page of cohorts, in one query.
+    public static EnrollmentWithSpecs ForCohorts(IReadOnlyCollection<Guid> cohortIds) =>
+        new(x => cohortIds.Contains(x.CohortId) && x.Status != EnrollmentStatus.Withdrawn);
+
+    public static EnrollmentWithSpecs ForCohortAndPerson(Guid cohortId, Guid personId) =>
+        new(x => x.CohortId == cohortId && x.PersonId == personId);
+
+    private EnrollmentWithSpecs(Expression<Func<Enrollment, bool>> criteria, bool fullIncludes = false)
+        : base(criteria)
+    {
+        if (fullIncludes)
+            AddFullIncludes();
+    }
+
+    private void AddFullIncludes()
+    {
+        AddInclude("Cohort.Program");
+        AddInclude(x => x.Person!);
+    }
+
+    private static Expression<Func<Enrollment, bool>> BuildListPredicate(EnrollmentListFilter f) =>
+        x => (f.CohortId == null || x.CohortId == f.CohortId)
+            && (f.PersonId == null || x.PersonId == f.PersonId)
+            && (f.PaymentStatus == null || x.PaymentStatus == f.PaymentStatus)
+            && (f.CohortType == null || x.Cohort!.Type == f.CohortType)
+            && (f.Status == null || x.Status == f.Status)
+            && (!f.HasDiscountOnly || x.DiscountAmount > 0);
+}
+
+public sealed record EnrollmentListFilter(
+    Guid? CohortId, Guid? PersonId, PaymentStatus? PaymentStatus, CohortType? CohortType, EnrollmentStatus? Status, bool HasDiscountOnly);

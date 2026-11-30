@@ -1,14 +1,15 @@
-using Bogus;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+
+using Bogus;
 
 using Aiaetar.Data.Contexts;
 using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
 using Aiaetar.Data.Security;
+using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Services.PeopleService.Rules;
-using Aiaetar.Services.Authorization;
 
 using Person = Aiaetar.Data.Entities.Person;
 
@@ -28,6 +29,144 @@ public static class MockDataSeeder
     {
         await SeedUsersAsync(context);
         await SeedPeopleAsync(context, encryptor);
+        await SeedProgramsAsync(context);
+    }
+
+    // The site's own catalogue, as in the prototype.
+    private static readonly (string Code, string En, string Ar, ProgramCategory Category, int Hours, decimal Fee, int? Validity)[] Catalog =
+    [
+        ("PRG-DIP-001", "Hotel & Hospitality Management", "إدارة الفنادق والضيافة", ProgramCategory.Diploma, 120, 9500, null),
+        ("PRG-DIP-004", "Internal Supervision & Quality Management", "الإشراف الداخلي وإدارة الجودة", ProgramCategory.Diploma, 96, 8500, null),
+        ("PRG-DIP-014", "Tourism & Hotel Quality & Accreditation", "الجودة والاعتمادية السياحية والفندقية", ProgramCategory.Diploma, 96, 8500, null),
+        ("PRG-DIP-009", "Tourism Security & Safety", "الأمن والسلامة السياحية", ProgramCategory.Diploma, 80, 7000, null),
+        ("PRG-CRS-019", "Customer Service Skills", "مهارات خدمة العملاء", ProgramCategory.Course, 24, 2500, null),
+        ("PRG-CRS-027", "Quality & Accreditation Fundamentals", "أساسيات الجودة والاعتمادية", ProgramCategory.Course, 30, 3000, null),
+        ("PRG-CRS-025", "First Aid & Occupational Safety", "الإسعافات الأولية والسلامة المهنية", ProgramCategory.Course, 16, 1800, 12),
+        ("PRG-ONL-002", "Security & Safety (Online)", "الأمن والسلامة (أونلاين)", ProgramCategory.Online, 40, 1500, null),
+    ];
+
+    public static async Task SeedProgramsAsync(AiaetarDbContext context)
+    {
+        if (await context.Programs.AnyAsync())
+            return;
+
+        var programs = Catalog.Select(c => new TrainingProgram
+        {
+            Code = c.Code,
+            Title = c.En,
+            TitleAr = c.Ar,
+            Description = $"{c.En}: a {c.Hours}-hour program by the institute.",
+            DescriptionAr = $"{c.Ar}: برنامج من {c.Hours} ساعة يقدمه المعهد.",
+            Category = c.Category,
+            Status = ProgramStatus.Published,
+            Hours = c.Hours,
+            Fee = c.Fee,
+            ValidityMonths = c.Validity,
+        }).ToList();
+
+        // Edge cases: a draft the public site must not show, and an archived program.
+        programs.Add(new TrainingProgram { Code = "PRG-CRS-030", Title = "Revenue Management (draft)", TitleAr = "إدارة الإيرادات (مسودة)", Category = ProgramCategory.Course, Status = ProgramStatus.Draft, Hours = 20, Fee = 2200 });
+        programs.Add(new TrainingProgram { Code = "PRG-CRS-001", Title = "Front Office Basics (archived)", TitleAr = "أساسيات المكتب الأمامي (مؤرشف)", Category = ProgramCategory.Course, Status = ProgramStatus.Archived, Hours = 12, Fee = 0 });
+
+        var hotel = programs[0];
+        string[][] modules =
+        [
+            ["Hospitality industry overview", "مدخل إلى صناعة الضيافة"], ["Front office operations", "عمليات المكتب الأمامي"],
+            ["Housekeeping management", "إدارة الإشراف الداخلي"], ["Food & beverage service", "خدمة الأغذية والمشروبات"],
+            ["Revenue and cost control", "الإيرادات والرقابة على التكاليف"],
+        ];
+        for (var i = 0; i < modules.Length; i++)
+            hotel.Modules.Add(new ProgramModule { Order = i + 1, Title = modules[i][0], TitleAr = modules[i][1], Hours = 24 });
+
+        context.Programs.AddRange(programs);
+        await context.SaveChangesAsync();
+
+        var trainers = await context.People.Where(p => p.DeletedAt == null && p.Roles.Any(r => r.Role == PersonRoleType.Trainer)).OrderBy(p => p.FullName).ToListAsync();
+        var trainees = await context.People.Where(p => p.DeletedAt == null && p.Roles.Any(r => r.Role == PersonRoleType.Trainee)).OrderBy(p => p.FullName).ToListAsync();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var ceoId = await context.Users.Where(u => u.Email == "ceo@dev.aiaetar.local").Select(u => u.Id).FirstAsync();
+
+        Cohort NewCohort(TrainingProgram program, int number, CohortStatus status, int startOffsetDays, int lengthDays, CohortType type = CohortType.Open) => new()
+        {
+            ProgramId = program.Id,
+            Program = program,
+            Code = $"{program.Code}-{today.AddDays(startOffsetDays).Year}-{number:00}",
+            Type = type,
+            Status = status,
+            StartDate = today.AddDays(startOffsetDays),
+            EndDate = today.AddDays(startOffsetDays + lengthDays),
+            Location = "Hurghada",
+            LocationAr = "الغردقة",
+            Capacity = 30,
+        };
+
+        var finished = NewCohort(hotel, 1, CohortStatus.Completed, -120, 60);
+        var running = NewCohort(programs[4], 1, CohortStatus.InProgress, -10, 20);
+        var upcoming = NewCohort(hotel, 2, CohortStatus.Open, 21, 60);
+        var onlineOpen = NewCohort(programs[7], 1, CohortStatus.Open, 7, 30);
+        onlineOpen.Location = "Online";
+        onlineOpen.LocationAr = "أونلاين";
+        onlineOpen.Fee = 1200; // cohort-level price override
+        onlineOpen.Capacity = 3; // nearly full, to exercise capacity
+        var facility = NewCohort(programs[6], 1, CohortStatus.InProgress, -3, 2, CohortType.Contract);
+        facility.FacilityName = "Red Sea Resort Group";
+        facility.FacilityNameAr = "مجموعة منتجعات البحر الأحمر";
+        facility.ContractAmount = 45000;
+        facility.Capacity = null;
+        var cancelled = NewCohort(programs[5], 1, CohortStatus.Cancelled, 14, 10);
+
+        Cohort[] cohorts = [finished, running, upcoming, onlineOpen, facility, cancelled];
+        foreach (var (cohort, i) in cohorts.Select((c, i) => (c, i)))
+        {
+            if (trainers.Count > 0)
+                cohort.Trainers.Add(new CohortTrainer { PersonId = trainers[i % trainers.Count].Id });
+        }
+
+        context.Cohorts.AddRange(cohorts);
+
+        // Every payment state, oldest receipt first, plus a discount with its reason and an amount that differs.
+        var now = DateTime.UtcNow;
+        Enrollment Enroll(Cohort cohort, Person person, PaymentStatus status, decimal? paid = null, decimal discount = 0, string? reason = null, int receiptHoursAgo = 0)
+        {
+            var fee = cohort.Type == CohortType.Contract ? 0 : cohort.Fee ?? cohort.Program!.Fee;
+            return new Enrollment
+            {
+                CohortId = cohort.Id,
+                PersonId = person.Id,
+                Fee = fee,
+                DiscountAmount = discount,
+                DiscountReason = reason,
+                PaymentStatus = status,
+                PaidAmount = paid,
+                PaymentRef = status is PaymentStatus.Unpaid ? null : $"IP{Math.Abs(person.Id.GetHashCode()) % 100_000_000:00000000}",
+                ReceiptSubmittedAt = status is PaymentStatus.Unpaid ? null : now.AddHours(-receiptHoursAgo),
+                PaymentDecidedAt = status is PaymentStatus.Confirmed or PaymentStatus.Rejected ? now.AddHours(-receiptHoursAgo + 1) : null,
+                PaymentDecidedById = status is PaymentStatus.Confirmed or PaymentStatus.Rejected ? ceoId : null,
+                PaymentRejectionReason = status == PaymentStatus.Rejected ? "The transfer amount is not visible in the receipt." : null,
+                Status = cohort.Status == CohortStatus.Completed ? EnrollmentStatus.Completed : EnrollmentStatus.Registered,
+                CompletedAt = cohort.Status == CohortStatus.Completed ? now.AddDays(-60) : null,
+            };
+        }
+
+        var t = new Queue<Person>(trainees);
+        var enrollments = new List<Enrollment>();
+        for (var i = 0; i < 8 && t.Count > 0; i++)
+            enrollments.Add(Enroll(finished, t.Dequeue(), PaymentStatus.Confirmed, finished.Program!.Fee, receiptHoursAgo: 2900));
+        enrollments.Add(Enroll(running, t.Dequeue(), PaymentStatus.Confirmed, 2500, receiptHoursAgo: 300));
+        enrollments.Add(Enroll(running, t.Dequeue(), PaymentStatus.ReceiptSubmitted, 2500, receiptHoursAgo: 50));
+        enrollments.Add(Enroll(running, t.Dequeue(), PaymentStatus.ReceiptSubmitted, 2000, receiptHoursAgo: 30)); // paid less than due
+        enrollments.Add(Enroll(running, t.Dequeue(), PaymentStatus.ReceiptSubmitted, 1250, 1250, "Staff family grant (50%)", receiptHoursAgo: 5));
+        enrollments.Add(Enroll(running, t.Dequeue(), PaymentStatus.Rejected, receiptHoursAgo: 70));
+        enrollments.Add(Enroll(running, t.Dequeue(), PaymentStatus.Unpaid));
+        enrollments.Add(Enroll(upcoming, t.Dequeue(), PaymentStatus.Unpaid));
+        enrollments.Add(Enroll(upcoming, t.Dequeue(), PaymentStatus.ReceiptSubmitted, 9500, receiptHoursAgo: 1));
+        enrollments.Add(Enroll(onlineOpen, t.Dequeue(), PaymentStatus.Unpaid));
+        enrollments.Add(Enroll(onlineOpen, t.Dequeue(), PaymentStatus.Unpaid));
+        for (var i = 0; i < 6 && t.Count > 0; i++)
+            enrollments.Add(Enroll(facility, t.Dequeue(), PaymentStatus.Unpaid)); // waiting for the facility's single payment
+
+        context.Enrollments.AddRange(enrollments);
+        await context.SaveChangesAsync();
     }
 
     // Name pairs as staff would type them: Arabic, and its usual English spelling.

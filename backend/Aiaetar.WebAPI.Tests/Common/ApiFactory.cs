@@ -6,8 +6,8 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Caching.Distributed;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -84,6 +84,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             await IdentitySeeder.SeedAsync(scope.ServiceProvider, configuration, logger);
             await MockDataSeeder.SeedUsersAsync(context);
             await MockDataSeeder.SeedPeopleAsync(context, scope.ServiceProvider.GetRequiredService<Aiaetar.Data.Security.IFieldEncryptor>());
+            await MockDataSeeder.SeedProgramsAsync(context);
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

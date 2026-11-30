@@ -1,7 +1,8 @@
-using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
+
+using Asp.Versioning;
 
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;

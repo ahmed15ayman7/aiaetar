@@ -15,6 +15,11 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
 {
     public DbSet<Person> People => Set<Person>();
     public DbSet<PersonRole> PersonRoles => Set<PersonRole>();
+    public DbSet<TrainingProgram> Programs => Set<TrainingProgram>();
+    public DbSet<ProgramModule> ProgramModules => Set<ProgramModule>();
+    public DbSet<Cohort> Cohorts => Set<Cohort>();
+    public DbSet<CohortTrainer> CohortTrainers => Set<CohortTrainer>();
+    public DbSet<Enrollment> Enrollments => Set<Enrollment>();
     public DbSet<UserPermission> UserPermissions => Set<UserPermission>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();

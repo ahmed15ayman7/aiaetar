@@ -67,4 +67,45 @@
   <data name="People.Created" xml:space="preserve"><value>Person registered.</value></data>
   <data name="People.Updated" xml:space="preserve"><value>Person updated.</value></data>
   <data name="People.DuplicateIdNumber" xml:space="preserve"><value>This ID document is already registered. The existing person is attached.</value></data>
+  <data name="Validation.ProgramCode" xml:space="preserve"><value>Use 3 to 32 letters, digits and dashes, e.g. PRG-DIP-001.</value></data>
+  <data name="Validation.UnknownValue" xml:space="preserve"><value>Unknown value.</value></data>
+  <data name="Validation.Range" xml:space="preserve"><value>Must be between {0} and {1}.</value></data>
+  <data name="Validation.EndBeforeStart" xml:space="preserve"><value>The end date can&#x27;t be before the start date.</value></data>
+  <data name="Validation.FacilityRequired" xml:space="preserve"><value>A facility cohort needs the facility&#x27;s name.</value></data>
+  <data name="Validation.DiscountReasonRequired" xml:space="preserve"><value>Write the reason for the discount.</value></data>
+  <data name="Validation.BulkLimit" xml:space="preserve"><value>Up to {0} items at a time.</value></data>
+  <data name="Auth.StepUpFailed" xml:space="preserve"><value>The verification code is incorrect. Enter the current code from your authenticator app.</value></data>
+  <data name="Common.ChangedConcurrently" xml:space="preserve"><value>Someone changed this record at the same time. Reload it and try again.</value></data>
+  <data name="Programs.NotFound" xml:space="preserve"><value>Program not found.</value></data>
+  <data name="Programs.Created" xml:space="preserve"><value>Program created.</value></data>
+  <data name="Programs.Updated" xml:space="preserve"><value>Program updated.</value></data>
+  <data name="Programs.CodeExists" xml:space="preserve"><value>A program with this code already exists.</value></data>
+  <data name="Programs.CodeLocked" xml:space="preserve"><value>The code can&#x27;t change once the program has cohorts.</value></data>
+  <data name="Cohorts.NotFound" xml:space="preserve"><value>Cohort not found.</value></data>
+  <data name="Cohorts.Created" xml:space="preserve"><value>Cohort created.</value></data>
+  <data name="Cohorts.Updated" xml:space="preserve"><value>Cohort updated.</value></data>
+  <data name="Cohorts.TypeLocked" xml:space="preserve"><value>The cohort type can&#x27;t change once people are registered.</value></data>
+  <data name="Cohorts.CapacityBelowEnrolled" xml:space="preserve"><value>Capacity can&#x27;t be below the {0} people already registered.</value></data>
+  <data name="Cohorts.InvalidTrainer" xml:space="preserve"><value>Every trainer must be a registered person with the Trainer role.</value></data>
+  <data name="Cohorts.NotContract" xml:space="preserve"><value>Only a facility cohort has a contract payment.</value></data>
+  <data name="Cohorts.ContractAlreadyPaid" xml:space="preserve"><value>This facility cohort&#x27;s payment is already confirmed.</value></data>
+  <data name="Cohorts.ContractPaid" xml:space="preserve"><value>Facility payment confirmed. Everyone in the cohort is marked paid.</value></data>
+  <data name="Enrollments.NotFound" xml:space="preserve"><value>Registration not found.</value></data>
+  <data name="Enrollments.Created" xml:space="preserve"><value>Registered.</value></data>
+  <data name="Enrollments.Updated" xml:space="preserve"><value>Registration updated.</value></data>
+  <data name="Enrollments.CohortClosed" xml:space="preserve"><value>This cohort is completed or cancelled.</value></data>
+  <data name="Enrollments.CohortFull" xml:space="preserve"><value>This cohort is full.</value></data>
+  <data name="Enrollments.AlreadyRegistered" xml:space="preserve"><value>This person is already registered in this cohort. The existing registration is attached.</value></data>
+  <data name="Enrollments.NoDiscountInContract" xml:space="preserve"><value>Facility cohorts are paid by the facility, so there&#x27;s no individual discount.</value></data>
+  <data name="Enrollments.DiscountExceedsFee" xml:space="preserve"><value>The discount can&#x27;t exceed the fee of {0} EGP.</value></data>
+  <data name="Enrollments.PaymentInProgress" xml:space="preserve"><value>The discount can&#x27;t change after a receipt is submitted or confirmed.</value></data>
+  <data name="Enrollments.PaidByFacility" xml:space="preserve"><value>This trainee is in a facility cohort, paid by the facility.</value></data>
+  <data name="Enrollments.Withdrawn" xml:space="preserve"><value>This registration was withdrawn.</value></data>
+  <data name="Enrollments.ReceiptAlreadyIn" xml:space="preserve"><value>A receipt is already waiting or confirmed for this registration.</value></data>
+  <data name="Enrollments.ReceiptRecorded" xml:space="preserve"><value>Receipt recorded. It now waits for confirmation.</value></data>
+  <data name="Enrollments.NoReceiptToDecide" xml:space="preserve"><value>There&#x27;s no submitted receipt to confirm or reject.</value></data>
+  <data name="Enrollments.PaymentConfirmed" xml:space="preserve"><value>Payment confirmed.</value></data>
+  <data name="Enrollments.PaymentRejected" xml:space="preserve"><value>Receipt rejected.</value></data>
+  <data name="Enrollments.BulkConfirmed" xml:space="preserve"><value>{0} payments confirmed.</value></data>
+  <data name="Enrollments.NotRegistered" xml:space="preserve"><value>Only an active registration can be completed or withdrawn.</value></data>
 </root>

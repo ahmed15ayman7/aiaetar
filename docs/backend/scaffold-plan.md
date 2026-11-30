@@ -179,7 +179,7 @@ Each follows `dotnet_feature_prompt.md` (entity, configuration, specs, service, 
 
 1. **Identity: done 2026-11-29**, see [`identity.md`](identity.md). Covers `User`, role templates, per-user permissions, JWT + rotating refresh tokens, TOTP 2FA, remember-me (24 h), lockout and `IdentitySeeder`. Still to do: the NBomber load test on login.
 2. **People: done 2026-11-29**, see [`people.md`](people.md). Covers the person registry with roles, AES-256-GCM encrypted national ID / passport / mobile with HMAC search, a duplicate ID linking to the existing person, and birth date and gender from the national ID.
-3. **Programs**: programs, cohorts, enrollments, InstaPay payment status and receipt (manual confirmation by the CEO).
+3. **Programs: done 2026-11-30**, see [`programs.md`](programs.md). Covers programs and modules, open and facility cohorts, registration with discounts, and InstaPay receipts confirmed one at a time or in bulk with a 2FA code (step-up). A facility's single payment covers its whole cohort, and the public catalog is cached.
 4. **Certificates**: the 20 templates, numbering via an atomic counter on `IUnitOfWork`, draft → approve → issue, versions (v2 with the same number), suspend/revoke, PDF + signature, `integrations/object-storage` for MinIO.
 5. **Verification**: public endpoint under `VerifyPolicy`, cached lookups (`aiaetar:verify:<serial>`), invalidated on every status change.
 6. **Notifications (email)**: SMTP, bilingual templates, a DB-backed send queue + `IHostedService`.
@@ -250,3 +250,14 @@ Verified on 2026-11-29:
 | All `Guid` primary keys are `ValueGenerated.Never` (set in `AiaetarDbContext`) | Keys are UUID v7 created in code. Without this, EF treats a new child added to a loaded entity's collection as an existing row and updates instead of inserting. |
 | `PaginationSpecification`: 25 rows by default, 100 maximum | The scope's table rule (25 by default, with 50 or 100 on offer), replacing P1's 10/50. |
 | `MockDataSeeder.SeedAsync(context, encryptor)` | Seeding encrypted columns and their hashes needs the encryptor. |
+
+### Programs feature: differences
+
+| Change | Why |
+|---|---|
+| The entity is `TrainingProgram` (table `Programs`) | `Program` collides with the API's own `Program` class, which `WebApplicationFactory<Program>` uses. |
+| `Services/StepUpService/` | The scope's step-up rule: approve, revoke, confirm payment and export each ask for the 2FA code again. Shared by every feature that needs it. |
+| Three services in one `ProgramService/` folder (programs, cohorts, enrollments) | One feature area, as the scope's Programs module. Each service still has its own interface. |
+| `[ConcurrencyCheck] RowVersion` on `Cohort` and `Enrollment` | P2: payment decisions and contract confirmation are contended writes. |
+| `ExecuteUpdate` for the contract payment on `IUnitOfWork` | One statement marks a whole cohort paid (Architecture rule 3). |
+| Validators and DTOs split to one file per class; unused usings removed; using order restored (System → Microsoft → third-party → Aiaetar) | Code-quality rules. `dotnet format` sorts usings alphabetically, so after running it, the order must be restored. |

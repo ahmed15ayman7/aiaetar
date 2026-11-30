@@ -1,5 +1,6 @@
-using FluentValidation;
 using Microsoft.AspNetCore.Mvc.Filters;
+
+using FluentValidation;
 
 using ValidationException = Aiaetar.WebAPI.Middleware.ValidationException;
 

@@ -1,5 +1,6 @@
-using FluentValidation;
 using Microsoft.Extensions.Localization;
+
+using FluentValidation;
 
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.PeopleService.Dtos;

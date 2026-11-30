@@ -11,7 +11,6 @@ using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
 using Aiaetar.Repository.Interfaces;
 using Aiaetar.Repository.Specifications.IdentitySpecifications;
-using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.AuthService.Dtos;

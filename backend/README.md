@@ -4,6 +4,7 @@ ASP.NET Core API for the AIAETAR platform. The foundation is in place: layers, e
 
 - **Identity:** sign-in, 2FA, sessions, users and permissions; see [`../docs/backend/identity.md`](../docs/backend/identity.md).
 - **People:** the person registry, with encrypted national ID / passport / mobile; see [`../docs/backend/people.md`](../docs/backend/people.md).
+- **Programs:** programs, cohorts, registration and InstaPay payments; see [`../docs/backend/programs.md`](../docs/backend/programs.md).
 
  The order of the next features is in [`../docs/backend/scaffold-plan.md`](../docs/backend/scaffold-plan.md), section 6.
 
