@@ -14,7 +14,22 @@ public sealed class ChromiumPdfRenderer(IOptions<PdfSettings> options, ILogger<C
     private readonly SemaphoreSlim _gate = new(1, 1);
     private IBrowser? _browser;
 
-    public async Task<byte[]> RenderAsync(string html, CancellationToken cancellationToken = default)
+    public Task<byte[]> RenderAsync(string html, CancellationToken cancellationToken = default) =>
+        WithPageAsync(html, page => page.PdfDataAsync(new PdfOptions
+        {
+            Format = PaperFormat.A4,
+            Landscape = true,
+            PrintBackground = true,
+            PreferCSSPageSize = true,
+            MarginOptions = new MarginOptions { Top = "0", Right = "0", Bottom = "0", Left = "0" },
+        }), viewport: null, cancellationToken);
+
+    // A4 landscape at 96 dpi is 1123 × 794 CSS pixels; scale 1.5 keeps the text sharp on phones.
+    public Task<byte[]> RenderPreviewAsync(string html, CancellationToken cancellationToken = default) =>
+        WithPageAsync(html, page => page.ScreenshotDataAsync(new ScreenshotOptions { Type = ScreenshotType.Png }),
+            new ViewPortOptions { Width = 1123, Height = 794, DeviceScaleFactor = 1.5 }, cancellationToken);
+
+    private async Task<byte[]> WithPageAsync(string html, Func<IPage, Task<byte[]>> output, ViewPortOptions? viewport, CancellationToken cancellationToken)
     {
         var timeout = TimeSpan.FromSeconds(options.Value.RenderTimeoutSeconds);
         await _gate.WaitAsync(cancellationToken);
@@ -22,6 +37,8 @@ public sealed class ChromiumPdfRenderer(IOptions<PdfSettings> options, ILogger<C
         {
             var browser = await BrowserAsync();
             await using var page = await browser.NewPageAsync();
+            if (viewport is not null)
+                await page.SetViewportAsync(viewport);
 
             // Everything is inlined: no request may leave the renderer.
             await page.SetRequestInterceptionAsync(true);
@@ -35,14 +52,7 @@ public sealed class ChromiumPdfRenderer(IOptions<PdfSettings> options, ILogger<C
 
             await page.SetContentAsync(html, new SetContentOptions { Timeout = (int)timeout.TotalMilliseconds, WaitUntil = [WaitUntilNavigation.Load], CancellationToken = cancellationToken });
             await page.EvaluateExpressionAsync("document.fonts.ready");
-            return await page.PdfDataAsync(new PdfOptions
-            {
-                Format = PaperFormat.A4,
-                Landscape = true,
-                PrintBackground = true,
-                PreferCSSPageSize = true,
-                MarginOptions = new MarginOptions { Top = "0", Right = "0", Bottom = "0", Left = "0" },
-            });
+            return await output(page);
         }
         finally
         {

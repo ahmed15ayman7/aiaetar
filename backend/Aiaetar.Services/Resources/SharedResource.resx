@@ -158,4 +158,12 @@
   <data name="Enrollments.ReceiptLinkCreated" xml:space="preserve"><value>Upload link ready. Send it to the trainee.</value></data>
   <data name="Enrollments.ReceiptLinkInvalid" xml:space="preserve"><value>This link is invalid or has expired. Ask the institute for a new one.</value></data>
   <data name="Enrollments.ReceiptReceived" xml:space="preserve"><value>Receipt received. We'll confirm your payment soon.</value></data>
+  <data name="Verification.SerialOrIdNumber" xml:space="preserve"><value>Enter the certificate number or the ID number (one of them).</value></data>
+  <data name="Verification.ChallengeRequired" xml:space="preserve"><value>Too many unsuccessful checks. Confirm you're not a robot to continue.</value></data>
+  <data name="Verification.ChallengeFailed" xml:space="preserve"><value>The check didn't go through. Try again.</value></data>
+  <data name="Verification.FileUnavailable" xml:space="preserve"><value>This file isn't available.</value></data>
+  <data name="Verification.ReportReceived" xml:space="preserve"><value>Thank you. The institute will look into it.</value></data>
+  <data name="Verification.ReportNotFound" xml:space="preserve"><value>Report not found.</value></data>
+  <data name="Verification.ReportAlreadyReviewed" xml:space="preserve"><value>This report is already reviewed.</value></data>
+  <data name="Verification.ReportReviewed" xml:space="preserve"><value>Report marked as reviewed.</value></data>
 </root>

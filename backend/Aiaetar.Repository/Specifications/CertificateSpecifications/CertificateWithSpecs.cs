@@ -45,6 +45,24 @@ public class CertificateWithSpecs : BaseSpecification<Certificate>
         return spec;
     }
 
+    // Public verification: an issued certificate (it has a serial) with what the page prints. Unique indexes on
+    // VerifyCode and Serial serve both lookups.
+    public static CertificateWithSpecs ByVerifyCode(string code) => ForVerification(x => x.Serial != null && x.VerifyCode == code);
+
+    public static CertificateWithSpecs BySerial(string serial) => ForVerification(x => x.Serial != null && x.Serial == serial);
+
+    // Verification by ID number: only the person's certificates that are currently valid.
+    public static CertificateWithSpecs ValidForPerson(Guid personId, DateTime now) =>
+        ForVerification(x => x.Serial != null && x.PersonId == personId && x.Status == CertificateStatus.Issued
+            && (x.ExpiresAt == null || x.ExpiresAt > now));
+
+    private static CertificateWithSpecs ForVerification(Expression<Func<Certificate, bool>> criteria)
+    {
+        var spec = new CertificateWithSpecs(criteria);
+        spec.AddInclude("Enrollment.Cohort");
+        return spec;
+    }
+
     // A live certificate of this template for this enrollment already exists (anything but revoked).
     public static CertificateWithSpecs ForEnrollmentAndTemplate(Guid enrollmentId, Guid templateId) =>
         new(x => x.EnrollmentId == enrollmentId && x.TemplateId == templateId && x.Status != CertificateStatus.Revoked);

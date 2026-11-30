@@ -52,6 +52,9 @@ public class CertificateVersion
     public string? PdfError { get; set; }
     public DateTime? PdfRenderedAt { get; set; }
 
+    // A PNG of the certificate with a "نسخة عرض" watermark, for the verification page. Made with the PDF.
+    public Guid? PreviewFileId { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 

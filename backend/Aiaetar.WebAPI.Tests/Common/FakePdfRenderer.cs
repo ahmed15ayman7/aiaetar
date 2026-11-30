@@ -12,6 +12,16 @@ public sealed class FakePdfRenderer : IPdfRenderer
     public bool Fail { get; set; }
     public string? LastHtml { get; private set; }
 
+    public string? LastPreviewHtml { get; private set; }
+
+    public Task<byte[]> RenderPreviewAsync(string html, CancellationToken cancellationToken = default)
+    {
+        if (Fail)
+            throw new InvalidOperationException("Renderer unavailable (test)");
+        LastPreviewHtml = html;
+        return Task.FromResult(SampleFiles.Png);
+    }
+
     public Task<byte[]> RenderAsync(string html, CancellationToken cancellationToken = default)
     {
         if (Fail)

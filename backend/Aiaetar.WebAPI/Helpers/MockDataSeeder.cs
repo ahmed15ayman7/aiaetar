@@ -33,6 +33,94 @@ public static class MockDataSeeder
         await SeedProgramsAsync(context);
         await SeedCertificatesAsync(context);
         await SeedFilesAsync(context, storage);
+        await SeedVerificationAsync(context, storage);
+    }
+
+    // Two months of checks on the public page (every result, a guessed code, a right serial with the wrong name)
+    // and two reports to the institute: a new one with an attached file, and a reviewed one.
+    public static async Task SeedVerificationAsync(AiaetarDbContext context, IFileStorage storage)
+    {
+        if (await context.VerificationAttempts.AnyAsync())
+            return;
+
+        var certificates = await context.Certificates.Where(c => c.Serial != null).ToListAsync();
+        var faker = new Faker { Random = new Randomizer(2026) };
+        var now = DateTime.UtcNow;
+        var attempts = new List<VerificationAttempt>();
+        for (var i = 0; i < 120; i++)
+        {
+            var certificate = faker.PickRandom(certificates);
+            var result = certificate.Status switch
+            {
+                CertificateStatus.Revoked => VerificationResult.Revoked,
+                CertificateStatus.Suspended => VerificationResult.Suspended,
+                _ when certificate.ExpiresAt is { } expires && expires < now => VerificationResult.Expired,
+                _ => VerificationResult.Valid,
+            };
+            var method = faker.PickRandom(VerificationMethod.Code, VerificationMethod.Code, VerificationMethod.Code, VerificationMethod.Serial, VerificationMethod.Pdf);
+            attempts.Add(new VerificationAttempt
+            {
+                Method = method,
+                Result = result,
+                CertificateId = certificate.Id,
+                Query = method switch { VerificationMethod.Code => certificate.VerifyCode, VerificationMethod.Serial => certificate.Serial, _ => null },
+                IpMasked = IpMasker.Mask(faker.Internet.Ip()),
+                UserAgent = faker.Internet.UserAgent() is var agent && agent.Length > 200 ? agent[..200] : agent,
+                At = now.AddMinutes(-faker.Random.Int(5, 60 * 24 * 60)),
+            });
+        }
+
+        // Edge cases: a guessed code, a real serial with the wrong first name, an older version uploaded.
+        attempts.Add(new VerificationAttempt { Method = VerificationMethod.Code, Result = VerificationResult.NotFound, Query = "ZZZZZZZZZZ", IpMasked = "41.33.12.0", At = now.AddHours(-2) });
+        attempts.Add(new VerificationAttempt { Method = VerificationMethod.Serial, Result = VerificationResult.NotFound, Query = certificates[0].Serial, CertificateId = certificates[0].Id, NameMismatch = true, IpMasked = "41.33.12.0", At = now.AddHours(-1) });
+        if (await context.CertificateVersions.Where(v => v.State == CertificateVersionState.Superseded).Select(v => v.CertificateId).FirstOrDefaultAsync() is var superseded && superseded != Guid.Empty)
+            attempts.Add(new VerificationAttempt { Method = VerificationMethod.Pdf, Result = VerificationResult.OlderVersion, CertificateId = superseded, IpMasked = "156.204.77.0", At = now.AddDays(-3) });
+        context.VerificationAttempts.AddRange(attempts);
+
+        var key = $"{now:yyyy}/{now:MM}/{Guid.CreateVersion7():N}.pdf";
+        using (var stream = new MemoryStream(SamplePdf))
+            await storage.PutAsync(FileBucket.Reports, key, stream, "application/pdf");
+        var file = new StoredFile
+        {
+            Bucket = FileBucket.Reports,
+            Key = key,
+            ContentType = "application/pdf",
+            Size = SamplePdf.Length,
+            Sha256 = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(SamplePdf)),
+            OriginalName = "certificate-received.pdf",
+        };
+        context.Files.Add(file);
+
+        var ceoId = await context.Users.Where(u => u.Email == "ceo@dev.aiaetar.local").Select(u => u.Id).FirstAsync();
+        context.VerificationReports.AddRange(
+            new VerificationReport
+            {
+                Name = "Mona Adel",
+                Organization = "Red Sea Resorts HR",
+                Email = "hr@example.com",
+                Note = "A candidate sent this certificate with their CV; the number doesn't show on your site.",
+                TriedValue = "TRN-001-2026-99999",
+                FileId = file.Id,
+                IpMasked = "41.33.12.0",
+                CreatedAt = now.AddHours(-5),
+                UpdatedAt = now.AddHours(-5),
+            },
+            new VerificationReport
+            {
+                Name = "أحمد سمير",
+                Email = "ahmed.samir@example.com",
+                Note = new string('م', 2000), // the longest note the form takes
+                TriedValue = certificates[0].Serial,
+                Status = VerificationReportStatus.Reviewed,
+                ReviewedById = ceoId,
+                ReviewedAt = now.AddDays(-6),
+                ReviewNote = "Typo in the serial; the certificate is valid.",
+                IpMasked = "197.45.3.0",
+                CreatedAt = now.AddDays(-7),
+                UpdatedAt = now.AddDays(-6),
+            });
+
+        await context.SaveChangesAsync();
     }
 
     // Sample files: a receipt image and a receipt PDF on two receipts waiting for review, and the supporting

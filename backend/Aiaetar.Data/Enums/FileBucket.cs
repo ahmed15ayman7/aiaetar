@@ -11,4 +11,7 @@ public enum FileBucket
 
     // Supporting documents for corrections (CERT-F06) and other records.
     Documents,
+
+    // Files attached to a "report to the institute" from the public verification page.
+    Reports,
 }

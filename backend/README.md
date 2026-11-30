@@ -113,6 +113,7 @@ Set these as environment variables. None of them belong in appsettings files.
 | `Signing__PfxBase64`, `Signing__PfxPassword` | the certificate signing PDFs (below). **Required: the API won't start without it.** |
 | `Pdf__PublicBaseUrl` | the public site, e.g. `https://aiaetar.com`; QR codes and receipt links point here |
 | `Pdf__SignatoryName`, `Pdf__SignatoryTitle` | the signature line, if it changes |
+| `Verification__TurnstileSecretKey` | Cloudflare Turnstile secret for the human check after repeated failed verifications. Empty turns the check off: **set it in production** |
 
 ### The PDF signing certificate
 

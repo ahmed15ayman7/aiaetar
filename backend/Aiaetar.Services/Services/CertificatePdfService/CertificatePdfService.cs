@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -13,6 +14,7 @@ using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.CertificateService;
 using Aiaetar.Services.Services.FileService;
 using Aiaetar.Services.Services.FileService.Dtos;
+using Aiaetar.Services.Services.VerificationService;
 using Aiaetar.Services.Settings;
 
 namespace Aiaetar.Services.Services.CertificatePdfService;
@@ -22,6 +24,7 @@ public class CertificatePdfService(
     IFileService fileService,
     IPdfRenderer renderer,
     IPdfSigner signer,
+    IDistributedCache cache,
     IOptions<PdfSettings> settings,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
@@ -105,22 +108,24 @@ public class CertificatePdfService(
         var certificate = version.Certificate;
         try
         {
-            var html = CertificateHtmlBuilder.Build(BuildModel(certificate, version));
-            var pdf = await signer.SignAsync(await renderer.RenderAsync(html, cancellationToken));
+            var model = BuildModel(certificate, version);
+            var pdf = await signer.SignAsync(await renderer.RenderAsync(CertificateHtmlBuilder.Build(model), cancellationToken));
+            var png = await renderer.RenderPreviewAsync(CertificateHtmlBuilder.Build(model, preview: true), cancellationToken);
 
-            var key = $"{certificate.Serial}/v{version.Number}-{Guid.CreateVersion7():N}.pdf";
-            var file = await fileService.StageGeneratedAsync(FileBucket.Certificates, key, pdf, "application/pdf", $"{certificate.Serial}-v{version.Number}.pdf");
+            var stem = $"{certificate.Serial}/v{version.Number}-{Guid.CreateVersion7():N}";
+            var name = $"{certificate.Serial}-v{version.Number}";
+            var file = await fileService.StageGeneratedAsync(FileBucket.Certificates, $"{stem}.pdf", pdf, "application/pdf", $"{name}.pdf");
+            var preview = await fileService.StageGeneratedAsync(FileBucket.Certificates, $"{stem}.png", png, "image/png", $"{name}.png");
 
             tracked.PdfFileId = file.Id;
+            tracked.PreviewFileId = preview.Id;
             tracked.PdfSha256 = file.Sha256;
             tracked.PdfStatus = PdfStatus.Rendered;
             tracked.PdfError = null;
             tracked.PdfRenderedAt = Now;
             tracked.UpdatedAt = Now;
             await unitOfWork.SaveChangesAsync(cancellationToken);
-
             logger.LogInformation("Rendered the PDF of {Serial} v{Version} ({Size} bytes)", certificate.Serial, version.Number, pdf.Length);
-            return true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -129,6 +134,10 @@ public class CertificatePdfService(
             await MarkFailedAsync(versionId, ex.Message, cancellationToken);
             return false;
         }
+
+        // The verification page now has a PDF and a preview to offer. Outside the try: the PDF is saved either way.
+        await cache.RemoveAsync(VerificationCacheKeys.Code(certificate.VerifyCode!), cancellationToken);
+        return true;
     }
 
     private async Task MarkFailedAsync(Guid versionId, string error, CancellationToken cancellationToken)

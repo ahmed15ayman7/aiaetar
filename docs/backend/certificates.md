@@ -1,6 +1,6 @@
 # Certificates (Certificates feature, lifecycle)
 
-Status: **done** in `backend/`, including the signed PDF ([`files-and-pdf.md`](files-and-pdf.md)). Covered by integration tests, and run end to end against Postgres + Redis.
+Status: **done** in `backend/`, including the signed PDF ([`files-and-pdf.md`](files-and-pdf.md)) and public verification ([`verification.md`](verification.md)). Covered by integration tests, and run end to end against Postgres + Redis.
 
 ## The lifecycle
 
@@ -74,7 +74,6 @@ All 20 from the 2026 catalogue are seeded in every environment from `TemplateCat
 
 | What | Where it lands |
 |---|---|
-| Public verification (QR, serial + name, PDF upload) with a short cache cleared on suspend and revoke | Verification feature |
 | Emails: certificate ready (with PDF), and a revocation notice to the CEO | Notifications feature |
 | Bulk issue from Excel | After Files |
 | Facility holders and the R1b templates | Facilities module (R1b) |

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -17,6 +18,7 @@ using Aiaetar.Data.Contexts;
 using Aiaetar.Services.BackgroundJobs;
 using Aiaetar.Services.Services.CertificatePdfService;
 using Aiaetar.Services.Services.FileService;
+using Aiaetar.Services.Services.VerificationService;
 using Aiaetar.WebAPI.Helpers;
 
 namespace Aiaetar.WebAPI.Tests.Common;
@@ -30,6 +32,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     private readonly string _storageRoot = Path.Combine(Path.GetTempPath(), "aiaetar-tests", Guid.NewGuid().ToString("N"));
 
     public FakePdfRenderer PdfRenderer { get; } = new();
+    public FakeTurnstileVerifier Turnstile { get; } = new();
+
+    // TestServer gives requests no client IP; tests pick one with this header (default 10.1.2.3), so per-IP rules
+    // (failure counter, rate limits) can be exercised.
+    public const string TestIpHeader = "X-Test-Client-Ip";
 
     // What CertificatePdfJob does on its next cycle, run on demand so tests don't wait on a timer.
     public async Task<int> RenderPendingPdfsAsync()
@@ -76,6 +83,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IPdfRenderer>();
             services.AddSingleton<IPdfRenderer>(PdfRenderer);
             services.Remove(services.Single(d => d.ImplementationType == typeof(CertificatePdfJob)));
+
+            services.RemoveAll<ITurnstileVerifier>();
+            services.AddSingleton<ITurnstileVerifier>(Turnstile);
+            services.AddTransient<IStartupFilter, TestClientIpStartupFilter>();
         });
     }
 
@@ -98,6 +109,20 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         }
     }
 
+    private sealed class TestClientIpStartupFilter : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, nextMiddleware) =>
+            {
+                context.Connection.RemoteIpAddress ??= System.Net.IPAddress.Parse(
+                    context.Request.Headers[TestIpHeader].ToString() is { Length: > 0 } ip ? ip : "10.1.2.3");
+                return nextMiddleware(context);
+            });
+            next(app);
+        };
+    }
+
     private sealed class TestDatabaseInitializer(IServiceScopeFactory scopeFactory, IConfiguration configuration,
         Microsoft.Extensions.Logging.ILogger<TestDatabaseInitializer> logger) : IHostedService
     {
@@ -113,6 +138,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             await MockDataSeeder.SeedProgramsAsync(context);
             await MockDataSeeder.SeedCertificatesAsync(context);
             await MockDataSeeder.SeedFilesAsync(context, scope.ServiceProvider.GetRequiredService<IFileStorage>());
+            await MockDataSeeder.SeedVerificationAsync(context, scope.ServiceProvider.GetRequiredService<IFileStorage>());
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

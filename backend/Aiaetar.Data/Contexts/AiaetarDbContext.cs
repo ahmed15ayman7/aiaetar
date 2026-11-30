@@ -30,6 +30,8 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
     public DbSet<UserPermission> UserPermissions => Set<UserPermission>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<VerificationAttempt> VerificationAttempts => Set<VerificationAttempt>();
+    public DbSet<VerificationReport> VerificationReports => Set<VerificationReport>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

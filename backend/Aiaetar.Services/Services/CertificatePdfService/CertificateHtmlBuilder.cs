@@ -10,6 +10,7 @@ namespace Aiaetar.Services.Services.CertificatePdfService;
 public static partial class CertificateHtmlBuilder
 {
     public const string InstituteNameAr = "المعهد الأمريكي للتعليم التطبيقي للبحوث السياحية والإدارية";
+    public const string InstituteNameEn = "American Institute of Applied Education for Tourism & Administrative Research (AIAETAR)";
 
     // Scope: on every certificate.
     public const string Disclaimer =
@@ -18,7 +19,8 @@ public static partial class CertificateHtmlBuilder
     private static readonly string[] ArabicMonths =
         ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 
-    public static string Build(CertificatePdfModel m)
+    // preview: the verification page's image, marked "نسخة عرض" so it can't pass for the signed document.
+    public static string Build(CertificatePdfModel m, bool preview = false)
     {
         var qr = Convert.ToBase64String(new PngByteQRCode(new QRCodeGenerator().CreateQrCode(m.VerifyUrl, QRCodeGenerator.ECCLevel.Q))
             .GetGraphic(12, [12, 44, 89, 255], [255, 255, 255, 0]));
@@ -67,6 +69,8 @@ public static partial class CertificateHtmlBuilder
             .meta b { color: var(--navy); }
             .serial { direction: ltr; unicode-bidi: isolate; letter-spacing: .04em; }
             .disclaimer { font-size: 7pt; color: var(--muted); margin-top: 1.8mm; max-width: 230mm; }
+            .preview-mark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 5; }
+            .preview-mark span { transform: rotate(-24deg); font-size: 64pt; font-weight: 700; color: rgba(12, 44, 89, .08); letter-spacing: .05em; white-space: nowrap; }
             </style>
             </head>
             <body>
@@ -106,6 +110,7 @@ public static partial class CertificateHtmlBuilder
                 </div>
                 <p class="disclaimer">{{Disclaimer}}</p>
               </div>
+              {{(preview ? "<div class=\"preview-mark\"><span>نسخة عرض · PREVIEW</span></div>" : "")}}
             </div>
             </body>
             </html>

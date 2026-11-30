@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 
@@ -19,12 +20,14 @@ using Aiaetar.Services.Services.CertificateService.Dtos;
 using Aiaetar.Services.Services.PermissionService;
 using Aiaetar.Services.Services.ProgramService;
 using Aiaetar.Services.Services.StepUpService;
+using Aiaetar.Services.Services.VerificationService;
 
 namespace Aiaetar.Services.Services.CertificateService;
 
 public class CertificateService(
     IUnitOfWork unitOfWork,
     IStepUpService stepUp,
+    IDistributedCache cache,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<CertificateService> logger) : ICertificateService
@@ -212,6 +215,8 @@ public class CertificateService(
             throw;
         }
 
+        // After the commit, outside the transaction: a cache hiccup must not look like a failed approval.
+        await ForgetVerificationAsync(certificate);
         logger.LogInformation("Certificate {CertificateId} approved as {Serial} v{Version}", id, certificate.Serial, certificate.CurrentVersion);
         return Ok(certificate, localizer["Certificates.Approved", certificate.Serial!]);
     }
@@ -280,6 +285,9 @@ public class CertificateService(
             await transaction.RollbackAsync();
             throw;
         }
+
+        foreach (var item in result.Items.Where(x => x.ReasonCode is null))
+            await ForgetVerificationAsync(certificates[item.CertificateId]);
 
         var items = result.Items.Select(i => i.ReasonCode is null
             ? new BulkApproveItemDto { CertificateId = i.CertificateId, Outcome = "Approved", Serial = certificates[i.CertificateId].Serial, Warnings = i.Warnings }
@@ -654,8 +662,13 @@ public class CertificateService(
             return Fail(localizer["Common.ChangedConcurrently"], "Common.ChangedConcurrently", 409);
         }
 
+        // Suspension, revocation and corrections must show on the public page at once, not after the cache expires.
+        await ForgetVerificationAsync(certificate);
         return Ok(certificate, message);
     }
+
+    private Task ForgetVerificationAsync(Certificate certificate) =>
+        certificate.VerifyCode is null ? Task.CompletedTask : cache.RemoveAsync(VerificationCacheKeys.Code(certificate.VerifyCode));
 
     private static CertificateEvent Event(CertificateEventType type, Guid actorId, DateTime at, int? version, string? reason = null, string? note = null) =>
         new() { Type = type, ActorId = actorId, At = at, VersionNumber = version, Reason = reason, Note = note, CreatedAt = at, UpdatedAt = at };

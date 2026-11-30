@@ -25,8 +25,9 @@ public static class CacheServiceExtension
         services.AddSingleton<IConnectionMultiplexer>(multiplexer);
         services.AddStackExchangeRedisCache(cache =>
         {
+            // No InstanceName: every key already starts with "aiaetar:" (CLAUDE.md "Caching"), and a prefix here
+            // doubled it ("aiaetar:aiaetar:...").
             cache.ConnectionMultiplexerFactory = () => Task.FromResult<IConnectionMultiplexer>(multiplexer);
-            cache.InstanceName = "aiaetar:";
         });
 
         return services;

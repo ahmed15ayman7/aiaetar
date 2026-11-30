@@ -14,9 +14,12 @@ public static class ApiClient
     public const string Password = MockDataSeeder.DevPassword;
 
     public static async Task<(HttpStatusCode Status, JsonNode Body)> SendAsync(
-        this HttpClient client, HttpMethod method, string url, object? body = null, string? token = null)
+        this HttpClient client, HttpMethod method, string url, object? body = null, string? token = null,
+        IReadOnlyDictionary<string, string>? headers = null)
     {
         using var request = new HttpRequestMessage(method, url);
+        foreach (var (name, value) in headers ?? new Dictionary<string, string>())
+            request.Headers.TryAddWithoutValidation(name, value);
         if (body is not null)
             request.Content = JsonContent.Create(body);
         if (token is not null)
@@ -48,10 +51,11 @@ public static class ApiClient
     }
 
     // Raw response, for downloads.
-    public static async Task<HttpResponseMessage> GetRawAsync(this HttpClient client, string url, string token)
+    public static async Task<HttpResponseMessage> GetRawAsync(this HttpClient client, string url, string? token = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (token is not null)
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return await client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 

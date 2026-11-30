@@ -16,6 +16,7 @@ approve ──▶ version.PdfStatus = Pending ──CertificatePdfJob (every 5 s
 - **Approval never waits for the PDF.** Approving only marks the version `Pending`. A slow or broken renderer can't hold up or roll back an approval, and a restart picks up where it stopped. Bulk approval of 200 is rendered in batches of 10 without waiting between them.
 - **More than one API instance is safe.** Each attempt is claimed with one atomic update (`PdfAttempts` from n to n+1 while still `Pending`), so two instances never render the same version.
 - **Every approved version has its own PDF.** A correction (v2) gets a new PDF. The older version keeps its own, and both stay downloadable.
+- **A preview image comes with it:** a PNG of the same page with a faint "نسخة عرض · PREVIEW" watermark, for the verification page (see `verification.md`).
 
 ### What is printed
 
@@ -134,5 +135,4 @@ The migration makes these changes:
 | The CA-issued signing certificate | Waiting for the institute; a configuration change |
 | InstaPay number on the public receipt page | Waiting for the number; it goes in site settings |
 | Emailing / WhatsApp-ing the receipt link and the "certificate ready" PDF | Notifications feature |
-| Public verification page that compares an uploaded PDF's SHA-256 | Verification feature |
 | Virus scanning of uploads | Before opening uploads beyond staff and receipt links, if the institute wants it; the type check already refuses anything but JPEG/PNG/PDF |

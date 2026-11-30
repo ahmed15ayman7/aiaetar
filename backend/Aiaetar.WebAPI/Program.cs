@@ -78,6 +78,7 @@ builder.Services.AddDataProtection()
 
 builder.Services.AddApplicationServices();
 builder.Services.AddFilesAndPdf(builder.Configuration, builder.Environment);
+builder.Services.AddVerification(builder.Configuration);
 builder.Services.AddHostedService<DatabaseInitializer>();
 builder.Services.AddIdentityService(builder.Configuration);
 builder.Services.AddRateLimiting(builder.Configuration);
