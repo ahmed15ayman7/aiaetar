@@ -13,6 +13,10 @@ This repo holds the AIAETAR platform as four independently governed folders, not
 
 Each project's own `CLAUDE.md` (and its `.claude/rules/`, `.claude/templates/`) loads automatically when a file inside that folder is read. That file is the authority for everything inside its folder; this root file only orients and sets the rules that hold across all of them.
 
+## Project skills
+
+`.claude/skills/` holds two skills for every folder: `lean-code` (write the smallest sufficient code) and `simplify-codebase` (prove and remove accidental complexity). Each folder's rules still win; see `.claude/skills/README.md`.
+
 ## Cross-project rules
 
 - Never apply one project's architecture rules, naming conventions, or anti-patterns to another project's code. `backend/` rules are .NET-only.
