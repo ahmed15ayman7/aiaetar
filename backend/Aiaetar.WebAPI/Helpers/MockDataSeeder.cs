@@ -30,6 +30,139 @@ public static class MockDataSeeder
         await SeedUsersAsync(context);
         await SeedPeopleAsync(context, encryptor);
         await SeedProgramsAsync(context);
+        await SeedCertificatesAsync(context);
+    }
+
+    // Every certificate state: issued (and one with a correction, v2), waiting for approval (one with a warning),
+    // returned, suspended, revoked and expired. Serials continue from the counters seeded here.
+    public static async Task SeedCertificatesAsync(AiaetarDbContext context)
+    {
+        if (await context.Certificates.AnyAsync())
+            return;
+
+        var templates = await context.CertificateTemplates.ToDictionaryAsync(t => t.TypeCode);
+        var officerId = await context.Users.Where(u => u.Email == "certificates@dev.aiaetar.local").Select(u => u.Id).FirstAsync();
+        var ceoId = await context.Users.Where(u => u.Email == "ceo@dev.aiaetar.local").Select(u => u.Id).FirstAsync();
+        var completed = await context.Enrollments
+            .Include(e => e.Person).Include(e => e.Cohort).ThenInclude(c => c!.Program)
+            .Where(e => e.Status == EnrollmentStatus.Completed && e.PaymentStatus == PaymentStatus.Confirmed)
+            .OrderBy(e => e.CreatedAt).ToListAsync();
+        var people = await context.People.Where(p => p.DeletedAt == null).OrderBy(p => p.FullName).Take(10).ToListAsync();
+
+        var now = DateTime.UtcNow;
+        var serial = 0;
+        string NextSerial(string code, int year) => $"{code}-{year}-{++serial:00000}";
+
+        Certificate Make(CertificateTemplate template, Person person, Enrollment? enrollment, CertificateStatus status, DateTime? issuedAt,
+            CertificateVersionState versionState, Dictionary<string, string>? fields = null, List<string>? warnings = null)
+        {
+            var certificate = new Certificate
+            {
+                TemplateId = template.Id,
+                PersonId = person.Id,
+                EnrollmentId = enrollment?.Id,
+                Status = status,
+                CreatedById = officerId,
+                CreatedAt = issuedAt?.AddDays(-2) ?? now.AddDays(-1),
+            };
+            if (issuedAt is { } issued)
+            {
+                certificate.Serial = NextSerial(template.Code, issued.Year);
+                certificate.VerifyCode = System.Security.Cryptography.RandomNumberGenerator.GetString("0123456789ABCDEFGHJKMNPQRSTVWXYZ", 10);
+                certificate.IssuedAt = issued;
+                certificate.CurrentVersion = 1;
+            }
+
+            var approved = versionState == CertificateVersionState.Approved;
+            certificate.Versions.Add(new CertificateVersion
+            {
+                Number = 1,
+                State = versionState,
+                HolderName = person.FullName,
+                HolderNameAr = person.FullNameAr,
+                ProgramTitle = enrollment?.Cohort?.Program?.Title,
+                ProgramTitleAr = enrollment?.Cohort?.Program?.TitleAr,
+                Hours = enrollment?.Cohort?.Program?.Hours,
+                StartDate = enrollment?.Cohort?.StartDate,
+                EndDate = enrollment?.Cohort?.EndDate,
+                Fields = fields ?? [],
+                Warnings = warnings ?? [],
+                EligibilityConfirmed = true,
+                PreparedById = officerId,
+                PreparedAt = certificate.CreatedAt,
+                SubmittedAt = versionState == CertificateVersionState.Draft ? null : certificate.CreatedAt.AddHours(1),
+                DecidedById = approved || versionState == CertificateVersionState.Returned ? ceoId : null,
+                DecidedAt = approved ? issuedAt : versionState == CertificateVersionState.Returned ? now.AddHours(-3) : null,
+                ReturnReason = versionState == CertificateVersionState.Returned ? "The program dates don't match the cohort record." : null,
+            });
+            certificate.Events.Add(new CertificateEvent { Type = CertificateEventType.Drafted, ActorId = officerId, At = certificate.CreatedAt, VersionNumber = 1 });
+            if (approved)
+                certificate.Events.Add(new CertificateEvent { Type = CertificateEventType.Approved, ActorId = ceoId, At = issuedAt!.Value, VersionNumber = 1 });
+            return certificate;
+        }
+
+        var trn = templates["TRN"];
+        var list = new List<Certificate>();
+
+        // Issued TRN certificates for the completed cohort.
+        foreach (var enrollment in completed.Take(5))
+            list.Add(Make(trn, enrollment.Person!, enrollment, CertificateStatus.Issued, now.AddDays(-50), CertificateVersionState.Approved));
+
+        // Waiting for approval: two clean, one with a warning (kept out of bulk approval).
+        foreach (var enrollment in completed.Skip(5).Take(2))
+            list.Add(Make(trn, enrollment.Person!, enrollment, CertificateStatus.Draft, null, CertificateVersionState.PendingApproval));
+        if (completed.Skip(7).FirstOrDefault() is { } warned)
+            list.Add(Make(trn, warned.Person!, warned, CertificateStatus.Draft, null, CertificateVersionState.PendingApproval,
+                warnings: ["Certificates.Warning.NoArabicName"]));
+
+        // Returned to the preparer, and a plain draft.
+        list.Add(Make(templates["QLF"], people[0], null, CertificateStatus.Draft, null, CertificateVersionState.Returned, new() { ["field"] = "Hotel Operations" }));
+        list.Add(Make(templates["SPL"], people[1], null, CertificateStatus.Draft, null, CertificateVersionState.Draft, new() { ["field"] = "Front Office" }));
+
+        // Suspended, revoked and expired.
+        var suspended = Make(templates["AUD"], people[2], null, CertificateStatus.Suspended, now.AddDays(-200), CertificateVersionState.Approved, new() { ["field"] = "ISO 9001:2015" });
+        suspended.SuspensionReason = SuspensionReason.SeriousNonconformity;
+        suspended.SuspendedAt = now.AddDays(-5);
+        var revoked = Make(templates["CMP"], people[3], null, CertificateStatus.Revoked, now.AddDays(-150), CertificateVersionState.Approved,
+            new() { ["field"] = "Housekeeping", ["level"] = "Advanced" });
+        revoked.RevocationReason = RevocationReason.MaterialError;
+        revoked.RevokedAt = now.AddDays(-20);
+        var expired = Make(templates["QLF"], people[4], null, CertificateStatus.Issued, now.AddMonths(-13), CertificateVersionState.Approved, new() { ["field"] = "First Aid" });
+        expired.ExpiresAt = now.AddMonths(-1);
+        list.AddRange([suspended, revoked, expired]);
+
+        // A corrected certificate: v1 superseded, v2 approved with the fixed Arabic name.
+        var corrected = Make(templates["APP"], people[5], null, CertificateStatus.Issued, now.AddDays(-90), CertificateVersionState.Approved,
+            new() { ["reason"] = "Outstanding contribution to the 2026 training season" });
+        var v1 = corrected.Versions.First();
+        v1.State = CertificateVersionState.Superseded;
+        corrected.Versions.Add(new CertificateVersion
+        {
+            Number = 2,
+            State = CertificateVersionState.Approved,
+            HolderName = v1.HolderName,
+            HolderNameAr = v1.HolderNameAr + " (مصحح)",
+            Fields = new(v1.Fields),
+            EligibilityConfirmed = true,
+            CorrectionReason = "Arabic name misspelled",
+            SupportingDocumentRef = "Memo QA-2026-114",
+            PreparedById = officerId,
+            PreparedAt = now.AddDays(-30),
+            SubmittedAt = now.AddDays(-30),
+            DecidedById = ceoId,
+            DecidedAt = now.AddDays(-29),
+        });
+        corrected.CurrentVersion = 2;
+        list.Add(corrected);
+
+        context.Certificates.AddRange(list);
+
+        // Counters continue after the seeded serials, so the next approval doesn't collide.
+        var codes = templates.Values.ToDictionary(t => t.Id, t => t.Code);
+        foreach (var group in list.Where(c => c.Serial is not null).GroupBy(c => (Code: codes[c.TemplateId], Year: c.IssuedAt!.Value.Year)))
+            context.CertificateSerialCounters.Add(new CertificateSerialCounter { TemplateCode = group.Key.Code, Year = group.Key.Year, LastValue = serial });
+
+        await context.SaveChangesAsync();
     }
 
     // The site's own catalogue, as in the prototype.

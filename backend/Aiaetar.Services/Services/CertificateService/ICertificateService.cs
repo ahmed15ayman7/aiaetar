@@ -1,0 +1,30 @@
+using Aiaetar.Services.Helper;
+using Aiaetar.Services.Services.CertificateService.Dtos;
+
+namespace Aiaetar.Services.Services.CertificateService;
+
+public interface ICertificateService
+{
+    Task<ServiceResult<IReadOnlyList<CertificateTemplateDto>>> GetTemplatesAsync();
+
+    Task<ServiceResult<PaginatedResultDto<CertificateProfileDto>>> GetAllAsync(CertificateQueryDto query);
+    Task<ServiceResult<CertificateDetailsDto>> GetDetailsAsync(Guid id);
+
+    // "مستني اعتمادك": certificates with a version waiting for approval, oldest first.
+    Task<ServiceResult<PaginatedResultDto<CertificateProfileDto>>> GetApprovalQueueAsync(int pageIndex, int pageSize);
+
+    Task<ServiceResult<CertificateDetailsDto>> CreateDraftAsync(Guid callerId, CreateCertificateDraftDto dto);
+    Task<ServiceResult<CertificateDetailsDto>> UpdateDraftAsync(Guid callerId, Guid id, UpdateCertificateDraftDto dto);
+    Task<ServiceResult<CertificateDetailsDto>> SubmitAsync(Guid callerId, Guid id);
+
+    // Someone other than the preparer, with a fresh 2FA code. Reserves the serial on first approval.
+    Task<ServiceResult<CertificateDetailsDto>> ApproveAsync(Guid callerId, Guid id, ApproveCertificateDto dto);
+    Task<ServiceResult<CertificateDetailsDto>> ReturnAsync(Guid callerId, Guid id, ReturnCertificateDto dto);
+    Task<ServiceResult<BulkApproveResultDto>> PreviewBulkApproveAsync(Guid callerId, BulkApprovePreviewDto dto);
+    Task<ServiceResult<BulkApproveResultDto>> BulkApproveAsync(Guid callerId, BulkApproveDto dto);
+
+    Task<ServiceResult<CertificateDetailsDto>> RequestCorrectionAsync(Guid callerId, Guid id, CorrectionDto dto);
+    Task<ServiceResult<CertificateDetailsDto>> SuspendAsync(Guid callerId, Guid id, SuspendCertificateDto dto);
+    Task<ServiceResult<CertificateDetailsDto>> ReinstateAsync(Guid callerId, Guid id, ReinstateCertificateDto dto);
+    Task<ServiceResult<CertificateDetailsDto>> RevokeAsync(Guid callerId, Guid id, RevokeCertificateDto dto);
+}

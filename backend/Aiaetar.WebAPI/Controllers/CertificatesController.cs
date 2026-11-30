@@ -1,0 +1,115 @@
+using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+using Aiaetar.Services.Authorization;
+using Aiaetar.Services.Helper;
+using Aiaetar.Services.Services.CertificateService;
+using Aiaetar.Services.Services.CertificateService.Dtos;
+using Aiaetar.WebAPI.Helpers;
+
+namespace Aiaetar.WebAPI.Controllers;
+
+[ApiController]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/certificates")]
+public class CertificatesController(ICertificateService certificateService) : ControllerBase
+{
+    [HttpGet("templates")]
+    [Authorize(Policy = Permissions.CertificatesView)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetTemplates() =>
+        new ResultActionResult<IReadOnlyList<CertificateTemplateDto>>(await certificateService.GetTemplatesAsync());
+
+    [HttpGet]
+    [Authorize(Policy = Permissions.CertificatesView)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAll([FromQuery] CertificateQueryDto query) =>
+        new ResultActionResult<PaginatedResultDto<CertificateProfileDto>>(await certificateService.GetAllAsync(query));
+
+    // "مستني اعتمادك": oldest submission first.
+    [HttpGet("approvals")]
+    [Authorize(Policy = Permissions.CertificatesApprove)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetApprovalQueue([FromQuery] int pageIndex = 1, [FromQuery] int pageSize = 25) =>
+        new ResultActionResult<PaginatedResultDto<CertificateProfileDto>>(
+            await certificateService.GetApprovalQueueAsync(Math.Max(1, pageIndex), Math.Clamp(pageSize, 1, 100)));
+
+    [HttpGet("{id:guid}")]
+    [Authorize(Policy = Permissions.CertificatesView)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetDetails(Guid id) =>
+        new ResultActionResult<CertificateDetailsDto>(await certificateService.GetDetailsAsync(id));
+
+    [HttpPost]
+    [Authorize(Policy = Permissions.CertificatesDraft)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreateDraft([FromBody] CreateCertificateDraftDto dto) =>
+        new ResultActionResult<CertificateDetailsDto>(await certificateService.CreateDraftAsync(User.GetUserId(), dto));
+
+    [HttpPut("{id:guid}")]
+    [Authorize(Policy = Permissions.CertificatesDraft)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdateDraft(Guid id, [FromBody] UpdateCertificateDraftDto dto) =>
+        new ResultActionResult<CertificateDetailsDto>(await certificateService.UpdateDraftAsync(User.GetUserId(), id, dto));
+
+    [HttpPost("{id:guid}/submit")]
+    [Authorize(Policy = Permissions.CertificatesDraft)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Submit(Guid id) =>
+        new ResultActionResult<CertificateDetailsDto>(await certificateService.SubmitAsync(User.GetUserId(), id));
+
+    [HttpPost("{id:guid}/approve")]
+    [Authorize(Policy = Permissions.CertificatesApprove)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> Approve(Guid id, [FromBody] ApproveCertificateDto dto) =>
+        new ResultActionResult<CertificateDetailsDto>(await certificateService.ApproveAsync(User.GetUserId(), id, dto));
+
+    [HttpPost("{id:guid}/return")]
+    [Authorize(Policy = Permissions.CertificatesApprove)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Return(Guid id, [FromBody] ReturnCertificateDto dto) =>
+        new ResultActionResult<CertificateDetailsDto>(await certificateService.ReturnAsync(User.GetUserId(), id, dto));
+
+    [HttpPost("bulk-approve/preview")]
+    [Authorize(Policy = Permissions.CertificatesApprove)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> PreviewBulkApprove([FromBody] BulkApprovePreviewDto dto) =>
+        new ResultActionResult<BulkApproveResultDto>(await certificateService.PreviewBulkApproveAsync(User.GetUserId(), dto));
+
+    [HttpPost("bulk-approve")]
+    [Authorize(Policy = Permissions.CertificatesApprove)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> BulkApprove([FromBody] BulkApproveDto dto) =>
+        new ResultActionResult<BulkApproveResultDto>(await certificateService.BulkApproveAsync(User.GetUserId(), dto));
+
+    // CERT-F06: same serial and QR, a new version that goes to approval.
+    [HttpPost("{id:guid}/corrections")]
+    [Authorize(Policy = Permissions.CertificatesDraft)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RequestCorrection(Guid id, [FromBody] CorrectionDto dto) =>
+        new ResultActionResult<CertificateDetailsDto>(await certificateService.RequestCorrectionAsync(User.GetUserId(), id, dto));
+
+    [HttpPost("{id:guid}/suspend")]
+    [Authorize(Policy = Permissions.CertificatesRevoke)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Suspend(Guid id, [FromBody] SuspendCertificateDto dto) =>
+        new ResultActionResult<CertificateDetailsDto>(await certificateService.SuspendAsync(User.GetUserId(), id, dto));
+
+    [HttpPost("{id:guid}/reinstate")]
+    [Authorize(Policy = Permissions.CertificatesRevoke)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Reinstate(Guid id, [FromBody] ReinstateCertificateDto dto) =>
+        new ResultActionResult<CertificateDetailsDto>(await certificateService.ReinstateAsync(User.GetUserId(), id, dto));
+
+    [HttpPost("{id:guid}/revoke")]
+    [Authorize(Policy = Permissions.CertificatesRevoke)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Revoke(Guid id, [FromBody] RevokeCertificateDto dto) =>
+        new ResultActionResult<CertificateDetailsDto>(await certificateService.RevokeAsync(User.GetUserId(), id, dto));
+}

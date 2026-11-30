@@ -108,4 +108,39 @@
   <data name="Enrollments.PaymentRejected" xml:space="preserve"><value>تم رفض الإيصال.</value></data>
   <data name="Enrollments.BulkConfirmed" xml:space="preserve"><value>تم تأكيد {0} عملية دفع.</value></data>
   <data name="Enrollments.NotRegistered" xml:space="preserve"><value>يمكن إكمال أو سحب التسجيل النشط فقط.</value></data>
+  <data name="Validation.SupportingDocumentRequired" xml:space="preserve"><value>أضف مرجع المستند الداعم (CERT-F06).</value></data>
+  <data name="Validation.EndInPast" xml:space="preserve"><value>النهاية لا يمكن أن تكون في الماضي.</value></data>
+  <data name="Validation.DelegationTooLong" xml:space="preserve"><value>التفويض يصل إلى {0} يوماً كحد أقصى.</value></data>
+  <data name="Certificates.NotFound" xml:space="preserve"><value>الشهادة غير موجودة.</value></data>
+  <data name="Certificates.TemplateUnavailable" xml:space="preserve"><value>هذا القالب غير متاح حالياً.</value></data>
+  <data name="Certificates.FacilityHoldersLater" xml:space="preserve"><value>شهادات المنشآت تأتي مع موديول المنشآت (R1b).</value></data>
+  <data name="Certificates.UnknownField" xml:space="preserve"><value>هذا القالب ليس فيه هذا الحقل.</value></data>
+  <data name="Certificates.EnrollmentRequired" xml:space="preserve"><value>هذا القالب يصدر لبرنامج: اختر تسجيل المتدرب.</value></data>
+  <data name="Certificates.PaymentNotConfirmed" xml:space="preserve"><value>دفع هذا التسجيل غير مؤكد، فلا يمكن تجهيز شهادة له.</value></data>
+  <data name="Certificates.AlreadyExists" xml:space="preserve"><value>توجد شهادة من هذا القالب لهذا التسجيل بالفعل، ومرفقة.</value></data>
+  <data name="Certificates.Drafted" xml:space="preserve"><value>تم حفظ المسودة.</value></data>
+  <data name="Certificates.Updated" xml:space="preserve"><value>تم تحديث المسودة.</value></data>
+  <data name="Certificates.NotEditable" xml:space="preserve"><value>يمكن تعديل أو إرسال المسودة أو النسخة المرتجعة فقط.</value></data>
+  <data name="Certificates.EligibilityNotConfirmed" xml:space="preserve"><value>أكّد الحضور والتقييم (CERT-F02) قبل الإرسال.</value></data>
+  <data name="Certificates.Submitted" xml:space="preserve"><value>تم الإرسال للاعتماد.</value></data>
+  <data name="Certificates.NothingPending" xml:space="preserve"><value>لا يوجد شيء في انتظار الاعتماد لهذه الشهادة.</value></data>
+  <data name="Certificates.SelfApproval" xml:space="preserve"><value>أنت من جهّز هذه النسخة، فلا بد أن يعتمدها شخص آخر.</value></data>
+  <data name="Certificates.HasWarnings" xml:space="preserve"><value>عليها تنبيهات: اعتمدها منفردة بعد مراجعتها.</value></data>
+  <data name="Certificates.Approved" xml:space="preserve"><value>تم الاعتماد برقم {0}.</value></data>
+  <data name="Certificates.Returned" xml:space="preserve"><value>تم إرجاعها لمن جهّزها.</value></data>
+  <data name="Certificates.BulkApproved" xml:space="preserve"><value>تم اعتماد {0} شهادة.</value></data>
+  <data name="Certificates.NotIssued" xml:space="preserve"><value>يمكن تصحيح أو تعليق أو إلغاء الشهادة الصادرة فقط.</value></data>
+  <data name="Certificates.CorrectionPending" xml:space="preserve"><value>يوجد تصحيح في انتظار الاعتماد بالفعل.</value></data>
+  <data name="Certificates.CorrectionSubmitted" xml:space="preserve"><value>تم إرسال التصحيح للاعتماد، ويبقى الرقم والـ QR كما هما.</value></data>
+  <data name="Certificates.NotSuspended" xml:space="preserve"><value>يمكن إعادة تفعيل الشهادة المعلّقة فقط.</value></data>
+  <data name="Certificates.Suspended" xml:space="preserve"><value>تم تعليق الشهادة.</value></data>
+  <data name="Certificates.Reinstated" xml:space="preserve"><value>تمت إعادة تفعيل الشهادة.</value></data>
+  <data name="Certificates.Revoked" xml:space="preserve"><value>تم إلغاء الشهادة.</value></data>
+  <data name="Certificates.Warning.NoArabicName" xml:space="preserve"><value>صاحب الشهادة ليس له اسم بالعربي.</value></data>
+  <data name="Certificates.Warning.EnrollmentNotCompleted" xml:space="preserve"><value>التسجيل غير مسجل كمكتمل.</value></data>
+  <data name="Delegations.Self" xml:space="preserve"><value>لا يمكنك التفويض لنفسك.</value></data>
+  <data name="Delegations.DelegateNeedsTwoFactor" xml:space="preserve"><value>يجب أن يفعّل المفوَّض التحقق بخطوتين أولاً.</value></data>
+  <data name="Delegations.Created" xml:space="preserve"><value>تم تفويض الاعتماد.</value></data>
+  <data name="Delegations.NotFound" xml:space="preserve"><value>التفويض غير موجود.</value></data>
+  <data name="Delegations.Revoked" xml:space="preserve"><value>تم إنهاء التفويض.</value></data>
 </root>

@@ -1,0 +1,666 @@
+using System.Security.Cryptography;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
+
+using Aiaetar.Data.Entities;
+using Aiaetar.Data.Enums;
+using Aiaetar.Repository.Interfaces;
+using Aiaetar.Repository.Specifications.CertificateSpecifications;
+using Aiaetar.Repository.Specifications.IdentitySpecifications;
+using Aiaetar.Repository.Specifications.Paginated;
+using Aiaetar.Repository.Specifications.PeopleSpecifications;
+using Aiaetar.Repository.Specifications.ProgramSpecifications;
+using Aiaetar.Services.Authorization;
+using Aiaetar.Services.Helper;
+using Aiaetar.Services.Resources;
+using Aiaetar.Services.Services.CertificateService.Dtos;
+using Aiaetar.Services.Services.PermissionService;
+using Aiaetar.Services.Services.ProgramService;
+using Aiaetar.Services.Services.StepUpService;
+
+namespace Aiaetar.Services.Services.CertificateService;
+
+public class CertificateService(
+    IUnitOfWork unitOfWork,
+    IStepUpService stepUp,
+    TimeProvider timeProvider,
+    IStringLocalizer<SharedResource> localizer,
+    ILogger<CertificateService> logger) : ICertificateService
+{
+    public const int MaxBulk = 200;
+
+    // Crockford Base32: no I, L, O or U, so a code read aloud or typed from paper can't be confused.
+    private const string VerifyAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+    private const int VerifyCodeLength = 10;
+
+    private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
+
+    public async Task<ServiceResult<IReadOnlyList<CertificateTemplateDto>>> GetTemplatesAsync()
+    {
+        var templates = await unitOfWork.Repository<CertificateTemplate, Guid>().ListAllWithSpecAsync(new CertificateTemplateWithSpecs());
+        return ServiceResult<IReadOnlyList<CertificateTemplateDto>>.Ok(templates.Select(t => t.ToDto()).ToList());
+    }
+
+    public async Task<ServiceResult<PaginatedResultDto<CertificateProfileDto>>> GetAllAsync(CertificateQueryDto query)
+    {
+        var now = Now;
+        var paging = new PaginationSpecification { PageIndex = query.PageIndex, PageSize = query.PageSize };
+        var spec = new CertificateWithSpecs(BuildFilter(query, now), paging);
+        return await PageAsync(spec, paging, now);
+    }
+
+    public async Task<ServiceResult<PaginatedResultDto<CertificateProfileDto>>> GetApprovalQueueAsync(int pageIndex, int pageSize)
+    {
+        var paging = new PaginationSpecification { PageIndex = pageIndex, PageSize = pageSize };
+        return await PageAsync(CertificateWithSpecs.ApprovalQueue(paging), paging, Now);
+    }
+
+    public async Task<ServiceResult<CertificateDetailsDto>> GetDetailsAsync(Guid id)
+    {
+        var certificate = await LoadAsync(id);
+        return certificate is null ? NotFound(id) : Ok(certificate);
+    }
+
+    public async Task<ServiceResult<CertificateDetailsDto>> CreateDraftAsync(Guid callerId, CreateCertificateDraftDto dto)
+    {
+        logger.LogInformation("User {CallerId} drafting a {TemplateCode} certificate for person {PersonId}", callerId, dto.TemplateCode, dto.PersonId);
+        var template = await unitOfWork.Repository<CertificateTemplate, Guid>()
+            .GetByIdWithSpecAsync(new CertificateTemplateWithSpecs(dto.TemplateCode.ToUpperInvariant()));
+        if (template is null || !template.IsActive)
+            return Fail(localizer["Certificates.TemplateUnavailable"], "Certificates.TemplateUnavailable", 400);
+
+        if (template.HolderKind == TemplateHolderKind.Facility)
+            return Fail(localizer["Certificates.FacilityHoldersLater"], "Certificates.FacilityHoldersLater", 400);
+
+        if (FieldErrors(template, dto.Fields) is { } fieldError)
+            return fieldError;
+
+        var person = await unitOfWork.Repository<Person, Guid>().GetByIdWithSpecAsync(new PersonWithSpecs(dto.PersonId));
+        if (person is null)
+            return Fail(localizer["People.NotFound"], "People.NotFound", 404);
+
+        var (enrollment, enrollmentError) = await LoadEligibleEnrollmentAsync(template, dto.PersonId, dto.EnrollmentId);
+        if (enrollmentError is not null)
+            return enrollmentError;
+
+        if (enrollment is not null
+            && await unitOfWork.Repository<Certificate, Guid>().GetByIdWithSpecAsync(CertificateWithSpecs.ForEnrollmentAndTemplate(enrollment.Id, template.Id)) is { } existing)
+        {
+            logger.LogWarning("A {TemplateCode} certificate already exists for enrollment {EnrollmentId}", template.TypeCode, enrollment.Id);
+            var duplicate = Fail(localizer["Certificates.AlreadyExists"], "Certificates.AlreadyExists", 409);
+            duplicate.Data = (await LoadAsync(existing.Id))!.ToDetailsDto(Now);
+            return duplicate;
+        }
+
+        var now = Now;
+        var certificate = new Certificate
+        {
+            TemplateId = template.Id,
+            PersonId = person.Id,
+            EnrollmentId = enrollment?.Id,
+            CreatedById = callerId,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        var version = Snapshot(person, enrollment, dto.Fields, dto.EligibilityConfirmed, callerId, now);
+        version.Number = 1;
+        certificate.Versions.Add(version);
+        certificate.Events.Add(Event(CertificateEventType.Drafted, callerId, now, 1));
+
+        await unitOfWork.Repository<Certificate, Guid>().AddAsync(certificate);
+        await unitOfWork.SaveChangesAsync();
+        return ServiceResult<CertificateDetailsDto>.Created((await LoadAsync(certificate.Id))!.ToDetailsDto(now), localizer["Certificates.Drafted"]);
+    }
+
+    public async Task<ServiceResult<CertificateDetailsDto>> UpdateDraftAsync(Guid callerId, Guid id, UpdateCertificateDraftDto dto)
+    {
+        logger.LogInformation("User {CallerId} editing certificate draft {CertificateId}", callerId, id);
+        var certificate = await LoadAsync(id);
+        if (certificate is null)
+            return NotFound(id);
+
+        var version = certificate.Latest();
+        if (certificate.Status != CertificateStatus.Draft || version.State is not (CertificateVersionState.Draft or CertificateVersionState.Returned))
+            return Fail(localizer["Certificates.NotEditable"], "Certificates.NotEditable", 409);
+
+        if (FieldErrors(certificate.Template!, dto.Fields) is { } fieldError)
+            return fieldError;
+
+        var (enrollment, enrollmentError) = await LoadEligibleEnrollmentAsync(certificate.Template!, certificate.PersonId, certificate.EnrollmentId);
+        if (enrollmentError is not null)
+            return enrollmentError;
+
+        // A fresh snapshot: the draft follows corrections to the person or program until it's approved.
+        var now = Now;
+        var fresh = Snapshot(certificate.Person!, enrollment, dto.Fields, dto.EligibilityConfirmed, callerId, now);
+        version.HolderName = fresh.HolderName;
+        version.HolderNameAr = fresh.HolderNameAr;
+        version.ProgramTitle = fresh.ProgramTitle;
+        version.ProgramTitleAr = fresh.ProgramTitleAr;
+        version.Hours = fresh.Hours;
+        version.StartDate = fresh.StartDate;
+        version.EndDate = fresh.EndDate;
+        version.Fields = fresh.Fields;
+        version.Warnings = fresh.Warnings;
+        version.EligibilityConfirmed = dto.EligibilityConfirmed;
+        version.PreparedById = callerId;
+        version.PreparedAt = now;
+        version.UpdatedAt = now;
+        certificate.Events.Add(Event(CertificateEventType.Edited, callerId, now, version.Number));
+        return await SaveAsync(certificate, localizer["Certificates.Updated"]);
+    }
+
+    public async Task<ServiceResult<CertificateDetailsDto>> SubmitAsync(Guid callerId, Guid id)
+    {
+        logger.LogInformation("User {CallerId} submitting certificate {CertificateId} for approval", callerId, id);
+        var certificate = await LoadAsync(id);
+        if (certificate is null)
+            return NotFound(id);
+
+        var version = certificate.Latest();
+        if (version.State is not (CertificateVersionState.Draft or CertificateVersionState.Returned))
+            return Fail(localizer["Certificates.NotEditable"], "Certificates.NotEditable", 409);
+
+        if (!version.EligibilityConfirmed)
+            return Fail(localizer["Certificates.EligibilityNotConfirmed"], "Certificates.EligibilityNotConfirmed", 400);
+
+        var now = Now;
+        version.State = CertificateVersionState.PendingApproval;
+        version.SubmittedAt = now;
+        version.ReturnReason = null;
+        version.UpdatedAt = now;
+        certificate.Events.Add(Event(CertificateEventType.Submitted, callerId, now, version.Number));
+        return await SaveAsync(certificate, localizer["Certificates.Submitted"]);
+    }
+
+    public async Task<ServiceResult<CertificateDetailsDto>> ApproveAsync(Guid callerId, Guid id, ApproveCertificateDto dto)
+    {
+        logger.LogInformation("User {CallerId} approving certificate {CertificateId}", callerId, id);
+        var certificate = await LoadAsync(id);
+        if (certificate is null)
+            return NotFound(id);
+
+        if (ApprovalBlocker(certificate, callerId) is { } blocker)
+            return Fail(localizer[blocker], blocker, blocker == "Certificates.SelfApproval" ? 403 : 409);
+
+        var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
+        if (!verified.Success)
+            return Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
+
+        var onBehalfOf = await OnBehalfOfAsync(callerId);
+        var now = Now;
+
+        // The serial counter and the certificate commit together; a failed save gives the number back.
+        await using var transaction = await unitOfWork.BeginTransactionAsync();
+        try
+        {
+            await ApproveOneAsync(certificate, callerId, onBehalfOf, now);
+            certificate.RowVersion = Guid.NewGuid().ToByteArray();
+            await unitOfWork.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await transaction.RollbackAsync();
+            return Fail(localizer["Common.ChangedConcurrently"], "Common.ChangedConcurrently", 409);
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+
+        logger.LogInformation("Certificate {CertificateId} approved as {Serial} v{Version}", id, certificate.Serial, certificate.CurrentVersion);
+        return Ok(certificate, localizer["Certificates.Approved", certificate.Serial!]);
+    }
+
+    public async Task<ServiceResult<CertificateDetailsDto>> ReturnAsync(Guid callerId, Guid id, ReturnCertificateDto dto)
+    {
+        logger.LogInformation("User {CallerId} returning certificate {CertificateId}", callerId, id);
+        var certificate = await LoadAsync(id);
+        if (certificate is null)
+            return NotFound(id);
+
+        var pending = certificate.Pending();
+        if (pending is null)
+            return Fail(localizer["Certificates.NothingPending"], "Certificates.NothingPending", 409);
+
+        var now = Now;
+        pending.State = CertificateVersionState.Returned;
+        pending.ReturnReason = dto.Reason.Trim();
+        pending.DecidedById = callerId;
+        pending.DecidedAt = now;
+        pending.UpdatedAt = now;
+        certificate.Events.Add(Event(CertificateEventType.Returned, callerId, now, pending.Number, note: pending.ReturnReason));
+
+        // The preparer sees it as "مرتجعة" in their list; the live bell arrives with SignalR in R2.
+        return await SaveAsync(certificate, localizer["Certificates.Returned"]);
+    }
+
+    public async Task<ServiceResult<BulkApproveResultDto>> PreviewBulkApproveAsync(Guid callerId, BulkApprovePreviewDto dto)
+    {
+        var certificates = await LoadManyAsync(dto.CertificateIds);
+        return ServiceResult<BulkApproveResultDto>.Ok(Classify(dto.CertificateIds, certificates, callerId, preview: true));
+    }
+
+    public async Task<ServiceResult<BulkApproveResultDto>> BulkApproveAsync(Guid callerId, BulkApproveDto dto)
+    {
+        logger.LogInformation("User {CallerId} bulk-approving {Count} certificates", callerId, dto.CertificateIds.Count);
+        var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
+        if (!verified.Success)
+            return ServiceResult<BulkApproveResultDto>.Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
+
+        var certificates = await LoadManyAsync(dto.CertificateIds);
+        var result = Classify(dto.CertificateIds, certificates, callerId, preview: false);
+        var onBehalfOf = await OnBehalfOfAsync(callerId);
+        var now = Now;
+
+        await using var transaction = await unitOfWork.BeginTransactionAsync();
+        try
+        {
+            foreach (var item in result.Items.Where(i => i.ReasonCode is null))
+            {
+                var certificate = certificates[item.CertificateId];
+                await ApproveOneAsync(certificate, callerId, onBehalfOf, now);
+                certificate.RowVersion = Guid.NewGuid().ToByteArray();
+            }
+
+            await unitOfWork.SaveChangesAsync(); // all approved, or none
+            await transaction.CommitAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await transaction.RollbackAsync();
+            return ServiceResult<BulkApproveResultDto>.Conflict(localizer["Common.ChangedConcurrently"], "Common.ChangedConcurrently");
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+
+        var items = result.Items.Select(i => i.ReasonCode is null
+            ? new BulkApproveItemDto { CertificateId = i.CertificateId, Outcome = "Approved", Serial = certificates[i.CertificateId].Serial, Warnings = i.Warnings }
+            : i).ToList();
+        logger.LogInformation("Bulk approval by {CallerId}: {Approved} approved, {Skipped} skipped", callerId, result.ApprovedCount, result.SkippedCount);
+        return ServiceResult<BulkApproveResultDto>.Ok(
+            new BulkApproveResultDto { ApprovedCount = result.ApprovedCount, SkippedCount = result.SkippedCount, Templates = result.Templates, Items = items },
+            localizer["Certificates.BulkApproved", result.ApprovedCount]);
+    }
+
+    public async Task<ServiceResult<CertificateDetailsDto>> RequestCorrectionAsync(Guid callerId, Guid id, CorrectionDto dto)
+    {
+        logger.LogInformation("User {CallerId} drafting a correction of certificate {CertificateId}", callerId, id);
+        var certificate = await LoadAsync(id);
+        if (certificate is null)
+            return NotFound(id);
+
+        if (certificate.Status is not (CertificateStatus.Issued or CertificateStatus.Suspended))
+            return Fail(localizer["Certificates.NotIssued"], "Certificates.NotIssued", 409);
+
+        if (dto.Fields is not null && FieldErrors(certificate.Template!, dto.Fields) is { } fieldError)
+            return fieldError;
+
+        var latest = certificate.Latest();
+        if (latest.State == CertificateVersionState.PendingApproval)
+            return Fail(localizer["Certificates.CorrectionPending"], "Certificates.CorrectionPending", 409);
+
+        // A returned correction is reworked in place; otherwise a new version starts from the current one.
+        var now = Now;
+        var basis = certificate.Shown();
+        var version = latest.State == CertificateVersionState.Returned && latest.Number > 1
+            ? latest
+            : new CertificateVersion { Number = latest.Number + 1, HolderName = basis.HolderName, CreatedAt = now };
+
+        version.HolderName = dto.HolderName?.Trim() ?? basis.HolderName;
+        version.HolderNameAr = dto.HolderNameAr?.Trim() ?? basis.HolderNameAr;
+        version.ProgramTitle = dto.ProgramTitle?.Trim() ?? basis.ProgramTitle;
+        version.ProgramTitleAr = dto.ProgramTitleAr?.Trim() ?? basis.ProgramTitleAr;
+        version.Hours = dto.Hours ?? basis.Hours;
+        version.StartDate = dto.StartDate ?? basis.StartDate;
+        version.EndDate = dto.EndDate ?? basis.EndDate;
+        version.Fields = dto.Fields ?? new Dictionary<string, string>(basis.Fields);
+        version.Warnings = [];
+        version.EligibilityConfirmed = true;
+        version.CorrectionReason = dto.Reason.Trim();
+        version.SupportingDocumentRef = dto.SupportingDocumentRef.Trim();
+        version.PreparedById = callerId;
+        version.PreparedAt = now;
+
+        // CERT-F06: a correction goes to approval at once, with its reason and supporting document.
+        version.State = CertificateVersionState.PendingApproval;
+        version.SubmittedAt = now;
+        version.ReturnReason = null;
+        version.DecidedById = null;
+        version.DecidedAt = null;
+        version.UpdatedAt = now;
+        if (!certificate.Versions.Contains(version))
+            certificate.Versions.Add(version);
+
+        certificate.Events.Add(Event(CertificateEventType.CorrectionDrafted, callerId, now, version.Number, note: version.CorrectionReason));
+        return await SaveAsync(certificate, localizer["Certificates.CorrectionSubmitted"]);
+    }
+
+    public async Task<ServiceResult<CertificateDetailsDto>> SuspendAsync(Guid callerId, Guid id, SuspendCertificateDto dto)
+    {
+        logger.LogInformation("User {CallerId} suspending certificate {CertificateId}", callerId, id);
+        var certificate = await LoadAsync(id);
+        if (certificate is null)
+            return NotFound(id);
+
+        if (certificate.Status != CertificateStatus.Issued)
+            return Fail(localizer["Certificates.NotIssued"], "Certificates.NotIssued", 409);
+
+        var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
+        if (!verified.Success)
+            return Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
+
+        var now = Now;
+        var reason = Enum.Parse<SuspensionReason>(dto.Reason, true);
+        certificate.Status = CertificateStatus.Suspended;
+        certificate.SuspensionReason = reason;
+        certificate.SuspendedAt = now;
+        certificate.Events.Add(Event(CertificateEventType.Suspended, callerId, now, certificate.CurrentVersion, reason.ToString(), dto.Note.Trim()));
+        return await SaveAsync(certificate, localizer["Certificates.Suspended"]);
+    }
+
+    public async Task<ServiceResult<CertificateDetailsDto>> ReinstateAsync(Guid callerId, Guid id, ReinstateCertificateDto dto)
+    {
+        logger.LogInformation("User {CallerId} reinstating certificate {CertificateId}", callerId, id);
+        var certificate = await LoadAsync(id);
+        if (certificate is null)
+            return NotFound(id);
+
+        if (certificate.Status != CertificateStatus.Suspended)
+            return Fail(localizer["Certificates.NotSuspended"], "Certificates.NotSuspended", 409);
+
+        var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
+        if (!verified.Success)
+            return Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
+
+        var now = Now;
+        certificate.Status = CertificateStatus.Issued;
+        certificate.SuspensionReason = null;
+        certificate.SuspendedAt = null;
+        certificate.Events.Add(Event(CertificateEventType.Reinstated, callerId, now, certificate.CurrentVersion, note: dto.Note.Trim()));
+        return await SaveAsync(certificate, localizer["Certificates.Reinstated"]);
+    }
+
+    public async Task<ServiceResult<CertificateDetailsDto>> RevokeAsync(Guid callerId, Guid id, RevokeCertificateDto dto)
+    {
+        logger.LogInformation("User {CallerId} revoking certificate {CertificateId}", callerId, id);
+        var certificate = await LoadAsync(id);
+        if (certificate is null)
+            return NotFound(id);
+
+        if (certificate.Status is not (CertificateStatus.Issued or CertificateStatus.Suspended))
+            return Fail(localizer["Certificates.NotIssued"], "Certificates.NotIssued", 409);
+
+        var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
+        if (!verified.Success)
+            return Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
+
+        var now = Now;
+        var reason = Enum.Parse<RevocationReason>(dto.Reason, true);
+        certificate.Status = CertificateStatus.Revoked;
+        certificate.RevocationReason = reason;
+        certificate.RevokedAt = now;
+
+        // A correction still waiting dies with the certificate.
+        if (certificate.Pending() is { } pending)
+        {
+            pending.State = CertificateVersionState.Returned;
+            pending.ReturnReason = "Certificate revoked";
+            pending.UpdatedAt = now;
+        }
+
+        certificate.Events.Add(Event(CertificateEventType.Revoked, callerId, now, certificate.CurrentVersion, reason.ToString(), dto.Note.Trim()));
+
+        // Revocation is final and direct (no approval); the CEO is told by email once Notifications exists.
+        var result = await SaveAsync(certificate, localizer["Certificates.Revoked"]);
+        if (result.Success)
+            logger.LogWarning("Certificate {Serial} revoked by {CallerId}: {Reason}", certificate.Serial, callerId, reason);
+        return result;
+    }
+
+    // Applies an approval to a loaded, tracked certificate. Callers hold a transaction around it and save.
+    private async Task ApproveOneAsync(Certificate certificate, Guid approverId, Guid? onBehalfOf, DateTime now)
+    {
+        var pending = certificate.Pending()!;
+
+        if (certificate.Serial is null)
+        {
+            var template = certificate.Template!;
+            var next = await unitOfWork.NextCertificateSerialAsync(template.Code, now.Year);
+            certificate.Serial = $"{template.Code}-{now.Year}-{next:00000}";
+            certificate.VerifyCode = RandomNumberGenerator.GetString(VerifyAlphabet, VerifyCodeLength);
+            certificate.IssuedAt = now;
+
+            var validity = certificate.Enrollment?.Cohort?.Program?.ValidityMonths ?? template.ValidityMonths;
+            certificate.ExpiresAt = validity is { } months ? now.AddMonths(months) : null;
+            certificate.Status = CertificateStatus.Issued;
+        }
+
+        // The serial, QR and expiry stay; the earlier approved version becomes "older version".
+        foreach (var older in certificate.Versions.Where(v => v.State == CertificateVersionState.Approved))
+        {
+            older.State = CertificateVersionState.Superseded;
+            older.UpdatedAt = now;
+        }
+
+        pending.State = CertificateVersionState.Approved;
+        pending.DecidedById = approverId;
+        pending.DecidedAt = now;
+        pending.OnBehalfOfId = onBehalfOf;
+        pending.UpdatedAt = now;
+        certificate.CurrentVersion = pending.Number;
+        certificate.UpdatedAt = now;
+        certificate.Events.Add(Event(CertificateEventType.Approved, approverId, now, pending.Number,
+            note: onBehalfOf is null ? null : $"on behalf of {onBehalfOf}"));
+    }
+
+    // Why a certificate can't be approved by this caller right now, or null if it can.
+    private static string? ApprovalBlocker(Certificate certificate, Guid approverId)
+    {
+        var pending = certificate.Pending();
+        if (pending is null)
+            return "Certificates.NothingPending";
+        if (certificate.Status == CertificateStatus.Revoked)
+            return "Certificates.NotIssued";
+
+        // Separation of duties, enforced by the server even for someone holding both permissions (scope).
+        return pending.PreparedById == approverId ? "Certificates.SelfApproval" : null;
+    }
+
+    private BulkApproveResultDto Classify(List<Guid> requested, Dictionary<Guid, Certificate> found, Guid approverId, bool preview)
+    {
+        var items = requested.Distinct().Select(id =>
+        {
+            if (!found.TryGetValue(id, out var certificate))
+                return new BulkApproveItemDto { CertificateId = id, Outcome = "Skipped", ReasonCode = "Certificates.NotFound" };
+
+            var warnings = certificate.Pending()?.Warnings ?? [];
+            var blocker = ApprovalBlocker(certificate, approverId)
+                ?? (warnings.Count > 0 ? "Certificates.HasWarnings" : null); // scope: drafts with warnings stay out of bulk approval
+            return new BulkApproveItemDto
+            {
+                CertificateId = id,
+                Outcome = blocker is null ? (preview ? "WillApprove" : "Approved") : "Skipped",
+                ReasonCode = blocker,
+                Serial = certificate.Serial,
+                Warnings = warnings,
+            };
+        }).ToList();
+
+        var approvable = items.Where(i => i.ReasonCode is null).Select(i => found[i.CertificateId]).ToList();
+        return new BulkApproveResultDto
+        {
+            ApprovedCount = approvable.Count,
+            SkippedCount = items.Count - approvable.Count,
+            Templates = approvable.Select(c => c.Template!.Code).Distinct().Order().ToList(),
+            Items = items,
+        };
+    }
+
+    // The CEO when the caller approves through a delegation rather than their own permission; null otherwise.
+    private async Task<Guid?> OnBehalfOfAsync(Guid approverId)
+    {
+        var user = await unitOfWork.Repository<User, Guid>().GetByIdWithSpecAsync(new UserWithSpecs(approverId));
+        if (user is not null && PermissionCalculator.Compute(user).Contains(Permissions.CertificatesApprove))
+            return null;
+
+        var now = Now;
+        var delegations = await unitOfWork.Repository<ApprovalDelegation, Guid>()
+            .ListAllWithSpecAsync(ApprovalDelegationWithSpecs.ForDelegate(approverId, now));
+        return delegations.Where(d => d.StartsAt <= now).Select(d => (Guid?)d.DelegatorId).FirstOrDefault();
+    }
+
+    private async Task<(Enrollment? Enrollment, ServiceResult<CertificateDetailsDto>? Error)> LoadEligibleEnrollmentAsync(
+        CertificateTemplate template, Guid personId, Guid? enrollmentId)
+    {
+        if (enrollmentId is null)
+            return template.RequiresEnrollment
+                ? (null, Fail(localizer["Certificates.EnrollmentRequired"], "Certificates.EnrollmentRequired", 400))
+                : (null, null);
+
+        var enrollment = await unitOfWork.Repository<Enrollment, Guid>().GetByIdWithSpecAsync(new EnrollmentWithSpecs(enrollmentId.Value));
+        if (enrollment is null || enrollment.PersonId != personId)
+            return (null, Fail(localizer["Enrollments.NotFound"], "Enrollments.NotFound", 404));
+
+        // Scope: no draft for a registration whose payment the CEO hasn't confirmed.
+        if (!enrollment.EligibleForCertificate())
+            return (null, Fail(localizer["Certificates.PaymentNotConfirmed"], "Certificates.PaymentNotConfirmed", 409));
+
+        return (enrollment, null);
+    }
+
+    private static CertificateVersion Snapshot(Person person, Enrollment? enrollment, Dictionary<string, string> fields, bool eligibilityConfirmed,
+        Guid preparedById, DateTime now)
+    {
+        var program = enrollment?.Cohort?.Program;
+        List<string> warnings = [];
+        if (string.IsNullOrWhiteSpace(person.FullNameAr))
+            warnings.Add("Certificates.Warning.NoArabicName");
+        if (enrollment is not null && enrollment.Status != EnrollmentStatus.Completed)
+            warnings.Add("Certificates.Warning.EnrollmentNotCompleted");
+
+        return new CertificateVersion
+        {
+            HolderName = person.FullName,
+            HolderNameAr = person.FullNameAr,
+            ProgramTitle = program?.Title,
+            ProgramTitleAr = program?.TitleAr,
+            Hours = program?.Hours,
+            StartDate = enrollment?.Cohort?.StartDate,
+            EndDate = enrollment?.Cohort?.EndDate,
+            Fields = fields.ToDictionary(f => f.Key, f => f.Value.Trim()),
+            Warnings = warnings,
+            EligibilityConfirmed = eligibilityConfirmed,
+            PreparedById = preparedById,
+            PreparedAt = now,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+    }
+
+    // Every field the template defines must be filled, and nothing else may be sent.
+    private ServiceResult<CertificateDetailsDto>? FieldErrors(CertificateTemplate template, Dictionary<string, string> fields)
+    {
+        var errors = new Dictionary<string, string[]>();
+        foreach (var key in template.Fields.Where(k => !fields.TryGetValue(k, out var v) || string.IsNullOrWhiteSpace(v)))
+            errors[$"fields.{key}"] = [localizer["Validation.Required"]];
+        foreach (var key in fields.Keys.Where(k => !template.Fields.Contains(k)))
+            errors[$"fields.{key}"] = [localizer["Certificates.UnknownField"]];
+        foreach (var (key, value) in fields.Where(f => f.Value.Length > 500))
+            errors[$"fields.{key}"] = [localizer["Validation.MaxLength", 500]];
+
+        return errors.Count == 0
+            ? null
+            : ServiceResult<CertificateDetailsDto>.ValidationError(errors, localizer[ErrorCodes.ValidationFailed]);
+    }
+
+    private CertificateListFilter BuildFilter(CertificateQueryDto query, DateTime now)
+    {
+        var status = query.Status?.ToLowerInvariant();
+        var term = query.Search?.Trim();
+        var normalized = SearchNormalizer.Normalize(term);
+        return new CertificateListFilter(
+            Status: status switch
+            {
+                "draft" or "pendingapproval" or "returned" => CertificateStatus.Draft,
+                "issued" or "expired" => CertificateStatus.Issued,
+                "suspended" => CertificateStatus.Suspended,
+                "revoked" => CertificateStatus.Revoked,
+                _ => null,
+            },
+            VersionState: status switch
+            {
+                "pendingapproval" => CertificateVersionState.PendingApproval,
+                "returned" => CertificateVersionState.Returned,
+                _ => null,
+            },
+            ExpiredBefore: status == "expired" ? now : null,
+            ExpiringBetween: query.ExpiringWithinDays is { } days ? (now, now.AddDays(days)) : null,
+            TemplateCode: query.TemplateCode?.ToUpperInvariant(),
+            CohortId: query.CohortId,
+            ProgramId: query.ProgramId,
+            PersonId: query.PersonId,
+            IssuedFrom: query.IssuedFrom?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+            IssuedTo: query.IssuedTo?.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+            CorrectedOnly: query.CorrectedOnly,
+            Search: normalized.Length == 0 ? null : normalized,
+            SerialSearch: string.IsNullOrEmpty(term) ? null : term.ToUpperInvariant());
+    }
+
+    private async Task<ServiceResult<PaginatedResultDto<CertificateProfileDto>>> PageAsync(CertificateWithSpecs spec, PaginationSpecification paging, DateTime now)
+    {
+        var repo = unitOfWork.Repository<Certificate, Guid>();
+        var items = await repo.ListAllWithSpecAsync(spec);
+        var total = await repo.CountWithSpecAsync(spec);
+        return ServiceResult<PaginatedResultDto<CertificateProfileDto>>.Ok(new PaginatedResultDto<CertificateProfileDto>(
+            items.Select(c => c.ToProfileDto(now)).ToList(), paging.PageIndex, paging.PageSize, total,
+            (int)Math.Ceiling(total / (double)paging.PageSize)));
+    }
+
+    // Bulk: the whole batch in one tracked query (Architecture rule 11); capped at MaxBulk by the validator.
+    private async Task<Dictionary<Guid, Certificate>> LoadManyAsync(List<Guid> ids) =>
+        (await unitOfWork.Repository<Certificate, Guid>().ListAllWithSpecForUpdateAsync(CertificateWithSpecs.ByIds(ids.Distinct().ToList())))
+            .ToDictionary(c => c.Id);
+
+    private Task<Certificate?> LoadAsync(Guid id) =>
+        unitOfWork.Repository<Certificate, Guid>().GetByIdWithSpecAsync(new CertificateWithSpecs(id));
+
+    private async Task<ServiceResult<CertificateDetailsDto>> SaveAsync(Certificate certificate, string message)
+    {
+        certificate.UpdatedAt = Now;
+        certificate.RowVersion = Guid.NewGuid().ToByteArray();
+        try
+        {
+            await unitOfWork.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            logger.LogWarning("Certificate {CertificateId} changed concurrently", certificate.Id);
+            return Fail(localizer["Common.ChangedConcurrently"], "Common.ChangedConcurrently", 409);
+        }
+
+        return Ok(certificate, message);
+    }
+
+    private static CertificateEvent Event(CertificateEventType type, Guid actorId, DateTime at, int? version, string? reason = null, string? note = null) =>
+        new() { Type = type, ActorId = actorId, At = at, VersionNumber = version, Reason = reason, Note = note, CreatedAt = at, UpdatedAt = at };
+
+    private ServiceResult<CertificateDetailsDto> Ok(Certificate certificate, string? message = null) =>
+        ServiceResult<CertificateDetailsDto>.Ok(certificate.ToDetailsDto(Now), message ?? "Success");
+
+    private static ServiceResult<CertificateDetailsDto> Fail(string message, string code, int status) =>
+        ServiceResult<CertificateDetailsDto>.Fail(message, code, status);
+
+    private ServiceResult<CertificateDetailsDto> NotFound(Guid id)
+    {
+        logger.LogWarning("Certificate {CertificateId} not found", id);
+        return Fail(localizer["Certificates.NotFound"], "Certificates.NotFound", 404);
+    }
+}

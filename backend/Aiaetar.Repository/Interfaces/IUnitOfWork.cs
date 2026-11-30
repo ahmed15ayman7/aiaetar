@@ -24,5 +24,8 @@ public interface IUnitOfWork : IAsyncDisposable
     // A paid contract cohort covers everyone in it: marks all its registered enrollments paid in one statement.
     Task<int> ConfirmContractEnrollmentsAsync(Guid cohortId, Guid confirmedById, DateTime now, CancellationToken cancellationToken = default);
 
+    // The next serial for a template in a year, atomically: two approvals at once never get the same number.
+    Task<int> NextCertificateSerialAsync(string templateCode, int year, CancellationToken cancellationToken = default);
+
     Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default);
 }

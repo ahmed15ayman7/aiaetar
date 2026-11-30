@@ -1,0 +1,105 @@
+using System.Linq.Expressions;
+
+using Aiaetar.Data.Entities;
+using Aiaetar.Data.Enums;
+using Aiaetar.Repository.Specifications.Paginated;
+
+namespace Aiaetar.Repository.Specifications.CertificateSpecifications;
+
+// Certificates are institute records under certificates.* permissions, not rows owned by one user, so no owner
+// parameter (CLAUDE.md Architecture rule 12 covers user-owned data).
+public class CertificateWithSpecs : BaseSpecification<Certificate>
+{
+    public CertificateWithSpecs(Guid id)
+        : base(x => x.Id == id)
+    {
+        AddWorkingIncludes();
+    }
+
+    public CertificateWithSpecs(CertificateListFilter filter, PaginationSpecification paging)
+        : base(BuildListPredicate(filter))
+    {
+        AddInclude(x => x.Template!);
+        AddInclude(x => x.Person!);
+        AddInclude(x => x.Versions);
+        ApplySplitQuery();
+        ApplyPaging(paging.PageSize * (paging.PageIndex - 1), paging.PageSize);
+        ApplyOrderByDescending(x => x.IssuedAt ?? x.CreatedAt);
+    }
+
+    // "مستني اعتمادك": certificates with a version waiting for approval, oldest submission first.
+    public static CertificateWithSpecs ApprovalQueue(PaginationSpecification paging)
+    {
+        var spec = new CertificateWithSpecs(x => x.Versions.Any(v => v.State == CertificateVersionState.PendingApproval));
+        spec.ApplyPaging(paging.PageSize * (paging.PageIndex - 1), paging.PageSize);
+        spec.ApplyOrderBy(x => x.Versions.Where(v => v.State == CertificateVersionState.PendingApproval).Min(v => v.SubmittedAt)!);
+        return spec;
+    }
+
+    // Bulk approval: the whole batch in one query (Architecture rule 11), with what approving needs.
+    public static CertificateWithSpecs ByIds(IReadOnlyCollection<Guid> ids)
+    {
+        var spec = new CertificateWithSpecs(x => ids.Contains(x.Id));
+        spec.AddInclude(x => x.Events);
+        spec.AddInclude("Enrollment.Cohort.Program");
+        return spec;
+    }
+
+    // A live certificate of this template for this enrollment already exists (anything but revoked).
+    public static CertificateWithSpecs ForEnrollmentAndTemplate(Guid enrollmentId, Guid templateId) =>
+        new(x => x.EnrollmentId == enrollmentId && x.TemplateId == templateId && x.Status != CertificateStatus.Revoked);
+
+    private CertificateWithSpecs(Expression<Func<Certificate, bool>> criteria)
+        : base(criteria)
+    {
+        AddInclude(x => x.Template!);
+        AddInclude(x => x.Person!);
+        AddInclude(x => x.Versions);
+        ApplySplitQuery();
+    }
+
+    // Everything a single-certificate action reads or changes, including the program's validity for the expiry date.
+    private void AddWorkingIncludes()
+    {
+        AddInclude(x => x.Template!);
+        AddInclude(x => x.Person!);
+        AddInclude(x => x.Versions);
+        AddInclude(x => x.Events);
+        AddInclude("Enrollment.Cohort.Program");
+        ApplySplitQuery();
+    }
+
+    private static Expression<Func<Certificate, bool>> BuildListPredicate(CertificateListFilter f) =>
+        x => (f.Status == null || x.Status == f.Status)
+            && (f.VersionState == null || x.Versions.Any(v => v.State == f.VersionState))
+            && (f.ExpiredBefore == null || (x.Status == CertificateStatus.Issued && x.ExpiresAt != null && x.ExpiresAt < f.ExpiredBefore))
+            && (f.ExpiringBetween == null
+                || (x.Status == CertificateStatus.Issued && x.ExpiresAt != null
+                    && x.ExpiresAt >= f.ExpiringBetween.Value.From && x.ExpiresAt < f.ExpiringBetween.Value.To))
+            && (f.TemplateCode == null || x.Template!.TypeCode == f.TemplateCode)
+            && (f.CohortId == null || x.Enrollment!.CohortId == f.CohortId)
+            && (f.ProgramId == null || x.Enrollment!.Cohort!.ProgramId == f.ProgramId)
+            && (f.PersonId == null || x.PersonId == f.PersonId)
+            && (f.IssuedFrom == null || x.IssuedAt >= f.IssuedFrom)
+            && (f.IssuedTo == null || x.IssuedAt < f.IssuedTo)
+            && (!f.CorrectedOnly || x.CurrentVersion > 1)
+            && (f.Search == null
+                || (x.Serial != null && x.Serial.StartsWith(f.SerialSearch!))
+                || x.Person!.SearchText.Contains(f.Search));
+}
+
+// Search is normalized (SearchNormalizer) for names; SerialSearch is the upper-cased raw term for serials.
+public sealed record CertificateListFilter(
+    CertificateStatus? Status,
+    CertificateVersionState? VersionState,
+    DateTime? ExpiredBefore,
+    (DateTime From, DateTime To)? ExpiringBetween,
+    string? TemplateCode,
+    Guid? CohortId,
+    Guid? ProgramId,
+    Guid? PersonId,
+    DateTime? IssuedFrom,
+    DateTime? IssuedTo,
+    bool CorrectedOnly,
+    string? Search,
+    string? SerialSearch);

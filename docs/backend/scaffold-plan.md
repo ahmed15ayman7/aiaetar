@@ -180,7 +180,7 @@ Each follows `dotnet_feature_prompt.md` (entity, configuration, specs, service, 
 1. **Identity: done 2026-11-29**, see [`identity.md`](identity.md). Covers `User`, role templates, per-user permissions, JWT + rotating refresh tokens, TOTP 2FA, remember-me (24 h), lockout and `IdentitySeeder`. Still to do: the NBomber load test on login.
 2. **People: done 2026-11-29**, see [`people.md`](people.md). Covers the person registry with roles, AES-256-GCM encrypted national ID / passport / mobile with HMAC search, a duplicate ID linking to the existing person, and birth date and gender from the national ID.
 3. **Programs: done 2026-11-30**, see [`programs.md`](programs.md). Covers programs and modules, open and facility cohorts, registration with discounts, and InstaPay receipts confirmed one at a time or in bulk with a 2FA code (step-up). A facility's single payment covers its whole cohort, and the public catalog is cached.
-4. **Certificates**: the 20 templates, numbering via an atomic counter on `IUnitOfWork`, draft → approve → issue, versions (v2 with the same number), suspend/revoke, PDF + signature, `integrations/object-storage` for MinIO.
+4. **Certificates: lifecycle done 2026-11-30**, see [`certificates.md`](certificates.md). Covers the 20 templates, drafts with snapshots, approval with separation of duties and step-up, atomic serials, verification codes, bulk approval, corrections (v2), suspension and revocation, and delegation. **The PDF, signature and MinIO storage are the next feature.**
 5. **Verification**: public endpoint under `VerifyPolicy`, cached lookups (`aiaetar:verify:<serial>`), invalidated on every status change.
 6. **Notifications (email)**: SMTP, bilingual templates, a DB-backed send queue + `IHostedService`.
 7. **Audit**: append-only audit log written from a `SaveChanges` interceptor.
@@ -261,3 +261,13 @@ Verified on 2026-11-29:
 | `[ConcurrencyCheck] RowVersion` on `Cohort` and `Enrollment` | P2: payment decisions and contract confirmation are contended writes. |
 | `ExecuteUpdate` for the contract payment on `IUnitOfWork` | One statement marks a whole cohort paid (Architecture rule 3). |
 | Validators and DTOs split to one file per class; unused usings removed; using order restored (System → Microsoft → third-party → Aiaetar) | Code-quality rules. `dotnet format` sorts usings alphabetically, so after running it, the order must be restored. |
+
+### Certificates feature: differences
+
+| Change | Why |
+|---|---|
+| `IGenericRepository.ListAllWithSpecForUpdateAsync` (tracked) | Bulk approval changes a batch of certificates with their versions and events. A tracked load in one query avoids N+1 (rule 11) and is generic, not entity-specific (rule 3). |
+| `IUnitOfWork.NextCertificateSerialAsync`: one `INSERT … ON CONFLICT … RETURNING` | An atomic counter that can't be expressed as a specification. It runs inside the approval transaction. |
+| `Fields` and `Warnings` stored as JSON columns (`JsonColumn.AsJson`) | Template fields vary per template. A new template needs no migration (scope: FieldsSchema in jsonb). |
+| Template catalog in code, seeded in every environment (`CertificateTemplateSeeder`) | The 20 templates are real reference data, like role templates. |
+| Delegation in `PermissionService` | A live delegation adds `certificates.approve`. The cache lifetime ends at the next delegation boundary. |

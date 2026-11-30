@@ -79,6 +79,15 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
                     .SetProperty(x => x.RowVersion, Guid.NewGuid().ToByteArray()),
                 cancellationToken);
 
+    // One upsert statement: the row lock makes concurrent callers queue, and each gets its own value back.
+    // Works on Postgres and SQLite (both support ON CONFLICT … RETURNING).
+    public async Task<int> NextCertificateSerialAsync(string templateCode, int year, CancellationToken cancellationToken = default) =>
+        (await context.Database.SqlQuery<int>($"""
+            INSERT INTO "CertificateSerialCounters" ("TemplateCode", "Year", "LastValue") VALUES ({templateCode}, {year}, 1)
+            ON CONFLICT ("TemplateCode", "Year") DO UPDATE SET "LastValue" = "CertificateSerialCounters"."LastValue" + 1
+            RETURNING "LastValue" AS "Value"
+            """).ToListAsync(cancellationToken)).Single();
+
     public Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default) =>
         context.UserSessions
             .Where(x => x.UserId == userId && x.RevokedAt == null && x.ExpiresAt > now

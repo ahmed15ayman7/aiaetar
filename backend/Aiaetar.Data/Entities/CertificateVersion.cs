@@ -1,0 +1,54 @@
+using Aiaetar.Data.Enums;
+
+namespace Aiaetar.Data.Entities;
+
+// One version's content, frozen when it's drafted: later edits to the person or program don't change it.
+public class CertificateVersion
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+    public Guid CertificateId { get; set; }
+    public int Number { get; set; }
+    public CertificateVersionState State { get; set; } = CertificateVersionState.Draft;
+
+    // Snapshot.
+    public required string HolderName { get; set; }
+    public string? HolderNameAr { get; set; }
+    public string? ProgramTitle { get; set; }
+    public string? ProgramTitleAr { get; set; }
+    public int? Hours { get; set; }
+    public DateOnly? StartDate { get; set; }
+    public DateOnly? EndDate { get; set; }
+
+    // The template's own fields, by key.
+    public Dictionary<string, string> Fields { get; set; } = [];
+
+    // Things an approver should look at (e.g. no Arabic name). A version with warnings is left out of bulk approval.
+    public List<string> Warnings { get; set; } = [];
+
+    // CERT-F02: the preparer confirms attendance and assessment were met; the system doesn't compute them.
+    public bool EligibilityConfirmed { get; set; }
+
+    // Corrections (v2+): why, and the supporting document. The document becomes a file with the Files feature.
+    public string? CorrectionReason { get; set; }
+    public string? SupportingDocumentRef { get; set; }
+
+    public Guid PreparedById { get; set; }
+    public DateTime PreparedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? SubmittedAt { get; set; }
+
+    public Guid? DecidedById { get; set; }
+    public DateTime? DecidedAt { get; set; }
+
+    // Set when a delegate approved: the CEO the approval was made for. The printed signature stays the CEO's.
+    public Guid? OnBehalfOfId { get; set; }
+    public string? ReturnReason { get; set; }
+
+    // The signed PDF and its fingerprint; set by the PDF feature.
+    public Guid? PdfFileId { get; set; }
+    public string? PdfSha256 { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    public Certificate? Certificate { get; set; }
+}

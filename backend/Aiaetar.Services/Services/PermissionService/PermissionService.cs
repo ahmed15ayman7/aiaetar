@@ -5,20 +5,20 @@ using Microsoft.Extensions.Logging;
 
 using Aiaetar.Data.Entities;
 using Aiaetar.Repository.Interfaces;
+using Aiaetar.Repository.Specifications.CertificateSpecifications;
 using Aiaetar.Repository.Specifications.IdentitySpecifications;
+using Aiaetar.Services.Authorization;
 
 namespace Aiaetar.Services.Services.PermissionService;
 
 public class PermissionService(
     IUnitOfWork unitOfWork,
     IDistributedCache cache,
+    TimeProvider timeProvider,
     ILogger<PermissionService> logger) : IPermissionService
 {
     // Read on every authorized request, changed rarely; every write that changes it invalidates the key.
-    private static readonly DistributedCacheEntryOptions CacheOptions = new()
-    {
-        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15),
-    };
+    private static readonly TimeSpan CacheLifetime = TimeSpan.FromMinutes(15);
 
     public static string CacheKey(Guid userId) => $"aiaetar:permissions:user:{userId}";
 
@@ -28,10 +28,26 @@ public class PermissionService(
         if (cached is not null)
             return JsonSerializer.Deserialize<HashSet<string>>(cached) ?? [];
 
+        var now = timeProvider.GetUtcNow().UtcDateTime;
         var user = await unitOfWork.Repository<User, Guid>().GetByIdWithSpecAsync(new UserWithSpecs(userId));
         var permissions = user is { IsActive: true } ? PermissionCalculator.Compute(user) : [];
 
-        await cache.SetStringAsync(CacheKey(userId), JsonSerializer.Serialize(permissions), CacheOptions, cancellationToken);
+        // A live approval delegation lends certificates.approve. The cache entry ends at the next start or end of a
+        // delegation, so the permission appears and disappears on time instead of up to 15 minutes late.
+        var lifetime = CacheLifetime;
+        if (user is { IsActive: true })
+        {
+            var delegations = await unitOfWork.Repository<ApprovalDelegation, Guid>()
+                .ListAllWithSpecAsync(ApprovalDelegationWithSpecs.ForDelegate(userId, now));
+            if (delegations.Any(d => d.StartsAt <= now))
+                permissions.Add(Permissions.CertificatesApprove);
+
+            foreach (var boundary in delegations.Select(d => d.StartsAt > now ? d.StartsAt : d.EndsAt))
+                lifetime = TimeSpan.FromTicks(Math.Min(lifetime.Ticks, Math.Max(TimeSpan.FromSeconds(1).Ticks, (boundary - now).Ticks)));
+        }
+
+        await cache.SetStringAsync(CacheKey(userId), JsonSerializer.Serialize(permissions),
+            new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = lifetime }, cancellationToken);
         logger.LogInformation("Loaded {Count} permissions for user {UserId}", permissions.Count, userId);
         return permissions;
     }

@@ -20,6 +20,7 @@ public class DatabaseInitializer(IServiceScopeFactory scopeFactory, IHostEnviron
             await context.Database.MigrateAsync(cancellationToken);
 
         await IdentitySeeder.SeedAsync(scope.ServiceProvider, configuration, logger);
+        await CertificateTemplateSeeder.SeedAsync(context, logger);
 
         if (environment.IsDevelopment())
             await MockDataSeeder.SeedAsync(context, scope.ServiceProvider.GetRequiredService<Aiaetar.Data.Security.IFieldEncryptor>());

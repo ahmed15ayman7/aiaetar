@@ -108,4 +108,39 @@
   <data name="Enrollments.PaymentRejected" xml:space="preserve"><value>Receipt rejected.</value></data>
   <data name="Enrollments.BulkConfirmed" xml:space="preserve"><value>{0} payments confirmed.</value></data>
   <data name="Enrollments.NotRegistered" xml:space="preserve"><value>Only an active registration can be completed or withdrawn.</value></data>
+  <data name="Validation.SupportingDocumentRequired" xml:space="preserve"><value>Attach the supporting document reference (CERT-F06).</value></data>
+  <data name="Validation.EndInPast" xml:space="preserve"><value>The end can&#x27;t be in the past.</value></data>
+  <data name="Validation.DelegationTooLong" xml:space="preserve"><value>A delegation can last up to {0} days.</value></data>
+  <data name="Certificates.NotFound" xml:space="preserve"><value>Certificate not found.</value></data>
+  <data name="Certificates.TemplateUnavailable" xml:space="preserve"><value>This template isn&#x27;t available yet.</value></data>
+  <data name="Certificates.FacilityHoldersLater" xml:space="preserve"><value>Certificates for facilities arrive with the Facilities module (R1b).</value></data>
+  <data name="Certificates.UnknownField" xml:space="preserve"><value>This template has no such field.</value></data>
+  <data name="Certificates.EnrollmentRequired" xml:space="preserve"><value>This template is issued for a program: choose the trainee&#x27;s registration.</value></data>
+  <data name="Certificates.PaymentNotConfirmed" xml:space="preserve"><value>The registration&#x27;s payment isn&#x27;t confirmed, so no certificate can be drafted.</value></data>
+  <data name="Certificates.AlreadyExists" xml:space="preserve"><value>A certificate of this template already exists for this registration. It&#x27;s attached.</value></data>
+  <data name="Certificates.Drafted" xml:space="preserve"><value>Draft saved.</value></data>
+  <data name="Certificates.Updated" xml:space="preserve"><value>Draft updated.</value></data>
+  <data name="Certificates.NotEditable" xml:space="preserve"><value>Only a draft or a returned version can be changed or submitted.</value></data>
+  <data name="Certificates.EligibilityNotConfirmed" xml:space="preserve"><value>Confirm attendance and assessment (CERT-F02) before submitting.</value></data>
+  <data name="Certificates.Submitted" xml:space="preserve"><value>Sent for approval.</value></data>
+  <data name="Certificates.NothingPending" xml:space="preserve"><value>There&#x27;s nothing waiting for approval on this certificate.</value></data>
+  <data name="Certificates.SelfApproval" xml:space="preserve"><value>You prepared this version, so someone else must approve it.</value></data>
+  <data name="Certificates.HasWarnings" xml:space="preserve"><value>Has warnings: approve it on its own after reviewing them.</value></data>
+  <data name="Certificates.Approved" xml:space="preserve"><value>Approved as {0}.</value></data>
+  <data name="Certificates.Returned" xml:space="preserve"><value>Returned to the preparer.</value></data>
+  <data name="Certificates.BulkApproved" xml:space="preserve"><value>{0} certificates approved.</value></data>
+  <data name="Certificates.NotIssued" xml:space="preserve"><value>Only an issued certificate can be corrected, suspended or revoked.</value></data>
+  <data name="Certificates.CorrectionPending" xml:space="preserve"><value>A correction is already waiting for approval.</value></data>
+  <data name="Certificates.CorrectionSubmitted" xml:space="preserve"><value>Correction sent for approval. The serial and QR stay the same.</value></data>
+  <data name="Certificates.NotSuspended" xml:space="preserve"><value>Only a suspended certificate can be reinstated.</value></data>
+  <data name="Certificates.Suspended" xml:space="preserve"><value>Certificate suspended.</value></data>
+  <data name="Certificates.Reinstated" xml:space="preserve"><value>Certificate reinstated.</value></data>
+  <data name="Certificates.Revoked" xml:space="preserve"><value>Certificate revoked.</value></data>
+  <data name="Certificates.Warning.NoArabicName" xml:space="preserve"><value>The holder has no Arabic name.</value></data>
+  <data name="Certificates.Warning.EnrollmentNotCompleted" xml:space="preserve"><value>The registration isn&#x27;t marked completed.</value></data>
+  <data name="Delegations.Self" xml:space="preserve"><value>You can&#x27;t delegate to yourself.</value></data>
+  <data name="Delegations.DelegateNeedsTwoFactor" xml:space="preserve"><value>The delegate must turn on two-factor authentication first.</value></data>
+  <data name="Delegations.Created" xml:space="preserve"><value>Approval delegated.</value></data>
+  <data name="Delegations.NotFound" xml:space="preserve"><value>Delegation not found.</value></data>
+  <data name="Delegations.Revoked" xml:space="preserve"><value>Delegation ended.</value></data>
 </root>

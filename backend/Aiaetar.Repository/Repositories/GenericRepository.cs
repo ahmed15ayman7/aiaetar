@@ -21,6 +21,9 @@ public class GenericRepository<TEntity, TKey>(AiaetarDbContext context) : IGener
     public async Task<IReadOnlyList<TEntity>> ListAllWithSpecAsync(ISpecification<TEntity> spec) =>
         await ApplySpecification(spec).AsNoTracking().ToListAsync();
 
+    public async Task<IReadOnlyList<TEntity>> ListAllWithSpecForUpdateAsync(ISpecification<TEntity> spec) =>
+        await ApplySpecification(spec).ToListAsync();
+
     public async Task<TEntity> AddAsync(TEntity entity)
     {
         await _set.AddAsync(entity);

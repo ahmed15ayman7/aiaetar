@@ -82,9 +82,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             var context = scope.ServiceProvider.GetRequiredService<AiaetarDbContext>();
             await context.Database.EnsureCreatedAsync(cancellationToken);
             await IdentitySeeder.SeedAsync(scope.ServiceProvider, configuration, logger);
+            await CertificateTemplateSeeder.SeedAsync(context, logger);
             await MockDataSeeder.SeedUsersAsync(context);
             await MockDataSeeder.SeedPeopleAsync(context, scope.ServiceProvider.GetRequiredService<Aiaetar.Data.Security.IFieldEncryptor>());
             await MockDataSeeder.SeedProgramsAsync(context);
+            await MockDataSeeder.SeedCertificatesAsync(context);
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
