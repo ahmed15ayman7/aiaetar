@@ -27,3 +27,6 @@ node_modules/
 
 # Local file storage (Storage:Provider=FileSystem)
 backend/Aiaetar.WebAPI/storage/
+
+# Redis snapshot written when redis-server runs from a project folder
+dump.rdb
