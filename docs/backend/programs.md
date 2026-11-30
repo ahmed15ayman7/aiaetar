@@ -93,6 +93,6 @@ The public catalog is cached in Redis per language for 15 minutes. Every change 
 |---|---|
 | Sending the receipt link by WhatsApp (email is done: `notifications.md`) | R2 |
 | Registration requests from the public site's form, reviewed in the inbox | Public site / Inbox feature |
-| Program cover image | Files feature |
+| Program cover image (`CoverFileId`; storage exists, the upload endpoint doesn't) | R2 program content |
 | Facilities and contracts as their own records | R2 (Facilities, Contracts) |
 | Revenue report (paid vs list price, discounts and their reasons) | Reporting (Excel in R1) |

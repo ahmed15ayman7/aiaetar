@@ -175,7 +175,7 @@ public class VerificationService(
         await unitOfWork.Repository<VerificationReport, Guid>().AddAsync(report);
         await unitOfWork.SaveChangesAsync();
 
-        // The CEO's and quality manager's dashboards list it; email alerts arrive with Notifications.
+        // The CEO's and quality manager's dashboards list it (scope). No email: the scope doesn't ask for one.
         logger.LogInformation("Verification report {ReportId} received (file attached: {HasFile})", report.Id, fileId is not null);
         return ServiceResult<VerificationReportDetailsDto>.Created(ToDetails(report), localizer["Verification.ReportReceived"]);
     }

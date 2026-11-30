@@ -76,7 +76,7 @@ public static class ServiceRegistration
 
         // Authorization: secure by default. Every endpoint needs an authenticated caller unless it is
         // explicitly marked [AllowAnonymous] with a comment saying why it is public (feature prompt Rule 6).
-        // Permission policies (certificates.issue, payments.confirm, ...) arrive with the Identity feature.
+        // One policy per permission (certificates.approve, payments.confirm, ...) is added in AddIdentityService.
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 

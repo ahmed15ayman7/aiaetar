@@ -153,6 +153,8 @@ Packages: `Microsoft.EntityFrameworkCore.Design`, `Microsoft.AspNetCore.Authenti
 
 Packages: `xunit`, `Moq`, `FluentAssertions` (check the license; v8 is commercial, so pin 7.x or use `Shouldly`, your choice at install), `Bogus`, `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.EntityFrameworkCore.Sqlite`, `Testcontainers.PostgreSql`, `Testcontainers.Redis`, `NetArchTest.Rules`. `NBomber` is held back until the first auth/payment load test.
 
+> **2026-11-30:** `Moq`, `Bogus`, `Testcontainers.PostgreSql` and `Testcontainers.Redis` were removed from the test project because nothing used them (CLAUDE.md "Dependencies rule"). Add each back with the first test that needs it: a Testcontainers test for behaviour SQLite can't reproduce (e.g. the `ON CONFLICT` serial counter), a Moq test for a unit with a real collaborator to fake. `Bogus` is still referenced by `Aiaetar.WebAPI` for `MockDataSeeder`.
+
 | File | Responsibility |
 |---|---|
 | `Architecture/ArchitectureLayeringTests.cs` | Whole-solution rule 1 (Data ↛ Repository/Services/WebAPI, Repository ↛ Services/WebAPI, Services ↛ WebAPI, controllers ↛ `Aiaetar.Data.Contexts`) and rule 4 (`*.Dtos` ↛ EF Core / `Aiaetar.Data.Entities`) |

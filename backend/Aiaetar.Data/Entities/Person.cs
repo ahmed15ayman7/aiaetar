@@ -43,7 +43,7 @@ public class Person
     public bool EmailOptOut { get; set; }
     public DateTime? EmailOptOutAt { get; set; }
 
-    // Set once the Files feature exists.
+    // The trainer's photo (scope: R2). File storage exists; the upload endpoint doesn't yet.
     public Guid? PhotoFileId { get; set; }
 
     // Both names and the email, normalized for search (hamza, ة/ه, ى/ي, diacritics, case). Written on every save.

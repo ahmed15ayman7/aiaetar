@@ -29,7 +29,7 @@ public class TrainingProgram
     [Column(TypeName = "decimal(10,2)")]
     public decimal Fee { get; set; }
 
-    // Set once the Files feature exists.
+    // The program's cover image (scope: R2 program content). File storage exists; the upload endpoint doesn't yet.
     public Guid? CoverFileId { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

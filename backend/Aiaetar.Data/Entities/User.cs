@@ -19,7 +19,8 @@ public class User : IdentityUser<Guid>
     public PreferredLanguage PreferredLanguage { get; set; } = PreferredLanguage.Ar;
     public bool IsActive { get; set; } = true;
 
-    // Links the account to the person registry once the People feature exists; null until then.
+    // The staff member's record in the person registry (scope data model: User → Person, one to one). Nothing sets it
+    // yet: linking accounts to people has no screen or endpoint so far.
     public Guid? PersonId { get; set; }
 
     public DateTime? LastLoginAt { get; set; }

@@ -66,7 +66,7 @@ In Development there are 65 sample people (fixed seed, so every machine gets the
 
 | What | Where it lands |
 |---|---|
-| Photo upload (`PhotoFileId`) | Files feature (MinIO) |
+| Photo upload (`PhotoFileId`; storage exists, the upload endpoint doesn't) | R2 (trainer photos) |
 | "Has certificates" and "program or cohort" filters | Certificates and Programs features |
 | Recording reveals and edits in the audit log | Audit feature |
 | Excel import with automatic linking of existing IDs | Bulk issue, inside Certificates |
