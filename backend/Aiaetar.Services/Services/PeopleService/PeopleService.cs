@@ -37,8 +37,7 @@ public class PeopleService(
             people.Select(p => p.ToProfileDto()).ToList(),
             paging.PageIndex,
             paging.PageSize,
-            total,
-            (int)Math.Ceiling(total / (double)paging.PageSize)));
+            total));
     }
 
     public async Task<ServiceResult<PersonDetailsDto>> GetDetailsAsync(Guid id)

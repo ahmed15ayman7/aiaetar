@@ -52,8 +52,7 @@ public class ProgramService(
         var total = await repo.CountWithSpecAsync(spec);
 
         return ServiceResult<PaginatedResultDto<ProgramProfileDto>>.Ok(new PaginatedResultDto<ProgramProfileDto>(
-            items.Select(p => p.ToProfileDto()).ToList(), paging.PageIndex, paging.PageSize, total,
-            (int)Math.Ceiling(total / (double)paging.PageSize)));
+            items.Select(p => p.ToProfileDto()).ToList(), paging.PageIndex, paging.PageSize, total));
     }
 
     public async Task<ServiceResult<ProgramDetailsDto>> GetDetailsAsync(Guid id)

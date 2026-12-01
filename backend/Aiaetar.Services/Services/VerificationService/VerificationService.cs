@@ -205,7 +205,7 @@ public class VerificationService(
                 Country = a.Country,
                 City = a.City,
                 At = a.At,
-            }).ToList(), paging.PageIndex, paging.PageSize, total, (int)Math.Ceiling(total / (double)paging.PageSize)));
+            }).ToList(), paging.PageIndex, paging.PageSize, total));
     }
 
     public async Task<ServiceResult<PaginatedResultDto<VerificationReportProfileDto>>> GetReportsAsync(VerificationReportQueryDto query)
@@ -227,7 +227,7 @@ public class VerificationService(
                 HasFile = r.FileId is not null,
                 Status = r.Status.ToString(),
                 CreatedAt = r.CreatedAt,
-            }).ToList(), paging.PageIndex, paging.PageSize, total, (int)Math.Ceiling(total / (double)paging.PageSize)));
+            }).ToList(), paging.PageIndex, paging.PageSize, total));
     }
 
     public async Task<ServiceResult<VerificationReportDetailsDto>> GetReportAsync(Guid id)

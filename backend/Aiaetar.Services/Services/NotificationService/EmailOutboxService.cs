@@ -74,7 +74,7 @@ public class EmailOutboxService(
         var items = await repo.ListAllWithSpecAsync(new EmailMessageWithSpecs(filter, paging));
         var total = await repo.CountWithSpecAsync(new EmailMessageWithSpecs(filter));
         return ServiceResult<PaginatedResultDto<EmailMessageDto>>.Ok(new PaginatedResultDto<EmailMessageDto>(
-            items.Select(ToDto).ToList(), paging.PageIndex, paging.PageSize, total, (int)Math.Ceiling(total / (double)paging.PageSize)));
+            items.Select(ToDto).ToList(), paging.PageIndex, paging.PageSize, total));
     }
 
     public async Task<ServiceResult<EmailMessageDto>> RetryAsync(Guid callerId, Guid id)

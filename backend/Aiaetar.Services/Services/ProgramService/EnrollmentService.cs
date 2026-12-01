@@ -56,8 +56,7 @@ public class EnrollmentService(
         var total = await repo.CountWithSpecAsync(spec);
 
         return ServiceResult<PaginatedResultDto<EnrollmentProfileDto>>.Ok(new PaginatedResultDto<EnrollmentProfileDto>(
-            items.Select(e => e.ToProfileDto()).ToList(), paging.PageIndex, paging.PageSize, total,
-            (int)Math.Ceiling(total / (double)paging.PageSize)));
+            items.Select(e => e.ToProfileDto()).ToList(), paging.PageIndex, paging.PageSize, total));
     }
 
     public async Task<ServiceResult<EnrollmentDetailsDto>> GetDetailsAsync(Guid id)

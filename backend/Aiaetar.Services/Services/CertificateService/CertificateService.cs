@@ -639,8 +639,7 @@ public class CertificateService(
         var items = await repo.ListAllWithSpecAsync(spec);
         var total = await repo.CountWithSpecAsync(spec);
         return ServiceResult<PaginatedResultDto<CertificateProfileDto>>.Ok(new PaginatedResultDto<CertificateProfileDto>(
-            items.Select(c => c.ToProfileDto(now)).ToList(), paging.PageIndex, paging.PageSize, total,
-            (int)Math.Ceiling(total / (double)paging.PageSize)));
+            items.Select(c => c.ToProfileDto(now)).ToList(), paging.PageIndex, paging.PageSize, total));
     }
 
     // Bulk: the whole batch in one tracked query (Architecture rule 11); capped at MaxBulk by the validator.

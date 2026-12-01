@@ -42,8 +42,7 @@ public class CohortService(
         var counts = await CountsAsync(cohorts.Select(c => c.Id).ToList());
 
         return ServiceResult<PaginatedResultDto<CohortProfileDto>>.Ok(new PaginatedResultDto<CohortProfileDto>(
-            cohorts.Select(c => c.ToProfileDto(counts.GetValueOrDefault(c.Id))).ToList(), paging.PageIndex, paging.PageSize, total,
-            (int)Math.Ceiling(total / (double)paging.PageSize)));
+            cohorts.Select(c => c.ToProfileDto(counts.GetValueOrDefault(c.Id))).ToList(), paging.PageIndex, paging.PageSize, total));
     }
 
     public async Task<ServiceResult<CohortDetailsDto>> GetDetailsAsync(Guid id)
