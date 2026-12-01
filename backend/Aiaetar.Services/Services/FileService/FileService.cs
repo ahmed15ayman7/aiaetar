@@ -63,7 +63,7 @@ public class FileService(
         logger.LogInformation("User {UserId} uploading a supporting document", uploadedById);
         var staged = await StageUploadAsync(FileBucket.Documents, content, originalName, uploadedById);
         if (!staged.Success)
-            return ServiceResult<StoredFileDto>.Fail(staged.Message!, staged.ErrorCode!, staged.StatusCode);
+            return staged.AsFailure<StoredFileDto>();
 
         await unitOfWork.SaveChangesAsync();
         return ServiceResult<StoredFileDto>.Created(ToDto(staged.Data!), localizer["Files.Uploaded"]);

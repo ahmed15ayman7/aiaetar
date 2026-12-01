@@ -155,7 +155,7 @@ public class VerificationService(
         {
             var staged = await fileService.StageUploadAsync(FileBucket.Reports, file, fileName, uploadedById: null);
             if (!staged.Success)
-                return ServiceResult<VerificationReportDetailsDto>.Fail(staged.Message!, staged.ErrorCode!, staged.StatusCode);
+                return staged.AsFailure<VerificationReportDetailsDto>();
             fileId = staged.Data!.Id;
         }
 

@@ -173,7 +173,7 @@ public class EnrollmentService(
 
         var applied = await ApplyReceiptAsync(enrollment, dto, receipt, callerId);
         if (!applied.Success)
-            return Fail(applied.Message!, applied.ErrorCode!, applied.StatusCode);
+            return applied.AsFailure<EnrollmentDetailsDto>();
         return await SaveAsync(enrollment, localizer["Enrollments.ReceiptRecorded"]);
     }
 
@@ -196,7 +196,7 @@ public class EnrollmentService(
         var (url, expiresAt) = IssueReceiptLink(enrollment);
         var saved = await SaveAsync(enrollment, string.Empty);
         if (!saved.Success)
-            return ServiceResult<ReceiptLinkDto>.Fail(saved.Message!, saved.ErrorCode!, saved.StatusCode);
+            return saved.AsFailure<ReceiptLinkDto>();
 
         logger.LogInformation("User {CallerId} made a receipt link for enrollment {EnrollmentId}", callerId, id);
         return ServiceResult<ReceiptLinkDto>.Ok(new ReceiptLinkDto { Url = url, ExpiresAt = expiresAt }, localizer["Enrollments.ReceiptLinkCreated"]);
@@ -221,11 +221,11 @@ public class EnrollmentService(
 
         var applied = await ApplyReceiptAsync(enrollment, dto, receipt, submittedById: null);
         if (!applied.Success)
-            return ServiceResult<PublicReceiptDto>.Fail(applied.Message!, applied.ErrorCode!, applied.StatusCode);
+            return applied.AsFailure<PublicReceiptDto>();
 
         var saved = await SaveAsync(enrollment, string.Empty);
         if (!saved.Success)
-            return ServiceResult<PublicReceiptDto>.Fail(saved.Message!, saved.ErrorCode!, saved.StatusCode);
+            return saved.AsFailure<PublicReceiptDto>();
 
         logger.LogInformation("Trainee uploaded a receipt for enrollment {EnrollmentId} through their link", enrollment.Id);
         return ServiceResult<PublicReceiptDto>.Ok(ToPublicDto(enrollment), localizer["Enrollments.ReceiptReceived"]);
@@ -243,7 +243,7 @@ public class EnrollmentService(
 
         var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
         if (!verified.Success)
-            return Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
+            return verified.AsFailure<EnrollmentDetailsDto>();
 
         Decide(enrollment, PaymentStatus.Confirmed, callerId, reason: null);
         await notifications.QueuePaymentConfirmedAsync(enrollment);
@@ -282,7 +282,7 @@ public class EnrollmentService(
         // One code for the whole batch (scope).
         var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
         if (!verified.Success)
-            return ServiceResult<BulkConfirmResultDto>.Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
+            return verified.AsFailure<BulkConfirmResultDto>();
 
         var enrollments = await LoadManyAsync(dto.EnrollmentIds);
         var result = Summarize(dto.EnrollmentIds, enrollments, preview: false);
@@ -372,7 +372,7 @@ public class EnrollmentService(
         {
             var staged = await fileService.StageUploadAsync(FileBucket.Receipts, receipt.Content, receipt.FileName, submittedById);
             if (!staged.Success)
-                return ServiceResult.Fail(staged.Message!, staged.ErrorCode!, staged.StatusCode);
+                return staged.AsFailure();
             enrollment.ReceiptFileId = staged.Data!.Id;
         }
 

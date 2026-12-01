@@ -128,7 +128,7 @@ public class CohortService(
 
         var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
         if (!verified.Success)
-            return Relay<CohortDetailsDto>(verified);
+            return verified.AsFailure<CohortDetailsDto>();
 
         var now = Now;
         cohort.ContractPaid = true;
@@ -219,9 +219,6 @@ public class CohortService(
             ? []
             : (await unitOfWork.Repository<Enrollment, Guid>().ListAllWithSpecAsync(EnrollmentWithSpecs.ForCohorts(cohortIds)))
                 .GroupBy(e => e.CohortId).ToDictionary(g => g.Key, g => g.Count());
-
-    private static ServiceResult<T> Relay<T>(ServiceResult failure) =>
-        ServiceResult<T>.Fail(failure.Message!, failure.ErrorCode!, failure.StatusCode);
 
     private ServiceResult<CohortDetailsDto> NotFound(Guid id)
     {

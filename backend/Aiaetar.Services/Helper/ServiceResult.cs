@@ -32,6 +32,11 @@ public class ServiceResult<T>
         Fail(message, errorCode, 500);
 
     public static ServiceResult<T> Conflict(string message, string errorCode) => Fail(message, errorCode, 409);
+
+    // The same failure as another result type, when one service step's failure is the caller's answer.
+    public ServiceResult<TOther> AsFailure<TOther>() => ServiceResult<TOther>.Fail(Message!, ErrorCode!, StatusCode, Errors);
+
+    public ServiceResult AsFailure() => ServiceResult.Fail(Message!, ErrorCode!, StatusCode, Errors);
 }
 
 public class ServiceResult
@@ -65,4 +70,7 @@ public class ServiceResult
         Fail(message, errorCode, 500);
 
     public static ServiceResult Conflict(string message, string errorCode) => Fail(message, errorCode, 409);
+
+    // The same failure as another result type, when one service step's failure is the caller's answer.
+    public ServiceResult<TOther> AsFailure<TOther>() => ServiceResult<TOther>.Fail(Message!, ErrorCode!, StatusCode, Errors);
 }

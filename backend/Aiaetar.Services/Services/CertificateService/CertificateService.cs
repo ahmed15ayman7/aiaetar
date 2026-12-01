@@ -192,7 +192,7 @@ public class CertificateService(
 
         var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
         if (!verified.Success)
-            return Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
+            return verified.AsFailure<CertificateDetailsDto>();
 
         var onBehalfOf = await OnBehalfOfAsync(callerId);
         var now = Now;
@@ -257,7 +257,7 @@ public class CertificateService(
         logger.LogInformation("User {CallerId} bulk-approving {Count} certificates", callerId, dto.CertificateIds.Count);
         var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
         if (!verified.Success)
-            return ServiceResult<BulkApproveResultDto>.Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
+            return verified.AsFailure<BulkApproveResultDto>();
 
         var certificates = await LoadManyAsync(dto.CertificateIds);
         var result = Classify(dto.CertificateIds, certificates, callerId, preview: false);
@@ -371,7 +371,7 @@ public class CertificateService(
 
         var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
         if (!verified.Success)
-            return Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
+            return verified.AsFailure<CertificateDetailsDto>();
 
         var now = Now;
         var reason = Enum.Parse<SuspensionReason>(dto.Reason, true);
@@ -394,7 +394,7 @@ public class CertificateService(
 
         var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
         if (!verified.Success)
-            return Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
+            return verified.AsFailure<CertificateDetailsDto>();
 
         var now = Now;
         certificate.Status = CertificateStatus.Issued;
@@ -416,7 +416,7 @@ public class CertificateService(
 
         var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
         if (!verified.Success)
-            return Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
+            return verified.AsFailure<CertificateDetailsDto>();
 
         var now = Now;
         var reason = Enum.Parse<RevocationReason>(dto.Reason, true);
