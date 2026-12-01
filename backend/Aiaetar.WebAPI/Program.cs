@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Serilog;
 
+using Aiaetar.Data.Auditing;
 using Aiaetar.Data.Contexts;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Settings;
@@ -70,6 +71,9 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 builder.Services.AddFieldEncryption(builder.Configuration);
 var connectionString = ConnectionStringResolver.Resolve(builder.Configuration);
+// Every SaveChanges is audited with the caller and IP from the current request (see AuditInterceptor).
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IAuditContext, HttpAuditContext>();
 builder.Services.AddDbContext<AiaetarDbContext>(options => options.UseNpgsql(connectionString));
 
 builder.Services.AddCaching(builder.Configuration, out var redis);

@@ -130,7 +130,15 @@ public class PeopleService(
         if (person is null)
             return PersonNotFound<RevealedPersonDataDto>(id);
 
-        // Every reveal is recorded (scope). Until the Audit feature stores it, the structured log is the record.
+        // Scope: every reveal is audited.
+        await unitOfWork.Repository<AuditEntry, Guid>().AddAsync(new AuditEntry
+        {
+            Action = "SensitiveDataRevealed",
+            Entity = nameof(Person),
+            EntityId = id.ToString(),
+            ActorId = callerId,
+        });
+        await unitOfWork.SaveChangesAsync();
         logger.LogInformation("Sensitive data of person {PersonId} revealed to user {CallerId}", id, callerId);
         return ServiceResult<RevealedPersonDataDto>.Ok(new RevealedPersonDataDto { IdNumber = person.IdNumber, Phone = person.Phone });
     }

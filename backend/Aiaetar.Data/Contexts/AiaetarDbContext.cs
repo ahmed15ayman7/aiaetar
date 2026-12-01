@@ -4,12 +4,13 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
+using Aiaetar.Data.Auditing;
 using Aiaetar.Data.Entities;
 using Aiaetar.Data.Security;
 
 namespace Aiaetar.Data.Contexts;
 
-public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IFieldEncryptor fieldEncryptor)
+public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IFieldEncryptor fieldEncryptor, IAuditContext auditContext)
     : IdentityDbContext<User, Role, Guid, IdentityUserClaim<Guid>, UserRole, IdentityUserLogin<Guid>,
         IdentityRoleClaim<Guid>, IdentityUserToken<Guid>>(options)
 {
@@ -34,6 +35,11 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
     public DbSet<VerificationReport> VerificationReports => Set<VerificationReport>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+
+    // Every SaveChanges records what it changed, whoever built the options (the API, the tests, dotnet ef).
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
+        optionsBuilder.AddInterceptors(new AuditInterceptor(auditContext));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

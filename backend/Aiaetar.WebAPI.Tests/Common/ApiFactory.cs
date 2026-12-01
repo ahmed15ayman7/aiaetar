@@ -170,6 +170,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             await MockDataSeeder.SeedFilesAsync(context, scope.ServiceProvider.GetRequiredService<IFileStorage>());
             await MockDataSeeder.SeedVerificationAsync(context, scope.ServiceProvider.GetRequiredService<IFileStorage>());
             await MockDataSeeder.SeedEmailsAsync(context);
+            await MockDataSeeder.SeedAuditAsync(context);
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

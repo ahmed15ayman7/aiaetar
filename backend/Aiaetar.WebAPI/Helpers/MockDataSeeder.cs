@@ -36,6 +36,30 @@ public static class MockDataSeeder
         await SeedFilesAsync(context, storage);
         await SeedVerificationAsync(context, storage);
         await SeedEmailsAsync(context);
+        await SeedAuditAsync(context);
+    }
+
+    // Every seeded row above is already in the trail (AuditInterceptor records the seeding, as the system). This adds
+    // the events nothing above produces: sign-ins (an unknown email, a wrong password, a lock-out) and a reveal.
+    public static async Task SeedAuditAsync(AiaetarDbContext context)
+    {
+        if (await context.AuditEntries.AnyAsync(a => a.Action == "SignInFailed"))
+            return;
+
+        var ceo = await context.Users.FirstAsync(u => u.Email == "ceo@dev.aiaetar.local");
+        var locked = await context.Users.FirstAsync(u => u.Email == "locked@dev.aiaetar.local");
+        var person = await context.People.OrderBy(p => p.FullName).FirstAsync();
+        var now = DateTime.UtcNow;
+        AuditEntry Event(string action, string entity, Guid? entityId, Guid? actor, string ip, DateTime at, Dictionary<string, string?[]>? changes = null) =>
+            new() { Action = action, Entity = entity, EntityId = entityId?.ToString(), ActorId = actor, IpAddress = ip, At = at, Changes = changes ?? [] };
+
+        context.AuditEntries.AddRange(
+            Event("SignedIn", nameof(User), ceo.Id, ceo.Id, "41.33.12.157", now.AddHours(-3), new() { ["level"] = [null, "MultiFactor"] }),
+            Event("SignInFailed", nameof(User), null, null, "185.220.101.4", now.AddHours(-2), new() { ["reason"] = [null, "unknown email"], ["email"] = [null, "admin@aiaetar.com"] }),
+            Event("SignInFailed", nameof(User), locked.Id, null, "41.33.12.160", now.AddHours(-1), new() { ["reason"] = [null, "wrong password"] }),
+            Event("SignInFailed", nameof(User), locked.Id, null, "41.33.12.160", now.AddMinutes(-59), new() { ["reason"] = [null, "locked out"] }),
+            Event("SensitiveDataRevealed", nameof(Person), person.Id, ceo.Id, "41.33.12.157", now.AddMinutes(-30)));
+        await context.SaveChangesAsync();
     }
 
     // The send log with every state: sent (with an attachment), waiting for a retry after a server error, given up,

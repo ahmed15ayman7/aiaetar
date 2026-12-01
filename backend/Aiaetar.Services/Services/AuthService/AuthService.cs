@@ -50,14 +50,19 @@ public class AuthService(
         {
             // Same hashing cost as a real check, so response time doesn't reveal which emails exist.
             userManager.PasswordHasher.VerifyHashedPassword(TimingDummy, TimingDummyHash, dto.Password);
+            await RecordSignInFailedAsync(null, dto.Email, "unknown email");
             return InvalidCredentials<LoginResultDto>();
         }
 
         if (await userManager.IsLockedOutAsync(user))
+        {
+            await RecordSignInFailedAsync(user.Id, null, "locked out");
             return LockedOut<LoginResultDto>(user);
+        }
 
         if (!await userManager.CheckPasswordAsync(user, dto.Password))
         {
+            await RecordSignInFailedAsync(user.Id, null, "wrong password");
             await userManager.AccessFailedAsync(user);
             return await userManager.IsLockedOutAsync(user) ? LockedOut<LoginResultDto>(user) : InvalidCredentials<LoginResultDto>();
         }
@@ -66,6 +71,7 @@ public class AuthService(
         if (!user.IsActive)
         {
             logger.LogWarning("Login refused for deactivated user {UserId}", user.Id);
+            await RecordSignInFailedAsync(user.Id, null, "account deactivated");
             return ServiceResult<LoginResultDto>.Forbidden(localizer["Auth.AccountDisabled"], "Auth.AccountDisabled");
         }
 
@@ -122,6 +128,7 @@ public class AuthService(
 
         if (!verified)
         {
+            await RecordSignInFailedAsync(user.Id, null, "wrong two-factor code");
             await userManager.AccessFailedAsync(user);
             var attempts = challenge.Attempts + 1;
             if (attempts >= _sessions.TwoFactorChallengeMaxAttempts)
@@ -460,6 +467,14 @@ public class AuthService(
         }
 
         await unitOfWork.Repository<UserSession, Guid>().AddAsync(session);
+        await unitOfWork.Repository<AuditEntry, Guid>().AddAsync(new AuditEntry
+        {
+            Action = "SignedIn",
+            Entity = nameof(User),
+            EntityId = user.Id.ToString(),
+            ActorId = user.Id, // the request carries no token yet
+            Changes = new() { ["level"] = [null, level.ToString()] },
+        });
         unitOfWork.Repository<User, Guid>().Update(user);
         await unitOfWork.SaveChangesAsync();
         logger.LogInformation("User {UserId} signed in, session {SessionId}, level {Level}", user.Id, session.Id, level);
@@ -507,6 +522,22 @@ public class AuthService(
     private static string NormalizeRecoveryCode(string code) => code.Replace(" ", string.Empty).Trim();
 
     private static string? Truncate(string? value, int max) => value is { Length: > 0 } && value.Length > max ? value[..max] : value;
+
+    // Scope: failed sign-ins are audited. Saved at once: the request ends in a failure, with nothing else to save.
+    private async Task RecordSignInFailedAsync(Guid? userId, string? email, string reason)
+    {
+        var changes = new Dictionary<string, string?[]> { ["reason"] = [null, reason] };
+        if (email is not null)
+            changes["email"] = [null, email.Length > 256 ? email[..256] : email];
+        await unitOfWork.Repository<AuditEntry, Guid>().AddAsync(new AuditEntry
+        {
+            Action = "SignInFailed",
+            Entity = nameof(User),
+            EntityId = userId?.ToString(),
+            Changes = changes,
+        });
+        await unitOfWork.SaveChangesAsync();
+    }
 
     private ServiceResult ResetLinkInvalid(Guid userId)
     {

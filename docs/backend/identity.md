@@ -76,5 +76,4 @@ Every response is a `ServiceResult` with a stable `errorCode`, including 401, 40
 |---|---|
 | Temporary approval delegation | Certificates feature, next to approval |
 | Re-entering the 2FA code for revoke and other sensitive actions (step-up) | Certificates feature, per action |
-| Recording logins, permission changes and data reveals in the audit log | Audit feature (until then they are in the structured logs) |
 | Hashing recovery codes at rest; blocking a TOTP code from being reused inside its 30-second window | Hardening pass before go-live |

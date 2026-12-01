@@ -8,6 +8,7 @@ using FluentValidation;
 using Aiaetar.Repository.Interfaces;
 using Aiaetar.Repository.Repositories;
 using Aiaetar.Services.Resources;
+using Aiaetar.Services.Services.AuditService;
 using Aiaetar.Services.Services.AuthService;
 using Aiaetar.Services.Services.CertificateService;
 using Aiaetar.Services.Services.PeopleService;
@@ -48,6 +49,9 @@ public static class ServiceRegistration
         // Certificates
         services.AddScoped<ICertificateService, CertificateService>();
         services.AddScoped<IDelegationService, DelegationService>();
+
+        // Audit trail (reading; writing is AuditInterceptor)
+        services.AddScoped<IAuditService, AuditService>();
 
         // Validation: every validator in Aiaetar.Services, run by FluentValidationFilter on each action.
         // Mapping is explicit in each service (no AutoMapper — see docs/backend/scaffold-plan.md).

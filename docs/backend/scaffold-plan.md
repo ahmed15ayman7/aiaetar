@@ -182,10 +182,10 @@ Each follows `dotnet_feature_prompt.md` (entity, configuration, specs, service, 
 1. **Identity: done 2026-11-29**, see [`identity.md`](identity.md). Covers `User`, role templates, per-user permissions, JWT + rotating refresh tokens, TOTP 2FA, remember-me (24 h), lockout and `IdentitySeeder`. Still to do: the NBomber load test on login.
 2. **People: done 2026-11-29**, see [`people.md`](people.md). Covers the person registry with roles, AES-256-GCM encrypted national ID / passport / mobile with HMAC search, a duplicate ID linking to the existing person, and birth date and gender from the national ID.
 3. **Programs: done 2026-11-30**, see [`programs.md`](programs.md). Covers programs and modules, open and facility cohorts, registration with discounts, and InstaPay receipts confirmed one at a time or in bulk with a 2FA code (step-up). A facility's single payment covers its whole cohort, and the public catalog is cached.
-4. **Certificates: lifecycle done 2026-11-30**, see [`certificates.md`](certificates.md). Covers the 20 templates, drafts with snapshots, approval with separation of duties and step-up, atomic serials, verification codes, bulk approval, corrections (v2), suspension and revocation, and delegation. **The PDF, signature and MinIO storage are the next feature.**
-5. **Verification**: public endpoint under `VerifyPolicy`, cached lookups (`aiaetar:verify:<serial>`), invalidated on every status change.
-6. **Notifications (email)**: SMTP, bilingual templates, a DB-backed send queue + `IHostedService`.
-7. **Audit**: append-only audit log written from a `SaveChanges` interceptor.
+4. **Certificates: done 2026-11-30**, see [`certificates.md`](certificates.md). Covers the 20 templates, drafts with snapshots, approval with separation of duties and step-up, atomic serials, verification codes, bulk approval, corrections (v2), suspension and revocation, and delegation. **The PDF, signature and MinIO storage are the next feature.**
+5. **Verification: done 2026-11-30**, see [`verification.md`](verification.md). Also PDF + Files, see [`files-and-pdf.md`](files-and-pdf.md).
+6. **Notifications (email): done 2026-11-30**, see [`notifications.md`](notifications.md).
+7. **Audit: done 2026-12-01**, see [`audit.md`](audit.md).
 
 ## 7. Approval (done)
 
