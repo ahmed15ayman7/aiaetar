@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -415,15 +416,13 @@ public class EnrollmentService(
     // link and nowhere else.
     private (string Url, DateTime ExpiresAt) IssueReceiptLink(Enrollment enrollment)
     {
-        var token = Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+        var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
         enrollment.ReceiptLinkTokenHash = HashToken(token);
         enrollment.ReceiptLinkExpiresAt = Now.Add(ReceiptLinkLifetime);
         return ($"{siteSettings.Value.PublicBaseUrl.TrimEnd('/')}/receipt/{token}", enrollment.ReceiptLinkExpiresAt.Value);
     }
 
     private static string HashToken(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
-
-    private static string Base64UrlEncode(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     private void Decide(Enrollment enrollment, PaymentStatus status, Guid callerId, string? reason)
     {

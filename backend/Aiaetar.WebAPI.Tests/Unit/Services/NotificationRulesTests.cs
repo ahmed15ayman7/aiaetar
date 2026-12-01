@@ -66,6 +66,21 @@ public class NotificationRulesTests
         tokens.Read(LinkTokens.Unsubscribe, lasting).Should().Be(id, "unsubscribe links don't expire");
     }
 
+    [Fact]
+    public void Links_already_emailed_keep_working_the_payload_encoding_is_unchanged()
+    {
+        // Links in sent emails were built with the hand-written base64url this class used before Base64Url.
+        static string OldEncode(string value) =>
+            Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(value)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var clock = new TestTimeProvider { Now = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000) };
+        var tokens = new LinkTokens(new FakeHasher(), clock);
+        var id = Guid.NewGuid();
+
+        var token = tokens.Create(LinkTokens.LostCertificates, id, TimeSpan.FromHours(24));
+
+        token.Split('.')[0].Should().Be(OldEncode($"{LinkTokens.LostCertificates}|{id:N}|{1_800_000_000 + 24 * 3600}"));
+    }
+
     private sealed class FakeHasher : IFieldEncryptor
     {
         public string Encrypt(string plaintext) => plaintext;
