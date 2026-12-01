@@ -39,7 +39,7 @@ public class VerificationService(
     LinkTokens linkTokens,
     IDistributedCache cache,
     IOptions<VerificationSettings> settings,
-    IOptions<PdfSettings> site,
+    IOptions<UrlSettings> urls,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<VerificationService> logger) : IVerificationService
@@ -356,7 +356,7 @@ public class VerificationService(
         if (s is null || result == VerificationResult.NotFound)
             return new VerificationResultDto { Status = nameof(VerificationResult.NotFound) };
 
-        var verifyUrl = $"{site.Value.PublicBaseUrl.TrimEnd('/')}/verify/{s.VerifyCode}";
+        var verifyUrl = urls.Value.SiteLink($"verify/{s.VerifyCode}");
         var certificate = new VerifiedCertificateDto
         {
             VerifyCode = s.VerifyCode,

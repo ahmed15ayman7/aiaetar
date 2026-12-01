@@ -29,6 +29,7 @@ public class CertificatePdfService(
     IDistributedCache cache,
     INotificationService notifications,
     IOptions<PdfSettings> settings,
+    IOptions<UrlSettings> urls,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<CertificatePdfService> logger) : ICertificatePdfService
@@ -197,7 +198,7 @@ public class CertificatePdfService(
             IssuedAt: certificate.IssuedAt ?? version.DecidedAt ?? Now,
             ExpiresAt: certificate.ExpiresAt,
             Version: version.Number,
-            VerifyUrl: $"{pdf.PublicBaseUrl.TrimEnd('/')}/verify/{certificate.VerifyCode}",
+            VerifyUrl: urls.Value.SiteLink($"verify/{certificate.VerifyCode}"),
             SignatoryTitle: pdf.SignatoryTitle,
             SignatoryName: pdf.SignatoryName);
     }

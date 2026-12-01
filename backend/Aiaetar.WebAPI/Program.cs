@@ -11,6 +11,7 @@ using Serilog;
 
 using Aiaetar.Data.Contexts;
 using Aiaetar.Services.Helper;
+using Aiaetar.Services.Settings;
 using Aiaetar.WebAPI.Extensions;
 using Aiaetar.WebAPI.Helpers;
 using Aiaetar.WebAPI.Middleware;
@@ -75,6 +76,10 @@ builder.Services.AddCaching(builder.Configuration, out var redis);
 builder.Services.AddDataProtection()
     .SetApplicationName("Aiaetar")
     .PersistKeysToStackExchangeRedis(redis, "aiaetar-dataprotection-keys");
+
+// Where links in QR codes and emails point; checked at startup (a broken URL would go out in every certificate).
+builder.Services.AddOptions<UrlSettings>().Bind(builder.Configuration.GetSection(UrlSettings.SectionName))
+    .ValidateDataAnnotations().ValidateOnStart();
 
 builder.Services.AddApplicationServices();
 builder.Services.AddFilesAndPdf(builder.Configuration, builder.Environment);

@@ -34,13 +34,6 @@ public class EmailSettings
 
     public string PickupDirectory { get; set; } = "storage/mail";
 
-    // Where links in emails point: the admin app (password, "not me", dashboard) and this API (one-click unsubscribe).
-    [Required]
-    public string AdminBaseUrl { get; set; } = "https://app.aiaetar.com";
-
-    [Required]
-    public string ApiBaseUrl { get; set; } = "https://api.aiaetar.com";
-
     // Footer: "AIAETAR · {address} · {contact email}".
     public string InstituteAddress { get; set; } = "Hurghada, Egypt";
     public string ContactEmail { get; set; } = "info@aiaetar.com";

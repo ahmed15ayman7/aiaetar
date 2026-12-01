@@ -111,7 +111,7 @@ Set these as environment variables. None of them belong in appsettings files.
 | `Storage__Provider` | `S3` in production (the container can't write to its own folder) |
 | `Storage__ServiceUrl`, `Storage__AccessKey`, `Storage__SecretKey` | MinIO, e.g. `http://minio:9000`; buckets `aiaetar-certificates`, `-receipts`, `-documents` are created on first use |
 | `Signing__PfxBase64`, `Signing__PfxPassword` | the certificate signing PDFs (below). **Required: the API won't start without it.** |
-| `Pdf__PublicBaseUrl` | the public site, e.g. `https://aiaetar.com`; QR codes and receipt links point here |
+| `Urls__Site`, `Urls__Admin`, `Urls__Api` | the public site, the admin app and this API (defaults `https://aiaetar.com`, `https://app.aiaetar.com`, `https://api.aiaetar.com`). Every link the system sends is built from these; the API won't start with a malformed one. **Set `Urls__Site` before the first real certificate: it is printed in every QR code and must never change after.** |
 | `Pdf__SignatoryName`, `Pdf__SignatoryTitle` | the signature line, if it changes |
 | `Email__Provider`, `Email__Host`, `Email__Port`, `Email__Username`, `Email__Password` | `Smtp` and the institute's mail server (see `docs/backend/notifications.md` for every email setting). The domain also needs SPF, DKIM and DMARC |
 | `Email__DailyLimit` | the mail server's daily allowance (default 450) |

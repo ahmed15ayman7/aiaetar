@@ -29,7 +29,7 @@ public class EnrollmentService(
     IStepUpService stepUp,
     IFileService fileService,
     INotificationService notifications,
-    IOptions<PdfSettings> siteSettings,
+    IOptions<UrlSettings> urls,
     IDistributedCache cache,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
@@ -419,7 +419,7 @@ public class EnrollmentService(
         var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
         enrollment.ReceiptLinkTokenHash = HashToken(token);
         enrollment.ReceiptLinkExpiresAt = Now.Add(ReceiptLinkLifetime);
-        return ($"{siteSettings.Value.PublicBaseUrl.TrimEnd('/')}/receipt/{token}", enrollment.ReceiptLinkExpiresAt.Value);
+        return (urls.Value.SiteLink($"receipt/{token}"), enrollment.ReceiptLinkExpiresAt.Value);
     }
 
     private static string HashToken(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));

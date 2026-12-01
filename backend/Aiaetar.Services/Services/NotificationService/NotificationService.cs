@@ -19,7 +19,7 @@ public class NotificationService(
     IUnitOfWork unitOfWork,
     LinkTokens linkTokens,
     IOptions<EmailSettings> emailOptions,
-    IOptions<PdfSettings> siteOptions,
+    IOptions<UrlSettings> urlOptions,
     IOptions<PaymentSettings> paymentOptions,
     TimeProvider timeProvider,
     ILogger<NotificationService> logger) : INotificationService
@@ -28,8 +28,7 @@ public class NotificationService(
     private static readonly TimeSpan LostCertificatesLifetime = TimeSpan.FromHours(24);
 
     private EmailSettings Email => emailOptions.Value;
-    private string Site => siteOptions.Value.PublicBaseUrl.TrimEnd('/');
-    private string Admin => Email.AdminBaseUrl.TrimEnd('/');
+    private UrlSettings Urls => urlOptions.Value;
 
     public Task QueueRegistrationAsync(Enrollment enrollment, Cohort cohort, Person person, string? uploadUrl, DateTime? linkExpiresAt)
     {
@@ -108,14 +107,14 @@ public class NotificationService(
             .Set("program", TitleAr(certificate, version), TitleEn(certificate, version))
             .Set("serial", certificate.Serial)
             .Set("expiresAt", DateText.Ar(expires), DateText.En(expires))
-            .Set("contactUrl", $"{Site}/contact");
+            .Set("contactUrl", Urls.SiteLink("contact"));
         return QueueForPersonAsync(EmailTemplateCatalog.ExpiryReminder, certificate.Person!, values, certificate.Id);
     }
 
     public Task QueueLostCertificatesAsync(Person person)
     {
         var token = linkTokens.Create(LinkTokens.LostCertificates, person.Id, LostCertificatesLifetime);
-        var values = TraineeValues(person).Set("listUrl", $"{Site}/verify/holder/{token}");
+        var values = TraineeValues(person).Set("listUrl", Urls.SiteLink($"verify/holder/{token}"));
         return QueueForPersonAsync(EmailTemplateCatalog.LostCertificates, person, values, relatedId: null);
     }
 
@@ -126,7 +125,7 @@ public class NotificationService(
             .Set("pendingCertificates", pendingCertificates.ToString(CultureInfo.InvariantCulture))
             .Set("pendingReceipts", pendingReceipts.ToString(CultureInfo.InvariantCulture))
             .Set("oldestSince", oldest is { } a ? DateText.Ar(a) : null, oldest is { } e ? DateText.En(e) : null)
-            .Set("dashboardUrl", Admin);
+            .Set("dashboardUrl", Urls.Admin.TrimEnd('/'));
         return QueueForUserAsync(EmailTemplateCatalog.DailyDigest, recipient, values);
     }
 
@@ -141,7 +140,7 @@ public class NotificationService(
         if (actor is null || actor.Id == recipient.Id)
         {
             var token = linkTokens.Create(LinkTokens.NotMe, recipient.Id, NotMeLifetime);
-            values.Set("device", device ?? "—").Set("notMeUrl", $"{Admin}/not-me?token={Uri.EscapeDataString(token)}");
+            values.Set("device", device ?? "—").Set("notMeUrl", Urls.AdminLink($"not-me?token={Uri.EscapeDataString(token)}"));
             return QueueForUserAsync(EmailTemplateCatalog.SecurityAlert, recipient, values);
         }
 
@@ -163,11 +162,11 @@ public class NotificationService(
 
     public Task QueueInvitationAsync(User user, string token) =>
         QueueForUserAsync(EmailTemplateCatalog.UserInvitation, user,
-            StaffValues(user).Set("actionUrl", $"{Admin}/set-password?user={user.Id}&token={Uri.EscapeDataString(token)}"));
+            StaffValues(user).Set("actionUrl", Urls.AdminLink($"set-password?user={user.Id}&token={Uri.EscapeDataString(token)}")));
 
     public Task QueuePasswordResetAsync(User user, string token) =>
         QueueForUserAsync(EmailTemplateCatalog.PasswordReset, user,
-            StaffValues(user).Set("actionUrl", $"{Admin}/reset-password?user={user.Id}&token={Uri.EscapeDataString(token)}"));
+            StaffValues(user).Set("actionUrl", Urls.AdminLink($"reset-password?user={user.Id}&token={Uri.EscapeDataString(token)}")));
 
     private static (string Ar, string En) Describe(SecurityEvent securityEvent, string? subject) => securityEvent switch
     {
@@ -189,7 +188,7 @@ public class NotificationService(
 
         var definition = EmailTemplateCatalog.Get(key);
         var unsubscribe = definition.OptOutApplies
-            ? $"{Email.ApiBaseUrl.TrimEnd('/')}/api/v1/public/email/unsubscribe/{linkTokens.Create(LinkTokens.Unsubscribe, person.Id)}"
+            ? Urls.ApiLink($"api/v1/public/email/unsubscribe/{linkTokens.Create(LinkTokens.Unsubscribe, person.Id)}")
             : null;
         var message = await BuildAsync(definition, person.Email, person.FullNameAr ?? person.FullName, values, englishFirst: false, unsubscribe);
         message.PersonId = person.Id;
@@ -262,7 +261,7 @@ public class NotificationService(
 
     private static string? TitleEn(Certificate c, CertificateVersion v) => v.ProgramTitle ?? c.Template?.Name;
 
-    private string VerifyUrl(Certificate c) => $"{Site}/verify/{c.VerifyCode}";
+    private string VerifyUrl(Certificate c) => Urls.SiteLink($"verify/{c.VerifyCode}");
 
     private static string Money(decimal amount) => amount.ToString("#,0.##", CultureInfo.InvariantCulture);
 

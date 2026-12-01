@@ -21,7 +21,7 @@ public class VerifiedCertificateDto
     // The version shown; above 1 for a corrected certificate.
     public int Version { get; set; }
 
-    // The page itself, for sharing: {PublicBaseUrl}/verify/{code}.
+    // The page itself, for sharing: {Urls:Site}/verify/{code}.
     public required string VerifyUrl { get; set; }
 
     // API paths, present only when the status allows them (Valid, Expired) and the files exist.

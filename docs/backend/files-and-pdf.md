@@ -27,7 +27,7 @@ The certificate is one A4 landscape page in the Design System's navy and gold. I
 - the holder's name in both languages;
 - the serial, the issue date, the expiry date (if any) and the version number (from v2);
 - the signature line;
-- a QR code pointing to `{Pdf:PublicBaseUrl}/verify/{verifyCode}`;
+- a QR code pointing to `{Urls:Site}/verify/{verifyCode}`;
 - the scope's disclaimer: "مستند تأهيل / تدريب صادر عن AIAETAR وفق نطاقه المبيّن، ولا يُعد اعتمادًا حكوميًا أو شهادة مطابقة ISO…".
 
 How it's built:
@@ -78,7 +78,7 @@ How storage works:
 
 - **Staff:** `POST /enrollments/{id}/receipt` is now a multipart form with `paymentRef`, `paidAmount` and an optional `file`. The file is optional because the receipt may have arrived on paper.
 - **Trainee:** `POST /enrollments/{id}/receipt-link` makes a private link, valid for 14 days.
-  - The link is `{Pdf:PublicBaseUrl}/receipt/{token}`, with a 32-byte random token. Only its SHA-256 is stored.
+  - The link is `{Urls:Site}/receipt/{token}`, with a 32-byte random token. Only its SHA-256 is stored.
   - A new link cancels the previous one.
   - The public page reads `GET /public/receipts/{token}`, which shows the name, program, cohort, amount due and whether an upload is possible.
   - It sends `POST /public/receipts/{token}` with the same fields as the staff form, but the file is required.

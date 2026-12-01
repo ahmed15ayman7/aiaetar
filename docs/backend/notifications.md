@@ -103,7 +103,7 @@ Invitation and reset links are Identity's own tokens (one hour), which stop work
 | `Email__Username`, `Email__Password` | — | secrets |
 | `Email__FromAddress`, `Email__FromName`, `Email__ReplyTo` | `no-reply@aiaetar.com`, AIAETAR, `info@aiaetar.com` | |
 | `Email__DailyLimit` | 450 | the mail server's daily allowance |
-| `Email__AdminBaseUrl`, `Email__ApiBaseUrl` | `https://app.aiaetar.com`, `https://api.aiaetar.com` | where links in emails point |
+| `Urls__Site`, `Urls__Admin`, `Urls__Api` | `https://aiaetar.com`, `https://app.aiaetar.com`, `https://api.aiaetar.com` | where links in emails point (shared with QR codes; see `backend/README.md`) |
 | `Email__InstituteAddress`, `Email__ContactEmail` | Hurghada, Egypt; `info@aiaetar.com` | the footer |
 | `Payments__InstaPayNumber`, `Payments__InstaPayAccountName` | empty | **waiting for the institute**; the email shows "—" until then |
 
