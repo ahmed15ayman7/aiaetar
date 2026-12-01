@@ -5,7 +5,7 @@ The American Institute for Applied Education, Tourism and Administrative Researc
 | Folder | What it is | Status |
 |---|---|---|
 | [`web/`](web/) | The current Next.js app: the public website (home, programs, trainers, contact, verify). Still contains the old in-app admin under `src/app/admin`, which `admin/` replaces. | Live code |
-| [`admin/`](admin/) | The new admin dashboard (certificates, approvals, badges, payments, magazine, content, users), built from the prototype in `docs/design/prototype`. | Planned |
+| [`admin/`](admin/) | The new admin dashboard (certificates, approvals, badges, payments, magazine, content, users), built from the prototype in `docs/design/prototype`. | Scaffolded (sign-in, 2FA, shell) |
 | [`backend/`](backend/) | The .NET 10 API: data, business rules, certificates, verification, notifications. | Rules in place, scaffold plan awaiting approval |
 | [`docs/`](docs/) | System scope, institute reference documents, design system, prototype, backend plan. | Reference |
 

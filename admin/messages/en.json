@@ -1,0 +1,79 @@
+{
+  "app": {
+    "name": "AIAETAR",
+    "institute": "American Institute of Applied Education for Tourism & Administrative Research",
+    "console": "Dashboard"
+  },
+  "common": {
+    "submit": "Continue",
+    "back": "Back",
+    "cancel": "Cancel",
+    "error": "Something went wrong. Please try again.",
+    "loading": "Loading…",
+    "language": "العربية",
+    "languageLabel": "Switch language"
+  },
+  "auth": {
+    "signInTitle": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "rememberMe": "Remember me on this device",
+    "signIn": "Sign in",
+    "forgot": "Forgot your password?",
+    "twoFactorTitle": "Two-step verification",
+    "twoFactorHint": "Enter the 6-digit code from your authenticator app, or a recovery code.",
+    "code": "Code",
+    "useRecovery": "Use a recovery code",
+    "useCode": "Use the app code",
+    "recoveryCode": "Recovery code",
+    "verify": "Verify",
+    "forgotTitle": "Reset your password",
+    "forgotHint": "Enter your email and we'll send you a link to choose a new password.",
+    "sendLink": "Send the link",
+    "setPasswordTitle": "Choose your password",
+    "resetPasswordTitle": "New password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "passwordsDiffer": "The passwords don't match.",
+    "passwordRule": "At least 12 characters, with upper and lower case letters and a digit.",
+    "savePassword": "Save password",
+    "toSignIn": "Go to sign in",
+    "invalidLink": "This link is incomplete. Open it from the email again.",
+    "notMeTitle": "This wasn't me",
+    "notMeHint": "This ends every open session on your account at once. Then sign in and change your password.",
+    "notMeConfirm": "End all sessions",
+    "signOutTitle": "Sign out",
+    "signOutHint": "You'll need to sign in again to continue.",
+    "signOut": "Sign out"
+  },
+  "twoFactor": {
+    "title": "Set up two-step verification",
+    "required": "Your permissions require two-step verification. Finish setting it up to continue.",
+    "scan": "Scan the code with an authenticator app, or enter the key by hand:",
+    "enable": "Turn on",
+    "recoveryTitle": "Recovery codes",
+    "recoveryHint": "Keep them somewhere safe. Each works once if you don't have your phone. They won't be shown again.",
+    "done": "Done, to the dashboard"
+  },
+  "nav": {
+    "home": "Home",
+    "approvals": "Awaiting your approval",
+    "certificates": "Certificates",
+    "individuals": "Individuals",
+    "programs": "Programmes",
+    "quality": "Quality",
+    "audit": "Audit log",
+    "users": "Users & permissions",
+    "settings": "Settings",
+    "sections": "Sections",
+    "account": "Account"
+  },
+  "home": {
+    "welcome": "Welcome, {name}",
+    "role": "Role: {role}",
+    "intro": "Choose a section from the menu."
+  },
+  "section": {
+    "comingNext": "This section is being built in the next stage of the dashboard."
+  }
+}

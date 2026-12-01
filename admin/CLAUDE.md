@@ -1,9 +1,13 @@
 # CLAUDE.md — admin
 
-The AIAETAR admin dashboard. Not scaffolded yet.
+The AIAETAR admin dashboard: Next.js 16 (App Router) + TypeScript, as a BFF in front of `../backend`.
 
-- Stack: Next.js + TypeScript (scope decision). It talks to `../backend` over HTTP only, with the JWT issued by the backend.
-- Design source of truth: `../docs/design/design-system/` (tokens, components) and the working prototype `../docs/design/prototype/` (every screen, role, and state agreed in the scope). Build screens to match the prototype; don't redesign them.
-- Bilingual from day one: Arabic (RTL, default) and English, with the language chosen per user.
-- Roles and what each one sees: `../docs/scope/AIAETAR-System-Scope.md`, section "الهوية والصلاحيات والأمان". The UI hides what a role can't do, but the backend is what enforces it.
-- No rules file of its own yet. Add `.claude/rules/` here when the app is scaffolded; never copy the backend's .NET rules into this folder.
+- **Rules:** `.claude/rules/admin-conventions.md` (the BFF boundary, permissions, text and direction, design, code). Never copy the backend's .NET rules into this folder.
+- **Design source of truth:**
+  - `../docs/design/design-system/` (tokens, components);
+  - the working prototype `../docs/design/prototype/` (every screen, role and state agreed in the scope).
+
+  Build screens to match the prototype; don't redesign them.
+- **Bilingual from day one:** Arabic (RTL, default) and English, chosen per user (the `aiaetar_locale` cookie, set from the user's `preferredLanguage` at sign-in).
+- **Roles and what each one sees:** `../docs/scope/AIAETAR-System-Scope.md`, section "الهوية والصلاحيات والأمان". The UI hides what a role can't do, but the backend is what enforces it.
+- **How it's built and run:** `README.md`.

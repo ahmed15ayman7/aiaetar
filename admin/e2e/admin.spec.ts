@@ -1,0 +1,131 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { totp } from "./totp";
+
+const PASSWORD = "Aiaetar-Dev-2026";
+const CEO_KEY = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
+
+async function signIn(page: Page, email: string) {
+  await page.goto("/login");
+  await page.locator("input[name=email]").fill(email);
+  await page.locator("input[name=password]").fill(PASSWORD);
+  await page.locator("button[type=submit]").click();
+}
+
+test("without a session every page goes to sign-in, in Arabic and right-to-left", async ({ page }) => {
+  await page.goto("/certificates");
+  await expect(page).toHaveURL(/\/login\?next=%2Fcertificates/);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("heading", { name: "تسجيل الدخول" })).toBeVisible();
+});
+
+test("a wrong password shows the backend's own message", async ({ page }) => {
+  await page.goto("/login");
+  await page.locator("input[name=email]").fill("editor@dev.aiaetar.local");
+  await page.locator("input[name=password]").fill("Wrong-Password-1");
+  await page.locator("button[type=submit]").click();
+  await expect(page.locator("p[role=alert]")).toBeVisible();
+  await expect(page).toHaveURL(/\/login/);
+});
+
+test("the CEO signs in with a 2FA code, sees only their sections, and the tokens never reach JavaScript", async ({ page, context }) => {
+  await signInAsCeo(page);
+  const nav = page.getByRole("navigation");
+  await expect(nav.getByRole("link", { name: "مستني اعتمادك" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "سجل التدقيق" })).toBeVisible();
+
+  const cookies = await context.cookies();
+  expect(cookies.filter((c) => c.name.startsWith("aiaetar_") && c.name !== "aiaetar_locale").every((c) => c.httpOnly)).toBe(true);
+  expect(await page.evaluate(() => document.cookie)).not.toContain("aiaetar_rt");
+});
+
+test("an editor sees no certificate sections, and a section outside their permissions is not found", async ({ page }) => {
+  await signIn(page, "editor@dev.aiaetar.local");
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("navigation").getByRole("link", { name: "الشهادات" })).toHaveCount(0);
+  const response = await page.goto("/certificates");
+  expect(response?.status()).toBe(404);
+});
+
+test("the language switch turns the whole interface to English, left-to-right", async ({ page }) => {
+  await signIn(page, "editor@dev.aiaetar.local");
+  await expect(page).toHaveURL("/");
+  await page.getByRole("button", { name: "تبديل اللغة" }).click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.getByRole("link", { name: "Home" })).toBeVisible();
+  await page.getByRole("button", { name: "Switch language" }).click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+});
+
+test("signing out ends the session", async ({ page }) => {
+  await signIn(page, "editor@dev.aiaetar.local");
+  await expect(page).toHaveURL("/");
+  await page.getByRole("link", { name: "تسجيل الخروج" }).click();
+  await page.getByRole("button", { name: "تسجيل الخروج" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login/);
+});
+
+async function signInAsCeo(page: Page) {
+  await signIn(page, "ceo@dev.aiaetar.local");
+  await page.locator("input[name=code]").fill(totp(CEO_KEY));
+  await page.locator("button[type=submit]").click();
+  await expect(page).toHaveURL("/");
+}
+
+test("an account whose permissions need 2FA must enrol first, then gets recovery codes", async ({ page, browser }) => {
+  // The IT admin holds users.manage, which needs 2FA. The CEO resets it first, through this app, so the test reruns.
+  const ceo = await (await browser.newContext()).newPage();
+  await signInAsCeo(ceo);
+  const reset = await ceo.evaluate(async () => {
+    const list = await (await fetch("/api/backend/users?search=it@dev.aiaetar.local")).json();
+    const id = list.data.items[0].id;
+    return (await fetch(`/api/backend/users/${id}/2fa/reset`, { method: "POST" })).status;
+  });
+  expect(reset).toBe(200);
+  await ceo.context().close();
+
+  await signIn(page, "it@dev.aiaetar.local");
+  await expect(page).toHaveURL("/two-factor");
+  const key = (await page.locator("code").innerText()).replace(/\s/g, "");
+  await page.locator("input[name=code]").fill(totp(key));
+  await page.locator("button[type=submit]").click();
+  await expect(page.locator("ul li")).toHaveCount(10);
+  await page.getByRole("button", { name: "تم، إلى لوحة التحكم" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("navigation").getByRole("link", { name: "المستخدمون والصلاحيات" })).toBeVisible();
+});
+
+test("the email-link pages work without a session", async ({ page }) => {
+  await page.goto("/forgot-password");
+  await page.locator("input[name=email]").fill("editor@dev.aiaetar.local");
+  await page.locator("button[type=submit]").click();
+  await expect(page.getByRole("status")).toContainText("رابط");
+
+  await page.goto("/not-me");
+  await expect(page.locator("p[role=alert]")).toBeVisible();
+  await page.goto("/reset-password?user=00000000-0000-0000-0000-000000000000&token=bad");
+  await page.locator("input[name=newPassword]").fill("Another-Strong-Pass-9");
+  await page.locator("input[name=confirm]").fill("Another-Strong-Pass-9");
+  await page.locator("button[type=submit]").click();
+  await expect(page.locator("p[role=alert]")).toBeVisible();
+});
+
+test("an expired access token is refreshed quietly, even by requests arriving together", async ({ page, context }) => {
+  test.skip(!process.env.SHORT_TOKENS, "needs the backend running with Jwt__AccessTokenMinutes=1");
+  await signIn(page, "editor@dev.aiaetar.local");
+  await expect(page).toHaveURL("/");
+  const before = (await context.cookies()).find((c) => c.name === "aiaetar_rt")?.value;
+
+  await page.waitForTimeout(35_000); // inside the 30 s refresh margin of a 1-minute token
+  const statuses = await page.evaluate(() =>
+    Promise.all(Array.from({ length: 5 }, () => fetch("/api/backend/auth/me").then((r) => r.status))));
+  await page.reload();
+
+  expect(statuses).toEqual([200, 200, 200, 200, 200]);
+  await expect(page).toHaveURL("/");
+  const after = (await context.cookies()).find((c) => c.name === "aiaetar_rt")?.value;
+  expect(after).toBeTruthy();
+  expect(after).not.toBe(before);
+});

@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/* The AIAETAR design system's dashboard (light) theme: docs/design/design-system/tokens.json. */
+@theme {
+  --color-navy: #0c2c59;
+  --color-navy-mid: #0f2852;
+  --color-navy-light: #153668;
+  --color-gold: #c4854a;
+  --color-gold-light: #ebd190;
+  --color-gold-pale: #f5e6b8;
+  --color-bg: #f7f9fb;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #eef3f8;
+  --color-line: #d9e1ea;
+  --color-line-strong: #7d8ca1;
+  --color-ink: #14233a;
+  --color-ink-muted: #5a6470;
+  --color-heading: #0c2c59;
+  --color-on-navy: #ffffff;
+  --color-on-navy-muted: #b9c6d9;
+  --color-accent: #c4854a;
+  --color-accent-hover: #b98251;
+  --color-on-accent: #0c1a33;
+  --color-accent-ink: #8a5a2b;
+  --color-focus-ring: #0c2c59;
+  --color-revoked: #963c3c;
+  --color-revoked-bg: #f6e3e3;
+  --color-valid: #1f6b47;
+  --color-valid-bg: #e3f1e9;
+
+  --font-arabic: var(--font-cairo), "Segoe UI", Tahoma, sans-serif;
+  --font-heading: var(--font-montserrat), "Segoe UI", Arial, sans-serif;
+  --font-body: var(--font-open-sans), "Segoe UI", Arial, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  --shadow-card: 0 1px 2px rgba(12, 44, 89, 0.06), 0 4px 14px rgba(12, 44, 89, 0.06);
+  --shadow-dialog: 0 18px 48px rgba(6, 24, 58, 0.22);
+}
+
+html {
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+/* Arabic in Cairo; English body in Open Sans, headings in Montserrat (design system "Type"). */
+html[lang="ar"] body { font-family: var(--font-arabic); }
+html[lang="en"] body { font-family: var(--font-body); }
+html[lang="en"] :is(h1, h2, h3) { font-family: var(--font-heading); }
+
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
