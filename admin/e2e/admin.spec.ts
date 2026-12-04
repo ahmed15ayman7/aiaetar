@@ -67,9 +67,15 @@ test("signing out ends the session", async ({ page }) => {
   await expect(page).toHaveURL(/\/login/);
 });
 
+// The backend accepts each authenticator code once, and a code for up to 90 s either side of now.
+// So each CEO sign-in in a run (workers: 1) takes a neighbouring time step not used yet.
+const usedCeoCodes = new Set<string>();
+
 async function signInAsCeo(page: Page) {
   await signIn(page, "ceo@dev.aiaetar.local");
-  await page.locator("input[name=code]").fill(totp(CEO_KEY));
+  const code = [0, 1, -1, 2, -2].map((step) => totp(CEO_KEY, Date.now() + step * 30_000)).find((c) => !usedCeoCodes.has(c))!;
+  usedCeoCodes.add(code);
+  await page.locator("input[name=code]").fill(code);
   await page.locator("button[type=submit]").click();
   await expect(page).toHaveURL("/");
 }

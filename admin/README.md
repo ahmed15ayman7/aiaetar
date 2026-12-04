@@ -74,7 +74,7 @@ npm run build
 
 These run against the real backend in Development, freshly seeded, and this app on port 3001 (`npm run build && npm start`).
 
-The refresh test also needs the backend's access tokens shortened to one minute. Start the backend with `Jwt__AccessTokenMinutes=1`, then:
+The refresh test also needs the backend's access tokens shortened to one minute. The suite signs in more often than the sign-in limit allows from one IP (5 a minute). Start the backend with `Jwt__AccessTokenMinutes=1 RateLimiting__AuthPermitLimit=200`, then:
 
 ```bash
 SHORT_TOKENS=1 npm run test:e2e
