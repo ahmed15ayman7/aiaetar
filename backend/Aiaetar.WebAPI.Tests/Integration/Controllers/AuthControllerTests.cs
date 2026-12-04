@@ -123,6 +123,63 @@ public class AuthControllerTests
     }
 
     [Fact]
+    public async Task An_authenticator_code_works_only_once()
+    {
+        await using var factory = new ApiFactory { SingleUseAuthenticatorCodes = true };
+        var client = factory.CreateClient();
+        var code = Totp.Now(MockDataSeeder.DevAuthenticatorKey);
+
+        async Task<(HttpStatusCode, string)> SignInWithAsync(string twoFactorCode)
+        {
+            var (_, login) = await client.SendAsync(HttpMethod.Post, Login, new { email = "ceo@dev.aiaetar.local", password = ApiClient.Password });
+            var (status, body) = await client.SendAsync(HttpMethod.Post, "/api/v1/auth/login/2fa",
+                new { challengeToken = login["data"]!["challengeToken"]!.GetValue<string>(), code = twoFactorCode });
+            return (status, body.ErrorCode());
+        }
+
+        (await SignInWithAsync(code)).Item1.Should().Be(HttpStatusCode.OK);
+        (await SignInWithAsync(code)).Should().Be((HttpStatusCode.Unauthorized, "Auth.InvalidTwoFactorCode"));
+    }
+
+    [Fact]
+    public async Task Recovery_codes_are_stored_hashed_and_each_works_once()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (access, _) = await client.LoginAsync("it@dev.aiaetar.local");
+        var (_, setup) = await client.SendAsync(HttpMethod.Get, "/api/v1/auth/2fa/setup", token: access);
+        var (_, enabled) = await client.SendAsync(HttpMethod.Post, "/api/v1/auth/2fa/enable",
+            new { code = Totp.Now(setup["data"]!["sharedKey"]!.GetValue<string>()) }, access);
+        var recoveryCode = enabled["data"]!["recoveryCodes"]![0]!.GetValue<string>();
+
+        async Task<HttpStatusCode> SignInWithAsync(string code)
+        {
+            var (_, login) = await client.SendAsync(HttpMethod.Post, Login, new { email = "it@dev.aiaetar.local", password = ApiClient.Password });
+            return (await client.SendAsync(HttpMethod.Post, "/api/v1/auth/login/2fa",
+                new { challengeToken = login["data"]!["challengeToken"]!.GetValue<string>(), recoveryCode = code })).Status;
+        }
+
+        factory.ReadRaw("SELECT Value FROM AspNetUserTokens WHERE Name = 'RecoveryCodes'").Should().NotContain(recoveryCode);
+        (await SignInWithAsync(recoveryCode)).Should().Be(HttpStatusCode.OK);
+        (await SignInWithAsync(recoveryCode)).Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Guessing_codes_to_regenerate_recovery_codes_locks_the_account()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (access, _) = await client.LoginCeoAsync();
+
+        for (var i = 0; i < 5; i++)
+            await client.SendAsync(HttpMethod.Post, "/api/v1/auth/2fa/recovery-codes", new { code = "000000" }, access);
+        var (status, body) = await client.SendAsync(HttpMethod.Post, Login, new { email = "ceo@dev.aiaetar.local", password = ApiClient.Password });
+
+        status.Should().Be((HttpStatusCode)423);
+        body.ErrorCode().Should().Be("Auth.LockedOut");
+    }
+
+    [Fact]
     public async Task Mandatory_two_factor_cannot_be_switched_off()
     {
         await using var factory = new ApiFactory();

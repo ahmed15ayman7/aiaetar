@@ -39,4 +39,7 @@ public interface IUnitOfWork : IAsyncDisposable
     Task<bool> TryClaimEmailAsync(Guid messageId, int expectedAttempts, DateTime leaseUntil, DateTime now, CancellationToken cancellationToken = default);
 
     Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default);
+
+    // For the readiness probe: can the database be reached right now.
+    Task<bool> CanConnectAsync(CancellationToken cancellationToken = default);
 }

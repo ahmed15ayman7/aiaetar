@@ -108,6 +108,8 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
             RETURNING "LastValue" AS "Value"
             """).ToListAsync(cancellationToken)).Single();
 
+    public Task<bool> CanConnectAsync(CancellationToken cancellationToken = default) => context.Database.CanConnectAsync(cancellationToken);
+
     public Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default) =>
         context.UserSessions
             .Where(x => x.UserId == userId && x.RevokedAt == null && x.ExpiresAt > now

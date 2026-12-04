@@ -376,7 +376,7 @@ public class AuthService(
         if (PermissionCalculator.RequiresTwoFactor(permissions))
             return ServiceResult.Forbidden(localizer["Auth.TwoFactorMandatory"], "Auth.TwoFactorMandatory");
 
-        if (!await VerifyAuthenticatorCodeAsync(user, dto.Code))
+        if (!await VerifyCodeCountingFailuresAsync(user, dto.Code))
             return ServiceResult.Fail(localizer["Auth.InvalidTwoFactorCode"], "Auth.InvalidTwoFactorCode");
 
         await userManager.SetTwoFactorEnabledAsync(user, false);
@@ -394,7 +394,7 @@ public class AuthService(
         if (!user.TwoFactorEnabled)
             return ServiceResult<RecoveryCodesDto>.Conflict(localizer["Auth.TwoFactorNotEnabled"], "Auth.TwoFactorNotEnabled");
 
-        if (!await VerifyAuthenticatorCodeAsync(user, dto.Code))
+        if (!await VerifyCodeCountingFailuresAsync(user, dto.Code))
             return ServiceResult<RecoveryCodesDto>.Fail(localizer["Auth.InvalidTwoFactorCode"], "Auth.InvalidTwoFactorCode");
 
         var codes = await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, RecoveryCodeCount);
@@ -523,6 +523,19 @@ public class AuthService(
         var cleaned = code?.Replace(" ", string.Empty).Replace("-", string.Empty);
         return !string.IsNullOrEmpty(cleaned)
             && await userManager.VerifyTwoFactorTokenAsync(user, userManager.Options.Tokens.AuthenticatorTokenProvider, cleaned);
+    }
+
+    // Wrong codes on these account settings count toward the same lockout as sign-in, so a stolen session can't guess them.
+    private async Task<bool> VerifyCodeCountingFailuresAsync(User user, string? code)
+    {
+        if (await userManager.IsLockedOutAsync(user))
+            return false;
+        if (await VerifyAuthenticatorCodeAsync(user, code))
+            return true;
+
+        await userManager.AccessFailedAsync(user);
+        logger.LogWarning("Wrong two-factor code on an account setting for user {UserId}", user.Id);
+        return false;
     }
 
     private static string NormalizeRecoveryCode(string code) => code.Replace(" ", string.Empty).Trim();

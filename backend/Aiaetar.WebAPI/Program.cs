@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Serialization;
 
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
@@ -94,6 +95,8 @@ builder.Services.AddIdentityService(builder.Configuration);
 builder.Services.AddRateLimiting(builder.Configuration);
 builder.Services.AddSwaggerDocumentation();
 
+builder.Services.AddHealthChecks().AddCheck<ReadinessHealthCheck>("ready");
+
 if (builder.Environment.IsDevelopment())
     builder.Services.AddHttpLogging(_ => { });
 
@@ -130,8 +133,11 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// Liveness probe for Coolify/Docker. Public on purpose: it reveals nothing beyond "the process is up".
+// Probes for Coolify/Docker, public on purpose: they answer only "Healthy" or "Unhealthy".
+// live: the process is up. ready: the database, Redis and file storage answer too.
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous().DisableRateLimiting();
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous().DisableRateLimiting();
+app.MapHealthChecks("/health/ready").AllowAnonymous().DisableRateLimiting();
 
 await app.RunAsync();
 

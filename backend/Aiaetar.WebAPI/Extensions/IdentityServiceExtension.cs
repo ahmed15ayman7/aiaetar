@@ -8,7 +8,9 @@ using Microsoft.IdentityModel.Tokens;
 
 using Aiaetar.Data.Contexts;
 using Aiaetar.Data.Entities;
+using Aiaetar.Data.Security;
 using Aiaetar.Services.Authorization;
+using Aiaetar.Services.Services.AuthService;
 using Aiaetar.Services.Settings;
 using Aiaetar.Services.Validators;
 using Aiaetar.WebAPI.Authorization;
@@ -48,7 +50,9 @@ public static class IdentityServiceExtension
             })
             .AddRoles<Role>()
             .AddEntityFrameworkStores<AiaetarDbContext>()
-            .AddDefaultTokenProviders();
+            .AddUserStore<HashedRecoveryCodeUserStore>()
+            .AddDefaultTokenProviders()
+            .AddTokenProvider<SingleUseAuthenticatorTokenProvider>(TokenOptions.DefaultAuthenticatorProvider);
 
         // Invitation and password-reset links (scope: valid one hour, single use; the security stamp changes once used).
         services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(1));

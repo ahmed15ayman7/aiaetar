@@ -61,7 +61,7 @@ What you get:
 
 - **API:** http://localhost:5200
 - **Swagger:** http://localhost:5200/swagger
-- **Health check:** http://localhost:5200/health
+- **Health checks:** http://localhost:5200/health/live (the process is up) and http://localhost:5200/health/ready (the database, Redis and file storage answer). `/health` stays as an alias of live. Every response carries `X-Correlation-Id`, the request id the logs use.
 
 Uploaded files and PDFs go to `Aiaetar.WebAPI/storage/` (git-ignored), and every email is written there as an `.eml` file (`storage/mail/`) instead of being sent. Development signs PDFs with a temporary self-signed certificate.
 

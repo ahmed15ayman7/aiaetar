@@ -15,6 +15,25 @@ public class PipelineTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
+    [Theory]
+    [InlineData("/health/live")]
+    [InlineData("/health/ready")]
+    public async Task Probes_are_public_and_healthy_when_the_database_cache_and_storage_answer(string url)
+    {
+        var response = await factory.CreateClient().GetAsync(url, TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().Be("Healthy");
+    }
+
+    [Fact]
+    public async Task An_error_response_names_its_request_id()
+    {
+        var response = await factory.CreateClient().GetAsync("/error", TestContext.Current.CancellationToken);
+
+        response.Headers.GetValues("X-Correlation-Id").Should().ContainSingle().Which.Should().NotBeNullOrWhiteSpace();
+    }
+
     [Fact]
     public async Task Every_response_carries_the_security_headers()
     {

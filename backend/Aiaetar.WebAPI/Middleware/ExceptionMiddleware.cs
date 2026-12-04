@@ -18,8 +18,17 @@ public class ExceptionMiddleware(
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    public const string CorrelationHeader = "X-Correlation-Id";
+
     public async Task InvokeAsync(HttpContext context)
     {
+        // Every response names its request id, the one the logs carry, so a reported error can be found.
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers[CorrelationHeader] = context.TraceIdentifier;
+            return Task.CompletedTask;
+        });
+
         try
         {
             await next(context);
@@ -31,7 +40,7 @@ public class ExceptionMiddleware(
             CultureInfo.CurrentUICulture = culture;
             var result = Map(ex);
             if (result.StatusCode >= 500)
-                logger.LogError(ex, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);
+                logger.LogError(ex, "Unhandled exception on {Method} {Path} (request {CorrelationId})", context.Request.Method, context.Request.Path, context.TraceIdentifier);
             else
                 logger.LogWarning("{ExceptionType} on {Method} {Path}", ex.GetType().Name, context.Request.Method, context.Request.Path);
 

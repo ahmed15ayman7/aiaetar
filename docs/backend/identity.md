@@ -58,6 +58,14 @@ The admin app (BFF) keeps the refresh token in an HttpOnly + Secure cookie and n
 | POST | `/users/{id}/2fa/reset` | `users.manage` | lost phone: turns 2FA off and ends their sessions |
 | GET | `/permissions` | `users.manage` | the permission catalog and role templates, localized |
 
+## Second-factor rules
+
+- An authenticator code works once. Typing the same code again inside its window is refused.
+- Recovery codes are stored only as keyed hashes, and each works once.
+- Wrong codes count toward the same lockout as wrong passwords (5 failures, 15 minutes). This holds across fresh sign-in challenges, and when turning 2FA off or issuing new recovery codes.
+- A password reset email goes out at most once an hour per account.
+- Only a `users.grant-sensitive` holder may change the permission exceptions of someone who holds a sensitive permission.
+
 Every response is a `ServiceResult` with a stable `errorCode`, including 401, 403 and 429. Clients branch on the `errorCode`, never on the message. Messages follow `Accept-Language` (`ar` or `en`).
 
 ## Accounts
@@ -76,4 +84,3 @@ Every response is a `ServiceResult` with a stable `errorCode`, including 401, 40
 |---|---|
 | Temporary approval delegation | Certificates feature, next to approval |
 | Re-entering the 2FA code for revoke and other sensitive actions (step-up) | Certificates feature, per action |
-| Hashing recovery codes at rest; blocking a TOTP code from being reused inside its 30-second window | Hardening pass before go-live |

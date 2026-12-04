@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
@@ -15,6 +16,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 using Aiaetar.Data.Contexts;
+using Aiaetar.Data.Entities;
 using Aiaetar.Services.BackgroundJobs;
 using Aiaetar.Services.Services.CertificatePdfService;
 using Aiaetar.Services.Services.FileService;
@@ -50,6 +52,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     // Extra configuration for one test, e.g. a lower Email:DailyLimit. Read when the host starts.
     public IReadOnlyDictionary<string, string> Settings { get; init; } = new Dictionary<string, string>();
+
+    // Tests type the same authenticator code several times within its 30 seconds, so by default they use Identity's
+    // plain provider; a test of the single-use rule turns it back on.
+    public bool SingleUseAuthenticatorCodes { get; init; }
 
     public FakeEmailSender Email { get; } = new();
     public TestTimeProvider Clock { get; } = new();
@@ -116,6 +122,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<ITurnstileVerifier>();
             services.AddSingleton<ITurnstileVerifier>(Turnstile);
             services.AddTransient<IStartupFilter, TestClientIpStartupFilter>();
+
+            if (!SingleUseAuthenticatorCodes)
+                services.Configure<IdentityOptions>(options => options.Tokens.ProviderMap[TokenOptions.DefaultAuthenticatorProvider] =
+                    new TokenProviderDescriptor(typeof(AuthenticatorTokenProvider<User>)));
         });
     }
 
