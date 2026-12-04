@@ -270,6 +270,34 @@ public class VerificationTests
     }
 
     // A QLF certificate approved and rendered, with the tokens that made it and the officer's authenticator key.
+    [Fact]
+    public async Task Lost_certificate_requests_count_toward_the_human_check_whether_or_not_the_number_is_registered()
+    {
+        await using var factory = new ApiFactory();
+        factory.Turnstile.IsEnabled = true;
+        var client = factory.CreateClient();
+        var (staff, _) = await client.LoginAsync("education@dev.aiaetar.local");
+        const string registered = "29506152101238";
+        await client.SendAsync(HttpMethod.Post, "/api/v1/people", new
+        {
+            fullName = "Omar Khaled Farhat", fullNameAr = "عمر خالد فرحات", idDocumentType = "NationalId", idNumber = registered,
+            nationality = "EG", phone = "0100 555 4433", email = "omar.farhat@example.com", roles = new[] { new { role = "Trainee" } },
+        }, staff);
+
+        async Task<HttpStatusCode> ProbeAfterAsync(string ip, string candidate)
+        {
+            var headers = new Dictionary<string, string> { [ApiFactory.TestIpHeader] = ip };
+            for (var i = 0; i < 4; i++)
+                await client.SendAsync(HttpMethod.Post, "/api/v1/public/verify/lost-certificates", new { idNumber = $"2900101123{i:0000}" }, headers: headers);
+            await client.SendAsync(HttpMethod.Post, "/api/v1/public/verify/lost-certificates", new { idNumber = candidate }, headers: headers);
+            return (await client.SendAsync(HttpMethod.Post, "/api/v1/public/verify/lost-certificates", new { idNumber = "29001011239999" }, headers: headers)).Status;
+        }
+
+        // The next request must look the same either way, or it tells a guesser the number is on file.
+        (await ProbeAfterAsync("203.0.113.10", registered)).Should().Be((HttpStatusCode)428);
+        (await ProbeAfterAsync("203.0.113.11", "29001011234514")).Should().Be((HttpStatusCode)428);
+    }
+
     private static async Task<(string Ceo, string Officer, string Id, string Code, string OfficerKey)> IssuedQualificationAsync(ApiFactory factory, HttpClient client)
     {
         var (officer, officerKey) = await SignInWithTwoFactorAsync(client, "certificates@dev.aiaetar.local");

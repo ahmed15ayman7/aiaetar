@@ -272,6 +272,22 @@ public partial class NotificationTests
     }
 
     [Fact]
+    public async Task Repeated_forgot_password_requests_send_one_email_an_hour()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+
+        for (var i = 0; i < 5; i++)
+            (await client.SendAsync(HttpMethod.Post, "/api/v1/auth/forgot-password", new { email = "editor@dev.aiaetar.local" })).Status.Should().Be(HttpStatusCode.OK);
+        await factory.DispatchEmailsAsync();
+        factory.Clock.Now = DateTimeOffset.UtcNow.AddMinutes(61);
+        await client.SendAsync(HttpMethod.Post, "/api/v1/auth/forgot-password", new { email = "editor@dev.aiaetar.local" });
+        await factory.DispatchEmailsAsync();
+
+        factory.Email.Sent.Count(e => e.ToAddress == "editor@dev.aiaetar.local").Should().Be(2);
+    }
+
+    [Fact]
     public async Task A_failing_mail_server_is_retried_with_growing_gaps_then_given_up_and_can_be_retried()
     {
         await using var factory = new ApiFactory();

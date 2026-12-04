@@ -35,6 +35,26 @@ public class SensitivePermissionTests
         normal.Should().Be(HttpStatusCode.OK);
     }
 
+    [Fact]
+    public async Task System_administrator_cannot_deny_the_ceo_ordinary_permissions()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var it = await SignInItWithTwoFactorAsync(client);
+        var (ceo, _) = await client.LoginCeoAsync();
+        var (_, me) = await client.SendAsync(HttpMethod.Get, "/api/v1/auth/me", token: ceo);
+        var ceoId = me["data"]!["id"]!.GetValue<string>();
+
+        // users.manage is not sensitive itself, but denying it to the CEO would lock the CEO out of user administration.
+        var (deny, body) = await client.SendAsync(HttpMethod.Put, $"/api/v1/users/{ceoId}/permissions",
+            new { grants = Array.Empty<string>(), denials = new[] { "users.manage", "settings.manage" } }, it);
+        var (stillManages, _) = await client.SendAsync(HttpMethod.Get, "/api/v1/users", token: ceo);
+
+        deny.Should().Be(HttpStatusCode.Forbidden);
+        body.ErrorCode().Should().Be("Users.SensitiveGrantForbidden");
+        stillManages.Should().Be(HttpStatusCode.OK);
+    }
+
     private static async Task<string> SignInItWithTwoFactorAsync(HttpClient client)
     {
         var (access, _) = await client.LoginAsync("it@dev.aiaetar.local");

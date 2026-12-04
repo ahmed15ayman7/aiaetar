@@ -109,12 +109,11 @@ public class VerificationService(
         var hash = encryptor.Hash(PersonalDataRules.IdHashInput(type, PersonalDataRules.NormalizeIdNumber(type, dto.IdNumber)));
         var person = await unitOfWork.Repository<Person, Guid>().GetByIdWithSpecAsync(PersonWithSpecs.ByIdNumberHash(hash));
 
-        if (person is null)
-        {
-            // Counts like a failed check: guessing ID numbers here meets the human check too.
-            await CountFailureAsync(FailuresKey(context.IpAddress ?? "unknown"));
-        }
-        else if (!string.IsNullOrWhiteSpace(person.Email)
+        // Every request counts, registered or not: counting only misses would reveal registration through the human check.
+        await CountFailureAsync(FailuresKey(context.IpAddress ?? "unknown"));
+
+        if (person is not null
+            && !string.IsNullOrWhiteSpace(person.Email)
             && await unitOfWork.Repository<Certificate, Guid>().CountWithSpecAsync(CertificateWithSpecs.AllIssuedForPerson(person.Id)) > 0
             && await unitOfWork.Repository<EmailMessage, Guid>().CountWithSpecAsync(new EmailMessageWithSpecs(new EmailMessageFilter(
                 null, EmailTemplateCatalog.LostCertificates, person.Id, null, Now.AddHours(-1), null))) == 0)

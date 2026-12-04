@@ -40,6 +40,28 @@ public class AuthControllerTests
     }
 
     [Fact]
+    public async Task Wrong_two_factor_codes_add_up_to_a_lockout_across_fresh_challenges()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+
+        // Signing in again with the known password must not clear the count of wrong codes.
+        for (var round = 0; round < 2; round++)
+        {
+            var (_, login) = await client.SendAsync(HttpMethod.Post, Login, new { email = "ceo@dev.aiaetar.local", password = ApiClient.Password });
+            var challenge = login["data"]?["challengeToken"]?.GetValue<string>();
+            if (challenge is null)
+                break;
+            for (var i = 0; i < 3; i++)
+                await client.SendAsync(HttpMethod.Post, "/api/v1/auth/login/2fa", new { challengeToken = challenge, code = "000000" });
+        }
+        var (status, body) = await client.SendAsync(HttpMethod.Post, Login, new { email = "ceo@dev.aiaetar.local", password = ApiClient.Password });
+
+        status.Should().Be((HttpStatusCode)423);
+        body.ErrorCode().Should().Be("Auth.LockedOut");
+    }
+
+    [Fact]
     public async Task Two_factor_account_gets_a_challenge_and_a_challenge_works_once()
     {
         await using var factory = new ApiFactory();

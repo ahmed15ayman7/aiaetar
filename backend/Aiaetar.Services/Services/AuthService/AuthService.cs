@@ -11,6 +11,7 @@ using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
 using Aiaetar.Repository.Interfaces;
 using Aiaetar.Repository.Specifications.IdentitySpecifications;
+using Aiaetar.Repository.Specifications.NotificationSpecifications;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.AuthService.Dtos;
@@ -75,7 +76,9 @@ public class AuthService(
             return ServiceResult<LoginResultDto>.Forbidden(localizer["Auth.AccountDisabled"], "Auth.AccountDisabled");
         }
 
-        await userManager.ResetAccessFailedCountAsync(user);
+        // With 2FA the counter resets only after the second factor, so wrong codes add up to a lockout across challenges.
+        if (!user.TwoFactorEnabled)
+            await userManager.ResetAccessFailedCountAsync(user);
 
         if (user.TwoFactorEnabled)
         {
@@ -251,7 +254,10 @@ public class AuthService(
     public async Task<ServiceResult> ForgotPasswordAsync(ForgotPasswordDto dto)
     {
         var user = await userManager.FindByEmailAsync(dto.Email);
-        if (user is { IsActive: true })
+        // At most one reset email an hour per user, so this public form can't flood an inbox or use up the daily email limit.
+        if (user is { IsActive: true }
+            && await unitOfWork.Repository<EmailMessage, Guid>().CountWithSpecAsync(new EmailMessageWithSpecs(new EmailMessageFilter(
+                null, EmailTemplateCatalog.PasswordReset, null, user.Id, Now.AddHours(-1), null))) == 0)
         {
             await notifications.QueuePasswordResetAsync(user, await userManager.GeneratePasswordResetTokenAsync(user));
             await unitOfWork.SaveChangesAsync();
@@ -259,7 +265,7 @@ public class AuthService(
         }
         else
         {
-            logger.LogInformation("Password reset requested for an unknown or inactive account");
+            logger.LogInformation("Password reset not queued: unknown or inactive account, or one already sent this hour");
         }
 
         return ServiceResult.Ok(localizer["Auth.ResetEmailSent"]);

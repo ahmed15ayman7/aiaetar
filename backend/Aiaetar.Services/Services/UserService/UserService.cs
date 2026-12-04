@@ -188,7 +188,10 @@ public class UserService(
         var before = user.Permissions.Select(p => (p.Permission, p.IsGranted)).ToHashSet();
         var after = requested.Select(p => (p.Permission, p.IsGranted)).ToHashSet();
         var changedCodes = before.Except(after).Concat(after.Except(before)).Select(p => p.Permission);
-        if (changedCodes.Any(Permissions.IsSensitive) && !await CanGrantSensitiveAsync(callerId))
+        // Changing the access of someone who holds sensitive permissions is the CEO's call, as for role changes and 2FA resets.
+        var holdsSensitive = PermissionCalculator.Compute(user).Any(Permissions.IsSensitive);
+        if ((changedCodes.Any(Permissions.IsSensitive) || (holdsSensitive && changedCodes.Any()))
+            && !await CanGrantSensitiveAsync(callerId))
             return SensitiveForbidden<UserDetailsDto>(callerId);
 
         if (!await AnotherManagerRemainsAsync(user, CurrentRole(user), user.IsActive, requested))
