@@ -22,6 +22,7 @@ using Aiaetar.Services.Services.PermissionService;
 using Aiaetar.Services.Services.ProgramService;
 using Aiaetar.Services.Services.StepUpService;
 using Aiaetar.Services.Services.TokenService;
+using Aiaetar.Services.Services.ReportService;
 using Aiaetar.Services.Services.UserService;
 
 namespace Aiaetar.WebAPI.Helpers;
@@ -62,6 +63,9 @@ public static class ServiceRegistration
         services.AddScoped<IDelegationService, DelegationService>();
         services.AddScoped<IBulkIssueService, BulkIssueService>();
         services.AddHostedService<BulkIssueProcessingJob>();
+
+        // Reports: figures counted from the registers
+        services.AddScoped<IReportService, ReportService>();
 
         // Audit trail (reading; writing is AuditInterceptor)
         services.AddScoped<IAuditService, AuditService>();

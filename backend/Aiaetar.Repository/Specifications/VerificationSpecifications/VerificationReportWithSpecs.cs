@@ -14,4 +14,10 @@ public class VerificationReportWithSpecs : BaseSpecification<VerificationReport>
         ApplyOrderByDescending(x => x.CreatedAt);
         ApplyPaging(paging.PageSize * (paging.PageIndex - 1), paging.PageSize);
     }
+
+    // For counting only, e.g. the open reports on the reports screen.
+    public VerificationReportWithSpecs(VerificationReportStatus? status)
+        : base(x => status == null || x.Status == status)
+    {
+    }
 }

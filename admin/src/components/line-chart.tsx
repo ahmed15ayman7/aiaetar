@@ -18,7 +18,8 @@ export function LineChart({
   height?: number;
 }) {
   const pad = { top: 16, bottom: 26, start: 24, end: 24 };
-  const max = Math.max(...thisYear, ...lastYear) * 1.1;
+  // A year with no rows yet is a flat line at zero, not a division by zero.
+  const max = Math.max(1, ...thisYear, ...lastYear) * 1.1;
   const step = (width - pad.start - pad.end) / (thisYear.length - 1);
   const y = (v: number) => pad.top + (1 - v / max) * (height - pad.top - pad.bottom);
   const path = (series: number[]) =>
