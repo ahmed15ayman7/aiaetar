@@ -5,7 +5,7 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { AccountMenu } from "@/components/account-menu";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { TopSearch } from "@/components/top-search";
-import { DemoBadge } from "@/components/demo-note";
+import { DemoBadge } from "@/components/demo-badge";
 import { currentUser } from "@/lib/server/current-user";
 import { backendGet } from "@/lib/server/backend";
 import { THEME_COOKIE, defaultTheme, isTheme } from "@/lib/theme";
