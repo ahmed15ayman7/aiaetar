@@ -72,24 +72,32 @@ export function TopSearch({ permissions }: { permissions: string[] }) {
                 if (e.key === "ArrowUp") { e.preventDefault(); setCursor((c) => Math.max(c - 1, 0)); }
                 if (e.key === "Enter" && matches[cursor]) { e.preventDefault(); go(matches[cursor].href); }
               }}
+              role="combobox"
+              aria-expanded="true"
+              aria-controls="palette-list"
+              aria-autocomplete="list"
+              aria-activedescendant={matches[cursor] ? `palette-${matches[cursor].id}` : undefined}
+              aria-label={t("searchPages")}
               placeholder={t("searchPages")}
               className="h-11 w-full rounded-md border border-line-strong bg-field px-3 text-[15px] text-ink placeholder:text-ink-muted"
             />
-            <ul className="mt-2 max-h-80 overflow-auto">
+            <ul id="palette-list" role="listbox" aria-label={t("searchPages")} className="mt-2 max-h-80 overflow-auto">
               {matches.map((p, i) => (
-                <li key={p.id}>
-                  <button
-                    type="button"
-                    onClick={() => go(p.href)}
-                    onMouseEnter={() => setCursor(i)}
-                    className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-sm ${i === cursor ? "bg-surface-sunken text-ink" : "text-ink-muted"}`}
-                  >
-                    <span>{p.label}</span>
-                    <span className="font-mono text-xs text-ink-muted">{p.href}</span>
-                  </button>
+                <li
+                  key={p.id}
+                  id={`palette-${p.id}`}
+                  role="option"
+                  aria-selected={i === cursor}
+                  data-active={i === cursor ? "true" : undefined}
+                  onClick={() => go(p.href)}
+                  onMouseEnter={() => setCursor(i)}
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-md px-3 py-2 text-sm ${i === cursor ? "bg-surface-sunken text-ink" : "text-ink-muted"}`}
+                >
+                  <span>{p.label}</span>
+                  <span className="font-mono text-xs text-ink-muted">{p.href}</span>
                 </li>
               ))}
-              {matches.length === 0 ? <li className="px-3 py-6 text-center text-sm text-ink-muted">{t("noMatches")}</li> : null}
+              {matches.length === 0 ? <li role="presentation" className="px-3 py-6 text-center text-sm text-ink-muted">{t("noMatches")}</li> : null}
             </ul>
           </div>
         </div>

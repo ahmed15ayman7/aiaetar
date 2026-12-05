@@ -123,11 +123,10 @@
     "errorReport": "Rows not issued (Excel)",
     "toCertificates": "Certificates",
     "status": {
-      "Ready": "Ready",
-      "Warning": "Warning",
-      "Invalid": "Error",
-      "Succeeded": "Sent for approval",
-      "Failed": "Not issued"
+      "Validated": "Checked",
+      "Queued": "Queued",
+      "Running": "Running",
+      "Completed": "Completed"
     }
   },
   "certificates": {
@@ -544,7 +543,8 @@
     "facilityAr": "Facility (Arabic)",
     "version": "Version",
     "issuedAt": "Issued",
-    "expiresAt": "Valid to"
+    "expiresAt": "Valid to",
+    "number": "Number"
   },
   "documents": {
     "subtitle": "The documents that are neither a certificate nor a badge: the results transcript, the professional assessment, and the reports the institute prepares outside the system and uploads as PDF.",
@@ -804,7 +804,8 @@
       "coverTopicAr": "Cover topic (Arabic)",
       "filesNote": "The cover, the PDF and the page images are files, and uploading them needs an upload endpoint the API does not have yet; an issue cannot be scheduled or published without its PDF.",
       "save": "Save",
-      "create": "Create the issue"
+      "create": "Create the issue",
+      "monthLabel": "Month"
     },
     "issueAction": {
       "schedule": "Schedule",
@@ -963,7 +964,10 @@
     "loadFailed": "Could not load this list. Try again, and tell the administrator if it keeps failing.",
     "page": "Page {page} of {pages} · {total} rows",
     "prev": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "search": "Search",
+    "activeFilters": "Active filters",
+    "removeFilter": "Remove filter {filter}"
   },
   "individuals": {
     "subtitle": "The people the institute trains and certifies. ID numbers and phones are masked.",
@@ -1047,5 +1051,16 @@
     "certificates": "Certificates awaiting your approval",
     "documents": "Documents awaiting approval",
     "emails": "Emails that failed to send"
+  },
+  "table": {
+    "columns": "Columns",
+    "columnFilter": "Column filters",
+    "clearColumnFilters": "Clear column filters",
+    "expand": "Details",
+    "expandRow": "Show all details of this row",
+    "filterColumn": "Filter {column}",
+    "filterPlaceholder": "Filter",
+    "noMatchOnPage": "No row on this page matches the column filters.",
+    "pageOnly": "Column filters apply to the rows on this page. Use the search box to search every page."
   }
 }

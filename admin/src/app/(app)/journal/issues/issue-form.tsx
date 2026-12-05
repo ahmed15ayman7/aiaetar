@@ -62,7 +62,7 @@ export function IssueForm({ issue }: { issue?: Issue }) {
           <Field name="number" label={t("number")} type="number" min={1} required defaultValue={issue?.number} />
           <Field name="year" label={t("year")} type="number" min={2000} max={2100} required defaultValue={issue?.year ?? now.getFullYear()} />
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold text-ink">{t("month")}</span>
+            <span className="text-sm font-semibold text-ink">{t("monthLabel")}</span>
             <select name="month" defaultValue={String(issue?.month ?? now.getMonth() + 1)} className="h-11 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-ink">
               {months.map((m) => <option key={m} value={m}>{t(`month.${m}`)}</option>)}
             </select>

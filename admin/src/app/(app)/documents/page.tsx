@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { ActiveFilters } from "@/components/active-filters";
+import { DataTable } from "@/components/data-table";
 import { FilterChips, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
 import { day, filterHref, pageHref, pageNumber } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
@@ -71,36 +73,40 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
         </form>
       </div>
 
+      <ActiveFilters
+        path={PATH}
+        filters={f}
+        items={[
+          { param: "q", label: t("filter"), value: f.q ?? "" },
+          { param: "status", label: t("statusFilter"), value: f.status ? t(`status.${f.status}`) : "" },
+          { param: "kind", label: t("kindLabel"), value: f.kind ? t(`kindNames.${f.kind}`, { defaultValue: f.kind }) : "" },
+        ]}
+      />
       <section className="rounded-lg bg-surface p-6 shadow-card" aria-labelledby="register">
         <h2 id="register" className="mb-4 text-[22px] font-bold leading-8 text-heading">{t("register")}</h2>
         {page.items.length === 0 ? (
           <p className="text-ink-muted">{t("empty")}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-ink-muted">
-                <tr>
-                  {[t("number"), t("title"), t("kindCol"), t("holder"), t("issuedAt"), t("statusCol")].map((h) => (
-                    <th key={h} className="whitespace-nowrap px-2 py-2 text-start font-semibold">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {page.items.map((d) => (
-                  <tr key={d.id} className="border-t border-line hover:bg-surface-sunken">
-                    <td className="whitespace-nowrap px-2 py-2 font-mono" dir="ltr">{d.number ?? "—"}</td>
-                    <td className="max-w-80 px-2 py-2">
-                      <Link href={`/documents/${d.id}`} className="font-semibold text-accent-ink hover:underline">{d.title}</Link>
-                    </td>
-                    <td className="whitespace-nowrap px-2 py-2">{t(`kindNames.${d.kind}`, { defaultValue: d.kindName })}</td>
-                    <td className="max-w-64 truncate px-2 py-2" title={d.holderName}>{d.holderName}</td>
-                    <td className="whitespace-nowrap px-2 py-2 font-mono">{day(d.issuedAt)}</td>
-                    <td className="px-2 py-2"><StatusBadge status={d.status} label={t(`status.${d.status}`)} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            tableId="/documents"
+            columns={[t("number"), t("title"), t("kindCol"), t("holder"), t("issuedAt"), t("statusCol")]}
+            rows={page.items.map((d) => {
+              const kind = t(`kindNames.${d.kind}`, { defaultValue: d.kindName });
+              const status = t(`status.${d.status}`);
+              return {
+                id: d.id,
+                texts: [d.number ?? "", d.title, kind, d.holderName, day(d.issuedAt), status],
+                cells: [
+                  <span key="n" className="whitespace-nowrap font-mono" dir="ltr">{d.number ?? "—"}</span>,
+                  <Link key="t" href={`/documents/${d.id}`} className="font-semibold text-accent-ink hover:underline">{d.title}</Link>,
+                  kind,
+                  <span key="h" title={d.holderName}>{d.holderName}</span>,
+                  <span key="i" className="whitespace-nowrap font-mono">{day(d.issuedAt)}</span>,
+                  <StatusBadge key="s" status={d.status} label={status} />,
+                ],
+              };
+            })}
+          />
         )}
         <Pagination
           pageIndex={page.pageIndex}
