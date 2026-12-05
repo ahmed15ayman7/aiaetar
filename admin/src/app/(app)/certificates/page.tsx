@@ -46,9 +46,12 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
           <h1 className="text-[30px] font-bold leading-[42px] text-heading">{nav("certificates")}</h1>
           <p className="text-sm text-ink-muted">{t("subtitle")}</p>
         </div>
-        {me.permissions.includes("certificates.draft") || me.permissions.includes("reports.export") ? (
+        {me.permissions.includes("certificates.view") || me.permissions.includes("reports.export") ? (
           <div className="flex flex-wrap items-start gap-3">
             {me.permissions.includes("reports.export") ? <ExportButton filters={{ status: f.status, templateCode: f.template, search: f.q }} /> : null}
+            <Link href="/certificates/bulk-issues" className={buttonClass("outline")}>
+              {(await getTranslations("bulkIssues"))("title")}
+            </Link>
             {me.permissions.includes("certificates.draft") ? (
               <>
                 <Link href="/certificates/bulk" className={buttonClass("outline")}>
