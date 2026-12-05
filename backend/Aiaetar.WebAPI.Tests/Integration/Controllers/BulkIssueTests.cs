@@ -1,5 +1,13 @@
 using System.Net;
+using System.Text.Json;
 
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+using Aiaetar.Data.Contexts;
+using Aiaetar.Data.Enums;
 using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.WebAPI.Tests.Common;
 
@@ -156,5 +164,98 @@ public class BulkIssueTests
 
         unconfirmed.Should().Be(HttpStatusCode.UnprocessableEntity);
         forbidden.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Row_messages_are_read_in_the_reader_s_language_whoever_uploaded()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var cohortId = await PaidContractCohortAsync(client);
+        var (officer, _) = await SignInWithTwoFactorAsync(client, "certificates@dev.aiaetar.local");
+
+        var (_, preview) = await Upload(client, officer, cohortId, Sheet(
+            Trainee("Salma Nabil Ezzat", "سلمى نبيل عزت", "30101011234562"),
+            Trainee("Salma Again", "سلمى تاني", "30101011234562"),
+            Trainee("No Arabic Name", null, "30101011234571")));
+        var id = preview["data"]!["id"]!.GetValue<string>();
+        var (_, arabic) = await client.SendAsync(HttpMethod.Get, $"{BulkIssues}/{id}", token: officer,
+            headers: new Dictionary<string, string> { ["Accept-Language"] = "ar" });
+
+        preview["data"]!["rows"]![1]!["problems"]![0]!.GetValue<string>().Should().Be("The same ID number appears earlier in the file.");
+        arabic["data"]!["rows"]![1]!["problems"]![0]!.GetValue<string>().Should().Be("رقم الهوية ده مكرر في صف سابق من الملف.");
+        arabic["data"]!["rows"]![2]!["problems"]![0]!.GetValue<string>().Should().StartWith("الاسم بالعربية: ");
+    }
+
+    [Fact]
+    public async Task A_run_interrupted_by_a_restart_is_picked_up_again_once_it_goes_quiet()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var cohortId = await PaidContractCohortAsync(client);
+        var (officer, _) = await SignInWithTwoFactorAsync(client, "certificates@dev.aiaetar.local");
+        var (_, preview) = await Upload(client, officer, cohortId, Sheet(Trainee("Salma Nabil Ezzat", "سلمى نبيل عزت", "30101011234562")));
+        var id = Guid.Parse(preview["data"]!["id"]!.GetValue<string>());
+        await client.SendAsync(HttpMethod.Post, $"{BulkIssues}/{id}/confirm", new { eligibilityConfirmed = true }, officer);
+
+        // The process died right after claiming it.
+        await using (var scope = factory.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<AiaetarDbContext>().BulkIssueJobs.Where(j => j.Id == id)
+                .ExecuteUpdateAsync(j => j.SetProperty(x => x.Status, BulkIssueStatus.Running), TestContext.Current.CancellationToken);
+        var whileFresh = await factory.RunBulkIssuesAsync();
+        factory.Clock.Now = DateTimeOffset.UtcNow.AddMinutes(11);
+        var onceStale = await factory.RunBulkIssuesAsync();
+        var (_, done) = await client.SendAsync(HttpMethod.Get, $"{BulkIssues}/{id}", token: officer);
+
+        whileFresh.Should().Be(0, "a run that is still moving belongs to whoever claimed it");
+        onceStale.Should().Be(1);
+        done["data"]!["status"]!.GetValue<string>().Should().Be("Completed");
+        done["data"]!["succeededRows"]!.GetValue<int>().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Progress_is_pushed_live_to_whoever_watches_the_upload()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var cohortId = await PaidContractCohortAsync(client);
+        var (officer, _) = await SignInWithTwoFactorAsync(client, "certificates@dev.aiaetar.local");
+        var (education, _) = await client.LoginAsync("education@dev.aiaetar.local");
+        var (_, preview) = await Upload(client, officer, cohortId, Sheet(
+            Trainee("Salma Nabil Ezzat", "سلمى نبيل عزت", "30101011234562"),
+            Trainee("Tarek Hosny Amin", "طارق حسني أمين", "30101011234581")));
+        var id = preview["data"]!["id"]!.GetValue<string>();
+        await client.SendAsync(HttpMethod.Post, $"{BulkIssues}/{id}/confirm", new { eligibilityConfirmed = true }, officer);
+
+        HubConnection Connect(string token) => new HubConnectionBuilder()
+            .WithUrl(new Uri(factory.Server.BaseAddress, "api/v1/certificates/bulk-issues/hub"), options =>
+            {
+                options.HttpMessageHandlerFactory = _ => factory.Server.CreateHandler();
+                options.Transports = HttpTransportType.LongPolling; // what the admin's BFF can carry
+                options.Headers["Authorization"] = $"Bearer {token}";
+            })
+            .Build();
+
+        await using var watcher = Connect(officer);
+        var updates = new List<JsonElement>();
+        var completed = new TaskCompletionSource();
+        watcher.On<JsonElement>("progress", update =>
+        {
+            lock (updates)
+                updates.Add(update);
+            if (update.GetProperty("status").GetString() == "Completed")
+                completed.TrySetResult();
+        });
+        await watcher.StartAsync(TestContext.Current.CancellationToken);
+        await watcher.InvokeAsync("Watch", Guid.Parse(id), TestContext.Current.CancellationToken);
+        await factory.RunBulkIssuesAsync();
+        await completed.Task.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+
+        await using var outsider = Connect(education);
+        var refused = async () => await outsider.StartAsync(TestContext.Current.CancellationToken);
+
+        updates.Select(u => u.GetProperty("processedRows").GetInt32()).Should().Equal(1, 2, 2);
+        updates[^1].GetProperty("succeededRows").GetInt32().Should().Be(2);
+        await refused.Should().ThrowAsync<HttpRequestException>("watching needs certificates.draft");
     }
 }

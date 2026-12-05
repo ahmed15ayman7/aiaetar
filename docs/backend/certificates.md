@@ -82,7 +82,11 @@ Under `/api/v1/certificates/bulk-issues`, all with `certificates.draft` (so 2FA)
   - A closed or full cohort refuses new trainees.
 - A row whose certificate of this template already exists is refused.
 
-**Running:** `BulkIssueProcessingJob` claims a confirmed upload atomically and goes row by row. Each row is one transaction: register the person (or reuse them), register them in the cohort (or reuse that), draft, submit. A failed row is rolled back and recorded; the rest carry on. The audit trail shows the person who confirmed, with operation id `bulk-issue:{id}`. Row messages are stored in the uploader's language.
+**Running:** `BulkIssueProcessingJob` claims a confirmed upload atomically and goes row by row. Each row is one transaction: register the person (or reuse them), register them in the cohort (or reuse that), draft, submit. A failed row is rolled back and recorded; the rest carry on. The audit trail shows the person who confirmed, with operation id `bulk-issue:{id}`.
+
+- **Resumable:** a row's outcome commits with its certificate. A run that stops (a restart) is claimed again once no row has finished for 10 minutes, and carries on from the first unfinished row.
+- **Both languages:** row messages are stored in English and Arabic and read in the reader's language.
+- **Live progress:** SignalR hub at `/api/v1/certificates/bulk-issues/hub` (`certificates.draft`). Call `Watch(jobId)`; `progress` arrives after every row with the upload's counters. It sits under `/api/v1` so the admin reaches it through its BFF (Server-Sent Events or long polling; WebSockets don't pass the BFF).
 
 ## Development data
 
@@ -99,7 +103,6 @@ Under `/api/v1/certificates/bulk-issues`, all with `certificates.draft` (so 2FA)
 
 | What | Where it lands |
 |---|---|
-| Live progress push (SignalR) for bulk issue | When a screen needs it; clients poll `GET /bulk-issues/{id}` today |
-| Re-queuing a bulk issue interrupted by a restart | Today it stays `Running`; set it back to `Queued` by hand |
+| Redis backplane for the bulk-issue hub | More than one API instance (scope: R2) |
 | Facility holders and the R1b templates | Facilities module (R1b) |
 | Badges registry | R1b |

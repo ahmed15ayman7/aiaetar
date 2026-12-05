@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-
 using Aiaetar.Data.Enums;
 
 namespace Aiaetar.Data.Entities;
@@ -18,10 +16,6 @@ public class BulkIssueJob
 
     // The uploaded Excel file; read again when the job runs, so personal data isn't copied into the rows.
     public Guid FileId { get; set; }
-
-    // The uploader's language ("ar" or "en"): row messages, including those written by the job, use it.
-    [MaxLength(5)]
-    public required string Language { get; set; }
 
     public BulkIssueStatus Status { get; set; } = BulkIssueStatus.Validated;
 

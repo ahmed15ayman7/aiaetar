@@ -82,15 +82,6 @@ public static class IdentityServiceExtension
                 };
                 options.Events = new JwtBearerEvents
                 {
-                    // Browsers can't set headers on a WebSocket, so SignalR sends the token in the query string.
-                    OnMessageReceived = context =>
-                    {
-                        if (context.HttpContext.Request.Path.StartsWithSegments("/hubs")
-                            && context.Request.Query["access_token"].ToString() is { Length: > 0 } token)
-                            context.Token = token;
-                        return Task.CompletedTask;
-                    },
-
                     // A signed-out or revoked session stops on its next request, not when its 15-minute token expires.
                     OnTokenValidated = async context =>
                     {

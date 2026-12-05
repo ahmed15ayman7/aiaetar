@@ -140,11 +140,6 @@ namespace Aiaetar.Data.Migrations
                     b.Property<Guid>("FileId")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("Language")
-                        .IsRequired()
-                        .HasMaxLength(5)
-                        .HasColumnType("character varying(5)");
-
                     b.Property<int>("ProcessedRows")
                         .HasColumnType("integer");
 
@@ -214,6 +209,10 @@ namespace Aiaetar.Data.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("Problems")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("ProblemsAr")
                         .IsRequired()
                         .HasColumnType("jsonb");
 

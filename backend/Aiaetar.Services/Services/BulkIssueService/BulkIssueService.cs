@@ -4,8 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 
-using FluentValidation;
-
 using Aiaetar.Data.Auditing;
 using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
@@ -27,6 +25,7 @@ using Aiaetar.Services.Services.PeopleService.Dtos;
 using Aiaetar.Services.Services.PeopleService.Rules;
 using Aiaetar.Services.Services.ProgramService;
 using Aiaetar.Services.Services.ProgramService.Dtos;
+using Aiaetar.Services.Validators;
 
 namespace Aiaetar.Services.Services.BulkIssueService;
 
@@ -34,7 +33,7 @@ public class BulkIssueService(
     IUnitOfWork unitOfWork,
     IFileService fileService,
     IFieldEncryptor encryptor,
-    IValidator<CreatePersonDto> personValidator,
+    IBulkIssueProgress progress,
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
@@ -62,6 +61,12 @@ public class BulkIssueService(
     {
         ["fullName"] = 0, ["fullNameAr"] = 1, ["idDocumentType"] = 2, ["idNumber"] = 3, ["nationality"] = 4, ["phone"] = 5, ["email"] = 6,
     };
+
+    // A job whose last row finished longer ago than this was interrupted (a restart): another run picks it up.
+    private static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(10);
+
+    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en");
+    private static readonly CultureInfo Arabic = CultureInfo.GetCultureInfo("ar");
 
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 
@@ -108,7 +113,6 @@ public class BulkIssueService(
             CohortId = cohort.Id,
             TemplateId = template.Id,
             Fields = dto.Fields,
-            Language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "ar" : "en",
             TotalRows = lines.Count,
             CreatedById = callerId,
             CreatedAt = now,
@@ -175,19 +179,20 @@ public class BulkIssueService(
             .Select(r => new[]
             {
                 r.RowNumber.ToString(CultureInfo.InvariantCulture), r.FullName ?? string.Empty, r.FullNameAr ?? string.Empty,
-                r.IdNumberMasked ?? string.Empty, r.Status.ToString(), string.Join(" | ", r.Problems),
+                r.IdNumberMasked ?? string.Empty, r.Status.ToString(), string.Join(" | ", ProblemsFor(r)),
             }));
         return ServiceResult<FileDownload>.Ok(new FileDownload(new MemoryStream(ExcelSheet.Write("Errors", rows)), XlsxType, $"bulk-issue-errors-{job.Id:N}.xlsx"));
     }
 
     public async Task<int> RunQueuedAsync(CancellationToken cancellationToken = default)
     {
-        var queued = await unitOfWork.Repository<BulkIssueJob, Guid>().ListAllWithSpecAsync(BulkIssueJobWithSpecs.Queued());
+        var staleBefore = Now - StaleAfter;
+        var queued = await unitOfWork.Repository<BulkIssueJob, Guid>().ListAllWithSpecAsync(BulkIssueJobWithSpecs.Runnable(staleBefore));
         var ran = 0;
         foreach (var queuedJob in queued)
         {
             // Claimed atomically, so two app instances never run the same upload.
-            if (!await unitOfWork.TryClaimBulkIssueAsync(queuedJob.Id, Now, cancellationToken))
+            if (!await unitOfWork.TryClaimBulkIssueAsync(queuedJob.Id, Now, staleBefore, cancellationToken))
                 continue;
 
             await RunAsync(queuedJob.Id, cancellationToken);
@@ -197,75 +202,69 @@ public class BulkIssueService(
         return ran;
     }
 
-    // shortcut: a job interrupted by a restart stays Running with its remaining rows unissued; re-queue it by hand
-    // (Status = Queued) until a stale-claim sweep is needed.
+    // Resumable: each row's outcome commits with its certificate, so a run interrupted by a restart picks up at the
+    // first row still Ready or Warning, and the counters are recounted from the rows.
     private async Task RunAsync(Guid jobId, CancellationToken cancellationToken)
     {
         var job = (await LoadAsync(jobId))!;
-        var previous = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
-        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(job.Language);
-        try
-        {
-            logger.LogInformation("Running bulk issue {JobId}", jobId);
-            var download = await fileService.OpenTrustedAsync(job.FileId);
-            Dictionary<int, string[]> cells = [];
-            if (download is not null)
-                await using (download.Content)
-                {
-                    using var buffer = new MemoryStream();
-                    await download.Content.CopyToAsync(buffer, cancellationToken);
-                    buffer.Position = 0;
-                    cells = ExcelSheet.Read(buffer, Headers.Length)?.ToDictionary(r => r.RowNumber, r => r.Cells) ?? [];
-                }
-
-            foreach (var row in job.Rows.Where(IsIssuable).OrderBy(r => r.RowNumber))
+        logger.LogInformation("Running bulk issue {JobId}", jobId);
+        var download = await fileService.OpenTrustedAsync(job.FileId);
+        Dictionary<int, string[]> cells = [];
+        if (download is not null)
+            await using (download.Content)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                (BulkIssueRowStatus Status, List<string> Problems, Guid? PersonId, Guid? CertificateId) outcome;
-                if (!cells.TryGetValue(row.RowNumber, out var line))
-                    outcome = (BulkIssueRowStatus.Failed, [localizer["BulkIssue.FileUnavailable"]], null, null);
-                else
-                {
-                    try
-                    {
-                        outcome = await IssueRowAsync(job, ToPersonDto(line), cancellationToken);
-                    }
-                    catch (Exception ex) when (ex is not OperationCanceledException)
-                    {
-                        // Scope: one failed row never stops the rest of the upload. Logged here, recorded on the row.
-                        logger.LogError(ex, "Bulk issue {JobId} row {RowNumber} failed", jobId, row.RowNumber);
-                        outcome = (BulkIssueRowStatus.Failed, [localizer["BulkIssue.RowError"]], null, null);
-                    }
-                }
-
-                row.Status = outcome.Status;
-                row.Problems = outcome.Problems;
-                row.PersonId = outcome.PersonId ?? row.PersonId;
-                row.CertificateId = outcome.CertificateId;
-                row.UpdatedAt = Now;
-                job.ProcessedRows++;
-                if (outcome.Status == BulkIssueRowStatus.Succeeded)
-                    job.SucceededRows++;
-                else
-                    job.FailedRows++;
-                job.UpdatedAt = Now;
-                await unitOfWork.SaveChangesAsync(); // progress is visible to GET {id} row by row
+                using var buffer = new MemoryStream();
+                await download.Content.CopyToAsync(buffer, cancellationToken);
+                buffer.Position = 0;
+                cells = ExcelSheet.Read(buffer, Headers.Length)?.ToDictionary(r => r.RowNumber, r => r.Cells) ?? [];
             }
 
-            job.Status = BulkIssueStatus.Completed;
-            job.CompletedAt = job.UpdatedAt = Now;
-            await unitOfWork.SaveChangesAsync();
-            logger.LogInformation("Bulk issue {JobId} done: {Succeeded} issued, {Failed} failed", jobId, job.SucceededRows, job.FailedRows);
-        }
-        finally
+        foreach (var row in job.Rows.Where(IsIssuable).OrderBy(r => r.RowNumber).ToList())
         {
-            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = previous;
+            cancellationToken.ThrowIfCancellationRequested();
+            RowOutcome outcome;
+            if (!cells.TryGetValue(row.RowNumber, out var line))
+                outcome = new(BulkIssueRowStatus.Failed, [Text("BulkIssue.FileUnavailable")], null, null);
+            else
+            {
+                try
+                {
+                    outcome = await IssueRowAsync(job, row.Id, ToPersonDto(line), cancellationToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // Scope: one failed row never stops the rest of the upload. Logged here, recorded on the row.
+                    logger.LogError(ex, "Bulk issue {JobId} row {RowNumber} failed", jobId, row.RowNumber);
+                    outcome = new(BulkIssueRowStatus.Failed, [Text("BulkIssue.RowError")], null, null);
+                }
+            }
+
+            Apply(row, outcome, Now);
+            Recount(job);
+            await unitOfWork.SaveChangesAsync(); // progress is visible to GET {id} row by row
+            await progress.ReportAsync(ToProfileDto(job, new BulkIssueJobProfileDto()), cancellationToken);
+        }
+
+        Recount(job);
+        job.Status = BulkIssueStatus.Completed;
+        job.CompletedAt = job.UpdatedAt = Now;
+        await unitOfWork.SaveChangesAsync();
+        await progress.ReportAsync(ToProfileDto(job, new BulkIssueJobProfileDto()), cancellationToken);
+        logger.LogInformation("Bulk issue {JobId} done: {Succeeded} issued, {Failed} failed", jobId, job.SucceededRows, job.FailedRows);
+
+        void Recount(BulkIssueJob j)
+        {
+            j.SucceededRows = j.Rows.Count(r => r.Status == BulkIssueRowStatus.Succeeded);
+            j.FailedRows = j.Rows.Count(r => r.Status == BulkIssueRowStatus.Failed);
+            j.ProcessedRows = j.SucceededRows + j.FailedRows;
+            j.UpdatedAt = Now;
         }
     }
 
     // One row, in its own scope and transaction, through the same services a person would use: register the person
-    // (or reuse them), register them in the cohort (or reuse that), draft, and send for approval. All or nothing.
-    private async Task<(BulkIssueRowStatus, List<string>, Guid?, Guid?)> IssueRowAsync(BulkIssueJob job, CreatePersonDto personDto, CancellationToken cancellationToken)
+    // (or reuse them), register them in the cohort (or reuse that), draft, and send for approval. The row's own
+    // outcome commits in the same transaction. All or nothing.
+    private async Task<RowOutcome> IssueRowAsync(BulkIssueJob job, Guid rowId, CreatePersonDto personDto, CancellationToken cancellationToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
         var services = scope.ServiceProvider;
@@ -281,12 +280,12 @@ public class BulkIssueService(
         {
             var person = await services.GetRequiredService<IPeopleService>().CreateAsync(callerId, personDto);
             if ((!person.Success && person.ErrorCode != "People.DuplicateIdNumber") || person.Data is null)
-                return await FailedAsync(person.Message, null);
+                return await FailedAsync(person, null);
 
             var enrollment = await services.GetRequiredService<IEnrollmentService>()
                 .RegisterAsync(callerId, job.CohortId, new CreateEnrollmentDto { PersonId = person.Data.Id });
             if ((!enrollment.Success && enrollment.ErrorCode != "Enrollments.AlreadyRegistered") || enrollment.Data is null)
-                return await FailedAsync(enrollment.Message, person.Data.Id);
+                return await FailedAsync(enrollment, person.Data.Id);
 
             var draft = await certificates.CreateDraftAsync(callerId, new CreateCertificateDraftDto
             {
@@ -297,7 +296,7 @@ public class BulkIssueService(
                 EligibilityConfirmed = true,
             });
             if (!draft.Success || draft.Data is null)
-                return await FailedAsync(draft.Message, person.Data.Id);
+                return await FailedAsync(draft, person.Data.Id);
 
             // The certificate carries the registry's name, not the file's: when they differ the approver must look.
             var warned = NameDiffers(person.Data.FullName, person.Data.FullNameAr, personDto);
@@ -310,10 +309,13 @@ public class BulkIssueService(
 
             var submitted = await certificates.SubmitAsync(callerId, draft.Data.Id);
             if (!submitted.Success)
-                return await FailedAsync(submitted.Message, person.Data.Id);
+                return await FailedAsync(submitted, person.Data.Id);
 
+            RowOutcome outcome = new(BulkIssueRowStatus.Succeeded, warned ? [Text(NameDiffersWarning)] : [], person.Data.Id, draft.Data.Id);
+            Apply((await rowUnitOfWork.Repository<BulkIssueRow, Guid>().GetByIdAsync(rowId))!, outcome, Now);
+            await rowUnitOfWork.SaveChangesAsync();
             await rowUnitOfWork.CommitAsync(cancellationToken);
-            return (BulkIssueRowStatus.Succeeded, warned ? [localizer[NameDiffersWarning].Value] : [], person.Data.Id, draft.Data.Id);
+            return outcome;
         }
         catch
         {
@@ -321,16 +323,23 @@ public class BulkIssueService(
             throw;
         }
 
-        async Task<(BulkIssueRowStatus, List<string>, Guid?, Guid?)> FailedAsync(string? message, Guid? personId)
+        async Task<RowOutcome> FailedAsync<T>(ServiceResult<T> result, Guid? personId)
         {
             await rowUnitOfWork.RollbackAsync(CancellationToken.None);
-            return (BulkIssueRowStatus.Failed, [message ?? localizer["BulkIssue.RowError"]], personId, null);
+            // The error code is the message's resource key (backend rule 10), so the row can say it in both languages.
+            var problem = result.ErrorCode is { } code && !localizer[code].ResourceNotFound
+                ? Text(code)
+                : (result.Message ?? string.Empty, result.Message ?? string.Empty);
+            return new(BulkIssueRowStatus.Failed, [problem], personId, null);
         }
     }
 
     // Each row checked on its own, then against the registry in three batched queries (no per-row round trips).
     private async Task<List<BulkIssueRow>> CheckRowsAsync(Cohort cohort, CertificateTemplate template, List<(int RowNumber, string[] Cells)> lines, DateTime now)
     {
+        // The validator's messages are fixed when it is built, so one is built per language.
+        var validators = (En: InCulture(English, () => new CreatePersonDtoValidator(localizer, timeProvider)),
+            Ar: InCulture(Arabic, () => new CreatePersonDtoValidator(localizer, timeProvider)));
         var checkedRows = new List<(BulkIssueRow Row, CreatePersonDto Person, string? Hash)>();
         var seen = new HashSet<string>();
         foreach (var (rowNumber, cells) in lines)
@@ -346,10 +355,14 @@ public class BulkIssueService(
                 UpdatedAt = now,
             };
 
-            var validation = await personValidator.ValidateAsync(person);
+            var english = await validators.En.ValidateAsync(person);
             string? hash = null;
-            if (!validation.IsValid)
-                Invalid(row, validation.Errors.Select(e => $"{ColumnName(e.PropertyName)}: {e.ErrorMessage}"));
+            if (!english.IsValid)
+            {
+                var arabic = await validators.Ar.ValidateAsync(person);
+                Invalid(row, english.Errors.Zip(arabic.Errors, (en, ar) =>
+                    ($"{ColumnName(en.PropertyName, 0)}: {en.ErrorMessage}", $"{ColumnName(ar.PropertyName, 1)}: {ar.ErrorMessage}")));
+            }
             else
             {
                 var type = Enum.Parse<IdDocumentType>(person.IdDocumentType, ignoreCase: true);
@@ -357,7 +370,7 @@ public class BulkIssueService(
                 row.IdNumberMasked = PersonalDataRules.MaskIdNumber(idNumber);
                 hash = encryptor.Hash(PersonalDataRules.IdHashInput(type, idNumber));
                 if (!seen.Add(hash))
-                    Invalid(row, [localizer["BulkIssue.DuplicateInFile"]]);
+                    Invalid(row, [Text("BulkIssue.DuplicateInFile")]);
             }
 
             checkedRows.Add((row, person, hash));
@@ -383,29 +396,30 @@ public class BulkIssueService(
             row.PersonId = person?.Id;
             if (person?.DeletedAt is not null)
             {
-                Invalid(row, [localizer["BulkIssue.PersonDeleted"]]);
+                Invalid(row, [Text("BulkIssue.PersonDeleted")]);
                 continue;
             }
 
             if (person is not null && enrollments.TryGetValue(person.Id, out var enrollment))
             {
                 if (certified.Contains(enrollment.Id))
-                    Invalid(row, [localizer["Certificates.AlreadyExists"]]);
+                    Invalid(row, [Text("Certificates.AlreadyExists")]);
                 else if (!enrollment.EligibleForCertificate())
-                    Invalid(row, [localizer["Certificates.PaymentNotConfirmed"]]);
+                    Invalid(row, [Text("Certificates.PaymentNotConfirmed")]);
             }
             else if (closed)
-                Invalid(row, [localizer["Enrollments.CohortClosed"]]);
+                Invalid(row, [Text("Enrollments.CohortClosed")]);
             else if (!paidByContract)
                 // Only a paid contract cohort confirms payment on registration; anyone else needs a confirmed payment first.
-                Invalid(row, [localizer["Certificates.PaymentNotConfirmed"]]);
+                Invalid(row, [Text("Certificates.PaymentNotConfirmed")]);
             else if (seatsLeft is not null && seatsLeft-- <= 0)
-                Invalid(row, [localizer["Enrollments.CohortFull"]]);
+                Invalid(row, [Text("Enrollments.CohortFull")]);
 
             if (row.Status == BulkIssueRowStatus.Ready && person is not null && NameDiffers(person.FullName, person.FullNameAr, dto))
             {
                 row.Status = BulkIssueRowStatus.Warning;
-                row.Problems = [localizer[NameDiffersWarning]];
+                var (en, ar) = Text(NameDiffersWarning);
+                (row.Problems, row.ProblemsAr) = ([en], [ar]);
             }
         }
 
@@ -445,18 +459,54 @@ public class BulkIssueService(
 
     private static bool IsIssuable(BulkIssueRow row) => row.Status is BulkIssueRowStatus.Ready or BulkIssueRowStatus.Warning;
 
-    private static void Invalid(BulkIssueRow row, IEnumerable<string> problems)
+    private static void Invalid(BulkIssueRow row, IEnumerable<(string En, string Ar)> problems)
     {
+        var list = problems.ToList();
         row.Status = BulkIssueRowStatus.Invalid;
-        row.Problems = [.. row.Problems, .. problems];
+        row.Problems = [.. row.Problems, .. list.Select(p => p.En)];
+        row.ProblemsAr = [.. row.ProblemsAr, .. list.Select(p => p.Ar)];
     }
+
+    private static void Apply(BulkIssueRow row, RowOutcome outcome, DateTime now)
+    {
+        row.Status = outcome.Status;
+        row.Problems = outcome.Problems.Select(p => p.En).ToList();
+        row.ProblemsAr = outcome.Problems.Select(p => p.Ar).ToList();
+        row.PersonId = outcome.PersonId ?? row.PersonId;
+        row.CertificateId = outcome.CertificateId;
+        row.UpdatedAt = now;
+    }
+
+    // A row's problems in the reader's language.
+    private static List<string> ProblemsFor(BulkIssueRow row) =>
+        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" && row.ProblemsAr.Count > 0 ? row.ProblemsAr : row.Problems;
+
+    // A message in English and in Arabic.
+    private (string En, string Ar) Text(string key) =>
+        (InCulture(English, () => localizer[key].Value), InCulture(Arabic, () => localizer[key].Value));
+
+    private static T InCulture<T>(CultureInfo culture, Func<T> make)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = culture;
+        try
+        {
+            return make();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    private sealed record RowOutcome(BulkIssueRowStatus Status, List<(string En, string Ar)> Problems, Guid? PersonId, Guid? CertificateId);
 
     private static string Compact(string header) => string.Join(' ', header.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
 
     private static string? Limit(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Length > 200 ? value[..200] : value;
 
-    private string ColumnName(string property) =>
-        ColumnOf.TryGetValue(property, out var column) ? Headers[column].Split(" / ")[CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? 1 : 0] : property;
+    private static string ColumnName(string property, int language) =>
+        ColumnOf.TryGetValue(property, out var column) ? Headers[column].Split(" / ")[language] : property;
 
     private Dictionary<string, string[]>? FieldErrors(CertificateTemplate template, Dictionary<string, string> fields)
     {
@@ -512,7 +562,7 @@ public class BulkIssueService(
             FullNameAr = r.FullNameAr,
             IdNumberMasked = r.IdNumberMasked,
             Status = r.Status.ToString(),
-            Problems = r.Problems,
+            Problems = ProblemsFor(r),
             PersonId = r.PersonId,
             CertificateId = r.CertificateId,
         }).ToList();

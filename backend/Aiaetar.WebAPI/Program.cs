@@ -13,9 +13,11 @@ using Serilog;
 using Aiaetar.Data.Auditing;
 using Aiaetar.Data.Contexts;
 using Aiaetar.Services.Helper;
+using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.Services.Settings;
 using Aiaetar.WebAPI.Extensions;
 using Aiaetar.WebAPI.Helpers;
+using Aiaetar.WebAPI.Hubs;
 using Aiaetar.WebAPI.Middleware;
 using Aiaetar.WebAPI.Settings;
 
@@ -88,6 +90,8 @@ builder.Services.AddOptions<UrlSettings>().Bind(builder.Configuration.GetSection
     .ValidateDataAnnotations().ValidateOnStart();
 
 builder.Services.AddApplicationServices();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<IBulkIssueProgress, BulkIssueHubProgress>();
 builder.Services.AddFilesAndPdf(builder.Configuration, builder.Environment);
 builder.Services.AddVerification(builder.Configuration);
 builder.Services.AddNotifications(builder.Configuration);
@@ -133,6 +137,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<BulkIssueHub>(BulkIssueHub.Path);
 
 // Probes for Coolify/Docker, public on purpose: they answer only "Healthy" or "Unhealthy".
 // live: the process is up. ready: the database, Redis and file storage answer too.

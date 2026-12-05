@@ -24,8 +24,9 @@ public class BulkIssueRow
 
     public BulkIssueRowStatus Status { get; set; }
 
-    // Why the row was refused, failed or flagged, in the job's language.
+    // Why the row was refused, failed or flagged, in English and in Arabic (same order); read in the reader's language.
     public List<string> Problems { get; set; } = [];
+    public List<string> ProblemsAr { get; set; } = [];
 
     public Guid? PersonId { get; set; }
     public Guid? CertificateId { get; set; }

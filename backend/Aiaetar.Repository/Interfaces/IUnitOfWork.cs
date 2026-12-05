@@ -40,8 +40,8 @@ public interface IUnitOfWork : IAsyncDisposable
 
     Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default);
 
-    // Moves a confirmed bulk issue from Queued to Running, only if no other worker took it first.
-    Task<bool> TryClaimBulkIssueAsync(Guid jobId, DateTime now, CancellationToken cancellationToken = default);
+    // Moves a confirmed bulk issue (or one interrupted before staleBefore) to Running, only if no other worker took it first.
+    Task<bool> TryClaimBulkIssueAsync(Guid jobId, DateTime now, DateTime staleBefore, CancellationToken cancellationToken = default);
 
     // For the readiness probe: can the database be reached right now.
     Task<bool> CanConnectAsync(CancellationToken cancellationToken = default);

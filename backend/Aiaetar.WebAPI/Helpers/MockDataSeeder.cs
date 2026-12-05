@@ -248,7 +248,7 @@ public static class MockDataSeeder
 
     // Two Excel uploads for the cohort of an issued certificate: one finished (an issued row, a row that failed while
     // running, a row the preview rejected) and one waiting for confirmation (a ready row and a name-mismatch warning).
-    // Edge case: the second was uploaded in Arabic, so its messages are Arabic.
+    // Every row message is stored in both languages.
     public static async Task SeedBulkIssuesAsync(AiaetarDbContext context, IFileStorage storage)
     {
         if (await context.BulkIssueJobs.AnyAsync())
@@ -284,17 +284,19 @@ public static class MockDataSeeder
             return file;
         }
 
-        BulkIssueRow Row(int number, string name, string? nameAr, BulkIssueRowStatus status, params string[] problems) => new()
+        BulkIssueRow Row(int number, string name, string? nameAr, BulkIssueRowStatus status, params (string En, string Ar)[] problems) => new()
         {
             RowNumber = number, FullName = name, FullNameAr = nameAr, IdNumberMasked = status == BulkIssueRowStatus.Invalid ? null : "•••••••••••" + (1000 + number),
-            Status = status, Problems = [.. problems], CreatedAt = now.AddDays(-3), UpdatedAt = now.AddDays(-3),
+            Status = status, Problems = [.. problems.Select(p => p.En)], ProblemsAr = [.. problems.Select(p => p.Ar)],
+            CreatedAt = now.AddDays(-3), UpdatedAt = now.AddDays(-3),
         };
 
         var finishedRows = new List<BulkIssueRow>
         {
             Row(2, "Mona Adel Hassan", "منى عادل حسن", BulkIssueRowStatus.Succeeded),
-            Row(3, "Karim Samir Fathy", "كريم سمير فتحي", BulkIssueRowStatus.Failed, "The cohort is full."),
-            Row(4, "Omar", null, BulkIssueRowStatus.Invalid, "Full name (Arabic): Required", "ID number: Invalid national ID number."),
+            Row(3, "Karim Samir Fathy", "كريم سمير فتحي", BulkIssueRowStatus.Failed, ("The cohort is full.", "الدفعة مكتملة.")),
+            Row(4, "Omar", null, BulkIssueRowStatus.Invalid,
+                ("Full name (Arabic): Required", "الاسم بالعربية: مطلوب"), ("ID number: Invalid national ID number.", "رقم الهوية: رقم قومي غير صحيح.")),
         };
         finishedRows[0].PersonId = certificate.PersonId;
         finishedRows[0].CertificateId = certificate.Id;
@@ -304,7 +306,6 @@ public static class MockDataSeeder
             TemplateId = certificate.TemplateId,
             Fields = fields,
             FileId = (await Store("cohort-trainees.xlsx")).Id,
-            Language = "en",
             Status = BulkIssueStatus.Completed,
             TotalRows = 3, ProcessedRows = 2, SucceededRows = 1, FailedRows = 1,
             CreatedById = officerId, ConfirmedById = officerId,
@@ -319,14 +320,15 @@ public static class MockDataSeeder
             TemplateId = certificate.TemplateId,
             Fields = fields,
             FileId = (await Store("متدربين الدفعة.xlsx")).Id,
-            Language = "ar",
             TotalRows = 2,
             CreatedById = officerId,
             CreatedAt = now.AddHours(-2), UpdatedAt = now.AddHours(-2),
             Rows =
             [
                 Row(2, "Youssef Ali", "يوسف علي", BulkIssueRowStatus.Ready),
-                Row(3, "Hana Mahmoud", "هنا محمود", BulkIssueRowStatus.Warning, "الاسم في الملف مختلف عن الاسم المسجل، وتم استخدام الاسم المسجل."),
+                Row(3, "Hana Mahmoud", "هنا محمود", BulkIssueRowStatus.Warning,
+                    ("The name in the uploaded file differs from the registered name; the registered name is used.",
+                        "الاسم في الملف مختلف عن الاسم المسجل، وتم استخدام الاسم المسجل.")),
             ],
         });
         await context.SaveChangesAsync();

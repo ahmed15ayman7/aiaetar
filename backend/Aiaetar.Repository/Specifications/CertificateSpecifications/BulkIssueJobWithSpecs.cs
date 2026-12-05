@@ -25,11 +25,12 @@ public class BulkIssueJobWithSpecs : BaseSpecification<BulkIssueJob>
         ApplyPaging(paging.PageSize * (paging.PageIndex - 1), paging.PageSize);
     }
 
-    private BulkIssueJobWithSpecs(BulkIssueStatus status) : base(x => x.Status == status)
+    private BulkIssueJobWithSpecs(DateTime staleBefore)
+        : base(x => x.Status == BulkIssueStatus.Queued || (x.Status == BulkIssueStatus.Running && x.UpdatedAt < staleBefore))
     {
         ApplyOrderBy(x => x.ConfirmedAt!);
     }
 
-    // Confirmed uploads waiting for the job, oldest first.
-    public static BulkIssueJobWithSpecs Queued() => new(BulkIssueStatus.Queued);
+    // Confirmed uploads waiting for the job, oldest first, and runs a restart interrupted (no row finished since staleBefore).
+    public static BulkIssueJobWithSpecs Runnable(DateTime staleBefore) => new(staleBefore);
 }

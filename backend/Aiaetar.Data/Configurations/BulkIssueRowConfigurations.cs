@@ -12,6 +12,7 @@ public class BulkIssueRowConfigurations : IEntityTypeConfiguration<BulkIssueRow>
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
         builder.Property(x => x.Problems).AsJson();
+        builder.Property(x => x.ProblemsAr).AsJson();
         builder.HasIndex(x => new { x.JobId, x.RowNumber }).IsUnique();
 
         builder.HasOne<Person>().WithMany().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.Restrict);
