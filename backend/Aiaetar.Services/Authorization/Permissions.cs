@@ -12,6 +12,9 @@ public static class Permissions
     public const string BadgesView = "badges.view";
     public const string BadgesDraft = "badges.draft";
     public const string BadgesApprove = "badges.approve";
+    public const string DocumentsView = "documents.view";
+    public const string DocumentsDraft = "documents.draft";
+    public const string DocumentsApprove = "documents.approve";
     public const string PaymentsConfirm = "payments.confirm";
     public const string CertificatesView = "certificates.view";
     public const string CertificatesDraft = "certificates.draft";
@@ -44,6 +47,9 @@ public static class Permissions
         new(BadgesView, "View qualification badges", "عرض بادجات التأهيل", Sensitive: false, RequiresTwoFactor: false),
         new(BadgesDraft, "Prepare badge drafts and their evidence", "تجهيز مسودات البادجات ومرفقاتها", Sensitive: false, RequiresTwoFactor: true),
         new(BadgesApprove, "Approve, renew, suspend and withdraw badges", "اعتماد وتجديد وتعليق وسحب البادجات", Sensitive: true, RequiresTwoFactor: true),
+        new(DocumentsView, "View the other documents register", "عرض سجل الوثائق الأخرى", Sensitive: false, RequiresTwoFactor: false),
+        new(DocumentsDraft, "Prepare document drafts and upload their sources", "تجهيز مسودات الوثائق ورفع مصادرها", Sensitive: false, RequiresTwoFactor: true),
+        new(DocumentsApprove, "Approve and withdraw documents", "اعتماد الوثائق وسحبها", Sensitive: true, RequiresTwoFactor: true),
         new(PaymentsConfirm, "Confirm InstaPay transfers", "تأكيد تحويلات InstaPay", Sensitive: true, RequiresTwoFactor: true),
         new(CertificatesView, "View certificates", "عرض الشهادات", Sensitive: false, RequiresTwoFactor: false),
         new(CertificatesDraft, "Prepare drafts and bulk issue", "تجهيز المسودات والإصدار الجماعي", Sensitive: false, RequiresTwoFactor: true),

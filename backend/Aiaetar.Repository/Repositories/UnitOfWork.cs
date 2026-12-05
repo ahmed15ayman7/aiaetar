@@ -115,6 +115,13 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
             RETURNING "LastValue" AS "Value"
             """).ToListAsync(cancellationToken)).Single();
 
+    public async Task<int> NextDocumentSerialAsync(string kind, int year, CancellationToken cancellationToken = default) =>
+        (await context.Database.SqlQuery<int>($"""
+            INSERT INTO "DocumentSerialCounters" ("Kind", "Year", "LastValue") VALUES ({kind}, {year}, 1)
+            ON CONFLICT ("Kind", "Year") DO UPDATE SET "LastValue" = "DocumentSerialCounters"."LastValue" + 1
+            RETURNING "LastValue" AS "Value"
+            """).ToListAsync(cancellationToken)).Single();
+
     public async Task<bool> TryClaimBulkIssueAsync(Guid jobId, DateTime now, DateTime staleBefore, CancellationToken cancellationToken = default) =>
         await context.BulkIssueJobs
             .Where(x => x.Id == jobId

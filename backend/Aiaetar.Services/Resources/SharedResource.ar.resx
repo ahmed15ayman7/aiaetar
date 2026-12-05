@@ -322,4 +322,67 @@
   <data name="Badges.VerifyNotFound" xml:space="preserve">
     <value>مفيش بادج بالكود ده.</value>
   </data>
+  <data name="Documents.NotFound" xml:space="preserve">
+    <value>الوثيقة غير موجودة.</value>
+  </data>
+  <data name="Documents.KindUnknown" xml:space="preserve">
+    <value>نوع الوثيقة غير معروف.</value>
+  </data>
+  <data name="Documents.Drafted" xml:space="preserve">
+    <value>تم إنشاء مسودة الوثيقة.</value>
+  </data>
+  <data name="Documents.Updated" xml:space="preserve">
+    <value>تم تعديل الوثيقة.</value>
+  </data>
+  <data name="Documents.Submitted" xml:space="preserve">
+    <value>تم إرسال الوثيقة للاعتماد.</value>
+  </data>
+  <data name="Documents.Approved" xml:space="preserve">
+    <value>تم إصدار الوثيقة {0}.</value>
+  </data>
+  <data name="Documents.Withdrawn" xml:space="preserve">
+    <value>تم سحب الوثيقة.</value>
+  </data>
+  <data name="Documents.NotEditable" xml:space="preserve">
+    <value>المسودة بس اللي تتعدل.</value>
+  </data>
+  <data name="Documents.NotDraft" xml:space="preserve">
+    <value>الوثيقة دي مش مسودة.</value>
+  </data>
+  <data name="Documents.NotPending" xml:space="preserve">
+    <value>الوثيقة دي مش مستنية اعتماد.</value>
+  </data>
+  <data name="Documents.NotIssued" xml:space="preserve">
+    <value>الوثيقة دي مش صادرة.</value>
+  </data>
+  <data name="Documents.SelfApproval" xml:space="preserve">
+    <value>اللي جهّز الوثيقة مايعتمدوهاش بنفسه.</value>
+  </data>
+  <data name="Documents.VerifyNotFound" xml:space="preserve">
+    <value>مفيش وثيقة بالكود ده.</value>
+  </data>
+  <data name="Documents.EnrollmentRequired" xml:space="preserve">
+    <value>بيان النتائج بيتولّد من تسجيل: ابعت رقمه.</value>
+  </data>
+  <data name="Documents.EnrollmentNotFound" xml:space="preserve">
+    <value>التسجيل ده مش موجود.</value>
+  </data>
+  <data name="Documents.EnrollmentIncomplete" xml:space="preserve">
+    <value>التسجيل لسه مكتملش، فمفيش نتائج تتكتب.</value>
+  </data>
+  <data name="Documents.FacilityRequired" xml:space="preserve">
+    <value>التقرير ده بيخص منشأة: ابعت رقمها.</value>
+  </data>
+  <data name="Documents.PersonRequired" xml:space="preserve">
+    <value>التقرير ده بيخص شخص: ابعت رقمه.</value>
+  </data>
+  <data name="Documents.SourceMissing" xml:space="preserve">
+    <value>ارفع التقرير نفسه الأول وبعدين ابعت رقم الملف.</value>
+  </data>
+  <data name="Documents.SourceNotFound" xml:space="preserve">
+    <value>الملف المرفوع ده مش موجود.</value>
+  </data>
+  <data name="Documents.Disclaimer" xml:space="preserve">
+    <value>وثيقة صادرة عن المعهد الأمريكي للتعليم التطبيقي. يمكن التحقق من صحتها من الصفحة دي.</value>
+  </data>
 </root>

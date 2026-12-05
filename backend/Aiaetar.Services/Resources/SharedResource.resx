@@ -322,4 +322,67 @@
   <data name="Badges.VerifyNotFound" xml:space="preserve">
     <value>No badge matches that code.</value>
   </data>
+  <data name="Documents.NotFound" xml:space="preserve">
+    <value>Document not found.</value>
+  </data>
+  <data name="Documents.KindUnknown" xml:space="preserve">
+    <value>Unknown document kind.</value>
+  </data>
+  <data name="Documents.Drafted" xml:space="preserve">
+    <value>Document draft created.</value>
+  </data>
+  <data name="Documents.Updated" xml:space="preserve">
+    <value>Document updated.</value>
+  </data>
+  <data name="Documents.Submitted" xml:space="preserve">
+    <value>Document submitted for approval.</value>
+  </data>
+  <data name="Documents.Approved" xml:space="preserve">
+    <value>Document {0} issued.</value>
+  </data>
+  <data name="Documents.Withdrawn" xml:space="preserve">
+    <value>Document withdrawn.</value>
+  </data>
+  <data name="Documents.NotEditable" xml:space="preserve">
+    <value>Only a draft can be edited.</value>
+  </data>
+  <data name="Documents.NotDraft" xml:space="preserve">
+    <value>This document is not a draft.</value>
+  </data>
+  <data name="Documents.NotPending" xml:space="preserve">
+    <value>This document is not waiting for approval.</value>
+  </data>
+  <data name="Documents.NotIssued" xml:space="preserve">
+    <value>This document is not issued.</value>
+  </data>
+  <data name="Documents.SelfApproval" xml:space="preserve">
+    <value>The person who prepared a document cannot approve it.</value>
+  </data>
+  <data name="Documents.VerifyNotFound" xml:space="preserve">
+    <value>No document matches that code.</value>
+  </data>
+  <data name="Documents.EnrollmentRequired" xml:space="preserve">
+    <value>A results transcript is generated from an enrollment: send its id.</value>
+  </data>
+  <data name="Documents.EnrollmentNotFound" xml:space="preserve">
+    <value>That enrollment was not found.</value>
+  </data>
+  <data name="Documents.EnrollmentIncomplete" xml:space="preserve">
+    <value>The enrollment is not completed yet, so there are no results to state.</value>
+  </data>
+  <data name="Documents.FacilityRequired" xml:space="preserve">
+    <value>This kind of report belongs to a facility: send its id.</value>
+  </data>
+  <data name="Documents.PersonRequired" xml:space="preserve">
+    <value>This kind of report belongs to a person: send their id.</value>
+  </data>
+  <data name="Documents.SourceMissing" xml:space="preserve">
+    <value>Upload the report itself first, then send its file id.</value>
+  </data>
+  <data name="Documents.SourceNotFound" xml:space="preserve">
+    <value>That uploaded file was not found.</value>
+  </data>
+  <data name="Documents.Disclaimer" xml:space="preserve">
+    <value>A document issued by AIAETAR. Its validity can be checked on this page.</value>
+  </data>
 </root>
