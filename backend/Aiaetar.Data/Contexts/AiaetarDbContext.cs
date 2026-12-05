@@ -15,6 +15,7 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
         IdentityRoleClaim<Guid>, IdentityUserToken<Guid>>(options)
 {
     public DbSet<Person> People => Set<Person>();
+    public DbSet<Facility> Facilities => Set<Facility>();
     public DbSet<PersonRole> PersonRoles => Set<PersonRole>();
     public DbSet<TrainingProgram> Programs => Set<TrainingProgram>();
     public DbSet<ProgramModule> ProgramModules => Set<ProgramModule>();

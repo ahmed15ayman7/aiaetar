@@ -13,6 +13,7 @@ using Aiaetar.Services.Services.AuditService;
 using Aiaetar.Services.Services.AuthService;
 using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.Services.Services.CertificateService;
+using Aiaetar.Services.Services.FacilityService;
 using Aiaetar.Services.Services.PeopleService;
 using Aiaetar.Services.Services.PermissionService;
 using Aiaetar.Services.Services.ProgramService;
@@ -42,6 +43,7 @@ public static class ServiceRegistration
 
         // People registry
         services.AddScoped<IPeopleService, PeopleService>();
+        services.AddScoped<IFacilityService, FacilityService>();
 
         // Programs, cohorts, enrollments and payments
         services.AddScoped<IProgramService, ProgramService>();

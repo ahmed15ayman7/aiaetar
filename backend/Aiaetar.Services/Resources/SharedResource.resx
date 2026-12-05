@@ -220,4 +220,22 @@
   <data name="CertificateStatus.Suspended" xml:space="preserve"><value>Suspended</value></data>
   <data name="CertificateStatus.Revoked" xml:space="preserve"><value>Revoked</value></data>
   <data name="CertificateStatus.Expired" xml:space="preserve"><value>Expired</value></data>
+  <data name="Facilities.NotFound" xml:space="preserve">
+    <value>Facility not found.</value>
+  </data>
+  <data name="Facilities.Created" xml:space="preserve">
+    <value>Facility added.</value>
+  </data>
+  <data name="Facilities.Updated" xml:space="preserve">
+    <value>Facility updated.</value>
+  </data>
+  <data name="Facilities.Deactivated" xml:space="preserve">
+    <value>Facility retired.</value>
+  </data>
+  <data name="Facilities.DuplicateCommercialRegister" xml:space="preserve">
+    <value>Another facility already uses this commercial register number.</value>
+  </data>
+  <data name="Facilities.AlreadyInactive" xml:space="preserve">
+    <value>This facility is already retired.</value>
+  </data>
 </root>

@@ -220,4 +220,22 @@
   <data name="CertificateStatus.Suspended" xml:space="preserve"><value>موقوفة</value></data>
   <data name="CertificateStatus.Revoked" xml:space="preserve"><value>ملغاة</value></data>
   <data name="CertificateStatus.Expired" xml:space="preserve"><value>منتهية</value></data>
+  <data name="Facilities.NotFound" xml:space="preserve">
+    <value>المنشأة غير موجودة.</value>
+  </data>
+  <data name="Facilities.Created" xml:space="preserve">
+    <value>تمت إضافة المنشأة.</value>
+  </data>
+  <data name="Facilities.Updated" xml:space="preserve">
+    <value>تم تعديل المنشأة.</value>
+  </data>
+  <data name="Facilities.Deactivated" xml:space="preserve">
+    <value>تم إيقاف المنشأة.</value>
+  </data>
+  <data name="Facilities.DuplicateCommercialRegister" xml:space="preserve">
+    <value>فيه منشأة تانية مسجلة بنفس رقم السجل التجاري.</value>
+  </data>
+  <data name="Facilities.AlreadyInactive" xml:space="preserve">
+    <value>المنشأة دي موقوفة بالفعل.</value>
+  </data>
 </root>
