@@ -74,13 +74,13 @@ npm run build
 
 These run against the real backend in Development, freshly seeded, and this app on port 3001 (`npm run build && npm start`).
 
-The refresh test also needs the backend's access tokens shortened to one minute. The suite signs in more often than the sign-in limit allows from one IP (5 a minute). Start the backend with `Jwt__AccessTokenMinutes=1 RateLimiting__AuthPermitLimit=200`, then:
+The refresh test also needs the backend's access tokens shortened to one minute. Every request reaches the backend from one IP (127.0.0.1), so the suite goes over both rate limits (5 sign-ins and 100 requests a minute). Start the backend with `Jwt__AccessTokenMinutes=1 RateLimiting__AuthPermitLimit=200 RateLimiting__GeneralPermitLimit=2000`, plus `Pdf__ChromiumPath` if documents should get their PDF, then:
 
 ```bash
 SHORT_TOKENS=1 npm run test:e2e
 ```
 
-Without `SHORT_TOKENS`, that one test is skipped. The enrolment and bulk-issue tests reset `it@`'s and `certificates@`'s 2FA through the CEO first, so the suite can be rerun against the same database (wait a minute between runs: the CEO's 2FA codes can't be reused).
+Without `SHORT_TOKENS`, that one test is skipped. The enrolment and bulk-issue tests reset `it@`'s and `certificates@`'s 2FA through the CEO first, so the suite can be rerun against the same database (wait four minutes between runs: the backend remembers each used 2FA code that long).
 
 ## Docker
 
