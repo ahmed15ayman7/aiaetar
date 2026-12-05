@@ -1,0 +1,37 @@
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+
+import { Register } from "@/components/register";
+import { StatusBadge } from "@/components/ui";
+import { dateTime } from "@/lib/format";
+import { currentUser } from "@/lib/server/current-user";
+
+type Row = { id: string; fullName: string; email: string; roleDisplayName?: string | null; isActive: boolean; twoFactorEnabled: boolean; isLockedOut: boolean; lastLoginAt?: string | null };
+
+export default async function UsersPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const me = await currentUser();
+  if (!me.permissions.includes("users.manage")) notFound();
+  const [t, nav, f] = await Promise.all([getTranslations("users"), getTranslations("nav"), searchParams]);
+  return (
+    <Register<Row>
+      path="/users"
+      endpoint="users"
+      title={nav("users")}
+      subtitle={t("subtitle")}
+      searchLabel={t("search")}
+      filters={f}
+      toQuery={(x) => ({ ...(x.q ? { search: x.q } : {}), ...(x.state === "active" ? { isActive: "true" } : x.state === "inactive" ? { isActive: "false" } : {}) })}
+      chips={[{ param: "state", label: t("stateFilter"), options: [{ value: "active", label: t("active") }, { value: "inactive", label: t("inactive") }] }]}
+      emptyText={t("empty")}
+      rowKey={(r) => r.id}
+      columns={[
+        { label: t("name"), cell: (r) => <span className="font-semibold text-ink">{r.fullName}</span> },
+        { label: t("email"), cell: (r) => <bdi>{r.email}</bdi> },
+        { label: t("role"), cell: (r) => r.roleDisplayName ?? "—" },
+        { label: t("twoFactor"), cell: (r) => (r.twoFactorEnabled ? t("on") : t("off")) },
+        { label: t("lastLogin"), cell: (r) => <bdi className="font-mono text-[13px]">{dateTime(r.lastLoginAt)}</bdi> },
+        { label: t("stateCol"), cell: (r) => <StatusBadge status={r.isLockedOut ? "Withdrawn" : r.isActive ? "Active" : "Inactive"} label={r.isLockedOut ? t("locked") : t(r.isActive ? "active" : "inactive")} /> },
+      ]}
+    />
+  );
+}
