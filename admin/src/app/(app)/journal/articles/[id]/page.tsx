@@ -1,3 +1,4 @@
+import { cleanHtml } from "@/lib/server/sanitize";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -57,12 +58,12 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
 
           {a.bodyHtml ? (
             <Card title={journal("body")}>
-              <div className="prose-sm max-w-none text-sm leading-7 text-ink" dangerouslySetInnerHTML={{ __html: a.bodyHtml }} />
+              <div className="prose-sm max-w-none text-sm leading-7 text-ink" dangerouslySetInnerHTML={{ __html: cleanHtml(a.bodyHtml) }} />
             </Card>
           ) : null}
           {a.bodyHtmlAr ? (
             <Card title={journal("bodyAr")}>
-              <div dir="rtl" className="max-w-none text-sm leading-7 text-ink" dangerouslySetInnerHTML={{ __html: a.bodyHtmlAr }} />
+              <div dir="rtl" className="max-w-none text-sm leading-7 text-ink" dangerouslySetInnerHTML={{ __html: cleanHtml(a.bodyHtmlAr) }} />
             </Card>
           ) : null}
         </div>
