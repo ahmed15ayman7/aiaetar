@@ -31,7 +31,9 @@ export default async function CertificatePage({ params, searchParams }: { params
   const c = result.data;
   if (!c) notFound();
 
-  const [t, list, nav] = await Promise.all([getTranslations("certificate"), getTranslations("certificates"), getTranslations("nav")]);
+  const [t, list, nav, correction] = await Promise.all([
+    getTranslations("certificate"), getTranslations("certificates"), getTranslations("nav"), getTranslations("correction"),
+  ]);
   const tab = TABS.find((x) => x === asked) ?? "preview";
   // What the world sees: the approved current version, or the latest while nothing is approved yet.
   const shown = c.versions.find((v) => v.number === c.currentVersion && v.state === "Approved") ?? c.versions[c.versions.length - 1];
@@ -50,12 +52,17 @@ export default async function CertificatePage({ params, searchParams }: { params
           </p>
           <h1 className="text-[30px] font-bold leading-[42px] text-heading">{`${c.templateName} · ${shown.holderName}`}</h1>
         </div>
-        <CertificateActions
-          id={c.id}
-          status={c.status}
-          pendingVersion={pending?.number ?? null}
-          can={{ draft: can("certificates.draft"), approve: can("certificates.approve"), revoke: can("certificates.revoke") }}
-        />
+        <div className="flex flex-wrap justify-end gap-3">
+          {can("certificates.draft") && c.status === "Issued" && !pending ? (
+            <Link href={`/certificates/${c.id}/correct`} className={buttonClass("outline")}>{correction("open", { version: c.currentVersion + 1 })}</Link>
+          ) : null}
+          <CertificateActions
+            id={c.id}
+            status={c.status}
+            pendingVersion={pending?.number ?? null}
+            can={{ draft: can("certificates.draft"), approve: can("certificates.approve"), revoke: can("certificates.revoke") }}
+          />
+        </div>
       </div>
 
       {correcting ? <Alert tone="warning">{t("correctionPending", { version: pending.number, current: c.currentVersion })}</Alert> : null}

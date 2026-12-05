@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { totp } from "./totp";
 import { xlsx } from "./xlsx";
@@ -72,16 +72,21 @@ test("signing out ends the session", async ({ page }) => {
 // So each CEO sign-in in a run (workers: 1) takes a neighbouring time step not used yet.
 const usedCeoCodes = new Set<string>();
 
-// The backend takes each code once, within 90 s either side of now; the codes are remembered for 4 minutes.
-function ceoCode() {
-  const code = [0, 1, -1, 2, -2, 3, -3].map((step) => totp(CEO_KEY, Date.now() + step * 30_000)).find((c) => !usedCeoCodes.has(c))!;
-  usedCeoCodes.add(code);
-  return code;
+// The backend takes each code once, from two 30 s steps either side of now; used codes are remembered for 4 minutes.
+async function ceoCode(page: Page) {
+  for (;;) {
+    const code = [0, 1, -1, 2, -2].map((step) => totp(CEO_KEY, Date.now() + step * 30_000)).find((c) => !usedCeoCodes.has(c));
+    if (code) {
+      usedCeoCodes.add(code);
+      return code;
+    }
+    await page.waitForTimeout(5_000); // every code in the window is spent; the next 30 s step brings a new one
+  }
 }
 
 async function signInAsCeo(page: Page) {
   await signIn(page, "ceo@dev.aiaetar.local");
-  await page.locator("input[name=code]").fill(ceoCode());
+  await page.locator("input[name=code]").fill(await ceoCode(page));
   await page.locator("button[type=submit]").click();
   await expect(page).toHaveURL("/");
 }
@@ -142,14 +147,31 @@ test("an expired access token is refreshed quietly, even by requests arriving to
   expect(after).not.toBe(before);
 });
 
-test("the certificates officer bulk-issues from Excel and follows the issuing live", async ({ page, browser }) => {
-  // The CEO resets the officer's 2FA (so the test reruns) and marks a contract cohort paid, so its new trainees are ready.
+// The certificates officer's permissions need 2FA: the CEO resets it (so the suite reruns), then the officer enrols.
+async function signInAsOfficer(page: Page, browser: Browser) {
   const ceo = await (await browser.newContext()).newPage();
   await signInAsCeo(ceo);
-  const code = ceoCode();
-  const cohortId = await ceo.evaluate(async (twoFactorCode) => {
+  await ceo.evaluate(async () => {
     const list = await (await fetch("/api/backend/users?search=certificates@dev.aiaetar.local")).json();
     await fetch(`/api/backend/users/${list.data.items[0].id}/2fa/reset`, { method: "POST" });
+  });
+  await ceo.context().close();
+
+  await signIn(page, "certificates@dev.aiaetar.local");
+  await expect(page).toHaveURL("/two-factor");
+  const key = (await page.locator("code").innerText()).replace(/\s/g, "");
+  await page.locator("input[name=code]").fill(totp(key));
+  await page.locator("button[type=submit]").click();
+  await page.getByRole("button", { name: "تم، إلى لوحة التحكم" }).click();
+  await expect(page).toHaveURL("/");
+}
+
+test("the certificates officer bulk-issues from Excel and follows the issuing live", async ({ page, browser }) => {
+  // The CEO marks a contract cohort paid, so its new trainees are ready.
+  const ceo = await (await browser.newContext()).newPage();
+  await signInAsCeo(ceo);
+  const code = await ceoCode(ceo);
+  const cohortId = await ceo.evaluate(async (twoFactorCode) => {
     const cohorts = await (await fetch("/api/backend/cohorts?type=Contract")).json();
     const id: string = cohorts.data.items[0].id;
     await fetch(`/api/backend/cohorts/${id}/contract-payment/confirm`, {
@@ -160,13 +182,7 @@ test("the certificates officer bulk-issues from Excel and follows the issuing li
     return id;
   }, code);
   await ceo.context().close();
-
-  await signIn(page, "certificates@dev.aiaetar.local");
-  await expect(page).toHaveURL("/two-factor");
-  const key = (await page.locator("code").innerText()).replace(/\s/g, "");
-  await page.locator("input[name=code]").fill(totp(key));
-  await page.locator("button[type=submit]").click();
-  await page.getByRole("button", { name: "تم، إلى لوحة التحكم" }).click();
+  await signInAsOfficer(page, browser);
 
   await page.goto("/certificates/bulk");
   const template = await page.request.get("/api/backend/certificates/bulk-issues/template");
@@ -206,7 +222,7 @@ test("the CEO finds a document waiting in the register, approves it with a 2FA c
   await page.locator("tbody tr a").first().click();
 
   await page.getByRole("button", { name: "اعتماد وإتاحة" }).first().click();
-  await page.locator("input[name=code]").fill(ceoCode());
+  await page.locator("input[name=code]").fill(await ceoCode(page));
   await page.locator("form button[type=submit]").click();
 
   await expect(page.getByRole("heading", { name: "رابط التحقق" })).toBeVisible();
@@ -214,4 +230,55 @@ test("the CEO finds a document waiting in the register, approves it with a 2FA c
   await expect(page.locator("code")).toContainText("/verify/");
   await page.getByRole("link", { name: "سجل الوثيقة" }).click();
   await expect(page.getByText("اتعتمدت واتاحت")).toBeVisible();
+});
+
+test("the officer issues a document and corrects another, and the CEO approves both from the queue", async ({ page, browser }) => {
+  await signInAsOfficer(page, browser);
+
+  // One qualification for a staff member, saved and sent for approval.
+  await page.goto("/certificates");
+  await page.getByRole("link", { name: "إصدار وثيقة" }).click();
+  await page.waitForLoadState("networkidle"); // the form only works once React has hydrated it
+  const staff: string = await page.evaluate(async () => (await (await fetch("/api/backend/people?role=Staff&pageSize=1")).json()).data.items[0].fullName);
+  await page.getByRole("searchbox").fill(staff);
+  await page.getByRole("button", { name: "بحث" }).click();
+  await page.getByRole("button", { name: new RegExp(staff) }).first().click();
+  await page.getByRole("combobox", { name: "نوع الوثيقة" }).selectOption("QLF");
+  for (const field of await page.locator("input[name^='field.']").all()) await field.fill("Hotel Operations");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "حفظ وإرسال للاعتماد" }).click();
+  await expect(page).toHaveURL(/\/certificates\/[0-9a-f-]{36}$/);
+  await expect(page.locator("section", { hasText: "بيانات الوثيقة" })).toContainText("بانتظار الاعتماد");
+
+  // A same-number correction of a valid document, with its supporting document.
+  const issued: string = await page.evaluate(async () => {
+    const list = await (await fetch("/api/backend/certificates?status=Issued&pageSize=100")).json();
+    return list.data.items.find((c: { hasPendingVersion: boolean }) => !c.hasPendingVersion).id;
+  });
+  await page.goto(`/certificates/${issued}`);
+  await page.getByRole("link", { name: /^تصحيح/ }).click();
+  await page.waitForLoadState("networkidle");
+  await page.getByText("تصحيح الاسم").click();
+  await page.locator("input[name=reason]").fill("Spelling of the family name");
+  await page.locator("input[name=file]").setInputFiles({
+    name: "id-copy.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64"),
+  });
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "إرسال التصحيح للاعتماد" }).click();
+  await expect(page.getByText(/مستني الاعتماد/)).toBeVisible();
+
+  // The CEO approves everything waiting in one go; anything flagged is left for one-by-one review.
+  const ceo = await (await browser.newContext()).newPage();
+  await signInAsCeo(ceo);
+  await ceo.goto("/approvals");
+  await ceo.waitForLoadState("networkidle");
+  await expect(ceo.getByText(/^تصحيح v\d/).first()).toBeVisible();
+  await ceo.getByRole("checkbox", { name: "اختيار الكل", exact: true }).check();
+  await ceo.getByRole("button", { name: /اعتماد المختار/ }).click();
+  await ceo.locator("input[name=code]").fill(await ceoCode(ceo));
+  await ceo.getByRole("button", { name: /^اعتماد \d/ }).click();
+  await expect(ceo.getByText(/^اتعتمد \d+/)).toBeVisible();
+  await ceo.context().close();
 });

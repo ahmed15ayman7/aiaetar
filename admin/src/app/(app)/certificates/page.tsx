@@ -1,4 +1,4 @@
-import { Upload } from "lucide-react";
+import { Award, Upload } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -50,6 +50,10 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
             <Link href="/certificates/bulk" className={buttonClass("outline")}>
               <Upload size={16} aria-hidden />
               {(await getTranslations("bulkIssue"))("title")}
+            </Link>
+            <Link href="/certificates/new" className={buttonClass("primary")}>
+              <Award size={16} aria-hidden />
+              {(await getTranslations("issue"))("open")}
             </Link>
           </div>
         ) : null}

@@ -209,5 +209,82 @@
       "suspendAck": "I understand the document shows as suspended until reinstated, and the reason is recorded under my name.",
       "chooseReason": "Choose a reason type"
     }
+  },
+  "issue": {
+    "title": "Issue a document",
+    "open": "Issue a document",
+    "subtitle": "It is saved as a draft. The number, verification code and signed PDF are made when the Chief Executive approves it.",
+    "template": "Document type",
+    "person": "Trainee",
+    "search": "Name, national ID or mobile",
+    "find": "Search",
+    "noPeople": "Nobody matches this search.",
+    "change": "Change",
+    "enrollment": "Programme enrolment",
+    "noEnrollments": "This trainee isn't enrolled in any programme. This template needs a paid enrolment.",
+    "payment": {
+      "Unpaid": "Unpaid",
+      "ReceiptSubmitted": "Receipt uploaded, awaiting confirmation",
+      "Confirmed": "Paid and confirmed",
+      "Rejected": "Receipt rejected"
+    },
+    "fieldHint": "Appears in the certificate text",
+    "eligibility": "I confirm the trainee attended, was assessed and earned this document (CERT-F02).",
+    "saveDraft": "Save as draft",
+    "saveAndSend": "Save and send for approval"
+  },
+  "correction": {
+    "title": "Correct the document (v{version})",
+    "notice": "A correction keeps the number and the QR, and goes to approval. The current version stays valid until then.",
+    "details": "Corrected details",
+    "holderNameAr": "Name in Arabic",
+    "holderName": "Name in English",
+    "programTitle": "Programme (English)",
+    "programTitleAr": "Programme (Arabic)",
+    "hours": "Hours",
+    "startDate": "From",
+    "endDate": "To",
+    "reason": "Reason",
+    "reasonType": {
+      "name": "Name correction",
+      "program": "Programme or hours correction",
+      "date": "Dates correction",
+      "other": "Other"
+    },
+    "reasonDetails": "Reason details",
+    "document": "Supporting document (CERT-F06)",
+    "documentHint": "Such as a copy of the ID or passport showing the correct name. JPEG, PNG or PDF up to 10 MB.",
+    "documentRef": "Memo or letter reference (optional)",
+    "ack": "I understand the correction goes to the Chief Executive for approval, and the reason is recorded under my name.",
+    "send": "Send correction for approval",
+    "open": "Correct (v{version})"
+  },
+  "approvals": {
+    "subtitle": "Every document and correction waiting for your decision, oldest first. Approving asks for a 2FA code.",
+    "documents": "Documents awaiting approval",
+    "empty": "Nothing is waiting for your approval.",
+    "noAccess": "Approval belongs to the Chief Executive or their delegate.",
+    "select": "Select {name}",
+    "selectAll": "Select all",
+    "kind": "Kind",
+    "newIssue": "New issue",
+    "correction": "Correction v{version}",
+    "warning": "Warning",
+    "since": "Since",
+    "approveSelected": "Approve selected ({count})",
+    "review": "Review before approving",
+    "willApprove": "{count} will be approved, of the templates: {templates}.",
+    "skipped": "{count} will be skipped; approve these on their own from the document page:",
+    "approve": "Approve {count}",
+    "done": "{approved} approved, {skipped} skipped.",
+    "warnings": {
+      "Certificates": {
+        "Warning": {
+          "NoArabicName": "No Arabic name",
+          "EnrollmentNotCompleted": "Enrolment not marked completed",
+          "NameDiffersFromFile": "Name in the file differs from the record"
+        }
+      }
+    }
   }
 }
