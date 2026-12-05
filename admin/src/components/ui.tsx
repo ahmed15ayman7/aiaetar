@@ -37,6 +37,8 @@ const statusTone: Record<string, string> = {
   Pending: "bg-pending-bg text-pending",
   Scheduled: "bg-pending-bg text-pending",
   Received: "bg-pending-bg text-pending",
+  ReceiptSubmitted: "bg-pending-bg text-pending",
+  Unpaid: "bg-draft-bg text-draft",
   InReview: "bg-pending-bg text-pending",
   Queued: "bg-pending-bg text-pending",
   Running: "bg-pending-bg text-pending",

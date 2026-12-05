@@ -881,26 +881,25 @@
   },
   "payments": {
     "title": "Payments",
-    "subtitle": "Payment requests received against programs and accreditations, with their status.",
-    "register": "Payment requests",
-    "reference": "Reference",
-    "payer": "Payer",
+    "subtitle": "Payment status of every program enrollment, from the enrollments register.",
+    "register": "Payments",
+    "reference": "Payment reference",
+    "payer": "Trainee",
     "program": "Program",
     "amount": "Amount",
     "method": "Method",
-    "submittedAt": "Submitted",
+    "submittedAt": "Receipt submitted",
     "status": {
-      "Pending": "In review",
+      "Unpaid": "Unpaid",
+      "ReceiptSubmitted": "Receipt submitted",
       "Confirmed": "Confirmed",
       "Rejected": "Rejected"
     },
-    "confirmedTotal": "Confirmed: EGP {total}",
-    "methods": {
-      "InstaPay": "InstaPay",
-      "BankTransfer": "Bank transfer",
-      "Cash": "Cash"
-    },
-    "statusLabel": "Status"
+    "statusLabel": "Status",
+    "amountDue": "Amount due",
+    "paidAmount": "Paid",
+    "differs": "differs from due",
+    "empty": "No payments match these filters."
   },
   "expenses": {
     "title": "Expenses",
@@ -1061,6 +1060,7 @@
     "filterColumn": "Filter {column}",
     "filterPlaceholder": "Filter",
     "noMatchOnPage": "No row on this page matches the column filters.",
-    "pageOnly": "Column filters apply to the rows on this page. Use the search box to search every page."
+    "pageOnly": "Column filters apply to the rows on this page. Use the search box to search every page.",
+    "pageOnlyNoSearch": "Column filters apply to the rows on this page."
   }
 }

@@ -37,6 +37,7 @@ export async function Register<T extends { id?: string }>({
   columns,
   emptyText,
   rowKey,
+  searchable = true,
 }: {
   path: string;
   endpoint: string;
@@ -49,6 +50,8 @@ export async function Register<T extends { id?: string }>({
   columns: Column<T>[];
   emptyText: string;
   rowKey: (row: T) => string;
+  // False when the backend list has no text search, so the box is not shown doing nothing.
+  searchable?: boolean;
 }) {
   const c = await getTranslations("register");
   const query = new URLSearchParams({ pageIndex: String(pageNumber(filters.page)), pageSize: "20", ...toQuery(filters) });
@@ -75,22 +78,26 @@ export async function Register<T extends { id?: string }>({
         </div>
         <form action={path} className="flex flex-wrap gap-2">
           {chips.map((chip) => (filters[chip.param] ? <input key={chip.param} type="hidden" name={chip.param} value={filters[chip.param]} /> : null))}
-          <input
-            name="q"
-            type="search"
-            defaultValue={filters.q}
-            placeholder={searchLabel}
-            aria-label={searchLabel}
-            className="h-11 w-72 max-w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-muted"
-          />
-          <button type="submit" className={buttonClass("navy")}>{c("filter")}</button>
+          {searchable && (
+            <>
+              <input
+                name="q"
+                type="search"
+                defaultValue={filters.q}
+                placeholder={searchLabel}
+                aria-label={searchLabel}
+                className="h-11 w-72 max-w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-muted"
+              />
+              <button type="submit" className={buttonClass("navy")}>{c("filter")}</button>
+            </>
+          )}
         </form>
       </div>
       <ActiveFilters
         path={path}
         filters={filters}
         items={[
-          { param: "q", label: c("search"), value: filters.q ?? "" },
+          ...(searchable ? [{ param: "q", label: c("search"), value: filters.q ?? "" }] : []),
           ...chips.map((chip) => ({ param: chip.param, label: chip.label, value: chip.options.find((o) => o.value === filters[chip.param])?.label ?? "" })),
         ]}
       />
@@ -102,6 +109,7 @@ export async function Register<T extends { id?: string }>({
         ) : (
           <DataTable
             tableId={path}
+            searchable={searchable}
             columns={columns.map((c) => c.label)}
             rows={page.items.map((row) => ({ id: rowKey(row), cells: columns.map((c) => c.cell(row)), texts: columns.map((c) => plain(c.cell(row))) }))}
           />

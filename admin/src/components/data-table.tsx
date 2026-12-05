@@ -9,7 +9,7 @@ export type TableRow = { id: string; cells: ReactNode[]; texts: string[] };
 // The register's table controls: show or hide columns (remembered per table in this browser), a text filter on each
 // column, and a row expand that lists every column in full. Filters apply to the rows on the current page only, and
 // the table says so. Searching across all pages is the register's own search box.
-export function DataTable({ tableId, columns, rows }: { tableId: string; columns: string[]; rows: TableRow[] }) {
+export function DataTable({ tableId, columns, rows, searchable = true }: { tableId: string; columns: string[]; rows: TableRow[]; searchable?: boolean }) {
   const t = useTranslations("table");
   const [hidden, setHidden] = useState<number[]>([]);
   const [filters, setFilters] = useState<string[]>(() => columns.map(() => ""));
@@ -146,7 +146,7 @@ export function DataTable({ tableId, columns, rows }: { tableId: string; columns
         </table>
         {shown.length === 0 ? <p className="py-4 text-ink-muted">{t("noMatchOnPage")}</p> : null}
       </div>
-      <p className="text-xs text-ink-muted">{t("pageOnly")}</p>
+      <p className="text-xs text-ink-muted">{searchable ? t("pageOnly") : t("pageOnlyNoSearch")}</p>
     </div>
   );
 }
