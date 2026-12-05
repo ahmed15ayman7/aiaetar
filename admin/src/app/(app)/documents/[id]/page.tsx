@@ -126,7 +126,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
                 </div>
               ) : null}
               {stamp ? (
-                <span className="pointer-events-none absolute inset-x-0 bottom-6 flex items-center justify-center">
+                <span className="pointer-events-none absolute inset-x-0 bottom-14 flex items-center justify-center">
                   <span className="-rotate-12 rounded-md border-4 border-accent px-5 py-1 text-3xl font-black tracking-widest text-accent opacity-30">{stamp}</span>
                 </span>
               ) : null}
