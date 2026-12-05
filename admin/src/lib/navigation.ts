@@ -4,18 +4,19 @@ import { Award, BadgeCheck, BookOpen, Building2, FileText, Newspaper, ScrollText
 // The dashboard's sections (design system Sidebar), each shown only to holders of a backend permission it needs.
 // Only sections whose backend exists are listed; contracts, reports, website content and the inbox join as their
 // backends are built.
-export type Section = { id: string; href: string; icon: LucideIcon; anyOf: string[] };
+// Order follows the walkthrough's sidebar; `count` names the number the sidebar shows beside a section.
+export type Section = { id: string; href: string; icon: LucideIcon; anyOf: string[]; count?: "approvals" };
 
 export const sections: Section[] = [
-  { id: "approvals", href: "/approvals", icon: Stamp, anyOf: ["certificates.approve", "payments.confirm"] },
-  { id: "certificates", href: "/certificates", icon: Award, anyOf: ["certificates.view"] },
+  { id: "individuals", href: "/individuals", icon: Users, anyOf: ["people.view"] },
+  { id: "facilities", href: "/facilities", icon: Building2, anyOf: ["facilities.view"] },
+  { id: "programs", href: "/programs", icon: BookOpen, anyOf: ["programs.manage"] },
+  { id: "certificates", href: "/certificates", icon: Award, anyOf: ["certificates.view"], count: "approvals" },
   { id: "documents", href: "/documents", icon: FileText, anyOf: ["documents.view"] },
   { id: "badges", href: "/badges", icon: BadgeCheck, anyOf: ["badges.view"] },
-  { id: "facilities", href: "/facilities", icon: Building2, anyOf: ["facilities.view"] },
-  { id: "individuals", href: "/individuals", icon: Users, anyOf: ["people.view"] },
-  { id: "programs", href: "/programs", icon: BookOpen, anyOf: ["programs.manage"] },
-  { id: "journal", href: "/journal", icon: Newspaper, anyOf: ["magazine.edit"] },
+  { id: "approvals", href: "/approvals", icon: Stamp, anyOf: ["certificates.approve", "payments.confirm"] },
   { id: "quality", href: "/quality", icon: ShieldCheck, anyOf: ["quality.view"] },
+  { id: "journal", href: "/journal", icon: Newspaper, anyOf: ["magazine.edit"] },
   { id: "audit", href: "/audit", icon: ScrollText, anyOf: ["audit.view"] },
   { id: "users", href: "/users", icon: UserCog, anyOf: ["users.manage"] },
 ];

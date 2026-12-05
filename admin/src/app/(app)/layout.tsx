@@ -6,6 +6,7 @@ import { AccountMenu } from "@/components/account-menu";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { TopSearch } from "@/components/top-search";
 import { currentUser } from "@/lib/server/current-user";
+import { backendGet } from "@/lib/server/backend";
 import { THEME_COOKIE, defaultTheme, isTheme } from "@/lib/theme";
 import { cookies } from "next/headers";
 
@@ -13,13 +14,17 @@ import { cookies } from "next/headers";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await currentUser();
   const theme = (await cookies()).get(THEME_COOKIE)?.value;
+  // The walkthrough's count badge on الشهادات: documents waiting for this user's approval.
+  const approvals = me.permissions.includes("certificates.approve")
+    ? await backendGet<{ totalItems: number }>("certificates/approvals?pageSize=1")
+    : null;
 
   // The backend lets such a session do nothing but enrol; send it straight there.
   if (me.twoFactorRequired && !me.twoFactorEnabled) redirect("/two-factor");
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar permissions={me.permissions} />
+      <Sidebar permissions={me.permissions} counts={{ approvals: approvals?.data?.totalItems ?? 0 }} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 items-center gap-3 border-b border-line bg-header px-6">
           <TopSearch permissions={me.permissions} />

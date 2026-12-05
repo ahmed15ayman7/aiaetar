@@ -113,3 +113,42 @@ Does not match yet, and is what the next passes build:
   in scope now as screens, or later once their endpoints exist?
 - Should the top-bar search be live now, or a placeholder until there is a search endpoint?
 - The PROTOTYPE role switcher: confirm it is a design aid and stays out of the build.
+
+## Rules the narration states, with timestamps
+
+Recovered from the burned-in captions (103 timestamped lines; the narration is the author's own explanation of
+each screen). These are requirements, not styling.
+
+- **[00:20]** The identity block states three promises: a unique QR per document, a record that is never deleted,
+  and permissions fixed per role.
+- **[01:10]** The count badge on الشهادات is the number of documents awaiting the signed-in user's approval.
+- **[01:40]** The theme control is auto / dark / light; the tour is mostly dark with one light chapter.
+- **[01:50]** A notification opens the page it belongs to.
+- **[02:10]** Leaving a form with unsaved changes opens its own confirmation page, not a browser dialog.
+- **[02:20]** The dashed role switcher is a preview tool, not part of the design.
+- **[02:40]** The dashboard's three quick actions (issue a document, bulk issue from Excel, verify a document)
+  appear according to the role's permissions.
+- **[02:50]** Four KPI cards: valid documents, active trainees, verifications, open non-conformities.
+- **[03:30-03:40]** Approving makes the document valid and verifiable immediately, and writes the audit entry
+  under the approver's name.
+- **[04:30]** The document-type filter lists the six approved templates.
+- **[04:50]** Active filters show as removable chips with "clear all".
+- **[05:00]** A column filter offers only the values present in that column.
+- **[05:10]** A columns button hides and shows columns.
+- **[05:20-05:30]** The row arrow opens a details pane without leaving the page: QR, verification code, program,
+  verification link, last operation.
+- **[06:00]** Conformity certificates (ISO) are issued by an independent granting body, not by the register; the
+  page carries that note.
+- **[06:20]** The live preview carries a «مسودة» stamp until the document is issued.
+- **[06:30]** Holder, program and hours come from the registration record and are never typed by hand.
+- **[06:50]** The document number and verification code are generated per the template's format, never repeat and
+  never change.
+- **[08:20]** The audit log is never deleted.
+- **[08:30]** Cancellation is its own page with an explicit irreversible warning.
+- **[10:40-11:00]** Tables show only the first seven digits of a national ID; the full number appears on
+  «إظهار», and that reveal is itself written to the audit log under the viewer's name.
+- **[16:50]** Light theme: same identity, lighter ground for long sessions; the sidebar stays navy.
+- **[17:00-17:10]** Light tables: navy header row, alternating rows, highlighted hover row; forms in two columns
+  with aligned, equal-height fields.
+- **[19:10]** One table component across the app: search, filters, sort, selection, details, export, and it turns
+  into cards when the space is tight.
