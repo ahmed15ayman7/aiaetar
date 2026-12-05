@@ -108,6 +108,27 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
             RETURNING "LastValue" AS "Value"
             """).ToListAsync(cancellationToken)).Single();
 
+    public async Task<int> NextBadgeSerialAsync(string standard, int year, CancellationToken cancellationToken = default) =>
+        (await context.Database.SqlQuery<int>($"""
+            INSERT INTO "BadgeSerialCounters" ("Standard", "Year", "LastValue") VALUES ({standard}, {year}, 1)
+            ON CONFLICT ("Standard", "Year") DO UPDATE SET "LastValue" = "BadgeSerialCounters"."LastValue" + 1
+            RETURNING "LastValue" AS "Value"
+            """).ToListAsync(cancellationToken)).Single();
+
+    public async Task<int> NextDocumentSerialAsync(string kind, int year, CancellationToken cancellationToken = default) =>
+        (await context.Database.SqlQuery<int>($"""
+            INSERT INTO "DocumentSerialCounters" ("Kind", "Year", "LastValue") VALUES ({kind}, {year}, 1)
+            ON CONFLICT ("Kind", "Year") DO UPDATE SET "LastValue" = "DocumentSerialCounters"."LastValue" + 1
+            RETURNING "LastValue" AS "Value"
+            """).ToListAsync(cancellationToken)).Single();
+
+    public async Task IncrementMagazineMetricAsync(string subject, Guid? issueId, Guid? articleId, string kind, DateOnly day, CancellationToken cancellationToken = default) =>
+        await context.Database.ExecuteSqlAsync($"""
+            INSERT INTO "MagazineMetrics" ("Id", "Subject", "IssueId", "ArticleId", "Kind", "Day", "Count")
+            VALUES ({Guid.CreateVersion7()}, {subject}, {issueId}, {articleId}, {kind}, {day}, 1)
+            ON CONFLICT ("Subject", "Kind", "Day") DO UPDATE SET "Count" = "MagazineMetrics"."Count" + 1
+            """, cancellationToken);
+
     public async Task<bool> TryClaimBulkIssueAsync(Guid jobId, DateTime now, DateTime staleBefore, CancellationToken cancellationToken = default) =>
         await context.BulkIssueJobs
             .Where(x => x.Id == jobId

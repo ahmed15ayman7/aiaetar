@@ -11,8 +11,10 @@ public class Certificate
     public Guid Id { get; set; } = Guid.CreateVersion7();
     public Guid TemplateId { get; set; }
 
-    // The holder. Facility holders arrive with R1b.
-    public Guid PersonId { get; set; }
+    // The holder: exactly one of these is set. A person holds the individual templates; a facility holds the
+    // organisation ones (R1b).
+    public Guid? PersonId { get; set; }
+    public Guid? FacilityId { get; set; }
     public Guid? EnrollmentId { get; set; }
 
     // Reserved at first approval: "TRN-001-2026-00045". Unique.
@@ -46,6 +48,7 @@ public class Certificate
 
     public CertificateTemplate? Template { get; set; }
     public Person? Person { get; set; }
+    public Facility? Facility { get; set; }
     public Enrollment? Enrollment { get; set; }
     public ICollection<CertificateVersion> Versions { get; set; } = [];
     public ICollection<CertificateEvent> Events { get; set; } = [];

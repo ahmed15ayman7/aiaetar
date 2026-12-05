@@ -220,4 +220,298 @@
   <data name="CertificateStatus.Suspended" xml:space="preserve"><value>موقوفة</value></data>
   <data name="CertificateStatus.Revoked" xml:space="preserve"><value>ملغاة</value></data>
   <data name="CertificateStatus.Expired" xml:space="preserve"><value>منتهية</value></data>
+  <data name="Facilities.NotFound" xml:space="preserve">
+    <value>المنشأة غير موجودة.</value>
+  </data>
+  <data name="Facilities.Created" xml:space="preserve">
+    <value>تمت إضافة المنشأة.</value>
+  </data>
+  <data name="Facilities.Updated" xml:space="preserve">
+    <value>تم تعديل المنشأة.</value>
+  </data>
+  <data name="Facilities.Deactivated" xml:space="preserve">
+    <value>تم إيقاف المنشأة.</value>
+  </data>
+  <data name="Facilities.DuplicateCommercialRegister" xml:space="preserve">
+    <value>فيه منشأة تانية مسجلة بنفس رقم السجل التجاري.</value>
+  </data>
+  <data name="Facilities.AlreadyInactive" xml:space="preserve">
+    <value>المنشأة دي موقوفة بالفعل.</value>
+  </data>
+  <data name="Certificates.HolderKindMismatch" xml:space="preserve">
+    <value>القالب ده مابيتصدرش لنوع الحامل ده.</value>
+  </data>
+  <data name="Certificates.FacilityInactive" xml:space="preserve">
+    <value>المنشأة دي موقوفة، فماتقدرش تستلم شهادة جديدة.</value>
+  </data>
+  <data name="Certificates.OneHolder" xml:space="preserve">
+    <value>حدد شخص أو منشأة كحامل للشهادة، مش الاتنين.</value>
+  </data>
+  <data name="Badges.NotFound" xml:space="preserve">
+    <value>البادج غير موجود.</value>
+  </data>
+  <data name="Badges.Drafted" xml:space="preserve">
+    <value>تم إنشاء مسودة البادج بالشروط الثمانية.</value>
+  </data>
+  <data name="Badges.Updated" xml:space="preserve">
+    <value>تم تعديل البادج.</value>
+  </data>
+  <data name="Badges.ConditionCompleted" xml:space="preserve">
+    <value>تم تسجيل مرفق الشرط.</value>
+  </data>
+  <data name="Badges.ConditionNotFound" xml:space="preserve">
+    <value>مفيش شرط بالرقم ده.</value>
+  </data>
+  <data name="Badges.EvidenceNotFound" xml:space="preserve">
+    <value>ارفع المرفق الأول وبعدين ابعت رقم الملف.</value>
+  </data>
+  <data name="Badges.ConditionsIncomplete" xml:space="preserve">
+    <value>{0} شروط لسه من غير مرفق. الثمانية لازم يكتملوا قبل الإرسال للاعتماد.</value>
+  </data>
+  <data name="Badges.Submitted" xml:space="preserve">
+    <value>تم إرسال البادج للاعتماد.</value>
+  </data>
+  <data name="Badges.Approved" xml:space="preserve">
+    <value>تم إصدار البادج {0}.</value>
+  </data>
+  <data name="Badges.Renewed" xml:space="preserve">
+    <value>تم تجديد البادج للإصدار {0}.</value>
+  </data>
+  <data name="Badges.Suspended" xml:space="preserve">
+    <value>تم تعليق البادج.</value>
+  </data>
+  <data name="Badges.Reinstated" xml:space="preserve">
+    <value>تم إرجاع البادج.</value>
+  </data>
+  <data name="Badges.Withdrawn" xml:space="preserve">
+    <value>تم سحب البادج. المنشأة عندها 14 يوم تشيله من قنواتها.</value>
+  </data>
+  <data name="Badges.RemovalConfirmed" xml:space="preserve">
+    <value>تم تسجيل إزالة البادج من المنشأة.</value>
+  </data>
+  <data name="Badges.NotEditable" xml:space="preserve">
+    <value>المسودة بس اللي تتعدل.</value>
+  </data>
+  <data name="Badges.NotDraft" xml:space="preserve">
+    <value>البادج ده مش مسودة.</value>
+  </data>
+  <data name="Badges.NotPending" xml:space="preserve">
+    <value>البادج ده مش مستني اعتماد.</value>
+  </data>
+  <data name="Badges.NotIssued" xml:space="preserve">
+    <value>البادج ده مش صادر.</value>
+  </data>
+  <data name="Badges.NotSuspended" xml:space="preserve">
+    <value>البادج ده مش معلق.</value>
+  </data>
+  <data name="Badges.NotWithdrawn" xml:space="preserve">
+    <value>البادج ده مش مسحوب.</value>
+  </data>
+  <data name="Badges.AlreadyWithdrawn" xml:space="preserve">
+    <value>البادج ده مسحوب بالفعل.</value>
+  </data>
+  <data name="Badges.SelfApproval" xml:space="preserve">
+    <value>اللي جهّز البادج مايعتمدوش بنفسه.</value>
+  </data>
+  <data name="Badges.TypeUnknown" xml:space="preserve">
+    <value>نوع البادج غير معروف.</value>
+  </data>
+  <data name="Badges.FacilityInactive" xml:space="preserve">
+    <value>منشأة موقوفة ماتقدرش تستلم بادج جديد.</value>
+  </data>
+  <data name="Badges.VerifyNotFound" xml:space="preserve">
+    <value>مفيش بادج بالكود ده.</value>
+  </data>
+  <data name="Documents.NotFound" xml:space="preserve">
+    <value>الوثيقة غير موجودة.</value>
+  </data>
+  <data name="Documents.KindUnknown" xml:space="preserve">
+    <value>نوع الوثيقة غير معروف.</value>
+  </data>
+  <data name="Documents.Drafted" xml:space="preserve">
+    <value>تم إنشاء مسودة الوثيقة.</value>
+  </data>
+  <data name="Documents.Updated" xml:space="preserve">
+    <value>تم تعديل الوثيقة.</value>
+  </data>
+  <data name="Documents.Submitted" xml:space="preserve">
+    <value>تم إرسال الوثيقة للاعتماد.</value>
+  </data>
+  <data name="Documents.Approved" xml:space="preserve">
+    <value>تم إصدار الوثيقة {0}.</value>
+  </data>
+  <data name="Documents.Withdrawn" xml:space="preserve">
+    <value>تم سحب الوثيقة.</value>
+  </data>
+  <data name="Documents.NotEditable" xml:space="preserve">
+    <value>المسودة بس اللي تتعدل.</value>
+  </data>
+  <data name="Documents.NotDraft" xml:space="preserve">
+    <value>الوثيقة دي مش مسودة.</value>
+  </data>
+  <data name="Documents.NotPending" xml:space="preserve">
+    <value>الوثيقة دي مش مستنية اعتماد.</value>
+  </data>
+  <data name="Documents.NotIssued" xml:space="preserve">
+    <value>الوثيقة دي مش صادرة.</value>
+  </data>
+  <data name="Documents.SelfApproval" xml:space="preserve">
+    <value>اللي جهّز الوثيقة مايعتمدوهاش بنفسه.</value>
+  </data>
+  <data name="Documents.VerifyNotFound" xml:space="preserve">
+    <value>مفيش وثيقة بالكود ده.</value>
+  </data>
+  <data name="Documents.EnrollmentRequired" xml:space="preserve">
+    <value>بيان النتائج بيتولّد من تسجيل: ابعت رقمه.</value>
+  </data>
+  <data name="Documents.EnrollmentNotFound" xml:space="preserve">
+    <value>التسجيل ده مش موجود.</value>
+  </data>
+  <data name="Documents.EnrollmentIncomplete" xml:space="preserve">
+    <value>التسجيل لسه مكتملش، فمفيش نتائج تتكتب.</value>
+  </data>
+  <data name="Documents.FacilityRequired" xml:space="preserve">
+    <value>التقرير ده بيخص منشأة: ابعت رقمها.</value>
+  </data>
+  <data name="Documents.PersonRequired" xml:space="preserve">
+    <value>التقرير ده بيخص شخص: ابعت رقمه.</value>
+  </data>
+  <data name="Documents.SourceMissing" xml:space="preserve">
+    <value>ارفع التقرير نفسه الأول وبعدين ابعت رقم الملف.</value>
+  </data>
+  <data name="Documents.SourceNotFound" xml:space="preserve">
+    <value>الملف المرفوع ده مش موجود.</value>
+  </data>
+  <data name="Documents.Disclaimer" xml:space="preserve">
+    <value>وثيقة صادرة عن المعهد الأمريكي للتعليم التطبيقي. يمكن التحقق من صحتها من الصفحة دي.</value>
+  </data>
+  <data name="Certificates.BatchNotFound" xml:space="preserve">
+    <value>الدفعة دي مش موجودة.</value>
+  </data>
+  <data name="Certificates.BatchNotCompleted" xml:space="preserve">
+    <value>الدفعة لسه مخلصتش الإصدار، فمفيش محضر يتطبع.</value>
+  </data>
+  <data name="Certificates.BatchUnconfirmed" xml:space="preserve">
+    <value>غير معتمد</value>
+  </data>
+  <data name="Magazine.CategoryCreated" xml:space="preserve">
+    <value>تم إنشاء التصنيف.</value>
+  </data>
+  <data name="Magazine.CategoryUpdated" xml:space="preserve">
+    <value>تم تعديل التصنيف.</value>
+  </data>
+  <data name="Magazine.CategoryNotFound" xml:space="preserve">
+    <value>التصنيف ده مش موجود.</value>
+  </data>
+  <data name="Magazine.CategoryTaken" xml:space="preserve">
+    <value>الـ slug ده مستخدم بالفعل.</value>
+  </data>
+  <data name="Magazine.IssueCreated" xml:space="preserve">
+    <value>تم إنشاء مسودة العدد.</value>
+  </data>
+  <data name="Magazine.IssueUpdated" xml:space="preserve">
+    <value>تم تعديل العدد.</value>
+  </data>
+  <data name="Magazine.IssueNotFound" xml:space="preserve">
+    <value>العدد ده مش موجود.</value>
+  </data>
+  <data name="Magazine.IssuePublished" xml:space="preserve">
+    <value>العدد منشور بالفعل ومينفعش يتعدل.</value>
+  </data>
+  <data name="Magazine.IssueScheduled" xml:space="preserve">
+    <value>تم جدولة العدد.</value>
+  </data>
+  <data name="Magazine.IssuePublishedNow" xml:space="preserve">
+    <value>تم نشر العدد.</value>
+  </data>
+  <data name="Magazine.PdfMissing" xml:space="preserve">
+    <value>ارفع PDF العدد قبل الجدولة أو النشر.</value>
+  </data>
+  <data name="Magazine.ScheduleInPast" xml:space="preserve">
+    <value>اختار وقت في المستقبل.</value>
+  </data>
+  <data name="Magazine.BadMonth" xml:space="preserve">
+    <value>الشهر لازم يكون من 1 لـ 12.</value>
+  </data>
+  <data name="Magazine.BadNumber" xml:space="preserve">
+    <value>اكتب رقم العدد والسنة.</value>
+  </data>
+  <data name="Magazine.NumberTaken" xml:space="preserve">
+    <value>رقم العدد ده مستخدم بالفعل.</value>
+  </data>
+  <data name="Magazine.MonthTaken" xml:space="preserve">
+    <value>فيه عدد موجود بالفعل للشهر ده.</value>
+  </data>
+  <data name="Magazine.PagesEmpty" xml:space="preserve">
+    <value>ابعت صفحة واحدة على الأقل.</value>
+  </data>
+  <data name="Magazine.PagesDuplicate" xml:space="preserve">
+    <value>فيه صفحتين بنفس الرقم.</value>
+  </data>
+  <data name="Magazine.PagesStored" xml:space="preserve">
+    <value>تم تخزين صور الصفحات.</value>
+  </data>
+  <data name="Magazine.ArticleCreated" xml:space="preserve">
+    <value>تم إنشاء مسودة المقال.</value>
+  </data>
+  <data name="Magazine.ArticleUpdated" xml:space="preserve">
+    <value>تم تعديل المقال.</value>
+  </data>
+  <data name="Magazine.ArticleNotFound" xml:space="preserve">
+    <value>المقال ده مش موجود.</value>
+  </data>
+  <data name="Magazine.ArticlePublished" xml:space="preserve">
+    <value>المقال منشور بالفعل.</value>
+  </data>
+  <data name="Magazine.ArticlePublishedNow" xml:space="preserve">
+    <value>تم نشر المقال.</value>
+  </data>
+  <data name="Magazine.ConsentRequired" xml:space="preserve">
+    <value>لازم توافق على سياسة النشر قبل إرسال المقال.</value>
+  </data>
+  <data name="Magazine.EmailInvalid" xml:space="preserve">
+    <value>الإيميل ده شكله مش مظبوط.</value>
+  </data>
+  <data name="Magazine.FileMissing" xml:space="preserve">
+    <value>ارفع ملف المقال (Word أو PDF) الأول.</value>
+  </data>
+  <data name="Magazine.SubmissionReceived" xml:space="preserve">
+    <value>تم استلام المقال. رقم المتابعة {0}.</value>
+  </data>
+  <data name="Magazine.SubmissionNotFound" xml:space="preserve">
+    <value>مفيش طلب مطابق للينك ده.</value>
+  </data>
+  <data name="Magazine.RevisionNotAllowed" xml:space="preserve">
+    <value>النسخة الجديدة تتبعت بس والمقال تحت المراجعة أو بعد طلب تعديلات.</value>
+  </data>
+  <data name="Magazine.RevisionReceived" xml:space="preserve">
+    <value>تم استلام النسخة {0}.</value>
+  </data>
+  <data name="Magazine.DecisionInvalid" xml:space="preserve">
+    <value>المرحلة دي مينفعش تتحدد من هنا.</value>
+  </data>
+  <data name="Magazine.DecisionRecorded" xml:space="preserve">
+    <value>تم تسجيل القرار.</value>
+  </data>
+  <data name="Magazine.NotAccepted" xml:space="preserve">
+    <value>الطلبات المقبولة بس هي اللي تتجدول في عدد.</value>
+  </data>
+  <data name="Magazine.SubmissionScheduled" xml:space="preserve">
+    <value>تم جدولة الطلب في العدد.</value>
+  </data>
+  <data name="Magazine.AlreadySubscribed" xml:space="preserve">
+    <value>الإيميل ده مشترك بالفعل.</value>
+  </data>
+  <data name="Magazine.SubscriptionPending" xml:space="preserve">
+    <value>فاضل خطوة: افتح لينك التأكيد اللي بعتناه.</value>
+  </data>
+  <data name="Magazine.SubscriptionConfirmed" xml:space="preserve">
+    <value>تم تأكيد الاشتراك.</value>
+  </data>
+  <data name="Magazine.SubscriptionNotFound" xml:space="preserve">
+    <value>لينك الاشتراك ده مش صحيح.</value>
+  </data>
+  <data name="Magazine.Unsubscribed" xml:space="preserve">
+    <value>تم إلغاء الاشتراك. مش هيوصلك أعداد تانية.</value>
+  </data>
 </root>

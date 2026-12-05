@@ -1,0 +1,91 @@
+# The other documents (R1b)
+
+A certificate and a badge are two kinds of document. This is the rest of the register: the documents the institute
+issues that are neither. Every one of them carries a number, a QR that resolves to a public page, an approval by a
+second person, and the same states as a certificate (`Draft`, `PendingApproval`, `Issued`, `Withdrawn`).
+
+## Kinds
+
+| Kind | Code | Holder | Where it comes from |
+| --- | --- | --- | --- |
+| `ResultsTranscript` | `TRN` | Person | Generated: programme, modules and hours from the enrollment's programme, completion date from the enrollment. Refused until the enrollment is completed. |
+| `ProfessionalAssessment` | `PAR` | Person | A form filled in inside the system: the summary is what the assessor writes. |
+| `ReadinessAssessment` | `RAR` | Facility | Prepared outside, uploaded as a PDF. |
+| `InternalAudit` | `IAR` | Facility | Prepared outside, uploaded as a PDF. |
+| `ImplementationSupport` | `ISR` | Facility | Prepared outside, uploaded as a PDF. |
+| `FollowUp` | `FIR` | Facility | Prepared outside, uploaded as a PDF. |
+
+The four uploaded kinds cannot be drafted without their PDF: upload it through `POST /documents/files` first, then
+send its file id as `sourceFileId`. Submission refuses a report whose PDF is missing.
+
+## The transcript
+
+A results transcript is not typed in. `POST /documents` with `kind: ResultsTranscript` and an `enrollmentId` reads the
+enrollment, its cohort, the programme and the programme's modules, and stores a snapshot:
+
+- English: `Programme: {title} ({hours} hours). Cohort {code}. Completed {date}. Modules: 1. {title} ({h}h); ...`
+- Arabic: the same with the programme's and modules' Arabic titles.
+
+Hours come from the modules when the programme has any, otherwise from the programme's own hours. The holder name is
+the person's name as it was at drafting, so a later rename never rewrites an issued transcript.
+
+## Lifecycle
+
+`Draft` → `submit` → `PendingApproval` → `approve` (second factor, and never the preparer) → `Issued` → `withdraw`
+(second factor, with a reason) → `Withdrawn`.
+
+The number is `DOC-{code}-{year}-{00001}`, allocated atomically through `DocumentSerialCounters` at approval. The
+verify code is 10 characters from the QR alphabet, the same rule as certificates and badges, and resolves to
+`/verify/document/{code}`.
+
+## Public page
+
+`GET /api/v1/public/documents/{code}`, anonymous, behind the verify rate limit and `noindex`. It returns the status
+in public words (`Valid`, `Withdrawn`, `Expired`), the kind name, the title, the holder, the number and the dates.
+A draft or a document waiting for approval is not on the page at all: it answers 404.
+
+## Permissions
+
+| Permission | Who has it | Second factor |
+| --- | --- | --- |
+| `documents.view` | CEO, Education Manager, Certificates Officer, Quality Manager | no |
+| `documents.draft` | Certificates Officer | yes |
+| `documents.approve` | CEO | yes |
+
+## API
+
+| Method | Route | Permission |
+| --- | --- | --- |
+| GET | `/api/v1/documents` | `documents.view` |
+| GET | `/api/v1/documents/{id}` | `documents.view` |
+| POST | `/api/v1/documents` | `documents.draft` |
+| PUT | `/api/v1/documents/{id}` | `documents.draft` |
+| POST | `/api/v1/documents/{id}/submit` | `documents.draft` |
+| POST | `/api/v1/documents/files` | `documents.draft` |
+| POST | `/api/v1/documents/{id}/approve` | `documents.approve` |
+| POST | `/api/v1/documents/{id}/withdraw` | `documents.approve` |
+| GET | `/api/v1/public/documents/{code}` | anonymous |
+
+## Migration
+
+`AddDocuments` creates `Documents` and `DocumentSerialCounters`. No foreign key to people or facilities: the holder
+is stored as a name snapshot plus an id, so a document keeps saying what it said when it was issued.
+
+## Tests
+
+`Aiaetar.WebAPI.Tests/Integration/Controllers/DocumentTests.cs` — six tests: the transcript generated from a completed
+enrollment, refusal for an enrollment that has not completed and for an unknown one, the uploaded report's PDF
+requirement and its facility requirement, the CEO approval and the public page, the preparer's approval refused and
+withdrawal visible on the page, and a draft absent from the public page.
+
+## Deviations and gaps
+
+- **The cover page is not composed.** The scope says the four uploaded reports get a cover page with the number, the
+  QR and the digital signature added by the system. This slice stores the PDF, the number and the QR and keeps them
+  linked; composing a cover page onto an uploaded PDF needs the PDF pipeline (it belongs with the R2 document
+  rendering work). Nothing here claims the cover page exists.
+- **Certificates and badges are not rows in `Documents`.** The scope describes a Document as the common idea, with a
+  certificate and a badge as two kinds of it. Rewriting certificates and badges onto one table would touch the whole
+  certificate lifecycle and its tests for no behaviour the user can see, so the register is separate and shares the
+  lifecycle, the number scheme, the QR rule and the public page shape instead. If a single register is wanted later,
+  this is the point to fold them in.

@@ -30,6 +30,11 @@ public interface IUnitOfWork : IAsyncDisposable
     // The next serial for a template in a year, atomically: two approvals at once never get the same number.
     Task<int> NextCertificateSerialAsync(string templateCode, int year, CancellationToken cancellationToken = default);
 
+    // The next badge number for a standard and year: one atomic upsert, like the certificate counter.
+    Task<int> NextBadgeSerialAsync(string standard, int year, CancellationToken cancellationToken = default);
+    Task<int> NextDocumentSerialAsync(string kind, int year, CancellationToken cancellationToken = default);
+    Task IncrementMagazineMetricAsync(string subject, Guid? issueId, Guid? articleId, string kind, DateOnly day, CancellationToken cancellationToken = default);
+
     // Claims a pending certificate PDF for rendering by counting the attempt, only if no other worker counted it
     // first. Lets more than one API instance run the PDF job without rendering the same version twice.
     Task<bool> TryClaimPdfRenderAsync(Guid versionId, int expectedAttempts, DateTime now, CancellationToken cancellationToken = default);

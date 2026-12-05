@@ -32,6 +32,7 @@ public static class MockDataSeeder
     {
         await SeedUsersAsync(context);
         await SeedPeopleAsync(context, encryptor);
+        await SeedFacilitiesAsync(context);
         await SeedProgramsAsync(context);
         await SeedCertificatesAsync(context);
         await SeedFilesAsync(context, storage);
@@ -794,4 +795,51 @@ public static class MockDataSeeder
         AccessFailedCount = lockedOut ? 5 : 0,
         LastLoginAt = isActive ? DateTime.UtcNow.AddDays(-2) : null,
     };
+
+    // The facilities the institute deals with (R1b): the contract cohorts' organisations and the facility certificate
+    // holders, with the edge cases the registry screens must survive.
+    public static async Task SeedFacilitiesAsync(AiaetarDbContext context)
+    {
+        if (await context.Facilities.AnyAsync()) return;
+
+        var now = DateTime.UtcNow;
+        Facility New(string name, string? nameAr, string? register, string? activity, string? activityAr) => new()
+        {
+            Name = name,
+            NameAr = nameAr,
+            CommercialRegister = register,
+            Activity = activity,
+            ActivityAr = activityAr,
+            SearchText = string.Join(' ', new[] { name, nameAr, register, activity, activityAr }.Where(v => !string.IsNullOrWhiteSpace(v))).ToLowerInvariant(),
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+
+        var redSea = New("Red Sea Hospitality Group", "مجموعة البحر الأحمر للضيافة", "CR-2019-44821", "Hotels and resorts", "فنادق ومنتجعات");
+        redSea.Email = "quality@redseahospitality.example";
+        redSea.Phone = "+20653440011";
+        redSea.Address = "Corniche Road, Hurghada";
+        redSea.AddressAr = "طريق الكورنيش، الغردقة";
+        redSea.Sites = "Hurghada resort, Sahl Hasheesh branch";
+        redSea.SitesAr = "منتجع الغردقة، فرع سهل حشيش";
+
+        var nile = New("Nile Catering Services", "النيل لخدمات التموين", "CR-2021-77105", "Food service and catering", "خدمات التموين والأغذية");
+        nile.Email = "ops@nilecatering.example";
+        nile.Phone = "+20227334455";
+        nile.Sites = "Central kitchen, Zamalek outlet";
+        nile.SitesAr = "المطبخ المركزي، فرع الزمالك";
+
+        var oasis = New("Oasis Travel", "واحة للسفر", null, "Travel and tourism", "سفر وسياحة");
+
+        // Edge cases: retired (still holds its register and its issued certificates), a 200-character name in both
+        // languages, and a facility with no contact details at all.
+        var retired = New("Delta Tours (retired)", "دلتا تورز", "CR-2015-10022", "Travel agency", "وكالة سفر");
+        retired.IsActive = false;
+
+        var longName = New(new string('A', 200), new string('ب', 200), "CR-2024-99999", "Hospitality training", "تدريب فندقي");
+        var bare = New("Sinai Diving Centre", "مركز سيناء للغوص", null, "Diving and water sports", "غوص ورياضات مائية");
+
+        context.Facilities.AddRange(redSea, nile, oasis, retired, longName, bare);
+        await context.SaveChangesAsync();
+    }
 }
