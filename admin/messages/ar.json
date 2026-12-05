@@ -17,7 +17,9 @@
     "themeToLight": "التبديل إلى المظهر الفاتح",
     "themeToDark": "التبديل إلى المظهر الداكن",
     "searchPages": "ابحث عن قسم أو صفحة",
-    "noMatches": "لا نتائج"
+    "noMatches": "لا نتائج",
+    "theme": "المظهر",
+    "themeAuto": "زي الجهاز"
   },
   "auth": {
     "signInTitle": "تسجيل الدخول",
@@ -650,7 +652,17 @@
     "auditIssued": "اتعتمد واتاح",
     "auditWithdrawn": "اتسحب",
     "auditNote": "بنعرض بس الحالات الموجودة في سجل الوثيقة. السجل الكامل لكل إجراء محتاج endpoint لأحداث الوثائق، وده لسه مش موجود في الـ backend.",
-    "copyLink": "رابط التحقق"
+    "copyLink": "رابط التحقق",
+    "stepsLabel": "الخطوات",
+    "stepType": "النوع",
+    "stepHolder": "صاحب الوثيقة",
+    "stepData": "البيانات",
+    "stepReview": "المراجعة",
+    "howUploaded": "ملف PDF متجهز برّه النظام",
+    "howGenerated": "بيتولّد من تسجيل مكتمل",
+    "howWritten": "بتتكتب هنا",
+    "reviewNote": "ده بيحفظ مسودة. مفيش حاجة بتتنشر غير بعد الاعتماد.",
+    "chooseFile": "ارفع ملف التقرير PDF الأول"
   },
   "bulkIssues": {
     "title": "دفعات الإصدار الجماعي",

@@ -5,6 +5,7 @@ export function LineChart({
   lastYear,
   label,
   seriesLabels,
+  monthLabels,
   width = 900,
   height = 240,
 }: {
@@ -12,10 +13,11 @@ export function LineChart({
   lastYear: number[];
   label: string;
   seriesLabels: [string, string];
+  monthLabels?: string[];
   width?: number;
   height?: number;
 }) {
-  const pad = { top: 16, bottom: 26, start: 8, end: 8 };
+  const pad = { top: 16, bottom: 26, start: 24, end: 24 };
   const max = Math.max(...thisYear, ...lastYear) * 1.1;
   const step = (width - pad.start - pad.end) / (thisYear.length - 1);
   const y = (v: number) => pad.top + (1 - v / max) * (height - pad.top - pad.bottom);
@@ -40,7 +42,7 @@ export function LineChart({
         ))}
         {thisYear.map((_, i) => (
           <text key={i} x={pad.start + i * step} y={height - 8} textAnchor="middle" className="fill-ink-muted" fontSize="11">
-            {i + 1}
+            {monthLabels?.[i] ?? i + 1}
           </text>
         ))}
       </svg>

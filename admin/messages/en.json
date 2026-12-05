@@ -17,7 +17,9 @@
     "themeToLight": "Switch to the light theme",
     "themeToDark": "Switch to the dark theme",
     "searchPages": "Jump to a section or page",
-    "noMatches": "No matches"
+    "noMatches": "No matches",
+    "theme": "Theme",
+    "themeAuto": "Match the system"
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -650,7 +652,17 @@
     "auditIssued": "Approved and published",
     "auditWithdrawn": "Withdrawn",
     "auditNote": "Only the states the document record holds are shown. A full per-action trail needs a document events endpoint, which the backend does not have yet.",
-    "copyLink": "Verification link"
+    "copyLink": "Verification link",
+    "stepsLabel": "Steps",
+    "stepType": "Type",
+    "stepHolder": "Holder",
+    "stepData": "Data",
+    "stepReview": "Review",
+    "howUploaded": "A PDF prepared outside the system",
+    "howGenerated": "Generated from a completed enrollment",
+    "howWritten": "Written here",
+    "reviewNote": "This saves a draft. Nothing is published until it is approved.",
+    "chooseFile": "Upload the report PDF first"
   },
   "bulkIssues": {
     "title": "Bulk issue batches",
