@@ -20,6 +20,10 @@ public class UserSessionWithSpecs : BaseSpecification<UserSession>
         ApplyOrderByDescending(x => x.LastUsedAt);
     }
 
+    // This session, if it is still live: checked on every request, so a revoked session stops at once.
+    public static UserSessionWithSpecs Live(Guid id, Guid userId, DateTime now) =>
+        new(x => x.Id == id && x.UserId == userId && x.RevokedAt == null && x.ExpiresAt > now);
+
     // Every session this user ever opened (for "is this their first sign-in at all?").
     public static UserSessionWithSpecs AllOf(Guid userId) => new(x => x.UserId == userId);
 

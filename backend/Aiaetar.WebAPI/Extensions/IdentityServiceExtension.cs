@@ -11,9 +11,11 @@ using Aiaetar.Data.Entities;
 using Aiaetar.Data.Security;
 using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Services.AuthService;
+using Aiaetar.Services.Services.TokenService;
 using Aiaetar.Services.Settings;
 using Aiaetar.Services.Validators;
 using Aiaetar.WebAPI.Authorization;
+using Aiaetar.WebAPI.Helpers;
 
 namespace Aiaetar.WebAPI.Extensions;
 
@@ -77,6 +79,27 @@ public static class IdentityServiceExtension
                     ValidateLifetime = true,
                     ClockSkew = TimeSpan.FromSeconds(30),
                     NameClaimType = "name",
+                };
+                options.Events = new JwtBearerEvents
+                {
+                    // Browsers can't set headers on a WebSocket, so SignalR sends the token in the query string.
+                    OnMessageReceived = context =>
+                    {
+                        if (context.HttpContext.Request.Path.StartsWithSegments("/hubs")
+                            && context.Request.Query["access_token"].ToString() is { Length: > 0 } token)
+                            context.Token = token;
+                        return Task.CompletedTask;
+                    },
+
+                    // A signed-out or revoked session stops on its next request, not when its 15-minute token expires.
+                    OnTokenValidated = async context =>
+                    {
+                        var principal = context.Principal!;
+                        if (principal.GetUserIdOrNull() is not { } userId
+                            || !Guid.TryParse(principal.FindFirst(TokenService.SessionClaim)?.Value, out var sessionId)
+                            || !await context.HttpContext.RequestServices.GetRequiredService<IAuthService>().IsSessionLiveAsync(userId, sessionId))
+                            context.Fail("The session has ended.");
+                    },
                 };
             });
 

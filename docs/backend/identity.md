@@ -5,6 +5,7 @@ Status: **done** in `backend/`. Covered by integration tests (`Aiaetar.WebAPI.Te
 ## How access works
 
 - **Role template + exceptions.** A user has one role template (`Aiaetar.Services/Authorization/RoleTemplates.cs`, from the scope's R1 role matrix). Per-user grants add permissions and per-user denials remove them. The catalog of 22 permissions is in `Permissions.cs`.
+- **Sessions are checked live too.** Every request checks that the token's session (`sid`) is still open, so signing out, revoking a session or a password change stops its access token at once.
 - **Checked live on every request.** Each endpoint names one permission policy. `PermissionAuthorizationHandler` reads the user's effective permissions from Redis, falling back to the database. Every write that changes access clears that cache key. So a removed permission or a deactivated account stops working on the next request, not when the token expires.
 - **Two-factor where the scope requires it.** Permissions marked `RequiresTwoFactor` are honoured only on a session that passed 2FA (`amr` claim = `mfa`). This covers:
   - issuing, approving and revoking certificates;
@@ -64,6 +65,7 @@ The admin app (BFF) keeps the refresh token in an HttpOnly + Secure cookie and n
 - Recovery codes are stored only as keyed hashes, and each works once.
 - Wrong codes count toward the same lockout as wrong passwords (5 failures, 15 minutes). This holds across fresh sign-in challenges, and when turning 2FA off or issuing new recovery codes.
 - A password reset email goes out at most once an hour per account.
+- Turning 2FA off ends every other session of the account.
 - Only a `users.grant-sensitive` holder may change the permission exceptions of someone who holds a sensitive permission.
 
 Every response is a `ServiceResult` with a stable `errorCode`, including 401, 403 and 429. Clients branch on the `errorCode`, never on the message. Messages follow `Accept-Language` (`ar` or `en`).

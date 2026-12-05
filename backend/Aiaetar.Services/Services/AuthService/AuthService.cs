@@ -362,7 +362,7 @@ public class AuthService(
         });
     }
 
-    public async Task<ServiceResult> DisableTwoFactorAsync(Guid userId, TwoFactorCodeDto dto)
+    public async Task<ServiceResult> DisableTwoFactorAsync(Guid userId, Guid sessionId, TwoFactorCodeDto dto)
     {
         logger.LogInformation("User {UserId} disabling two-factor authentication", userId);
         var user = await userManager.FindByIdAsync(userId.ToString());
@@ -381,6 +381,10 @@ public class AuthService(
 
         await userManager.SetTwoFactorEnabledAsync(user, false);
         await userManager.ResetAuthenticatorKeyAsync(user);
+
+        // Sessions opened with the second factor would keep it: everywhere else signs in again with the password only.
+        var ended = await unitOfWork.RevokeUserSessionsAsync(userId, Now, exceptSessionId: sessionId);
+        logger.LogInformation("Two-factor disabled for user {UserId}; {Count} other sessions ended", userId, ended);
         return ServiceResult.Ok(localizer["Auth.TwoFactorDisabled"]);
     }
 
@@ -434,6 +438,10 @@ public class AuthService(
 
         return ServiceResult.Ok(localizer["Auth.SessionRevoked"]);
     }
+
+    // shortcut: one primary-key lookup per authenticated request; cache it in Redis (cleared on revoke) if it shows in traces.
+    public async Task<bool> IsSessionLiveAsync(Guid userId, Guid sessionId) =>
+        await unitOfWork.Repository<UserSession, Guid>().CountWithSpecAsync(UserSessionWithSpecs.Live(sessionId, userId, Now)) > 0;
 
     public async Task<ServiceResult> RevokeOtherSessionsAsync(Guid userId, Guid currentSessionId)
     {

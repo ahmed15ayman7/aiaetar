@@ -24,7 +24,10 @@ public interface IAuthService
 
     Task<ServiceResult<TwoFactorSetupDto>> GetTwoFactorSetupAsync(Guid userId);
     Task<ServiceResult<TwoFactorEnabledDto>> EnableTwoFactorAsync(Guid userId, Guid sessionId, TwoFactorCodeDto dto, ClientInfo client);
-    Task<ServiceResult> DisableTwoFactorAsync(Guid userId, TwoFactorCodeDto dto);
+    Task<ServiceResult> DisableTwoFactorAsync(Guid userId, Guid sessionId, TwoFactorCodeDto dto);
+
+    // Whether the session an access token belongs to is still open (not signed out, revoked or expired).
+    Task<bool> IsSessionLiveAsync(Guid userId, Guid sessionId);
     Task<ServiceResult<RecoveryCodesDto>> RegenerateRecoveryCodesAsync(Guid userId, TwoFactorCodeDto dto);
 
     Task<ServiceResult<IReadOnlyList<SessionDto>>> GetSessionsAsync(Guid userId, Guid currentSessionId);

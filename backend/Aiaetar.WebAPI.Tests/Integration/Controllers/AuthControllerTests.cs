@@ -222,4 +222,40 @@ public class AuthControllerTests
         me["data"]!["fullName"]!.GetValue<string>().Should().Be("مدير قطاع التعليم");
         me["data"]!["roleDisplayName"]!.GetValue<string>().Should().Be("مدير قطاع التعليم والتأهيل");
     }
+
+    [Fact]
+    public async Task An_access_token_stops_working_as_soon_as_its_session_is_signed_out()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (other, _) = await client.LoginAsync("education@dev.aiaetar.local");
+        var (access, _) = await client.LoginAsync("education@dev.aiaetar.local");
+
+        var (before, _) = await client.SendAsync(HttpMethod.Get, "/api/v1/auth/me", token: other);
+        await client.SendAsync(HttpMethod.Delete, "/api/v1/auth/sessions", token: access);
+        var (after, body) = await client.SendAsync(HttpMethod.Get, "/api/v1/auth/me", token: other);
+        var (current, _) = await client.SendAsync(HttpMethod.Get, "/api/v1/auth/me", token: access);
+
+        before.Should().Be(HttpStatusCode.OK);
+        after.Should().Be(HttpStatusCode.Unauthorized, "the token is still unexpired, but its session is gone");
+        body.ErrorCode().Should().NotBeNullOrEmpty();
+        current.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Turning_two_factor_off_signs_out_every_other_session()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (other, _) = await client.LoginAsync("education@dev.aiaetar.local");
+        var (access, key) = await CertificateLifecycleTests.SignInWithTwoFactorAsync(client, "education@dev.aiaetar.local");
+
+        var (disabled, _) = await client.SendAsync(HttpMethod.Post, "/api/v1/auth/2fa/disable", new { code = Totp.Now(key) }, access);
+        var (otherAfter, _) = await client.SendAsync(HttpMethod.Get, "/api/v1/auth/me", token: other);
+        var (currentAfter, _) = await client.SendAsync(HttpMethod.Get, "/api/v1/auth/me", token: access);
+
+        disabled.Should().Be(HttpStatusCode.OK);
+        otherAfter.Should().Be(HttpStatusCode.Unauthorized);
+        currentAfter.Should().Be(HttpStatusCode.OK);
+    }
 }

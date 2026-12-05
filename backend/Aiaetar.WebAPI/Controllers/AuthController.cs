@@ -114,7 +114,7 @@ public class AuthController(IAuthService authService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> DisableTwoFactor([FromBody] TwoFactorCodeDto dto) =>
-        new ResultActionResult(await authService.DisableTwoFactorAsync(User.GetUserId(), dto));
+        new ResultActionResult(await authService.DisableTwoFactorAsync(User.GetUserId(), User.GetSessionId(), dto));
 
     [HttpPost("2fa/recovery-codes")]
     [Authorize]
