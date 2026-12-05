@@ -33,7 +33,7 @@ Rules for code inside `admin/`. They are TypeScript/Next.js only; the backend's 
 ## Code
 
 - **Server components by default.** Add `"use client"` only where there is state or an event handler.
-- **No new dependency without a call site.** The stack is Next, next-intl, Tailwind, lucide-react and qrcode.
+- **No new dependency without a call site.** The stack is Next, next-intl, Tailwind, lucide-react, qrcode and @microsoft/signalr (live bulk-issue progress, over SSE or long polling through the BFF).
 - **Tests:**
   - Unit tests (Vitest) go in `test/` for pure logic.
   - End-to-end flows (Playwright) go in `e2e/`, against the real backend.

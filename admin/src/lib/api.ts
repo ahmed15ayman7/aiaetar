@@ -10,10 +10,12 @@ export type ApiResult<T> = {
 
 async function call<T>(url: string, method: string, body?: unknown): Promise<ApiResult<T>> {
   try {
+    // A FormData body (file upload) sets its own multipart content type.
+    const form = body instanceof FormData;
     const response = await fetch(url, {
       method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined || form ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : form ? body : JSON.stringify(body),
     });
     return (await response.json()) as ApiResult<T>;
   } catch {
@@ -24,6 +26,7 @@ async function call<T>(url: string, method: string, body?: unknown): Promise<Api
 export const api = {
   get: <T>(path: string) => call<T>(`/api/backend/${path}`, "GET"),
   post: <T>(path: string, body?: unknown) => call<T>(`/api/backend/${path}`, "POST", body ?? {}),
+  upload: <T>(path: string, form: FormData) => call<T>(`/api/backend/${path}`, "POST", form),
   // login, login/2fa, 2fa/enable, logout: the calls whose tokens the BFF keeps in cookies.
   session: <T>(action: string, body?: unknown) => call<T>(`/api/session/${action}`, "POST", body ?? {}),
 };

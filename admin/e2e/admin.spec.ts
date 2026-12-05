@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { totp } from "./totp";
+import { xlsx } from "./xlsx";
 
 const PASSWORD = "Aiaetar-Dev-2026";
 const CEO_KEY = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
@@ -134,4 +135,60 @@ test("an expired access token is refreshed quietly, even by requests arriving to
   const after = (await context.cookies()).find((c) => c.name === "aiaetar_rt")?.value;
   expect(after).toBeTruthy();
   expect(after).not.toBe(before);
+});
+
+test("the certificates officer bulk-issues from Excel and follows the issuing live", async ({ page, browser }) => {
+  // The CEO resets the officer's 2FA (so the test reruns) and marks a contract cohort paid, so its new trainees are ready.
+  const ceo = await (await browser.newContext()).newPage();
+  await signInAsCeo(ceo);
+  const code = [0, 1, -1, 2, -2].map((step) => totp(CEO_KEY, Date.now() + step * 30_000)).find((c) => !usedCeoCodes.has(c))!;
+  usedCeoCodes.add(code);
+  const cohortId = await ceo.evaluate(async (twoFactorCode) => {
+    const list = await (await fetch("/api/backend/users?search=certificates@dev.aiaetar.local")).json();
+    await fetch(`/api/backend/users/${list.data.items[0].id}/2fa/reset`, { method: "POST" });
+    const cohorts = await (await fetch("/api/backend/cohorts?type=Contract")).json();
+    const id: string = cohorts.data.items[0].id;
+    await fetch(`/api/backend/cohorts/${id}/contract-payment/confirm`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ paymentRef: "E2E-BULK", twoFactorCode }),
+    }); // already paid on a rerun: that answer doesn't matter
+    return id;
+  }, code);
+  await ceo.context().close();
+
+  await signIn(page, "certificates@dev.aiaetar.local");
+  await expect(page).toHaveURL("/two-factor");
+  const key = (await page.locator("code").innerText()).replace(/\s/g, "");
+  await page.locator("input[name=code]").fill(totp(key));
+  await page.locator("button[type=submit]").click();
+  await page.getByRole("button", { name: "تم، إلى لوحة التحكم" }).click();
+
+  await page.goto("/certificates/bulk");
+  const template = await page.request.get("/api/backend/certificates/bulk-issues/template");
+  expect(template.headers()["content-type"]).toContain("spreadsheetml");
+
+  const header = ["Full name (English) / الاسم بالإنجليزية", "Full name (Arabic) / الاسم بالعربية", "ID type (NationalId or Passport) / نوع الهوية",
+    "ID number / رقم الهوية", "Nationality (EG) / الجنسية", "Mobile / الموبايل", "Email / البريد الإلكتروني"];
+  const nationalId = `301010101${String(Date.now()).slice(-5)}`; // new person every run
+  await page.locator("select[name=cohortId]").selectOption(cohortId);
+  for (const field of await page.locator("input[name^='Fields[']").all()) await field.fill("E2E");
+  await page.locator("input[name=file]").setInputFiles({
+    name: "trainees.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: xlsx([header,
+      ["Bulk Trainee", "متدرب تجريبي", "NationalId", nationalId, "EG", "01005554433", `bulk${nationalId}@example.com`],
+      ["Bad Id Trainee", "رقم غلط", "NationalId", "123", "EG", "01005554433", "bad@example.com"]]),
+  });
+  await page.getByRole("button", { name: "فحص الملف" }).click();
+
+  const rows = page.locator("tbody tr");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("جاهز");
+  await expect(rows.nth(1)).toContainText("فيه خطأ");
+
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: /^إصدار 1/ }).click();
+  await expect(page.getByText("1 شهادات راحت للاعتماد")).toBeVisible();
+  await expect(rows.nth(0)).toContainText("راح للاعتماد");
 });

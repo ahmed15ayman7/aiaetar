@@ -80,7 +80,7 @@ The refresh test also needs the backend's access tokens shortened to one minute.
 SHORT_TOKENS=1 npm run test:e2e
 ```
 
-Without `SHORT_TOKENS`, that one test is skipped. The enrolment test resets `it@`'s 2FA through the CEO first, so the suite can be rerun against the same database.
+Without `SHORT_TOKENS`, that one test is skipped. The enrolment and bulk-issue tests reset `it@`'s and `certificates@`'s 2FA through the CEO first, so the suite can be rerun against the same database (wait a minute between runs: the CEO's 2FA codes can't be reused).
 
 ## Docker
 

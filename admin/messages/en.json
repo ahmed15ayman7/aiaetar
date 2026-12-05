@@ -75,5 +75,41 @@
   },
   "section": {
     "comingNext": "This section is being built in the next stage of the dashboard."
+  },
+  "bulkIssue": {
+    "title": "Bulk issue from Excel",
+    "subtitle": "Upload a cohort's trainees. Every row is checked, the valid ones become drafts sent for approval, and rows with errors are skipped.",
+    "open": "Bulk issue from Excel",
+    "steps": "Steps",
+    "stepUpload": "Upload",
+    "stepCheck": "Check rows",
+    "stepIssue": "Issue",
+    "uploadTitle": "The file",
+    "cohort": "Cohort",
+    "template": "Certificate",
+    "chooseFile": "Choose the Excel file",
+    "columns": "Use the template: name in both languages, ID type and number, nationality, mobile, email. Up to 500 trainees.",
+    "downloadTemplate": "Download the template",
+    "checkFile": "Check the file",
+    "rowsTitle": "File rows",
+    "summary": "{ready} rows are ready to issue and {invalid} have errors and will be skipped. Fix them in the file and upload it again.",
+    "issuing": "Issuing… {done} of {total}",
+    "done": "{issued} certificates sent for approval. {failed} rows could not be issued.",
+    "row": "Row",
+    "name": "Name",
+    "idNumber": "ID number",
+    "check": "Check",
+    "eligibility": "I confirm the attendance and assessment of every trainee being issued.",
+    "another": "Upload another file",
+    "issue": "Issue {count, plural, one {# certificate} other {# certificates}}",
+    "errorReport": "Rows not issued (Excel)",
+    "toCertificates": "Certificates",
+    "status": {
+      "Ready": "Ready",
+      "Warning": "Warning",
+      "Invalid": "Error",
+      "Succeeded": "Sent for approval",
+      "Failed": "Not issued"
+    }
   }
 }
