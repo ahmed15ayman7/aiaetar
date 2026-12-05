@@ -79,6 +79,29 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
 
     public void ClearTracking() => context.ChangeTracker.Clear();
 
+    public Task<List<Aiaetar.Data.Entities.StoredFile>> ListOrphanSubmissionUploadsAsync(DateTime cutoff, int limit, CancellationToken cancellationToken = default) =>
+        context.Files.AsNoTracking()
+            .Where(f => f.Bucket == FileBucket.Documents
+                && f.UploadedById == Guid.Empty
+                && f.CreatedAt < cutoff
+                && !context.MagazineSubmissions.Any(s => s.FileId == f.Id)
+                && !context.MagazineSubmissionVersions.Any(v => v.FileId == f.Id))
+            .OrderBy(f => f.CreatedAt)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+
+    public async Task<bool> TryDeleteFileRowAsync(Guid fileId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await context.Files.Where(f => f.Id == fileId).ExecuteDeleteAsync(cancellationToken) == 1;
+        }
+        catch (DbUpdateException)
+        {
+            return false;
+        }
+    }
+
     public async Task<bool> TryClaimPdfRenderAsync(Guid versionId, int expectedAttempts, DateTime now, CancellationToken cancellationToken = default) =>
         await context.CertificateVersions
             .Where(x => x.Id == versionId && x.PdfStatus == PdfStatus.Pending && x.PdfAttempts == expectedAttempts)

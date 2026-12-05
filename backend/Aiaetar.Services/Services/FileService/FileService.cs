@@ -70,6 +70,26 @@ public class FileService(
         return ServiceResult<StoredFileDto>.Created(ToDto(staged.Data!), localizer["Files.Uploaded"]);
     }
 
+    public async Task<int> CleanupOrphanSubmissionUploadsAsync(int batchSize, CancellationToken cancellationToken = default)
+    {
+        var cutoff = timeProvider.GetUtcNow().UtcDateTime.AddHours(-24);
+        var orphans = await unitOfWork.ListOrphanSubmissionUploadsAsync(cutoff, batchSize, cancellationToken);
+        var removed = 0;
+        foreach (var file in orphans)
+        {
+            // The row first: if it is still in use the delete is refused and the bytes stay. A failed byte delete
+            // later leaves only unreferenced bytes.
+            if (!await unitOfWork.TryDeleteFileRowAsync(file.Id, cancellationToken))
+                continue;
+            await storage.DeleteAsync(file.Bucket, file.Key, cancellationToken);
+            removed++;
+        }
+
+        if (removed > 0)
+            logger.LogInformation("Removed {Count} orphaned submission uploads", removed);
+        return removed;
+    }
+
     public Task<StoredFile> StageGeneratedAsync(FileBucket bucket, string key, byte[] content, string contentType, string fileName) =>
         StoreAsync(bucket, key, content, contentType, fileName, uploadedById: null, timeProvider.GetUtcNow().UtcDateTime);
 

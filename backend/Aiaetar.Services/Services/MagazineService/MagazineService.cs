@@ -303,8 +303,8 @@ public partial class MagazineService(
             Author = dto.Author.Trim(),
             Summary = dto.Summary?.Trim(),
             SummaryAr = dto.SummaryAr?.Trim(),
-            BodyHtml = dto.BodyHtml,
-            BodyHtmlAr = dto.BodyHtmlAr,
+            BodyHtml = ArticleHtml.Clean(dto.BodyHtml),
+            BodyHtmlAr = ArticleHtml.Clean(dto.BodyHtmlAr),
             ImageFileId = dto.ImageFileId,
             PageNumber = dto.PageNumber,
             Status = MagazineArticleStatus.Draft,
@@ -348,8 +348,8 @@ public partial class MagazineService(
         article.Author = dto.Author?.Trim() ?? article.Author;
         article.Summary = dto.Summary?.Trim() ?? article.Summary;
         article.SummaryAr = dto.SummaryAr?.Trim() ?? article.SummaryAr;
-        article.BodyHtml = dto.BodyHtml ?? article.BodyHtml;
-        article.BodyHtmlAr = dto.BodyHtmlAr ?? article.BodyHtmlAr;
+        article.BodyHtml = ArticleHtml.Clean(dto.BodyHtml) ?? article.BodyHtml;
+        article.BodyHtmlAr = ArticleHtml.Clean(dto.BodyHtmlAr) ?? article.BodyHtmlAr;
         article.ImageFileId = dto.ImageFileId ?? article.ImageFileId;
         article.PageNumber = dto.PageNumber ?? article.PageNumber;
         article.UpdatedAt = Now;

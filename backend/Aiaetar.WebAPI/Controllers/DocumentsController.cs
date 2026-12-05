@@ -70,6 +70,8 @@ public class DocumentsController(IDocumentService documentService, IFileService 
 
     // The report itself, for the four kinds prepared outside the system.
     [HttpPost("files")]
+    [RequestSizeLimit(UploadLimits.DocumentRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = UploadLimits.DocumentRequestBytes)]
     [Authorize(Policy = Permissions.DocumentsDraft)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> UploadSource(IFormFile file)

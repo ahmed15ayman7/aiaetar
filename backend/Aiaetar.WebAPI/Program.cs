@@ -105,6 +105,13 @@ builder.Services.AddHealthChecks().AddCheck<ReadinessHealthCheck>("ready");
 if (builder.Environment.IsDevelopment())
     builder.Services.AddHttpLogging(_ => { });
 
+builder.Services.AddHsts(options =>
+{
+    options.MaxAge = TimeSpan.FromDays(365);
+    options.IncludeSubDomains = true;
+});
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+
 var app = builder.Build();
 
 app.Logger.LogInformation("Database: {ConnectionString}", ConnectionStringResolver.Mask(connectionString));
