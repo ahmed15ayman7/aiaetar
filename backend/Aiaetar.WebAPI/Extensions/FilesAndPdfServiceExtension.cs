@@ -38,6 +38,7 @@ public static class FilesAndPdfServiceExtension
         services.AddScoped<ICertificatePdfService, CertificatePdfService>();
         services.AddScoped<IBatchMinutesPdfService, BatchMinutesPdfService>();
         services.AddHostedService<CertificatePdfJob>();
+        services.AddHostedService<OrphanUploadCleanupJob>();
 
         return services;
     }

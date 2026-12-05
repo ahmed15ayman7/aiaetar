@@ -35,6 +35,13 @@ public interface IUnitOfWork : IAsyncDisposable
     Task<int> NextDocumentSerialAsync(string kind, int year, CancellationToken cancellationToken = default);
     Task IncrementMagazineMetricAsync(string subject, Guid? issueId, Guid? articleId, string kind, DateOnly day, CancellationToken cancellationToken = default);
 
+    // Files a stranger uploaded through the public magazine form (no uploader) that no submission or version uses,
+    // created before the cutoff: the writer never sent the form.
+    Task<List<Aiaetar.Data.Entities.StoredFile>> ListOrphanSubmissionUploadsAsync(DateTime cutoff, int limit, CancellationToken cancellationToken = default);
+
+    // Deletes one file row. False when something still points at it (the foreign key refuses) or it is gone.
+    Task<bool> TryDeleteFileRowAsync(Guid fileId, CancellationToken cancellationToken = default);
+
     // Claims a pending certificate PDF for rendering by counting the attempt, only if no other worker counted it
     // first. Lets more than one API instance run the PDF job without rendering the same version twice.
     Task<bool> TryClaimPdfRenderAsync(Guid versionId, int expectedAttempts, DateTime now, CancellationToken cancellationToken = default);

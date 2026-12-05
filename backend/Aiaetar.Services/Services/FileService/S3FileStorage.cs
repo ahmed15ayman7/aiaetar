@@ -67,6 +67,17 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
         }
     }
 
+    public async Task DeleteAsync(FileBucket bucket, string key, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _client.DeleteObjectAsync(BucketName(bucket), key, cancellationToken);
+        }
+        catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+        }
+    }
+
     public void Dispose() => _client.Dispose();
 
     private string BucketName(FileBucket bucket) => _settings.BucketPrefix + bucket.ToString().ToLowerInvariant();

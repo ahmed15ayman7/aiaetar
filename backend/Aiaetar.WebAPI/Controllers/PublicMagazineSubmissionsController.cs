@@ -25,8 +25,10 @@ public class PublicMagazineSubmissionsController(
     IMagazineSubmissionService submissions,
     IFileService fileService) : ControllerBase
 {
-    // The Word or PDF itself, up to 20 MB, before the form is sent.
+    // The Word or PDF itself, up to 10 MB, before the form is sent.
     [HttpPost("submissions/files")]
+    [RequestSizeLimit(UploadLimits.DocumentRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = UploadLimits.DocumentRequestBytes)]
     [EnableRateLimiting(RateLimitingExtension.VerifyPolicy)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> Upload(IFormFile file)

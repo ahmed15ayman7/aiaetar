@@ -8,7 +8,7 @@ public class SubmitMagazineArticleDto
     public Guid? CategoryId { get; set; }
     public string? Summary { get; set; }
 
-    // Word or PDF, up to 20 MB, uploaded through POST /api/v1/public/magazine/submissions/files first.
+    // Word or PDF, up to 10 MB, uploaded through POST /api/v1/public/magazine/submissions/files first.
     public Guid FileId { get; set; }
     public bool ConsentAccepted { get; set; }
 }

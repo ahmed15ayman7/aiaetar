@@ -23,4 +23,7 @@ public interface IFileService
     Task<FileDownload?> OpenTrustedAsync(Guid fileId);
 
     StoredFileDto ToDto(StoredFile file);
+
+    // Deletes uploads from the public magazine form that no submission ever used, once they are a day old.
+    Task<int> CleanupOrphanSubmissionUploadsAsync(int batchSize, CancellationToken cancellationToken = default);
 }
