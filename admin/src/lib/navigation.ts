@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Award, BadgeCheck, BookOpen, Building2, FileText, Newspaper, ScrollText, ShieldCheck, Stamp, UserCog, Users } from "lucide-react";
+import { Award, BadgeCheck, BookOpen, Building2, ChartColumn, FileText, FolderOpen, Newspaper, Receipt, ScrollText, Settings, ShieldCheck, Stamp, UserCog, Users, Wallet } from "lucide-react";
 
 // The dashboard's sections (design system Sidebar), each shown only to holders of a backend permission it needs.
 // Only sections whose backend exists are listed; contracts, reports, website content and the inbox join as their
@@ -17,8 +17,13 @@ export const sections: Section[] = [
   { id: "approvals", href: "/approvals", icon: Stamp, anyOf: ["certificates.approve", "payments.confirm"] },
   { id: "quality", href: "/quality", icon: ShieldCheck, anyOf: ["quality.view"] },
   { id: "journal", href: "/journal", icon: Newspaper, anyOf: ["magazine.edit"] },
+  { id: "reports", href: "/reports", icon: ChartColumn, anyOf: ["audit.view", "certificates.view"] },
+  { id: "payments", href: "/payments", icon: Wallet, anyOf: ["payments.confirm", "certificates.view"] },
+  { id: "expenses", href: "/expenses", icon: Receipt, anyOf: ["payments.confirm", "audit.view"] },
+  { id: "library", href: "/library", icon: FolderOpen, anyOf: ["quality.view", "audit.view"] },
   { id: "audit", href: "/audit", icon: ScrollText, anyOf: ["audit.view"] },
   { id: "users", href: "/users", icon: UserCog, anyOf: ["users.manage"] },
+  { id: "settings", href: "/settings", icon: Settings, anyOf: ["users.manage"] },
 ];
 
 export const visibleSections = (permissions: readonly string[]) =>

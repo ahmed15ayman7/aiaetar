@@ -76,7 +76,11 @@
     "facilities": "Facilities",
     "badges": "Badges",
     "documents": "Documents",
-    "journal": "Journal"
+    "journal": "Journal",
+    "payments": "Payments",
+    "expenses": "Expenses",
+    "library": "Library",
+    "reports": "Reports"
   },
   "home": {
     "welcome": "Welcome, {name}",
@@ -828,5 +832,84 @@
     "articlesLabel": "Articles",
     "submissionsLabel": "Submissions",
     "categoriesLabel": "Categories"
+  },
+  "demo": {
+    "badge": "Sample data",
+    "badgeTitle": "The figures on this screen are a sample for review, not real numbers",
+    "note": "This screen has no backend behind it yet. The figures shown are a sample shaped like the platform's data so the design can be reviewed. Real data replaces them the moment the endpoint exists."
+  },
+  "payments": {
+    "title": "Payments",
+    "subtitle": "Payment requests received against programs and accreditations, with their status.",
+    "register": "Payment requests",
+    "reference": "Reference",
+    "payer": "Payer",
+    "program": "Program",
+    "amount": "Amount",
+    "method": "Method",
+    "submittedAt": "Submitted",
+    "status": {
+      "Pending": "In review",
+      "Confirmed": "Confirmed",
+      "Rejected": "Rejected"
+    },
+    "confirmedTotal": "Confirmed: EGP {total}",
+    "methods": {
+      "InstaPay": "InstaPay",
+      "BankTransfer": "Bank transfer",
+      "Cash": "Cash"
+    }
+  },
+  "expenses": {
+    "title": "Expenses",
+    "subtitle": "The institute's operating expenses and when they were paid.",
+    "register": "Expenses",
+    "reference": "Reference",
+    "category": "Category",
+    "description": "Description",
+    "amount": "Amount",
+    "paidAt": "Paid",
+    "status": {
+      "Paid": "Paid",
+      "Scheduled": "Scheduled",
+      "Overdue": "Overdue"
+    },
+    "paidTotal": "Paid: EGP {total}"
+  },
+  "library": {
+    "title": "Library",
+    "subtitle": "The institute's guides, policies, forms and reports in one place.",
+    "grid": "Documents",
+    "reader": "Reader",
+    "pages": "{count} pages",
+    "readerEmpty": "Pick a document from the grid and it opens here in the reader.",
+    "kinds": {
+      "دليل": "Guide",
+      "نموذج": "Form",
+      "سياسة": "Policy",
+      "تقرير": "Report"
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "subtitle": "Period figures and monthly issuance against last year.",
+    "issued": "Documents issued",
+    "verified": "Verifications",
+    "openIssues": "Open non-conformities",
+    "monthly": "Documents issued monthly",
+    "legend": "2026 in gold · 2025 in grey"
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "The institute's details and the defaults the platform runs on.",
+    "identity": "Institute identity",
+    "orgName": "Name in Arabic",
+    "orgNameEn": "Name in English",
+    "contactEmail": "Official email",
+    "defaults": "Defaults",
+    "verifyBase": "Verification page address",
+    "sessionMinutes": "Session length (minutes)",
+    "save": "Save",
+    "savePending": "Saving needs the settings endpoint, which does not exist yet - these fields are for display."
   }
 }
