@@ -247,4 +247,79 @@
   <data name="Certificates.OneHolder" xml:space="preserve">
     <value>حدد شخص أو منشأة كحامل للشهادة، مش الاتنين.</value>
   </data>
+  <data name="Badges.NotFound" xml:space="preserve">
+    <value>البادج غير موجود.</value>
+  </data>
+  <data name="Badges.Drafted" xml:space="preserve">
+    <value>تم إنشاء مسودة البادج بالشروط الثمانية.</value>
+  </data>
+  <data name="Badges.Updated" xml:space="preserve">
+    <value>تم تعديل البادج.</value>
+  </data>
+  <data name="Badges.ConditionCompleted" xml:space="preserve">
+    <value>تم تسجيل مرفق الشرط.</value>
+  </data>
+  <data name="Badges.ConditionNotFound" xml:space="preserve">
+    <value>مفيش شرط بالرقم ده.</value>
+  </data>
+  <data name="Badges.EvidenceNotFound" xml:space="preserve">
+    <value>ارفع المرفق الأول وبعدين ابعت رقم الملف.</value>
+  </data>
+  <data name="Badges.ConditionsIncomplete" xml:space="preserve">
+    <value>{0} شروط لسه من غير مرفق. الثمانية لازم يكتملوا قبل الإرسال للاعتماد.</value>
+  </data>
+  <data name="Badges.Submitted" xml:space="preserve">
+    <value>تم إرسال البادج للاعتماد.</value>
+  </data>
+  <data name="Badges.Approved" xml:space="preserve">
+    <value>تم إصدار البادج {0}.</value>
+  </data>
+  <data name="Badges.Renewed" xml:space="preserve">
+    <value>تم تجديد البادج للإصدار {0}.</value>
+  </data>
+  <data name="Badges.Suspended" xml:space="preserve">
+    <value>تم تعليق البادج.</value>
+  </data>
+  <data name="Badges.Reinstated" xml:space="preserve">
+    <value>تم إرجاع البادج.</value>
+  </data>
+  <data name="Badges.Withdrawn" xml:space="preserve">
+    <value>تم سحب البادج. المنشأة عندها 14 يوم تشيله من قنواتها.</value>
+  </data>
+  <data name="Badges.RemovalConfirmed" xml:space="preserve">
+    <value>تم تسجيل إزالة البادج من المنشأة.</value>
+  </data>
+  <data name="Badges.NotEditable" xml:space="preserve">
+    <value>المسودة بس اللي تتعدل.</value>
+  </data>
+  <data name="Badges.NotDraft" xml:space="preserve">
+    <value>البادج ده مش مسودة.</value>
+  </data>
+  <data name="Badges.NotPending" xml:space="preserve">
+    <value>البادج ده مش مستني اعتماد.</value>
+  </data>
+  <data name="Badges.NotIssued" xml:space="preserve">
+    <value>البادج ده مش صادر.</value>
+  </data>
+  <data name="Badges.NotSuspended" xml:space="preserve">
+    <value>البادج ده مش معلق.</value>
+  </data>
+  <data name="Badges.NotWithdrawn" xml:space="preserve">
+    <value>البادج ده مش مسحوب.</value>
+  </data>
+  <data name="Badges.AlreadyWithdrawn" xml:space="preserve">
+    <value>البادج ده مسحوب بالفعل.</value>
+  </data>
+  <data name="Badges.SelfApproval" xml:space="preserve">
+    <value>اللي جهّز البادج مايعتمدوش بنفسه.</value>
+  </data>
+  <data name="Badges.TypeUnknown" xml:space="preserve">
+    <value>نوع البادج غير معروف.</value>
+  </data>
+  <data name="Badges.FacilityInactive" xml:space="preserve">
+    <value>منشأة موقوفة ماتقدرش تستلم بادج جديد.</value>
+  </data>
+  <data name="Badges.VerifyNotFound" xml:space="preserve">
+    <value>مفيش بادج بالكود ده.</value>
+  </data>
 </root>

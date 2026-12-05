@@ -16,6 +16,9 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
 {
     public DbSet<Person> People => Set<Person>();
     public DbSet<Facility> Facilities => Set<Facility>();
+    public DbSet<Badge> Badges => Set<Badge>();
+    public DbSet<BadgeCondition> BadgeConditions => Set<BadgeCondition>();
+    public DbSet<BadgeSerialCounter> BadgeSerialCounters => Set<BadgeSerialCounter>();
     public DbSet<PersonRole> PersonRoles => Set<PersonRole>();
     public DbSet<TrainingProgram> Programs => Set<TrainingProgram>();
     public DbSet<ProgramModule> ProgramModules => Set<ProgramModule>();

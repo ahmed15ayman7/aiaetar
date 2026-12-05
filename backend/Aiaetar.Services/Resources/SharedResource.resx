@@ -247,4 +247,79 @@
   <data name="Certificates.OneHolder" xml:space="preserve">
     <value>Give either a person or a facility as the holder, not both.</value>
   </data>
+  <data name="Badges.NotFound" xml:space="preserve">
+    <value>Badge not found.</value>
+  </data>
+  <data name="Badges.Drafted" xml:space="preserve">
+    <value>Badge draft created with the eight conditions.</value>
+  </data>
+  <data name="Badges.Updated" xml:space="preserve">
+    <value>Badge updated.</value>
+  </data>
+  <data name="Badges.ConditionCompleted" xml:space="preserve">
+    <value>Condition evidence recorded.</value>
+  </data>
+  <data name="Badges.ConditionNotFound" xml:space="preserve">
+    <value>No condition at that position.</value>
+  </data>
+  <data name="Badges.EvidenceNotFound" xml:space="preserve">
+    <value>Upload the evidence first, then send its file id.</value>
+  </data>
+  <data name="Badges.ConditionsIncomplete" xml:space="preserve">
+    <value>{0} conditions still have no evidence. All eight are needed before submission.</value>
+  </data>
+  <data name="Badges.Submitted" xml:space="preserve">
+    <value>Badge submitted for approval.</value>
+  </data>
+  <data name="Badges.Approved" xml:space="preserve">
+    <value>Badge {0} issued.</value>
+  </data>
+  <data name="Badges.Renewed" xml:space="preserve">
+    <value>Badge renewed to version {0}.</value>
+  </data>
+  <data name="Badges.Suspended" xml:space="preserve">
+    <value>Badge suspended.</value>
+  </data>
+  <data name="Badges.Reinstated" xml:space="preserve">
+    <value>Badge reinstated.</value>
+  </data>
+  <data name="Badges.Withdrawn" xml:space="preserve">
+    <value>Badge withdrawn. The facility has 14 days to remove it from its channels.</value>
+  </data>
+  <data name="Badges.RemovalConfirmed" xml:space="preserve">
+    <value>Removal by the facility recorded.</value>
+  </data>
+  <data name="Badges.NotEditable" xml:space="preserve">
+    <value>Only a draft can be edited.</value>
+  </data>
+  <data name="Badges.NotDraft" xml:space="preserve">
+    <value>This badge is not a draft.</value>
+  </data>
+  <data name="Badges.NotPending" xml:space="preserve">
+    <value>This badge is not waiting for approval.</value>
+  </data>
+  <data name="Badges.NotIssued" xml:space="preserve">
+    <value>This badge is not issued.</value>
+  </data>
+  <data name="Badges.NotSuspended" xml:space="preserve">
+    <value>This badge is not suspended.</value>
+  </data>
+  <data name="Badges.NotWithdrawn" xml:space="preserve">
+    <value>This badge is not withdrawn.</value>
+  </data>
+  <data name="Badges.AlreadyWithdrawn" xml:space="preserve">
+    <value>This badge is already withdrawn.</value>
+  </data>
+  <data name="Badges.SelfApproval" xml:space="preserve">
+    <value>The person who prepared a badge cannot approve it.</value>
+  </data>
+  <data name="Badges.TypeUnknown" xml:space="preserve">
+    <value>Unknown badge type.</value>
+  </data>
+  <data name="Badges.FacilityInactive" xml:space="preserve">
+    <value>A retired facility cannot hold a new badge.</value>
+  </data>
+  <data name="Badges.VerifyNotFound" xml:space="preserve">
+    <value>No badge matches that code.</value>
+  </data>
 </root>
