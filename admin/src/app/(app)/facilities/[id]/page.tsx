@@ -1,0 +1,66 @@
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+
+import { Card, Detail, PageHead, StatusBadge } from "@/components/ui";
+import { day } from "@/lib/format";
+import { backendGet } from "@/lib/server/backend";
+import { currentUser } from "@/lib/server/current-user";
+import { FacilityForm, type Facility } from "../facility-form";
+import { FacilityActions } from "./facility-actions";
+
+// The detail rows are data for <Detail>, which keys each row when it renders it.
+/* eslint-disable react/jsx-key */
+
+type Details = Facility & { id: string; displayName: string; createdAt: string; updatedAt: string };
+
+// One facility: what the registry holds, in both languages, and the way to correct or retire it.
+export default async function FacilityPage({ params }: { params: Promise<{ id: string }> }) {
+  const me = await currentUser();
+  if (!me.permissions.includes("facilities.view")) notFound();
+  const canManage = me.permissions.includes("facilities.manage");
+
+  const { id } = await params;
+  const [t, nav, result] = await Promise.all([
+    getTranslations("facility"),
+    getTranslations("nav"),
+    backendGet<Details>(`facilities/${id}`),
+  ]);
+  if (!result.success || !result.data) notFound();
+  const f = result.data;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHead
+        title={f.displayName || f.name || ""}
+        subtitle={<span className="font-mono text-[13px]" dir="ltr">{f.id}</span>}
+        actions={canManage && f.isActive ? <FacilityActions id={f.id} /> : null}
+      />
+
+      <Card title={nav("facilities")} extra={<StatusBadge status={f.isActive ? "Active" : "Inactive"} label={t(f.isActive ? "state.active" : "state.retired")} />}>
+        <Detail
+          items={[
+            [t("name"), f.name ?? ""],
+            [t("nameAr"), f.nameAr ? <span dir="rtl">{f.nameAr}</span> : null],
+            [t("commercialRegister"), f.commercialRegister ? <span className="font-mono" dir="ltr">{f.commercialRegister}</span> : null],
+            [t("activity"), f.activity],
+            [t("activityAr"), f.activityAr ? <span dir="rtl">{f.activityAr}</span> : null],
+            [t("sites"), f.sites],
+            [t("sitesAr"), f.sitesAr ? <span dir="rtl">{f.sitesAr}</span> : null],
+            [t("email"), f.email ? <bdi>{f.email}</bdi> : null],
+            [t("phone"), f.phone ? <bdi className="font-mono" dir="ltr">{f.phone}</bdi> : null],
+            [t("address"), f.address],
+            [t("addressAr"), f.addressAr ? <span dir="rtl">{f.addressAr}</span> : null],
+            [t("createdAt"), <span className="font-mono">{day(f.createdAt)}</span>],
+            [t("updatedAt"), <span className="font-mono">{day(f.updatedAt)}</span>],
+          ]}
+        />
+      </Card>
+
+      {canManage ? (
+        <Card title={t("editTitle")}>
+          <FacilityForm facility={f} />
+        </Card>
+      ) : null}
+    </div>
+  );
+}
