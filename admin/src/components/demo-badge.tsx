@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 // The screens that still render the sample file (lib/demo.ts). The shell badge shows on these and nowhere else, so a
 // real screen is never labelled as sample data. Add a route here only when it renders sample rows.
-const DEMO_ROUTES = ["/expenses", "/library", "/reports", "/settings"];
+const DEMO_ROUTES = ["/expenses", "/library", "/settings"];
 
 export function DemoBadge() {
   const t = useTranslations("demo");

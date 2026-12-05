@@ -934,14 +934,18 @@
   },
   "reports": {
     "title": "Reports",
-    "subtitle": "Period figures and monthly issuance against last year.",
+    "subtitle": "Figures counted from the registers, and monthly issuance against last year.",
     "issued": "Documents issued",
     "verified": "Verifications",
-    "openIssues": "Open non-conformities",
+    "openIssues": "Open verification reports",
     "monthly": "Documents issued monthly",
-    "legend": "2026 in gold · 2025 in grey",
-    "seriesThis": "2026",
-    "seriesLast": "2025"
+    "monthlyYear": "Documents issued monthly in {year}",
+    "seriesThis": "{year}",
+    "seriesLast": "{lastYear}",
+    "source": "Counted from the certificates and documents registers and the verification log. No figure on this page is a sample.",
+    "loadFailed": "The figures could not be read just now, so nothing is shown here rather than a number that looks real.",
+    "emptyNote": "No issued document is registered in {year} yet, so the chart is flat at zero.",
+    "unavailable": "Figures unavailable"
   },
   "settings": {
     "title": "Settings",

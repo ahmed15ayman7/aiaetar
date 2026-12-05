@@ -34,9 +34,3 @@ export const libraryItems: LibraryItem[] = [
   { id: "l3", title: "نموذج تقرير المراجعة الداخلية", kind: "نموذج", pages: 6, updatedAt: "2026-09-21" },
   { id: "l4", title: "تقرير الأداء السنوي 2025", kind: "تقرير", pages: 48, updatedAt: "2026-01-30" },
 ];
-
-// The reports screen's monthly series, in the shape the video's chart uses (this year against last year).
-export const issuanceByMonth = {
-  thisYear: [62, 71, 84, 79, 96, 108, 97, 112, 121, 118, 134, 142],
-  lastYear: [48, 55, 61, 58, 70, 74, 69, 78, 83, 81, 88, 94],
-};
