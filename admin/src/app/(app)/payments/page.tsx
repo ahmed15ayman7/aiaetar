@@ -1,51 +1,56 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import { DemoNote } from "@/components/demo-note";
-import { Card, PageHead, StatusBadge } from "@/components/ui";
-import { paymentRequests } from "@/lib/demo";
+import { Register } from "@/components/register";
+import { StatusBadge } from "@/components/ui";
 import { day } from "@/lib/format";
 import { currentUser } from "@/lib/server/current-user";
 
-// The walkthrough's payment requests screen. No backend endpoint exists yet, so the rows are sample data and the
-// page says so - see src/lib/demo.ts.
-export default async function PaymentsPage() {
-  const me = await currentUser();
-  if (!me.permissions.includes("payments.confirm") && !me.permissions.includes("certificates.view")) notFound();
-  const t = await getTranslations("payments");
-  const money = (n: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n);
-  const total = paymentRequests.filter((p) => p.status === "Confirmed").reduce((s, p) => s + p.amount, 0);
+type Row = {
+  id: string;
+  personName: string;
+  cohortCode: string;
+  programTitle: string;
+  paymentStatus: "Unpaid" | "ReceiptSubmitted" | "Confirmed" | "Rejected";
+  amountDue: number;
+  discountAmount: number;
+  paidAmount?: number | null;
+  amountDiffers: boolean;
+  paymentRef?: string | null;
+  receiptSubmittedAt?: string | null;
+  createdAt: string;
+};
 
+const STATUSES = ["Unpaid", "ReceiptSubmitted", "Confirmed", "Rejected"] as const;
+const money = (n: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(n);
+
+// Payment state of every enrollment, read from the enrollments API (the same data the confirm and reject calls act on).
+export default async function PaymentsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const me = await currentUser();
+  if (!me.permissions.includes("people.view")) notFound();
+  const [t, f] = await Promise.all([getTranslations("payments"), searchParams]);
   return (
-    <div className="flex flex-col gap-6">
-      <PageHead title={t("title")} subtitle={t("subtitle")} />
-      <DemoNote />
-      <Card title={t("register")} extra={<span className="text-sm text-ink-muted">{t("confirmedTotal", { total: money(total) })}</span>}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-ink-muted">
-              <tr className="border-b border-line">
-                {[t("reference"), t("payer"), t("program"), t("amount"), t("method"), t("submittedAt"), t("statusLabel")].map((h) => (
-                  <th key={h} className="whitespace-nowrap px-2 py-2 text-start font-semibold">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {paymentRequests.map((p) => (
-                <tr key={p.id} className="border-b border-line last:border-0 hover:bg-surface-sunken">
-                  <td className="px-2 py-3 font-mono text-[13px]"><span dir="ltr">{p.reference}</span></td>
-                  <td className="px-2 py-3">{p.payer}</td>
-                  <td className="px-2 py-3 text-ink-muted">{p.program}</td>
-                  <td className="px-2 py-3 font-mono">{money(p.amount)}</td>
-                  <td className="px-2 py-3 text-ink-muted">{t(`methods.${p.method}`)}</td>
-                  <td className="px-2 py-3 font-mono text-ink-muted">{day(p.submittedAt)}</td>
-                  <td className="px-2 py-3"><StatusBadge status={p.status} label={t(`status.${p.status}`)} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-    </div>
+    <Register<Row>
+      path="/payments"
+      endpoint="enrollments"
+      title={t("title")}
+      subtitle={t("subtitle")}
+      searchLabel={t("title")}
+      searchable={false}
+      filters={f}
+      toQuery={(x): Record<string, string> => (x.status && (STATUSES as readonly string[]).includes(x.status) ? { paymentStatus: x.status } : {})}
+      chips={[{ param: "status", label: t("statusLabel"), options: STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })) }]}
+      emptyText={t("empty")}
+      rowKey={(r) => r.id}
+      columns={[
+        { label: t("payer"), cell: (r) => <span className="font-semibold text-ink">{r.personName}</span> },
+        { label: t("program"), cell: (r) => <span className="text-ink-muted">{r.programTitle} <span className="font-mono text-[13px]" dir="ltr">{r.cohortCode}</span></span> },
+        { label: t("amountDue"), cell: (r) => <span className="font-mono">{money(r.amountDue)}</span> },
+        { label: t("paidAmount"), cell: (r) => <span className="font-mono">{r.paidAmount == null ? "—" : money(r.paidAmount)}{r.amountDiffers ? ` (${t("differs")})` : ""}</span> },
+        { label: t("reference"), cell: (r) => <span className="font-mono text-[13px]" dir="ltr">{r.paymentRef ?? "—"}</span> },
+        { label: t("submittedAt"), cell: (r) => <span className="font-mono text-ink-muted">{r.receiptSubmittedAt ? day(r.receiptSubmittedAt) : "—"}</span> },
+        { label: t("statusLabel"), cell: (r) => <StatusBadge status={r.paymentStatus} label={t(`status.${r.paymentStatus}`)} /> },
+      ]}
+    />
   );
 }
