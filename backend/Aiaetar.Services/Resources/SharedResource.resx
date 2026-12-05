@@ -204,4 +204,20 @@
   <data name="BulkIssue.TooManyRows" xml:space="preserve"><value>A file can hold at most {0} trainees.</value></data>
   <data name="BulkIssue.WrongColumns" xml:space="preserve"><value>The columns don't match the template. Download the template and use it as is.</value></data>
   <data name="Certificates.Warning.NameDiffersFromFile" xml:space="preserve"><value>The name in the uploaded file differs from the registered name; the registered name is used.</value></data>
+  <data name="Certificates.ExportTooLarge" xml:space="preserve"><value>More than {0} documents match. Narrow the filter, then export.</value></data>
+  <data name="Export.Serial" xml:space="preserve"><value>Document no.</value></data>
+  <data name="Export.Holder" xml:space="preserve"><value>Holder</value></data>
+  <data name="Export.Template" xml:space="preserve"><value>Template</value></data>
+  <data name="Export.Program" xml:space="preserve"><value>Program</value></data>
+  <data name="Export.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Export.Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Export.IssuedAt" xml:space="preserve"><value>Issued</value></data>
+  <data name="Export.ExpiresAt" xml:space="preserve"><value>Valid until</value></data>
+  <data name="CertificateStatus.Draft" xml:space="preserve"><value>Draft</value></data>
+  <data name="CertificateStatus.PendingApproval" xml:space="preserve"><value>Awaiting approval</value></data>
+  <data name="CertificateStatus.Returned" xml:space="preserve"><value>Returned</value></data>
+  <data name="CertificateStatus.Issued" xml:space="preserve"><value>Valid</value></data>
+  <data name="CertificateStatus.Suspended" xml:space="preserve"><value>Suspended</value></data>
+  <data name="CertificateStatus.Revoked" xml:space="preserve"><value>Revoked</value></data>
+  <data name="CertificateStatus.Expired" xml:space="preserve"><value>Expired</value></data>
 </root>

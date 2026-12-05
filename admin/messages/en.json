@@ -71,7 +71,10 @@
   "home": {
     "welcome": "Welcome, {name}",
     "role": "Role: {role}",
-    "intro": "Choose a section from the menu."
+    "intro": "Choose a section from the menu.",
+    "waitingDocs": "Documents and corrections",
+    "waitingTransfers": "InstaPay transfers",
+    "openQueue": "Open the approval queue"
   },
   "section": {
     "comingNext": "This section is being built in the next stage of the dashboard."
@@ -138,6 +141,11 @@
       "Expired": "Expired",
       "Approved": "Approved",
       "Superseded": "Older version"
+    },
+    "export": {
+      "open": "Export to Excel",
+      "note": "Exports the register with the filters applied; the export is recorded in the audit log.",
+      "run": "Export"
     }
   },
   "certificate": {
@@ -208,7 +216,8 @@
       "revokeAck": "I understand the document will show as revoked to anyone who checks it, and the reason is recorded under my name.",
       "suspendAck": "I understand the document shows as suspended until reinstated, and the reason is recorded under my name.",
       "chooseReason": "Choose a reason type"
-    }
+    },
+    "pdfRetry": "Render the PDF again"
   },
   "issue": {
     "title": "Issue a document",
@@ -231,7 +240,36 @@
     "fieldHint": "Appears in the certificate text",
     "eligibility": "I confirm the trainee attended, was assessed and earned this document (CERT-F02).",
     "saveDraft": "Save as draft",
-    "saveAndSend": "Save and send for approval"
+    "saveAndSend": "Save and send for approval",
+    "step": {
+      "data": "Enter data",
+      "review": "Review record",
+      "send": "Save and send"
+    },
+    "next": {
+      "review": "Next: review record",
+      "send": "Next: save and send"
+    },
+    "check": {
+      "enrollment": "Registration recorded in the trainee register (F05)",
+      "paid": "Fees paid and confirmed (InstaPay)",
+      "completed": "Completion recorded",
+      "noProgram": "This template is not tied to a program; there is no registration to check.",
+      "ok": "The record is eligible. Any warning is shown to the Chief Executive at approval.",
+      "blocked": "Not eligible yet: the fees must be confirmed first. Go back and choose another registration."
+    },
+    "status": {
+      "Registered": "Registered",
+      "Completed": "Completed",
+      "Withdrawn": "Withdrawn"
+    },
+    "sendNote": "“Save as draft” keeps it with you to edit. “Save and send” sends it to the Chief Executive; the number, verification code and PDF are made when it is approved.",
+    "sendFailed": "The draft was saved, but sending it for approval was refused: {message}",
+    "openDraft": "Open the draft",
+    "preview": "Live preview",
+    "previewDraft": "Draft",
+    "previewAwarded": "Awarded to",
+    "previewNote": "An approximate preview. The official A4 file with signature and QR is made after approval."
   },
   "correction": {
     "title": "Correct the document (v{version})",
@@ -260,9 +298,7 @@
     "open": "Correct (v{version})"
   },
   "approvals": {
-    "subtitle": "Every document and correction waiting for your decision, oldest first. Approving asks for a 2FA code.",
-    "documents": "Documents awaiting approval",
-    "empty": "Nothing is waiting for your approval.",
+    "subtitle": "Everything waiting for your decision in one place: documents, corrections and InstaPay transfers, oldest first. Approving asks for a 2FA code.",
     "noAccess": "Approval belongs to the Chief Executive or their delegate.",
     "select": "Select {name}",
     "selectAll": "Select all",
@@ -271,12 +307,7 @@
     "correction": "Correction v{version}",
     "warning": "Warning",
     "since": "Since",
-    "approveSelected": "Approve selected ({count})",
     "review": "Review before approving",
-    "willApprove": "{count} will be approved, of the templates: {templates}.",
-    "skipped": "{count} will be skipped; approve these on their own from the document page:",
-    "approve": "Approve {count}",
-    "done": "{approved} approved, {skipped} skipped.",
     "warnings": {
       "Certificates": {
         "Warning": {
@@ -285,6 +316,62 @@
           "NameDiffersFromFile": "Name in the file differs from the record"
         }
       }
+    },
+    "tabs": "Approval queues",
+    "actions": "Actions",
+    "reason": "Reason",
+    "page": "Page {page} of {pages} · {total}",
+    "money": "EGP {amount}",
+    "docs": {
+      "tab": "Drafts & corrections",
+      "title": "Documents awaiting approval",
+      "empty": "No documents are waiting for you.",
+      "runSelected": "Approve selected ({count})",
+      "will": "{count} will be approved, templates: {templates}.",
+      "skipped": "{count} will be skipped; approve these one by one from the document page:",
+      "run": "Approve {count}",
+      "done": "{passed} approved, {skipped} skipped.",
+      "back": "Return to preparer",
+      "backTitle": "Return {name} to the preparer",
+      "backNote": "The draft goes back to the certificates officer with the reason, or the correction is rejected and the current version stays valid.",
+      "sentBack": "{name} was returned to the preparer."
+    },
+    "pay": {
+      "tab": "InstaPay transfers",
+      "title": "Uploaded receipts",
+      "empty": "No transfers are waiting for confirmation.",
+      "trainee": "Trainee",
+      "program": "Program & cohort",
+      "amount": "Transferred",
+      "against": "Against amount due",
+      "ref": "Transaction ref.",
+      "receipt": "Receipt",
+      "uploaded": "Uploaded",
+      "matches": "Matches",
+      "discount": "Matches after a {amount} discount",
+      "differs": "Differs, due {due}",
+      "runSelected": "Confirm selected ({count})",
+      "will": "{count} transfers totalling EGP {total} will be confirmed; {differs} of them differ from the amount due.",
+      "skipped": "{count} will be skipped:",
+      "run": "Confirm {count}",
+      "done": "{passed} confirmed, {skipped} skipped. The trainees were emailed.",
+      "back": "Reject with reason",
+      "backTitle": "Reject the transfer of {name}",
+      "backNote": "The trainee gets an email with the reason and a new upload link.",
+      "sentBack": "The transfer of {name} was rejected and the reason sent."
+    },
+    "delegation": {
+      "title": "Temporary approval delegation",
+      "note": "The delegate can approve documents and corrections only and must have 2FA on. It ends by itself, and your printed signature stays.",
+      "open": "Delegate approval",
+      "delegate": "Delegate",
+      "from": "From",
+      "until": "Until",
+      "start": "Start delegation",
+      "end": "End delegation",
+      "active": "Active",
+      "scheduled": "Scheduled",
+      "noDelegates": "No user with 2FA on can be delegated."
     }
   }
 }

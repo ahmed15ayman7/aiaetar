@@ -209,7 +209,7 @@ test("the certificates officer bulk-issues from Excel and follows the issuing li
 
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: /^إصدار 1/ }).click();
-  await expect(page.getByText("1 شهادات راحت للاعتماد")).toBeVisible();
+  await expect(page.getByText("1 شهادات راحت للاعتماد")).toBeVisible({ timeout: 15_000 }); // the issuing job wakes every 5 s
   await expect(rows.nth(0)).toContainText("راح للاعتماد");
 });
 
@@ -245,7 +245,11 @@ test("the officer issues a document and corrects another, and the CEO approves b
   await page.getByRole("button", { name: new RegExp(staff) }).first().click();
   await page.getByRole("combobox", { name: "نوع الوثيقة" }).selectOption("QLF");
   for (const field of await page.locator("input[name^='field.']").all()) await field.fill("Hotel Operations");
+  await expect(page.getByRole("complementary", { name: "معاينة حيّة" })).toContainText("Hotel Operations");
+  await page.getByRole("button", { name: "التالي: مراجعة السجل" }).click();
+  await expect(page.getByText("السجل مستحق للإصدار")).toBeVisible();
   await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "التالي: الحفظ والإرسال" }).click();
   await page.getByRole("button", { name: "حفظ وإرسال للاعتماد" }).click();
   await expect(page).toHaveURL(/\/certificates\/[0-9a-f-]{36}$/);
   await expect(page.locator("section", { hasText: "بيانات الوثيقة" })).toContainText("بانتظار الاعتماد");
@@ -280,5 +284,19 @@ test("the officer issues a document and corrects another, and the CEO approves b
   await ceo.locator("input[name=code]").fill(await ceoCode(ceo));
   await ceo.getByRole("button", { name: /^اعتماد \d/ }).click();
   await expect(ceo.getByText(/^اتعتمد \d+/)).toBeVisible();
+
+  // The home page counts what is waiting, and the transfers tab sends a receipt back with a reason.
+  await ceo.goto("/");
+  await expect(ceo.getByRole("link", { name: "افتح قائمة الاعتماد" })).toBeVisible();
+  await ceo.goto("/approvals?tab=pay");
+  await ceo.waitForLoadState("networkidle");
+  // The dev data seeds receipts, but earlier runs may have decided them all.
+  const reject = ceo.getByRole("button", { name: "رفض بسبب" });
+  if (await reject.count()) {
+    await reject.first().click();
+    await ceo.locator("input[name=reason]").fill("The transfer number is not on the statement");
+    await ceo.getByRole("button", { name: "رفض بسبب" }).last().click();
+    await expect(ceo.getByText(/^اترفض تحويل/)).toBeVisible();
+  } else await expect(ceo.getByText("مفيش تحويلات مستنية التأكيد.")).toBeVisible();
   await ceo.context().close();
 });

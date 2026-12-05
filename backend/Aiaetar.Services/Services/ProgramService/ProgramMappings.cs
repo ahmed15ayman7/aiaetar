@@ -118,6 +118,7 @@ public static class ProgramMappings
         AmountDiffers = e.AmountDiffers(),
         PaymentRef = e.PaymentRef,
         ReceiptSubmittedAt = e.ReceiptSubmittedAt,
+        ReceiptFileId = e.ReceiptFileId,
         CreatedAt = e.CreatedAt,
     };
 

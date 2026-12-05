@@ -8,6 +8,7 @@ import { Alert, Card, StatusBadge, buttonClass } from "@/components/ui";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { CertificateActions } from "./certificate-actions";
+import { RetryPdf } from "./retry-pdf";
 
 type Version = {
   number: number; state: string; holderName: string; holderNameAr?: string | null; programTitle?: string | null; hours?: number | null;
@@ -93,7 +94,10 @@ export default async function CertificatePage({ params, searchParams }: { params
                   <a href={`/api/backend/certificates/${c.id}/pdf`} download className={`${buttonClass("outline")} self-end`}>{t("pdf")}</a>
                 </div>
               ) : (
-                <p className="text-ink-muted">{t(shown.pdfStatus === "Failed" ? "pdfFailed" : shown.pdfStatus === "Pending" ? "pdfPending" : "pdfNone")}</p>
+                <div className="flex flex-col gap-3">
+                  <p className="text-ink-muted">{t(shown.pdfStatus === "Failed" ? "pdfFailed" : shown.pdfStatus === "Pending" ? "pdfPending" : "pdfNone")}</p>
+                  {shown.pdfStatus === "Failed" && can("certificates.approve") ? <RetryPdf id={c.id} /> : null}
+                </div>
               )}
             </Card>
           ) : tab === "versions" ? (

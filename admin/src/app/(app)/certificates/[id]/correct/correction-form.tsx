@@ -25,6 +25,8 @@ export function CorrectionForm({ id, current }: { id: string; current: Current }
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const text = (k: string) => String(form.get(k) ?? "").trim() || null;
+    // The backend keeps whatever comes as null, so only what the officer changed is sent (and checked again).
+    const changed = (k: keyof Current) => (text(k) === (current[k] == null ? null : String(current[k])) ? null : text(k));
     setBusy(true);
     setError(null);
     // The supporting document goes first; the correction carries its id.
@@ -33,13 +35,13 @@ export function CorrectionForm({ id, current }: { id: string; current: Current }
     const file = await api.upload<{ id: string }>("certificates/files", upload);
     const result = file.data
       ? await api.post(`certificates/${id}/corrections`, {
-          holderName: text("holderName"),
-          holderNameAr: text("holderNameAr"),
-          programTitle: text("programTitle"),
-          programTitleAr: text("programTitleAr"),
-          hours: text("hours") ? Number(text("hours")) : null,
-          startDate: text("startDate"),
-          endDate: text("endDate"),
+          holderName: changed("holderName"),
+          holderNameAr: changed("holderNameAr"),
+          programTitle: changed("programTitle"),
+          programTitleAr: changed("programTitleAr"),
+          hours: changed("hours") ? Number(changed("hours")) : null,
+          startDate: changed("startDate"),
+          endDate: changed("endDate"),
           reason: `${t(`reasonType.${form.get("reasonType")}`)}: ${text("reason")}`,
           supportingDocumentFileId: file.data.id,
           supportingDocumentRef: text("documentRef"),

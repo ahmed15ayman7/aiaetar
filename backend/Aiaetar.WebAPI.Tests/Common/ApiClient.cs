@@ -59,6 +59,15 @@ public static class ApiClient
         return await client.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
+    // Raw response to a JSON POST, for downloads that carry a 2FA code.
+    public static async Task<HttpResponseMessage> PostRawAsync(this HttpClient client, string url, object body, string? token = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
+        if (token is not null)
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
     public static string ErrorCode(this JsonNode body) => body["errorCode"]?.GetValue<string>() ?? string.Empty;
 
     // Signs in an account without 2FA; returns its access and refresh tokens.

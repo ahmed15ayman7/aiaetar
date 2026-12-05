@@ -19,6 +19,8 @@ using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Settings;
 using Aiaetar.Services.Services.CertificateService.Dtos;
+using Aiaetar.Services.Services.BulkIssueService;
+using Aiaetar.Services.Services.FileService.Dtos;
 using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.PermissionService;
 using Aiaetar.Services.Services.ProgramService;
@@ -38,6 +40,7 @@ public class CertificateService(
     ILogger<CertificateService> logger) : ICertificateService
 {
     public const int MaxBulk = 200;
+    public const int MaxExport = 10_000;
 
     // Crockford Base32: no I, L, O or U, so a code read aloud or typed from paper can't be confused.
     private const string VerifyAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -57,6 +60,52 @@ public class CertificateService(
         var paging = new PaginationSpecification { PageIndex = query.PageIndex, PageSize = query.PageSize };
         var spec = new CertificateWithSpecs(BuildFilter(query, now), paging);
         return await PageAsync(spec, paging, now);
+    }
+
+    public async Task<ServiceResult<FileDownload>> ExportAsync(Guid callerId, ExportCertificatesDto dto)
+    {
+        logger.LogInformation("User {CallerId} exporting the certificate register", callerId);
+        var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
+        if (!verified.Success)
+            return ServiceResult<FileDownload>.Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
+
+        var now = Now;
+        var filter = BuildFilter(dto, now);
+        var repo = unitOfWork.Repository<Certificate, Guid>();
+        var total = await repo.CountWithSpecAsync(new CertificateWithSpecs(filter, new PaginationSpecification()));
+        if (total > MaxExport)
+        {
+            logger.LogWarning("Export of {Total} certificates refused, over {Max}", total, MaxExport);
+            return ServiceResult<FileDownload>.Fail(localizer["Certificates.ExportTooLarge", MaxExport], "Certificates.ExportTooLarge");
+        }
+
+        var rows = (await repo.ListAllWithSpecAsync(CertificateWithSpecs.Export(filter, MaxExport))).Select(c => c.ToProfileDto(now)).ToList();
+        string Day(DateTime? at) => at is null ? string.Empty : CairoTime.FromUtc(at.Value).ToString("yyyy-MM-dd");
+        var sheet = new List<string[]>
+        {
+            new[] { "Export.Serial", "Export.Holder", "Export.Template", "Export.Program", "Export.Status", "Export.Version", "Export.IssuedAt", "Export.ExpiresAt" }
+                .Select(k => localizer[k].Value).ToArray(),
+        };
+        sheet.AddRange(rows.Select(c => new[]
+        {
+            c.Serial ?? string.Empty, c.HolderName, $"{c.TemplateCode} · {c.TemplateName}", c.ProgramTitle ?? string.Empty,
+            localizer[$"CertificateStatus.{c.Status}"].Value, $"v{c.CurrentVersion}", Day(c.IssuedAt), Day(c.ExpiresAt),
+        }));
+
+        // Scope: every export is recorded in the audit log, with what was exported.
+        await unitOfWork.Repository<AuditEntry, Guid>().AddAsync(new AuditEntry
+        {
+            Action = "Exported",
+            Entity = nameof(Certificate),
+            ActorId = callerId,
+            Changes = new()
+            {
+                ["rows"] = [null, rows.Count.ToString()],
+                ["filter"] = [null, $"status={dto.Status};template={dto.TemplateCode};search={dto.Search}"],
+            },
+        });
+        await unitOfWork.SaveChangesAsync();
+        return ServiceResult<FileDownload>.Ok(new FileDownload(new MemoryStream(ExcelSheet.Write("Certificates", sheet)), ExcelSheet.ContentType, $"certificates-{now:yyyyMMdd-HHmm}.xlsx"));
     }
 
     public async Task<ServiceResult<PaginatedResultDto<CertificateProfileDto>>> GetApprovalQueueAsync(int pageIndex, int pageSize)

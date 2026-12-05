@@ -17,5 +17,6 @@ public class EnrollmentProfileDto
     public bool AmountDiffers { get; set; }
     public string? PaymentRef { get; set; }
     public DateTime? ReceiptSubmittedAt { get; set; }
+    public Guid? ReceiptFileId { get; set; }
     public DateTime CreatedAt { get; set; }
 }

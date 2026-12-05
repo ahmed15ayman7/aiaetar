@@ -1,5 +1,6 @@
 using System.Net;
 
+using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.WebAPI.Helpers;
 using Aiaetar.WebAPI.Tests.Common;
 
@@ -165,6 +166,38 @@ public class CertificateLifecycleTests
         expired["data"]!["items"]!.AsArray().Should().ContainSingle().Which!["status"]!.GetValue<string>().Should().Be("Expired");
         pending["data"]!["totalItems"]!.GetValue<int>().Should().Be(3);
         corrected["data"]!["totalItems"]!.GetValue<int>().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task The_register_exports_its_filtered_rows_to_excel_with_a_fresh_code_and_an_audit_entry()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+
+        var (refused, refusedBody) = await client.SendAsync(HttpMethod.Post, $"{Certificates}/export", new { status = "PendingApproval", twoFactorCode = "000000" }, ceo);
+        using var file = await client.PostRawAsync($"{Certificates}/export", new { status = "PendingApproval", twoFactorCode = CeoCode() }, ceo);
+        var rows = ExcelSheet.Read(await file.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken), 8)!;
+        var (_, trail) = await client.SendAsync(HttpMethod.Get, "/api/v1/audit?entity=Certificate&action=Exported", token: ceo);
+
+        refused.Should().Be(HttpStatusCode.BadRequest);
+        refusedBody.ErrorCode().Should().Be("Auth.StepUpFailed");
+        file.Content.Headers.ContentType!.MediaType.Should().Be(ExcelSheet.ContentType);
+        rows[0].Cells[0].Should().Be("Document no.");
+        rows.Skip(1).Should().HaveCount(3).And.OnlyContain(r => r.Cells[4] == "Awaiting approval");
+        trail["data"]!["items"]!.AsArray().Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Exporting_needs_the_export_permission()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (quality, key) = await SignInWithTwoFactorAsync(client, "quality@dev.aiaetar.local"); // certificates.view, no reports.export
+
+        using var response = await client.PostRawAsync($"{Certificates}/export", new { twoFactorCode = Totp.Now(key) }, quality);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     internal static async Task<string> UploadDocumentAsync(HttpClient client, string token)

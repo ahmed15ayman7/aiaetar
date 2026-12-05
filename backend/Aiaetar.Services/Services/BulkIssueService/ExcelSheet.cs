@@ -10,6 +10,8 @@ namespace Aiaetar.Services.Services.BulkIssueService;
 // its upload and its error report.
 public static class ExcelSheet
 {
+    public const string ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
     // A small upload can unzip into a huge sheet; OpenXml refuses any part above this many characters.
     private const long MaxCharactersInPart = 20_000_000;
 

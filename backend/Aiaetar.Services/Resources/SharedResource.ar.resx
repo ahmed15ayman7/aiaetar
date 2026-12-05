@@ -204,4 +204,20 @@
   <data name="BulkIssue.TooManyRows" xml:space="preserve"><value>الملف الواحد يستوعب {0} متدرب كحد أقصى.</value></data>
   <data name="BulkIssue.WrongColumns" xml:space="preserve"><value>الأعمدة مش مطابقة للقالب. نزّل القالب واستخدمه زي ما هو.</value></data>
   <data name="Certificates.Warning.NameDiffersFromFile" xml:space="preserve"><value>الاسم في الملف مختلف عن الاسم المسجل، وتم استخدام الاسم المسجل.</value></data>
+  <data name="Certificates.ExportTooLarge" xml:space="preserve"><value>أكثر من {0} وثيقة تطابق الفلتر. ضيّق الفلتر ثم صدّر.</value></data>
+  <data name="Export.Serial" xml:space="preserve"><value>رقم الوثيقة</value></data>
+  <data name="Export.Holder" xml:space="preserve"><value>صاحب الوثيقة</value></data>
+  <data name="Export.Template" xml:space="preserve"><value>القالب</value></data>
+  <data name="Export.Program" xml:space="preserve"><value>البرنامج</value></data>
+  <data name="Export.Status" xml:space="preserve"><value>الحالة</value></data>
+  <data name="Export.Version" xml:space="preserve"><value>الإصدار</value></data>
+  <data name="Export.IssuedAt" xml:space="preserve"><value>تاريخ الإصدار</value></data>
+  <data name="Export.ExpiresAt" xml:space="preserve"><value>سارية حتى</value></data>
+  <data name="CertificateStatus.Draft" xml:space="preserve"><value>مسودة</value></data>
+  <data name="CertificateStatus.PendingApproval" xml:space="preserve"><value>بانتظار الاعتماد</value></data>
+  <data name="CertificateStatus.Returned" xml:space="preserve"><value>مرتجعة</value></data>
+  <data name="CertificateStatus.Issued" xml:space="preserve"><value>سارية</value></data>
+  <data name="CertificateStatus.Suspended" xml:space="preserve"><value>موقوفة</value></data>
+  <data name="CertificateStatus.Revoked" xml:space="preserve"><value>ملغاة</value></data>
+  <data name="CertificateStatus.Expired" xml:space="preserve"><value>منتهية</value></data>
 </root>

@@ -152,7 +152,7 @@ export function BulkIssue({ cohorts, templates }: { cohorts: CohortOption[]; tem
               <input type="file" name="file" required accept=".xlsx" className="text-sm" />
             </label>
             <div className="flex flex-wrap justify-end gap-3">
-              <a href={`/api/backend/${BASE}/template`} className="inline-flex h-11 items-center gap-2 rounded-lg border border-line-strong px-5 text-sm font-semibold text-ink hover:bg-surface-sunken">
+              <a href={`/api/backend/${BASE}/template`} download className="inline-flex h-11 items-center gap-2 rounded-lg border border-line-strong px-5 text-sm font-semibold text-ink hover:bg-surface-sunken">
                 <Download size={16} aria-hidden />
                 {t("downloadTemplate")}
               </a>

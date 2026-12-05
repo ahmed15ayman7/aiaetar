@@ -27,6 +27,15 @@ public class CertificateWithSpecs : BaseSpecification<Certificate>
         ApplyOrderByDescending(x => x.IssuedAt ?? x.CreatedAt);
     }
 
+    // Excel export: the register's filter and order, up to `max` rows.
+    public static CertificateWithSpecs Export(CertificateListFilter filter, int max)
+    {
+        var spec = new CertificateWithSpecs(BuildListPredicate(filter));
+        spec.ApplyPaging(0, max);
+        spec.ApplyOrderByDescending(x => x.IssuedAt ?? x.CreatedAt);
+        return spec;
+    }
+
     // "مستني اعتمادك": certificates with a version waiting for approval, oldest submission first.
     public static CertificateWithSpecs ApprovalQueue(PaginationSpecification paging)
     {

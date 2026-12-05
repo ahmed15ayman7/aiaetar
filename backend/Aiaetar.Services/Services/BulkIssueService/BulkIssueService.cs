@@ -42,7 +42,7 @@ public class BulkIssueService(
     public const long MaxFileBytes = 2 * 1024 * 1024;
     public const int MaxRows = 500;
     public const string NameDiffersWarning = "Certificates.Warning.NameDiffersFromFile";
-    private const string XlsxType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    private const string XlsxType = ExcelSheet.ContentType;
 
     // The template's columns, matched by position; the header names both languages so one file serves everyone.
     public static readonly string[] Headers =

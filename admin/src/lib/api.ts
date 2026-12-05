@@ -26,6 +26,7 @@ async function call<T>(url: string, method: string, body?: unknown): Promise<Api
 export const api = {
   get: <T>(path: string) => call<T>(`/api/backend/${path}`, "GET"),
   post: <T>(path: string, body?: unknown) => call<T>(`/api/backend/${path}`, "POST", body ?? {}),
+  del: <T>(path: string) => call<T>(`/api/backend/${path}`, "DELETE"),
   upload: <T>(path: string, form: FormData) => call<T>(`/api/backend/${path}`, "POST", form),
   // login, login/2fa, 2fa/enable, logout: the calls whose tokens the BFF keeps in cookies.
   session: <T>(action: string, body?: unknown) => call<T>(`/api/session/${action}`, "POST", body ?? {}),

@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { StatusBadge, buttonClass } from "@/components/ui";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
+import { ExportButton } from "./export-button";
 
 type Row = { id: string; serial?: string | null; templateCode: string; templateName: string; holderName: string; status: string; issuedAt?: string | null };
 type Page = { items: Row[]; pageIndex: number; totalPages: number; totalItems: number };
@@ -45,16 +46,21 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
           <h1 className="text-[30px] font-bold leading-[42px] text-heading">{nav("certificates")}</h1>
           <p className="text-sm text-ink-muted">{t("subtitle")}</p>
         </div>
-        {me.permissions.includes("certificates.draft") ? (
-          <div className="flex flex-wrap gap-3">
-            <Link href="/certificates/bulk" className={buttonClass("outline")}>
-              <Upload size={16} aria-hidden />
-              {(await getTranslations("bulkIssue"))("title")}
-            </Link>
-            <Link href="/certificates/new" className={buttonClass("primary")}>
-              <Award size={16} aria-hidden />
-              {(await getTranslations("issue"))("open")}
-            </Link>
+        {me.permissions.includes("certificates.draft") || me.permissions.includes("reports.export") ? (
+          <div className="flex flex-wrap items-start gap-3">
+            {me.permissions.includes("reports.export") ? <ExportButton filters={{ status: f.status, templateCode: f.template, search: f.q }} /> : null}
+            {me.permissions.includes("certificates.draft") ? (
+              <>
+                <Link href="/certificates/bulk" className={buttonClass("outline")}>
+                  <Upload size={16} aria-hidden />
+                  {(await getTranslations("bulkIssue"))("title")}
+                </Link>
+                <Link href="/certificates/new" className={buttonClass("primary")}>
+                  <Award size={16} aria-hidden />
+                  {(await getTranslations("issue"))("open")}
+                </Link>
+              </>
+            ) : null}
           </div>
         ) : null}
       </div>

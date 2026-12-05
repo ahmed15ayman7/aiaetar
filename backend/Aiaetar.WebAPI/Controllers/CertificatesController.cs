@@ -31,6 +31,14 @@ public class CertificatesController(ICertificateService certificateService, ICer
         new ResultActionResult<PaginatedResultDto<CertificateProfileDto>>(await certificateService.GetAllAsync(query));
 
     // "مستني اعتمادك": oldest submission first.
+    // The register as Excel, with the filters on screen. A POST because it carries a 2FA code.
+    [HttpPost("export")]
+    [Authorize(Policy = Permissions.ReportsExport)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Export([FromBody] ExportCertificatesDto dto) =>
+        new FileResultActionResult(await certificateService.ExportAsync(User.GetUserId(), dto));
+
     [HttpGet("approvals")]
     [Authorize(Policy = Permissions.CertificatesApprove)]
     [ProducesResponseType(StatusCodes.Status200OK)]

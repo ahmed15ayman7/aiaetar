@@ -1,5 +1,6 @@
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Services.CertificateService.Dtos;
+using Aiaetar.Services.Services.FileService.Dtos;
 
 namespace Aiaetar.Services.Services.CertificateService;
 
@@ -20,6 +21,7 @@ public interface ICertificateService
     // Someone other than the preparer, with a fresh 2FA code. Reserves the serial on first approval.
     Task<ServiceResult<CertificateDetailsDto>> ApproveAsync(Guid callerId, Guid id, ApproveCertificateDto dto);
     Task<ServiceResult<CertificateDetailsDto>> ReturnAsync(Guid callerId, Guid id, ReturnCertificateDto dto);
+    Task<ServiceResult<FileDownload>> ExportAsync(Guid callerId, ExportCertificatesDto dto);
     Task<ServiceResult<BulkApproveResultDto>> PreviewBulkApproveAsync(Guid callerId, BulkApprovePreviewDto dto);
     Task<ServiceResult<BulkApproveResultDto>> BulkApproveAsync(Guid callerId, BulkApproveDto dto);
 
