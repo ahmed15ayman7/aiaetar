@@ -11,7 +11,11 @@
     "error": "Something went wrong. Please try again.",
     "loading": "Loading…",
     "language": "العربية",
-    "languageLabel": "Switch language"
+    "languageLabel": "Switch language",
+    "themeDark": "Dark",
+    "themeLight": "Light",
+    "themeToLight": "Switch to the light theme",
+    "themeToDark": "Switch to the dark theme"
   },
   "auth": {
     "signInTitle": "Sign in",

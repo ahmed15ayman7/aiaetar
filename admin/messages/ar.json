@@ -11,7 +11,11 @@
     "error": "حدث خطأ غير متوقع. حاول مرة أخرى.",
     "loading": "جارٍ التحميل…",
     "language": "English",
-    "languageLabel": "تبديل اللغة"
+    "languageLabel": "تبديل اللغة",
+    "themeDark": "داكن",
+    "themeLight": "فاتح",
+    "themeToLight": "التبديل إلى المظهر الفاتح",
+    "themeToDark": "التبديل إلى المظهر الداكن"
   },
   "auth": {
     "signInTitle": "تسجيل الدخول",

@@ -16,7 +16,7 @@ export function Sidebar({ permissions }: { permissions: string[] }) {
   const items = [{ id: "home", href: "/", icon: Home }, ...visibleSections(permissions)];
 
   return (
-    <aside className="hidden w-64 shrink-0 flex-col bg-navy text-on-navy md:flex">
+    <aside className="hidden w-64 shrink-0 flex-col border-e border-sidebar-edge bg-navy text-on-navy md:flex">
       <div className="flex items-center gap-3 px-5 py-5">
         <Image src="/seal.png" alt="" width={40} height={40} />
         <div className="leading-tight">
@@ -33,7 +33,7 @@ export function Sidebar({ permissions }: { permissions: string[] }) {
               href={href}
               aria-current={active ? "page" : undefined}
               className={`flex items-center gap-3 rounded-md border-s-2 px-3 py-2.5 text-sm transition-colors ${
-                active ? "border-gold-light bg-navy-mid text-on-navy" : "border-transparent text-on-navy-muted hover:bg-navy-light hover:text-on-navy"
+                active ? "border-gold-light bg-sidebar-active text-on-navy" : "border-transparent text-on-navy-muted hover:bg-navy-light hover:text-on-navy"
               }`}
             >
               <Icon size={16} aria-hidden className="rtl:-scale-x-100" />

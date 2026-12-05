@@ -66,7 +66,7 @@ export function Field({ label, hint, className = "", ...props }: InputHTMLAttrib
       <span className="text-sm font-semibold text-ink">{label}</span>
       <input
         {...props}
-        className={`h-11 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-ink placeholder:text-ink-muted ${className}`}
+        className={`h-11 rounded-md border border-line-strong bg-field px-3 text-[15px] text-ink placeholder:text-ink-muted ${className}`}
       />
       {hint ? <span className="text-[13px] text-ink-muted">{hint}</span> : null}
     </label>
@@ -77,7 +77,7 @@ export function Select({ label, hint, children, ...props }: SelectHTMLAttributes
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-sm font-semibold text-ink">{label}</span>
-      <select {...props} className="h-11 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-ink">
+      <select {...props} className="h-11 rounded-md border border-line-strong bg-field px-3 text-[15px] text-ink">
         {children}
       </select>
       {hint ? <span className="text-[13px] text-ink-muted">{hint}</span> : null}
@@ -91,7 +91,7 @@ export function Textarea({ label, hint, ...props }: TextareaHTMLAttributes<HTMLT
       <span className="text-sm font-semibold text-ink">{label}</span>
       <textarea
         {...props}
-        className="min-h-24 rounded-md border border-line-strong bg-surface px-3 py-2 text-[15px] leading-6 text-ink placeholder:text-ink-muted"
+        className="min-h-24 rounded-md border border-line-strong bg-field px-3 py-2 text-[15px] leading-6 text-ink placeholder:text-ink-muted"
       />
       {hint ? <span className="text-[13px] text-ink-muted">{hint}</span> : null}
     </label>
