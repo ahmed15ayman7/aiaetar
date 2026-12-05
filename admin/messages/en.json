@@ -1038,5 +1038,14 @@
     "record": "Record",
     "fields": "Changed fields",
     "ip": "IP"
+  },
+  "notifications": {
+    "label": "Notifications",
+    "labelCount": "Notifications, {n} need attention",
+    "title": "Needs your attention",
+    "none": "Nothing is waiting for you.",
+    "certificates": "Certificates awaiting your approval",
+    "documents": "Documents awaiting approval",
+    "emails": "Emails that failed to send"
   }
 }

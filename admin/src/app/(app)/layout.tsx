@@ -5,6 +5,7 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { AccountMenu } from "@/components/account-menu";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { TopSearch } from "@/components/top-search";
+import { NotificationsMenu } from "@/components/notifications-menu";
 import { DemoBadge } from "@/components/demo-badge";
 import { currentUser } from "@/lib/server/current-user";
 import { backendGet } from "@/lib/server/backend";
@@ -31,6 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <TopSearch permissions={me.permissions} />
           <div className="ms-auto flex items-center gap-2">
             <DemoBadge />
+            <NotificationsMenu permissions={me.permissions} approvals={approvals?.data?.totalItems ?? 0} />
             <ThemeSwitch theme={isTheme(theme) ? theme : defaultTheme} />
             <LanguageSwitch />
             <AccountMenu name={me.fullName} role={me.roleDisplayName ?? ""} />
