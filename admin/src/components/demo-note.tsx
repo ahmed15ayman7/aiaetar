@@ -12,12 +12,3 @@ export async function DemoNote() {
     </p>
   );
 }
-
-export async function DemoBadge() {
-  const t = await getTranslations("demo");
-  return (
-    <span className="rounded-full border border-dashed border-line-strong px-2 py-0.5 text-[11px] font-semibold text-ink-muted" title={t("badgeTitle")}>
-      {t("badge")}
-    </span>
-  );
-}
