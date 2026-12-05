@@ -1,0 +1,133 @@
+name: CI
+
+# The repo's plan asks for CI on GitHub Actions with build, tests and the architecture tests
+# (docs/scope/AIAETAR-System-Scope.md, section "الأساس"). This is that pipeline.
+#
+# Three jobs, one per project, so a broken front end never hides a broken API and each one's rules
+# stay inside its own folder (CLAUDE.md, "Cross-project rules").
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (.NET 10)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore Aiaetar.slnx
+
+      # The solution builds with 0 warnings today; -warnaserror keeps it that way. NU1901-NU1904
+      # (a package advisory) also fail here, which is the intent for a repo that handles certificates.
+      - name: Build
+        run: dotnet build Aiaetar.slnx -c Release --no-restore -warnaserror
+
+      # Unit, integration (SQLite, no external services) and architecture tests all live here.
+      - name: Test
+        run: dotnet test Aiaetar.slnx -c Release --no-build
+
+      # `dotnet list package --vulnerable` exits 0 even when it finds something, so the step reads
+      # the report itself.
+      - name: No vulnerable packages
+        run: |
+          report=$(dotnet list Aiaetar.slnx package --vulnerable --include-transitive)
+          echo "$report"
+          if echo "$report" | grep -qi "has the following vulnerable packages"; then
+            echo "::error::Vulnerable NuGet packages found. See the report above."
+            exit 1
+          fi
+
+      - name: No deprecated packages
+        run: |
+          report=$(dotnet list Aiaetar.slnx package --deprecated)
+          echo "$report"
+          if echo "$report" | grep -qi "has the following deprecated packages"; then
+            echo "::error::Deprecated NuGet packages found. See the report above."
+            exit 1
+          fi
+
+  admin:
+    name: Admin dashboard (Next.js)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: admin
+    env:
+      # The BFF only reads this at request time, but the build must not fail if a page touches it.
+      BACKEND_URL: http://localhost:5200
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test
+
+      # The e2e suite (npm run test:e2e) needs the API and a seeded database, so it stays out of CI
+      # until it has a Postgres service job of its own.
+      - name: Build
+        run: npm run build
+
+  web:
+    name: Public site (Next.js)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Generate the Prisma client
+        run: npx prisma generate
+
+      # `npm run lint` is not a gate yet: the old site still has 4 react-hooks errors in
+      # components/admin/certificate-modal.tsx and order-form.tsx. Clear them, then add the step back.
+      # `next build` is left out until the site reads from the API instead of Prisma (R2): it renders
+      # pages against the database at build time, and CI has no database.
+      - name: Typecheck
+        run: npx tsc --noEmit
