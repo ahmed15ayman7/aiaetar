@@ -626,7 +626,10 @@
       "withdraw": "Withdraw",
       "code": "Two-factor code",
       "reason": "Reason",
-      "withdrawNotice": "Withdrawal is final, and the verification page shows the document as withdrawn."
+      "withdrawNotice": "Withdrawal is final, and the verification page shows the document as withdrawn.",
+      "confirmTitle": "Withdraw this document?",
+      "confirmBody": "The document stops verifying publicly. This cannot be undone. The reason is kept in the audit log:",
+      "confirmWithdraw": "Yes, withdraw it"
     },
     "kindNames": {
       "ResultsTranscript": "Results transcript (TRN)",
@@ -652,7 +655,7 @@
     "auditIssued": "Approved and published",
     "auditWithdrawn": "Withdrawn",
     "auditNote": "The full trail is shown to people who may view the audit log. Only the current states are shown here.",
-    "copyLink": "Verification link",
+    "copyLink": "Copy link",
     "stepsLabel": "Steps",
     "stepType": "Type",
     "stepHolder": "Holder",
@@ -668,7 +671,10 @@
       "Created": "Created",
       "Updated": "Updated",
       "Deleted": "Deleted"
-    }
+    },
+    "leaveWarning": "You have unsaved changes. Leave and lose them?",
+    "copied": "Copied",
+    "copyFailed": "Could not copy. Select the link and copy it by hand."
   },
   "bulkIssues": {
     "title": "Bulk issue batches",
@@ -949,5 +955,97 @@
     "sessionMinutes": "Session length (minutes)",
     "save": "Save",
     "savePending": "Saving needs the settings endpoint, which does not exist yet - these fields are for display."
+  },
+  "register": {
+    "all": "All",
+    "clearAll": "Clear all filters",
+    "filter": "Search",
+    "loadFailed": "Could not load this list. Try again, and tell the administrator if it keeps failing.",
+    "page": "Page {page} of {pages} · {total} rows",
+    "prev": "Previous",
+    "next": "Next"
+  },
+  "individuals": {
+    "subtitle": "The people the institute trains and certifies. ID numbers and phones are masked.",
+    "search": "Name, email, national ID or phone",
+    "completeFilter": "Record",
+    "incomplete": "Missing data",
+    "empty": "No people match this filter.",
+    "name": "Name",
+    "idNumber": "ID number",
+    "nationality": "Nationality",
+    "phone": "Phone",
+    "email": "Email",
+    "roles": "Roles",
+    "complete": "Record",
+    "completeYes": "Complete",
+    "completeNo": "Missing data"
+  },
+  "programs": {
+    "subtitle": "Training programs with their hours, validity and fee.",
+    "search": "Program name or code",
+    "statusFilter": "Status",
+    "status": {
+      "Draft": "Draft",
+      "Archived": "Archived",
+      "Published": "Published"
+    },
+    "empty": "No programs match this filter.",
+    "code": "Code",
+    "title": "Program",
+    "category": "Category",
+    "hours": "Hours",
+    "validity": "Validity",
+    "months": "{n} months",
+    "fee": "Fee",
+    "statusCol": "Status"
+  },
+  "users": {
+    "subtitle": "Staff accounts, their roles and two-factor status.",
+    "search": "Name or email",
+    "stateFilter": "State",
+    "active": "Active",
+    "inactive": "Deactivated",
+    "locked": "Locked out",
+    "empty": "No users match this filter.",
+    "name": "Name",
+    "email": "Email",
+    "role": "Role",
+    "twoFactor": "Two-factor",
+    "on": "On",
+    "off": "Off",
+    "lastLogin": "Last sign-in",
+    "stateCol": "State"
+  },
+  "auditPage": {
+    "subtitle": "Every change and sign-in, newest first. The log cannot be edited. Sensitive values are masked.",
+    "search": "Record type, e.g. Document",
+    "actionFilter": "Action",
+    "actions": {
+      "Created": "Created",
+      "Updated": "Updated",
+      "Deleted": "Deleted",
+      "SignedIn": "Signed in",
+      "SignInFailed": "Failed sign-in",
+      "SensitiveDataRevealed": "Sensitive data revealed"
+    },
+    "empty": "No entries match this filter.",
+    "when": "When",
+    "actor": "By",
+    "system": "System",
+    "action": "Action",
+    "entity": "Record type",
+    "record": "Record",
+    "fields": "Changed fields",
+    "ip": "IP"
+  },
+  "notifications": {
+    "label": "Notifications",
+    "labelCount": "Notifications, {n} need attention",
+    "title": "Needs your attention",
+    "none": "Nothing is waiting for you.",
+    "certificates": "Certificates awaiting your approval",
+    "documents": "Documents awaiting approval",
+    "emails": "Emails that failed to send"
   }
 }
