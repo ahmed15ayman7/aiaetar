@@ -6,6 +6,7 @@ using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.Services.Services.BulkIssueService.Dtos;
+using Aiaetar.Services.Services.CertificatePdfService;
 using Aiaetar.WebAPI.Helpers;
 
 namespace Aiaetar.WebAPI.Controllers;
@@ -15,7 +16,7 @@ namespace Aiaetar.WebAPI.Controllers;
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/certificates/bulk-issues")]
 [Authorize(Policy = Permissions.CertificatesDraft)]
-public class BulkIssuesController(IBulkIssueService bulkIssueService) : ControllerBase
+public class BulkIssuesController(IBulkIssueService bulkIssueService, IBatchMinutesPdfService minutes) : ControllerBase
 {
     [HttpGet("template")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -52,6 +53,14 @@ public class BulkIssuesController(IBulkIssueService bulkIssueService) : Controll
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Confirm(Guid id, ConfirmBulkIssueDto dto) =>
         new ResultActionResult<BulkIssueJobDetailsDto>(await bulkIssueService.ConfirmAsync(User.GetUserId(), id, dto));
+
+    // CERT-F04: the printed approval minutes of a finished batch, with each issued certificate's serial.
+    [HttpGet("{id:guid}/minutes")]
+    [Authorize(Policy = Permissions.CertificatesView)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetMinutes(Guid id) =>
+        new FileResultActionResult(await minutes.GetMinutesAsync(id));
 
     [HttpGet("{id:guid}/errors")]
     [ProducesResponseType(StatusCodes.Status200OK)]

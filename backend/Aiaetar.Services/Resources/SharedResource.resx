@@ -247,4 +247,271 @@
   <data name="Certificates.OneHolder" xml:space="preserve">
     <value>Give either a person or a facility as the holder, not both.</value>
   </data>
+  <data name="Badges.NotFound" xml:space="preserve">
+    <value>Badge not found.</value>
+  </data>
+  <data name="Badges.Drafted" xml:space="preserve">
+    <value>Badge draft created with the eight conditions.</value>
+  </data>
+  <data name="Badges.Updated" xml:space="preserve">
+    <value>Badge updated.</value>
+  </data>
+  <data name="Badges.ConditionCompleted" xml:space="preserve">
+    <value>Condition evidence recorded.</value>
+  </data>
+  <data name="Badges.ConditionNotFound" xml:space="preserve">
+    <value>No condition at that position.</value>
+  </data>
+  <data name="Badges.EvidenceNotFound" xml:space="preserve">
+    <value>Upload the evidence first, then send its file id.</value>
+  </data>
+  <data name="Badges.ConditionsIncomplete" xml:space="preserve">
+    <value>{0} conditions still have no evidence. All eight are needed before submission.</value>
+  </data>
+  <data name="Badges.Submitted" xml:space="preserve">
+    <value>Badge submitted for approval.</value>
+  </data>
+  <data name="Badges.Approved" xml:space="preserve">
+    <value>Badge {0} issued.</value>
+  </data>
+  <data name="Badges.Renewed" xml:space="preserve">
+    <value>Badge renewed to version {0}.</value>
+  </data>
+  <data name="Badges.Suspended" xml:space="preserve">
+    <value>Badge suspended.</value>
+  </data>
+  <data name="Badges.Reinstated" xml:space="preserve">
+    <value>Badge reinstated.</value>
+  </data>
+  <data name="Badges.Withdrawn" xml:space="preserve">
+    <value>Badge withdrawn. The facility has 14 days to remove it from its channels.</value>
+  </data>
+  <data name="Badges.RemovalConfirmed" xml:space="preserve">
+    <value>Removal by the facility recorded.</value>
+  </data>
+  <data name="Badges.NotEditable" xml:space="preserve">
+    <value>Only a draft can be edited.</value>
+  </data>
+  <data name="Badges.NotDraft" xml:space="preserve">
+    <value>This badge is not a draft.</value>
+  </data>
+  <data name="Badges.NotPending" xml:space="preserve">
+    <value>This badge is not waiting for approval.</value>
+  </data>
+  <data name="Badges.NotIssued" xml:space="preserve">
+    <value>This badge is not issued.</value>
+  </data>
+  <data name="Badges.NotSuspended" xml:space="preserve">
+    <value>This badge is not suspended.</value>
+  </data>
+  <data name="Badges.NotWithdrawn" xml:space="preserve">
+    <value>This badge is not withdrawn.</value>
+  </data>
+  <data name="Badges.AlreadyWithdrawn" xml:space="preserve">
+    <value>This badge is already withdrawn.</value>
+  </data>
+  <data name="Badges.SelfApproval" xml:space="preserve">
+    <value>The person who prepared a badge cannot approve it.</value>
+  </data>
+  <data name="Badges.TypeUnknown" xml:space="preserve">
+    <value>Unknown badge type.</value>
+  </data>
+  <data name="Badges.FacilityInactive" xml:space="preserve">
+    <value>A retired facility cannot hold a new badge.</value>
+  </data>
+  <data name="Badges.VerifyNotFound" xml:space="preserve">
+    <value>No badge matches that code.</value>
+  </data>
+  <data name="Documents.NotFound" xml:space="preserve">
+    <value>Document not found.</value>
+  </data>
+  <data name="Documents.KindUnknown" xml:space="preserve">
+    <value>Unknown document kind.</value>
+  </data>
+  <data name="Documents.Drafted" xml:space="preserve">
+    <value>Document draft created.</value>
+  </data>
+  <data name="Documents.Updated" xml:space="preserve">
+    <value>Document updated.</value>
+  </data>
+  <data name="Documents.Submitted" xml:space="preserve">
+    <value>Document submitted for approval.</value>
+  </data>
+  <data name="Documents.Approved" xml:space="preserve">
+    <value>Document {0} issued.</value>
+  </data>
+  <data name="Documents.Withdrawn" xml:space="preserve">
+    <value>Document withdrawn.</value>
+  </data>
+  <data name="Documents.NotEditable" xml:space="preserve">
+    <value>Only a draft can be edited.</value>
+  </data>
+  <data name="Documents.NotDraft" xml:space="preserve">
+    <value>This document is not a draft.</value>
+  </data>
+  <data name="Documents.NotPending" xml:space="preserve">
+    <value>This document is not waiting for approval.</value>
+  </data>
+  <data name="Documents.NotIssued" xml:space="preserve">
+    <value>This document is not issued.</value>
+  </data>
+  <data name="Documents.SelfApproval" xml:space="preserve">
+    <value>The person who prepared a document cannot approve it.</value>
+  </data>
+  <data name="Documents.VerifyNotFound" xml:space="preserve">
+    <value>No document matches that code.</value>
+  </data>
+  <data name="Documents.EnrollmentRequired" xml:space="preserve">
+    <value>A results transcript is generated from an enrollment: send its id.</value>
+  </data>
+  <data name="Documents.EnrollmentNotFound" xml:space="preserve">
+    <value>That enrollment was not found.</value>
+  </data>
+  <data name="Documents.EnrollmentIncomplete" xml:space="preserve">
+    <value>The enrollment is not completed yet, so there are no results to state.</value>
+  </data>
+  <data name="Documents.FacilityRequired" xml:space="preserve">
+    <value>This kind of report belongs to a facility: send its id.</value>
+  </data>
+  <data name="Documents.PersonRequired" xml:space="preserve">
+    <value>This kind of report belongs to a person: send their id.</value>
+  </data>
+  <data name="Documents.SourceMissing" xml:space="preserve">
+    <value>Upload the report itself first, then send its file id.</value>
+  </data>
+  <data name="Documents.SourceNotFound" xml:space="preserve">
+    <value>That uploaded file was not found.</value>
+  </data>
+  <data name="Documents.Disclaimer" xml:space="preserve">
+    <value>A document issued by AIAETAR. Its validity can be checked on this page.</value>
+  </data>
+  <data name="Certificates.BatchNotFound" xml:space="preserve">
+    <value>That batch was not found.</value>
+  </data>
+  <data name="Certificates.BatchNotCompleted" xml:space="preserve">
+    <value>The batch has not finished issuing yet, so there are no minutes to print.</value>
+  </data>
+  <data name="Certificates.BatchUnconfirmed" xml:space="preserve">
+    <value>Not confirmed</value>
+  </data>
+  <data name="Magazine.CategoryCreated" xml:space="preserve">
+    <value>Category created.</value>
+  </data>
+  <data name="Magazine.CategoryUpdated" xml:space="preserve">
+    <value>Category updated.</value>
+  </data>
+  <data name="Magazine.CategoryNotFound" xml:space="preserve">
+    <value>That category was not found.</value>
+  </data>
+  <data name="Magazine.CategoryTaken" xml:space="preserve">
+    <value>That category slug is already used.</value>
+  </data>
+  <data name="Magazine.IssueCreated" xml:space="preserve">
+    <value>Issue draft created.</value>
+  </data>
+  <data name="Magazine.IssueUpdated" xml:space="preserve">
+    <value>Issue updated.</value>
+  </data>
+  <data name="Magazine.IssueNotFound" xml:space="preserve">
+    <value>That issue was not found.</value>
+  </data>
+  <data name="Magazine.IssuePublished" xml:space="preserve">
+    <value>The issue is already published and cannot be changed.</value>
+  </data>
+  <data name="Magazine.IssueScheduled" xml:space="preserve">
+    <value>Issue scheduled.</value>
+  </data>
+  <data name="Magazine.IssuePublishedNow" xml:space="preserve">
+    <value>Issue published.</value>
+  </data>
+  <data name="Magazine.PdfMissing" xml:space="preserve">
+    <value>Upload the issue PDF before scheduling or publishing.</value>
+  </data>
+  <data name="Magazine.ScheduleInPast" xml:space="preserve">
+    <value>Pick a time in the future.</value>
+  </data>
+  <data name="Magazine.BadMonth" xml:space="preserve">
+    <value>The month must be between 1 and 12.</value>
+  </data>
+  <data name="Magazine.BadNumber" xml:space="preserve">
+    <value>Give the issue its printed number and a year.</value>
+  </data>
+  <data name="Magazine.NumberTaken" xml:space="preserve">
+    <value>That issue number is already used.</value>
+  </data>
+  <data name="Magazine.MonthTaken" xml:space="preserve">
+    <value>An issue already exists for that month.</value>
+  </data>
+  <data name="Magazine.PagesEmpty" xml:space="preserve">
+    <value>Send at least one page.</value>
+  </data>
+  <data name="Magazine.PagesDuplicate" xml:space="preserve">
+    <value>Two pages have the same number.</value>
+  </data>
+  <data name="Magazine.PagesStored" xml:space="preserve">
+    <value>Page renditions stored.</value>
+  </data>
+  <data name="Magazine.ArticleCreated" xml:space="preserve">
+    <value>Article draft created.</value>
+  </data>
+  <data name="Magazine.ArticleUpdated" xml:space="preserve">
+    <value>Article updated.</value>
+  </data>
+  <data name="Magazine.ArticleNotFound" xml:space="preserve">
+    <value>That article was not found.</value>
+  </data>
+  <data name="Magazine.ArticlePublished" xml:space="preserve">
+    <value>The article is already published.</value>
+  </data>
+  <data name="Magazine.ArticlePublishedNow" xml:space="preserve">
+    <value>Article published.</value>
+  </data>
+  <data name="Magazine.ConsentRequired" xml:space="preserve">
+    <value>The publishing policy has to be accepted before the article is sent.</value>
+  </data>
+  <data name="Magazine.EmailInvalid" xml:space="preserve">
+    <value>That email address does not look right.</value>
+  </data>
+  <data name="Magazine.FileMissing" xml:space="preserve">
+    <value>Attach the article file (Word or PDF) first.</value>
+  </data>
+  <data name="Magazine.SubmissionReceived" xml:space="preserve">
+    <value>Article received. Your tracking number is {0}.</value>
+  </data>
+  <data name="Magazine.SubmissionNotFound" xml:space="preserve">
+    <value>No submission matches that link.</value>
+  </data>
+  <data name="Magazine.RevisionNotAllowed" xml:space="preserve">
+    <value>A new version can only be sent while the piece is under review or after revisions were requested.</value>
+  </data>
+  <data name="Magazine.RevisionReceived" xml:space="preserve">
+    <value>Version {0} received.</value>
+  </data>
+  <data name="Magazine.DecisionInvalid" xml:space="preserve">
+    <value>That stage cannot be set from here.</value>
+  </data>
+  <data name="Magazine.DecisionRecorded" xml:space="preserve">
+    <value>Decision recorded.</value>
+  </data>
+  <data name="Magazine.NotAccepted" xml:space="preserve">
+    <value>Only an accepted submission can be scheduled into an issue.</value>
+  </data>
+  <data name="Magazine.SubmissionScheduled" xml:space="preserve">
+    <value>Submission scheduled into the issue.</value>
+  </data>
+  <data name="Magazine.AlreadySubscribed" xml:space="preserve">
+    <value>This address is already subscribed.</value>
+  </data>
+  <data name="Magazine.SubscriptionPending" xml:space="preserve">
+    <value>Almost done: open the confirmation link we sent to finish subscribing.</value>
+  </data>
+  <data name="Magazine.SubscriptionConfirmed" xml:space="preserve">
+    <value>Subscription confirmed.</value>
+  </data>
+  <data name="Magazine.SubscriptionNotFound" xml:space="preserve">
+    <value>That subscription link is not valid.</value>
+  </data>
+  <data name="Magazine.Unsubscribed" xml:space="preserve">
+    <value>You are unsubscribed. No further issues will be sent.</value>
+  </data>
 </root>
