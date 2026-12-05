@@ -385,4 +385,13 @@
   <data name="Documents.Disclaimer" xml:space="preserve">
     <value>وثيقة صادرة عن المعهد الأمريكي للتعليم التطبيقي. يمكن التحقق من صحتها من الصفحة دي.</value>
   </data>
+  <data name="Certificates.BatchNotFound" xml:space="preserve">
+    <value>الدفعة دي مش موجودة.</value>
+  </data>
+  <data name="Certificates.BatchNotCompleted" xml:space="preserve">
+    <value>الدفعة لسه مخلصتش الإصدار، فمفيش محضر يتطبع.</value>
+  </data>
+  <data name="Certificates.BatchUnconfirmed" xml:space="preserve">
+    <value>غير معتمد</value>
+  </data>
 </root>

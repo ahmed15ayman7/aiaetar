@@ -385,4 +385,13 @@
   <data name="Documents.Disclaimer" xml:space="preserve">
     <value>A document issued by AIAETAR. Its validity can be checked on this page.</value>
   </data>
+  <data name="Certificates.BatchNotFound" xml:space="preserve">
+    <value>That batch was not found.</value>
+  </data>
+  <data name="Certificates.BatchNotCompleted" xml:space="preserve">
+    <value>The batch has not finished issuing yet, so there are no minutes to print.</value>
+  </data>
+  <data name="Certificates.BatchUnconfirmed" xml:space="preserve">
+    <value>Not confirmed</value>
+  </data>
 </root>
