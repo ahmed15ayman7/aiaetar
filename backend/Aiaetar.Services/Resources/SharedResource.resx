@@ -394,4 +394,76 @@
   <data name="Certificates.BatchUnconfirmed" xml:space="preserve">
     <value>Not confirmed</value>
   </data>
+  <data name="Magazine.CategoryCreated" xml:space="preserve">
+    <value>Category created.</value>
+  </data>
+  <data name="Magazine.CategoryUpdated" xml:space="preserve">
+    <value>Category updated.</value>
+  </data>
+  <data name="Magazine.CategoryNotFound" xml:space="preserve">
+    <value>That category was not found.</value>
+  </data>
+  <data name="Magazine.CategoryTaken" xml:space="preserve">
+    <value>That category slug is already used.</value>
+  </data>
+  <data name="Magazine.IssueCreated" xml:space="preserve">
+    <value>Issue draft created.</value>
+  </data>
+  <data name="Magazine.IssueUpdated" xml:space="preserve">
+    <value>Issue updated.</value>
+  </data>
+  <data name="Magazine.IssueNotFound" xml:space="preserve">
+    <value>That issue was not found.</value>
+  </data>
+  <data name="Magazine.IssuePublished" xml:space="preserve">
+    <value>The issue is already published and cannot be changed.</value>
+  </data>
+  <data name="Magazine.IssueScheduled" xml:space="preserve">
+    <value>Issue scheduled.</value>
+  </data>
+  <data name="Magazine.IssuePublishedNow" xml:space="preserve">
+    <value>Issue published.</value>
+  </data>
+  <data name="Magazine.PdfMissing" xml:space="preserve">
+    <value>Upload the issue PDF before scheduling or publishing.</value>
+  </data>
+  <data name="Magazine.ScheduleInPast" xml:space="preserve">
+    <value>Pick a time in the future.</value>
+  </data>
+  <data name="Magazine.BadMonth" xml:space="preserve">
+    <value>The month must be between 1 and 12.</value>
+  </data>
+  <data name="Magazine.BadNumber" xml:space="preserve">
+    <value>Give the issue its printed number and a year.</value>
+  </data>
+  <data name="Magazine.NumberTaken" xml:space="preserve">
+    <value>That issue number is already used.</value>
+  </data>
+  <data name="Magazine.MonthTaken" xml:space="preserve">
+    <value>An issue already exists for that month.</value>
+  </data>
+  <data name="Magazine.PagesEmpty" xml:space="preserve">
+    <value>Send at least one page.</value>
+  </data>
+  <data name="Magazine.PagesDuplicate" xml:space="preserve">
+    <value>Two pages have the same number.</value>
+  </data>
+  <data name="Magazine.PagesStored" xml:space="preserve">
+    <value>Page renditions stored.</value>
+  </data>
+  <data name="Magazine.ArticleCreated" xml:space="preserve">
+    <value>Article draft created.</value>
+  </data>
+  <data name="Magazine.ArticleUpdated" xml:space="preserve">
+    <value>Article updated.</value>
+  </data>
+  <data name="Magazine.ArticleNotFound" xml:space="preserve">
+    <value>That article was not found.</value>
+  </data>
+  <data name="Magazine.ArticlePublished" xml:space="preserve">
+    <value>The article is already published.</value>
+  </data>
+  <data name="Magazine.ArticlePublishedNow" xml:space="preserve">
+    <value>Article published.</value>
+  </data>
 </root>

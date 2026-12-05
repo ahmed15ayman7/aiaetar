@@ -15,6 +15,7 @@ using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.Services.Services.CertificateService;
 using Aiaetar.Services.Services.BadgeService;
 using Aiaetar.Services.Services.DocumentService;
+using Aiaetar.Services.Services.MagazineService;
 using Aiaetar.Services.Services.FacilityService;
 using Aiaetar.Services.Services.PeopleService;
 using Aiaetar.Services.Services.PermissionService;
@@ -48,6 +49,7 @@ public static class ServiceRegistration
         services.AddScoped<IFacilityService, FacilityService>();
         services.AddScoped<IBadgeService, BadgeService>();
         services.AddScoped<IDocumentService, DocumentService>();
+        services.AddScoped<IMagazineService, MagazineService>();
 
         // Programs, cohorts, enrollments and payments
         services.AddScoped<IProgramService, ProgramService>();

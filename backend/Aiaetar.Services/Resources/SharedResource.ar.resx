@@ -394,4 +394,76 @@
   <data name="Certificates.BatchUnconfirmed" xml:space="preserve">
     <value>غير معتمد</value>
   </data>
+  <data name="Magazine.CategoryCreated" xml:space="preserve">
+    <value>تم إنشاء التصنيف.</value>
+  </data>
+  <data name="Magazine.CategoryUpdated" xml:space="preserve">
+    <value>تم تعديل التصنيف.</value>
+  </data>
+  <data name="Magazine.CategoryNotFound" xml:space="preserve">
+    <value>التصنيف ده مش موجود.</value>
+  </data>
+  <data name="Magazine.CategoryTaken" xml:space="preserve">
+    <value>الـ slug ده مستخدم بالفعل.</value>
+  </data>
+  <data name="Magazine.IssueCreated" xml:space="preserve">
+    <value>تم إنشاء مسودة العدد.</value>
+  </data>
+  <data name="Magazine.IssueUpdated" xml:space="preserve">
+    <value>تم تعديل العدد.</value>
+  </data>
+  <data name="Magazine.IssueNotFound" xml:space="preserve">
+    <value>العدد ده مش موجود.</value>
+  </data>
+  <data name="Magazine.IssuePublished" xml:space="preserve">
+    <value>العدد منشور بالفعل ومينفعش يتعدل.</value>
+  </data>
+  <data name="Magazine.IssueScheduled" xml:space="preserve">
+    <value>تم جدولة العدد.</value>
+  </data>
+  <data name="Magazine.IssuePublishedNow" xml:space="preserve">
+    <value>تم نشر العدد.</value>
+  </data>
+  <data name="Magazine.PdfMissing" xml:space="preserve">
+    <value>ارفع PDF العدد قبل الجدولة أو النشر.</value>
+  </data>
+  <data name="Magazine.ScheduleInPast" xml:space="preserve">
+    <value>اختار وقت في المستقبل.</value>
+  </data>
+  <data name="Magazine.BadMonth" xml:space="preserve">
+    <value>الشهر لازم يكون من 1 لـ 12.</value>
+  </data>
+  <data name="Magazine.BadNumber" xml:space="preserve">
+    <value>اكتب رقم العدد والسنة.</value>
+  </data>
+  <data name="Magazine.NumberTaken" xml:space="preserve">
+    <value>رقم العدد ده مستخدم بالفعل.</value>
+  </data>
+  <data name="Magazine.MonthTaken" xml:space="preserve">
+    <value>فيه عدد موجود بالفعل للشهر ده.</value>
+  </data>
+  <data name="Magazine.PagesEmpty" xml:space="preserve">
+    <value>ابعت صفحة واحدة على الأقل.</value>
+  </data>
+  <data name="Magazine.PagesDuplicate" xml:space="preserve">
+    <value>فيه صفحتين بنفس الرقم.</value>
+  </data>
+  <data name="Magazine.PagesStored" xml:space="preserve">
+    <value>تم تخزين صور الصفحات.</value>
+  </data>
+  <data name="Magazine.ArticleCreated" xml:space="preserve">
+    <value>تم إنشاء مسودة المقال.</value>
+  </data>
+  <data name="Magazine.ArticleUpdated" xml:space="preserve">
+    <value>تم تعديل المقال.</value>
+  </data>
+  <data name="Magazine.ArticleNotFound" xml:space="preserve">
+    <value>المقال ده مش موجود.</value>
+  </data>
+  <data name="Magazine.ArticlePublished" xml:space="preserve">
+    <value>المقال منشور بالفعل.</value>
+  </data>
+  <data name="Magazine.ArticlePublishedNow" xml:space="preserve">
+    <value>تم نشر المقال.</value>
+  </data>
 </root>
