@@ -1,6 +1,14 @@
 @import "tailwindcss";
 
-/* The AIAETAR design system's dashboard (light) theme: docs/design/design-system/tokens.json. */
+/*
+ * The AIAETAR design system, both themes: docs/design/design-system/tokens.json and
+ * docs/design/prototype/tokens.css. Navy (dark) is the working theme; light stays available as the
+ * secondary variant and is chosen per user (see src/lib/theme.ts). Every value below is the design
+ * system's own token value for that theme - nothing here is invented.
+ *
+ * The palette lives in --pal-* variables that the semantic tokens point at, so a component asks for
+ * `bg-surface` or `text-ink` and the active theme decides the colour.
+ */
 @theme {
   --color-navy: #0c2c59;
   --color-navy-mid: #0f2852;
@@ -8,35 +16,40 @@
   --color-gold: #c4854a;
   --color-gold-light: #ebd190;
   --color-gold-pale: #f5e6b8;
-  --color-bg: #f7f9fb;
-  --color-surface: #ffffff;
-  --color-surface-sunken: #eef3f8;
-  --color-line: #d9e1ea;
-  --color-line-strong: #7d8ca1;
-  --color-ink: #14233a;
-  --color-ink-muted: #5a6470;
-  --color-heading: #0c2c59;
-  --color-on-navy: #ffffff;
-  --color-on-navy-muted: #b9c6d9;
-  --color-accent: #c4854a;
-  --color-accent-hover: #b98251;
-  --color-on-accent: #0c1a33;
-  --color-accent-ink: #8a5a2b;
-  --color-focus-ring: #0c2c59;
-  --color-revoked: #963c3c;
-  --color-revoked-bg: #f6e3e3;
-  --color-valid: #1f6b47;
-  --color-valid-bg: #e3f1e9;
-  --color-pending: #355a90;
-  --color-pending-bg: #e5ecf6;
-  --color-suspended: #8a4410;
-  --color-suspended-bg: #fbe9da;
-  --color-expired: #5b5470;
-  --color-expired-bg: #ece9f3;
-  --color-draft: #5a6470;
-  --color-draft-bg: #eceff3;
-  --color-superseded: #82570f;
-  --color-superseded-bg: #f7eedb;
+
+  --color-bg: var(--pal-bg);
+  --color-surface: var(--pal-surface);
+  --color-surface-sunken: var(--pal-surface-sunken);
+  --color-line: var(--pal-line);
+  --color-line-strong: var(--pal-line-strong);
+  --color-ink: var(--pal-ink);
+  --color-ink-muted: var(--pal-ink-muted);
+  --color-heading: var(--pal-heading);
+  --color-on-navy: var(--pal-on-navy);
+  --color-on-navy-muted: var(--pal-on-navy-muted);
+  --color-accent: var(--pal-accent);
+  --color-accent-hover: var(--pal-accent-hover);
+  --color-on-accent: var(--pal-on-accent);
+  --color-accent-ink: var(--pal-accent-ink);
+  --color-focus-ring: var(--pal-focus-ring);
+  --color-header: var(--pal-header);
+  --color-sidebar-edge: var(--pal-sidebar-edge);
+  --color-sidebar-active: var(--pal-sidebar-active);
+  --color-field: var(--pal-field);
+  --color-revoked: var(--pal-revoked);
+  --color-revoked-bg: var(--pal-revoked-bg);
+  --color-valid: var(--pal-valid);
+  --color-valid-bg: var(--pal-valid-bg);
+  --color-pending: var(--pal-pending);
+  --color-pending-bg: var(--pal-pending-bg);
+  --color-suspended: var(--pal-suspended);
+  --color-suspended-bg: var(--pal-suspended-bg);
+  --color-expired: var(--pal-expired);
+  --color-expired-bg: var(--pal-expired-bg);
+  --color-draft: var(--pal-draft);
+  --color-draft-bg: var(--pal-draft-bg);
+  --color-superseded: var(--pal-superseded);
+  --color-superseded-bg: var(--pal-superseded-bg);
 
   --font-arabic: var(--font-cairo), "Segoe UI", Tahoma, sans-serif;
   --font-heading: var(--font-montserrat), "Segoe UI", Arial, sans-serif;
@@ -48,8 +61,89 @@
   --radius-lg: 10px;
   --radius-xl: 14px;
 
-  --shadow-card: 0 1px 2px rgba(12, 44, 89, 0.06), 0 4px 14px rgba(12, 44, 89, 0.06);
-  --shadow-dialog: 0 18px 48px rgba(6, 24, 58, 0.22);
+  --shadow-card: var(--pal-shadow-card);
+  --shadow-dialog: var(--pal-shadow-dialog);
+}
+
+/* Navy (dark): the theme the dashboard is worked in. */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --pal-bg: #0c2c59;
+  --pal-surface: #153668;
+  --pal-surface-sunken: #0f2852;
+  --pal-line: #2a4a7a;
+  --pal-line-strong: #6f86a8;
+  --pal-ink: #f1f5f9;
+  --pal-ink-muted: #a9b6c9;
+  --pal-heading: #ebd190;
+  --pal-on-navy: #ffffff;
+  --pal-on-navy-muted: #b9c6d9;
+  --pal-accent: #c4854a;
+  --pal-accent-hover: #d39a63;
+  --pal-on-accent: #0c1a33;
+  --pal-accent-ink: #e3b27e;
+  --pal-focus-ring: #ebd190;
+  --pal-header: #0f2852;
+  --pal-sidebar-edge: #2a4a7a;
+  --pal-sidebar-active: #153668;
+  --pal-field: #0f2852;
+  --pal-revoked: #f0a2a2;
+  --pal-revoked-bg: #44202a;
+  --pal-valid: #7fd1a6;
+  --pal-valid-bg: #123f33;
+  --pal-pending: #a9c3ec;
+  --pal-pending-bg: #1b3760;
+  --pal-suspended: #f4b77a;
+  --pal-suspended-bg: #432612;
+  --pal-expired: #c9c1e0;
+  --pal-expired-bg: #2e2a4a;
+  --pal-draft: #c3ccd8;
+  --pal-draft-bg: #22416d;
+  --pal-superseded: #e6c27a;
+  --pal-superseded-bg: #3d3216;
+  --pal-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.25);
+  --pal-shadow-dialog: 0 18px 48px rgba(0, 0, 0, 0.5);
+}
+
+/* Light: the secondary variant, kept for anyone who prefers a bright surface. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --pal-bg: #f7f9fb;
+  --pal-surface: #ffffff;
+  --pal-surface-sunken: #eef3f8;
+  --pal-line: #d9e1ea;
+  --pal-line-strong: #7d8ca1;
+  --pal-ink: #14233a;
+  --pal-ink-muted: #5a6470;
+  --pal-heading: #0c2c59;
+  --pal-on-navy: #ffffff;
+  --pal-on-navy-muted: #b9c6d9;
+  --pal-accent: #c4854a;
+  --pal-accent-hover: #b98251;
+  --pal-on-accent: #0c1a33;
+  --pal-accent-ink: #8a5a2b;
+  --pal-focus-ring: #0c2c59;
+  --pal-header: #ffffff;
+  --pal-sidebar-edge: #0c2c59;
+  --pal-sidebar-active: #0f2852;
+  --pal-field: #ffffff;
+  --pal-revoked: #963c3c;
+  --pal-revoked-bg: #f6e3e3;
+  --pal-valid: #1f6b47;
+  --pal-valid-bg: #e3f1e9;
+  --pal-pending: #355a90;
+  --pal-pending-bg: #e5ecf6;
+  --pal-suspended: #8a4410;
+  --pal-suspended-bg: #fbe9da;
+  --pal-expired: #5b5470;
+  --pal-expired-bg: #ece9f3;
+  --pal-draft: #5a6470;
+  --pal-draft-bg: #eceff3;
+  --pal-superseded: #82570f;
+  --pal-superseded-bg: #f7eedb;
+  --pal-shadow-card: 0 1px 2px rgba(12, 44, 89, 0.06), 0 4px 14px rgba(12, 44, 89, 0.06);
+  --pal-shadow-dialog: 0 18px 48px rgba(6, 24, 58, 0.22);
 }
 
 html {
