@@ -634,7 +634,23 @@
       "ImplementationSupport": "Implementation support (ISR)",
       "FollowUp": "Follow-up (FIR)"
     },
-    "kindLabel": "Document kind"
+    "kindLabel": "Document kind",
+    "tabDetails": "Details",
+    "tabPreview": "Preview",
+    "tabAudit": "Audit trail",
+    "view": "View",
+    "stampDraft": "DRAFT",
+    "stampPending": "PENDING APPROVAL",
+    "stampWithdrawn": "WITHDRAWN",
+    "previewNote": "A layout preview. The official PDF is produced at approval.",
+    "previewIssuer": "AIAETAR",
+    "previewHolder": "Awarded to",
+    "previewVerify": "Scan to verify",
+    "auditCurrent": "Current state",
+    "auditIssued": "Approved and published",
+    "auditWithdrawn": "Withdrawn",
+    "auditNote": "Only the states the document record holds are shown. A full per-action trail needs a document events endpoint, which the backend does not have yet.",
+    "copyLink": "Verification link"
   },
   "bulkIssues": {
     "title": "Bulk issue batches",

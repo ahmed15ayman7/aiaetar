@@ -634,7 +634,23 @@
       "ImplementationSupport": "دعم تنفيذ (ISR)",
       "FollowUp": "متابعة (FIR)"
     },
-    "kindLabel": "نوع الوثيقة"
+    "kindLabel": "نوع الوثيقة",
+    "tabDetails": "التفاصيل",
+    "tabPreview": "المعاينة",
+    "tabAudit": "سجل التدقيق",
+    "view": "العرض",
+    "stampDraft": "مسودة",
+    "stampPending": "بانتظار الاعتماد",
+    "stampWithdrawn": "مسحوبة",
+    "previewNote": "معاينة للتصميم. ملف PDF الرسمي بيتولّد وقت الاعتماد.",
+    "previewIssuer": "AIAETAR",
+    "previewHolder": "مُنح إلى",
+    "previewVerify": "امسح للتحقق",
+    "auditCurrent": "الحالة الحالية",
+    "auditIssued": "اتعتمد واتاح",
+    "auditWithdrawn": "اتسحب",
+    "auditNote": "بنعرض بس الحالات الموجودة في سجل الوثيقة. السجل الكامل لكل إجراء محتاج endpoint لأحداث الوثائق، وده لسه مش موجود في الـ backend.",
+    "copyLink": "رابط التحقق"
   },
   "bulkIssues": {
     "title": "دفعات الإصدار الجماعي",
