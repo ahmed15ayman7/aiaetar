@@ -79,7 +79,7 @@ export async function Register<T extends { id?: string }>({
       </div>
       <section className="rounded-lg bg-surface p-6 shadow-card" aria-label={title}>
         {!list.success ? (
-          <p role="alert" className="text-danger">{c("loadFailed")}</p>
+          <p role="alert" className="text-revoked">{c("loadFailed")}</p>
         ) : page.items.length === 0 ? (
           <p className="text-ink-muted">{emptyText}</p>
         ) : (

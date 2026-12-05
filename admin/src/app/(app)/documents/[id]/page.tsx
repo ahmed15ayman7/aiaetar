@@ -7,6 +7,7 @@ import { Card, Detail, PageHead, StatusBadge } from "@/components/ui";
 import { day } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
+import { CopyLink } from "./copy-link";
 import { DocumentActions } from "./document-actions";
 
 // The detail rows are data for <Detail>, which keys each row when it renders it.
@@ -148,6 +149,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
                   {/* eslint-disable-next-line @next/next/no-img-element -- a generated data URL */}
                   <img src={qr} alt={d.verifyUrl} width={160} height={160} />
                   <code className="w-full break-all rounded-md bg-surface-sunken px-3 py-2 text-[13px]" dir="ltr">{d.verifyUrl}</code>
+                  <CopyLink url={d.verifyUrl} />
                 </div>
               </Card>
             ) : null}

@@ -18,6 +18,8 @@ export function DocumentActions({ id, status, can }: { id: string; status: strin
   const [mode, setMode] = useState<Mode | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Withdrawing cannot be undone, so the form asks once more before it sends.
+  const [pending, setPending] = useState<{ reason: string; code: string } | null>(null);
 
   async function send(path: string, body?: unknown) {
     setBusy(true);
@@ -26,13 +28,14 @@ export function DocumentActions({ id, status, can }: { id: string; status: strin
     setBusy(false);
     if (!result.success) return setError(Object.values(result.errors ?? {}).flat()[0] ?? result.message ?? common("error"));
     setMode(null);
+    setPending(null);
     router.refresh();
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
-    if (mode === "withdraw") void send("withdraw", { reason: form.reason, twoFactorCode: form.code });
+    if (mode === "withdraw") setPending({ reason: form.reason, code: form.code });
     else if (mode === "approve") void send("approve", { twoFactorCode: form.code });
   }
 
@@ -54,7 +57,21 @@ export function DocumentActions({ id, status, can }: { id: string; status: strin
         ))}
       </div>
       {error && !mode ? <Alert>{error}</Alert> : null}
-      {mode ? (
+      {pending ? (
+        <div role="alertdialog" aria-labelledby="confirm-withdraw" className="flex w-full max-w-xl flex-col gap-4 rounded-lg border border-revoked bg-surface p-5 shadow-card">
+          <h2 id="confirm-withdraw" className="text-lg font-bold text-heading">{t("confirmTitle")}</h2>
+          <p className="text-sm text-ink">{t("confirmBody")}</p>
+          <p className="rounded-md bg-surface-sunken px-3 py-2 text-sm text-ink-muted">{pending.reason}</p>
+          {error ? <Alert>{error}</Alert> : null}
+          <div className="flex justify-end gap-3">
+            <Button type="button" variant="outline" disabled={busy} onClick={() => { setPending(null); setError(null); }}>{common("back")}</Button>
+            <Button type="button" variant="danger" disabled={busy} onClick={() => void send("withdraw", { reason: pending.reason, twoFactorCode: pending.code })}>
+              {busy ? common("loading") : t("confirmWithdraw")}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {mode && !pending ? (
         <form onSubmit={submit} className="flex w-full max-w-xl flex-col gap-4 rounded-lg border border-line bg-surface p-5 shadow-card">
           <h2 className="text-lg font-bold text-heading">{buttons.find(([k]) => k === mode)?.[1]}</h2>
           {mode === "withdraw" ? <Alert>{t("withdrawNotice")}</Alert> : null}

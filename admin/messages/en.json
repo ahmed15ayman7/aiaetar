@@ -626,7 +626,10 @@
       "withdraw": "Withdraw",
       "code": "Two-factor code",
       "reason": "Reason",
-      "withdrawNotice": "Withdrawal is final, and the verification page shows the document as withdrawn."
+      "withdrawNotice": "Withdrawal is final, and the verification page shows the document as withdrawn.",
+      "confirmTitle": "Withdraw this document?",
+      "confirmBody": "The document stops verifying publicly. This cannot be undone. The reason is kept in the audit log:",
+      "confirmWithdraw": "Yes, withdraw it"
     },
     "kindNames": {
       "ResultsTranscript": "Results transcript (TRN)",
@@ -652,7 +655,7 @@
     "auditIssued": "Approved and published",
     "auditWithdrawn": "Withdrawn",
     "auditNote": "The full trail is shown to people who may view the audit log. Only the current states are shown here.",
-    "copyLink": "Verification link",
+    "copyLink": "Copy link",
     "stepsLabel": "Steps",
     "stepType": "Type",
     "stepHolder": "Holder",
@@ -668,7 +671,10 @@
       "Created": "Created",
       "Updated": "Updated",
       "Deleted": "Deleted"
-    }
+    },
+    "leaveWarning": "You have unsaved changes. Leave and lose them?",
+    "copied": "Copied",
+    "copyFailed": "Could not copy. Select the link and copy it by hand."
   },
   "bulkIssues": {
     "title": "Bulk issue batches",

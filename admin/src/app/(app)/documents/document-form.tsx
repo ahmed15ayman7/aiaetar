@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { Alert, Button, Field, Select, Textarea } from "@/components/ui";
 import { Check } from "lucide-react";
@@ -93,6 +93,15 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
     router.push(`/documents/${result.data?.id}`);
     router.refresh();
   }
+
+  // Anything entered counts as unsaved until the draft is created.
+  const dirty = !busy && (step > 0 || fileId !== null || person !== null || Object.values(v).some(Boolean));
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const steps = ["stepType", "stepHolder", "stepData", "stepReview"] as const;
   const holderLabel = person?.fullName ?? enrollments.find((x) => x.id === v.enrollmentId)?.personName ?? facilities.find((x) => x.id === v.facilityId)?.name ?? "—";
@@ -242,7 +251,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
 
       {error ? <Alert>{error}</Alert> : null}
       <div className="flex flex-wrap justify-between gap-3 border-t border-line pt-4">
-        <Button type="button" variant="outline" onClick={() => (step === 0 ? router.push("/documents") : go(step - 1))}>{step === 0 ? common("cancel") : common("back")}</Button>
+        <Button type="button" variant="outline" onClick={() => (step === 0 ? (!dirty || window.confirm(t("leaveWarning"))) && router.push("/documents") : go(step - 1))}>{step === 0 ? common("cancel") : common("back")}</Button>
         <Button type="submit" disabled={busy}>{busy ? common("loading") : step < 3 ? common("submit") : t("create")}</Button>
       </div>
     </form>
