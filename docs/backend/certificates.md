@@ -2,6 +2,12 @@
 
 Status: **done** in `backend/`, including the signed PDF ([`files-and-pdf.md`](files-and-pdf.md)) and public verification ([`verification.md`](verification.md)). Covered by integration tests, and run end to end against Postgres + Redis.
 
+## The holder
+
+A certificate's holder is a person **or** a facility (`holderType` in the details response, with `personId` or
+`facilityId` set, never both). A facility certificate has no enrollment and no program; the template's own fields carry
+its content. See [`facilities.md`](facilities.md).
+
 ## The lifecycle
 
 ```text
@@ -35,8 +41,9 @@ Draft ──submit──▶ PendingApproval ──approve (someone else + 2FA co
 
 All 20 from the 2026 catalogue are seeded in every environment from `TemplateCatalog`, including their Arabic wording and placeholders.
 
-- **Active now (R1a, the individual ones):** TRN, ATT, DIP, QLF, TOT, AUD, CMP, SPL, APP.
-- **Waiting for the Facilities module (R1b):** the facility and "both" templates.
+- **Individual templates (R1a):** TRN, ATT, DIP, QLF, TOT, AUD, CMP, SPL, APP.
+- **Organisation templates (R1b, active since the facilities registry landed):** ORG, EXC, QSE, PAR, QSA are facility
+  only; IMS, QMS, EMS, OHS, FSMS, HACCP take a person or a facility.
 - **Template fields:** each template declares its own fields (`field`, `scope`, `level`, `reason`, `sites`, `from`). A draft must fill every one, and unknown keys are rejected.
 
 ## Delegation
@@ -104,5 +111,4 @@ Under `/api/v1/certificates/bulk-issues`, all with `certificates.draft` (so 2FA)
 | What | Where it lands |
 |---|---|
 | Redis backplane for the bulk-issue hub | More than one API instance (scope: R2) |
-| Facility holders and the R1b templates | Facilities module (R1b) |
 | Badges registry | R1b |

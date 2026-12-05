@@ -7,6 +7,8 @@ public static class Permissions
     public const string PeopleViewSensitive = "people.view-sensitive";
     public const string PeopleManage = "people.manage";
     public const string ProgramsManage = "programs.manage";
+    public const string FacilitiesView = "facilities.view";
+    public const string FacilitiesManage = "facilities.manage";
     public const string PaymentsConfirm = "payments.confirm";
     public const string CertificatesView = "certificates.view";
     public const string CertificatesDraft = "certificates.draft";
@@ -34,6 +36,8 @@ public static class Permissions
         new(PeopleViewSensitive, "Reveal national ID and phone", "كشف الرقم القومي والتليفون", Sensitive: true, RequiresTwoFactor: false),
         new(PeopleManage, "Add and edit people", "إضافة وتعديل الأفراد", Sensitive: false, RequiresTwoFactor: false),
         new(ProgramsManage, "Manage programs, cohorts and enrollments", "إدارة البرامج والدفعات وتسجيل المتدربين", Sensitive: false, RequiresTwoFactor: false),
+        new(FacilitiesView, "View facilities", "عرض المنشآت", Sensitive: false, RequiresTwoFactor: false),
+        new(FacilitiesManage, "Add and edit facilities", "إضافة وتعديل المنشآت", Sensitive: false, RequiresTwoFactor: false),
         new(PaymentsConfirm, "Confirm InstaPay transfers", "تأكيد تحويلات InstaPay", Sensitive: true, RequiresTwoFactor: true),
         new(CertificatesView, "View certificates", "عرض الشهادات", Sensitive: false, RequiresTwoFactor: false),
         new(CertificatesDraft, "Prepare drafts and bulk issue", "تجهيز المسودات والإصدار الجماعي", Sensitive: false, RequiresTwoFactor: true),

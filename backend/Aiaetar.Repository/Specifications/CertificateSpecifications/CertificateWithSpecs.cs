@@ -21,6 +21,7 @@ public class CertificateWithSpecs : BaseSpecification<Certificate>
     {
         AddInclude(x => x.Template!);
         AddInclude(x => x.Person!);
+        AddInclude(x => x.Facility!);
         AddInclude(x => x.Versions);
         ApplySplitQuery();
         ApplyPaging(paging.PageSize * (paging.PageIndex - 1), paging.PageSize);
@@ -95,6 +96,7 @@ public class CertificateWithSpecs : BaseSpecification<Certificate>
     {
         AddInclude(x => x.Template!);
         AddInclude(x => x.Person!);
+        AddInclude(x => x.Facility!);
         AddInclude(x => x.Versions);
         ApplySplitQuery();
     }
@@ -104,6 +106,7 @@ public class CertificateWithSpecs : BaseSpecification<Certificate>
     {
         AddInclude(x => x.Template!);
         AddInclude(x => x.Person!);
+        AddInclude(x => x.Facility!);
         AddInclude(x => x.Versions);
         AddInclude(x => x.Events);
         AddInclude("Enrollment.Cohort.Program");
