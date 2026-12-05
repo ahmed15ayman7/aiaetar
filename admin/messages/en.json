@@ -15,7 +15,9 @@
     "themeDark": "Dark",
     "themeLight": "Light",
     "themeToLight": "Switch to the light theme",
-    "themeToDark": "Switch to the dark theme"
+    "themeToDark": "Switch to the dark theme",
+    "searchPages": "Jump to a section or page",
+    "noMatches": "No matches"
   },
   "auth": {
     "signInTitle": "Sign in",

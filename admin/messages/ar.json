@@ -15,7 +15,9 @@
     "themeDark": "داكن",
     "themeLight": "فاتح",
     "themeToLight": "التبديل إلى المظهر الفاتح",
-    "themeToDark": "التبديل إلى المظهر الداكن"
+    "themeToDark": "التبديل إلى المظهر الداكن",
+    "searchPages": "ابحث عن قسم أو صفحة",
+    "noMatches": "لا نتائج"
   },
   "auth": {
     "signInTitle": "تسجيل الدخول",

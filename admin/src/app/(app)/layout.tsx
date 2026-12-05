@@ -4,6 +4,7 @@ import { Sidebar } from "@/components/sidebar";
 import { LanguageSwitch } from "@/components/language-switch";
 import { AccountMenu } from "@/components/account-menu";
 import { ThemeSwitch } from "@/components/theme-switch";
+import { TopSearch } from "@/components/top-search";
 import { currentUser } from "@/lib/server/current-user";
 import { THEME_COOKIE, defaultTheme, isTheme } from "@/lib/theme";
 import { cookies } from "next/headers";
@@ -20,10 +21,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-screen">
       <Sidebar permissions={me.permissions} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-end gap-3 border-b border-line bg-header px-6">
-          <ThemeSwitch theme={isTheme(theme) ? theme : defaultTheme} />
-          <LanguageSwitch />
-          <AccountMenu name={me.fullName} role={me.roleDisplayName ?? ""} />
+        <header className="flex h-16 items-center gap-3 border-b border-line bg-header px-6">
+          <TopSearch permissions={me.permissions} />
+          <div className="ms-auto flex items-center gap-2">
+            <ThemeSwitch theme={isTheme(theme) ? theme : defaultTheme} />
+            <LanguageSwitch />
+            <AccountMenu name={me.fullName} role={me.roleDisplayName ?? ""} />
+          </div>
         </header>
         <main className="flex-1 px-4 py-8 sm:px-8">{children}</main>
       </div>
