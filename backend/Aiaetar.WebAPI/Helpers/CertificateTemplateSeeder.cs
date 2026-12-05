@@ -7,7 +7,8 @@ using Aiaetar.Services.Services.CertificateService;
 namespace Aiaetar.WebAPI.Helpers;
 
 // Real reference data, so it runs in every environment (like IdentitySeeder): inserts missing templates and
-// refreshes the wording of existing ones from TemplateCatalog. R1a templates are active.
+// refreshes the wording of existing ones from TemplateCatalog. R1a and R1b templates are active; R2 templates
+// arrive with the modules that give them a holder.
 public static class CertificateTemplateSeeder
 {
     public static async Task SeedAsync(AiaetarDbContext context, ILogger logger)
@@ -29,7 +30,7 @@ public static class CertificateTemplateSeeder
             template.RequiresEnrollment = definition.RequiresEnrollment;
             template.ValidityMonths = definition.ValidityMonths;
             template.Phase = definition.Phase;
-            template.IsActive = definition.Phase == "R1a";
+            template.IsActive = definition.Phase is "R1a" or "R1b";
             template.Fields = [.. definition.Fields];
             template.Intro = definition.Intro;
             template.Lead = definition.Lead;

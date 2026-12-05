@@ -238,4 +238,13 @@
   <data name="Facilities.AlreadyInactive" xml:space="preserve">
     <value>This facility is already retired.</value>
   </data>
+  <data name="Certificates.HolderKindMismatch" xml:space="preserve">
+    <value>This template is not issued to that kind of holder.</value>
+  </data>
+  <data name="Certificates.FacilityInactive" xml:space="preserve">
+    <value>This facility is retired and cannot hold a new certificate.</value>
+  </data>
+  <data name="Certificates.OneHolder" xml:space="preserve">
+    <value>Give either a person or a facility as the holder, not both.</value>
+  </data>
 </root>

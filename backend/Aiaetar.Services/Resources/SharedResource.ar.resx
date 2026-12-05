@@ -238,4 +238,13 @@
   <data name="Facilities.AlreadyInactive" xml:space="preserve">
     <value>المنشأة دي موقوفة بالفعل.</value>
   </data>
+  <data name="Certificates.HolderKindMismatch" xml:space="preserve">
+    <value>القالب ده مابيتصدرش لنوع الحامل ده.</value>
+  </data>
+  <data name="Certificates.FacilityInactive" xml:space="preserve">
+    <value>المنشأة دي موقوفة، فماتقدرش تستلم شهادة جديدة.</value>
+  </data>
+  <data name="Certificates.OneHolder" xml:space="preserve">
+    <value>حدد شخص أو منشأة كحامل للشهادة، مش الاتنين.</value>
+  </data>
 </root>

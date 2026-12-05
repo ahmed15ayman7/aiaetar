@@ -10,6 +10,7 @@ using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
 using Aiaetar.Repository.Interfaces;
 using Aiaetar.Repository.Specifications.CertificateSpecifications;
+using Aiaetar.Repository.Specifications.FacilitySpecifications;
 using Aiaetar.Repository.Specifications.IdentitySpecifications;
 using Aiaetar.Repository.Specifications.Paginated;
 using Aiaetar.Repository.Specifications.PeopleSpecifications;
@@ -122,46 +123,71 @@ public class CertificateService(
 
     public async Task<ServiceResult<CertificateDetailsDto>> CreateDraftAsync(Guid callerId, CreateCertificateDraftDto dto)
     {
-        logger.LogInformation("User {CallerId} drafting a {TemplateCode} certificate for person {PersonId}", callerId, dto.TemplateCode, dto.PersonId);
+        logger.LogInformation("User {CallerId} drafting a {TemplateCode} certificate for holder {HolderId}", callerId, dto.TemplateCode, dto.FacilityId ?? dto.PersonId);
         var template = await unitOfWork.Repository<CertificateTemplate, Guid>()
             .GetByIdWithSpecAsync(new CertificateTemplateWithSpecs(dto.TemplateCode.ToUpperInvariant()));
         if (template is null || !template.IsActive)
             return Fail(localizer["Certificates.TemplateUnavailable"], "Certificates.TemplateUnavailable", 400);
 
-        if (template.HolderKind == TemplateHolderKind.Facility)
-            return Fail(localizer["Certificates.FacilityHoldersLater"], "Certificates.FacilityHoldersLater", 400);
+        var facilityHolder = dto.FacilityId is not null;
+        var holderAllowed = template.HolderKind switch
+        {
+            TemplateHolderKind.Person => !facilityHolder,
+            TemplateHolderKind.Facility => facilityHolder,
+            _ => true,
+        };
+        if (!holderAllowed)
+            return Fail(localizer["Certificates.HolderKindMismatch"], "Certificates.HolderKindMismatch", 400);
 
         if (FieldErrors(template, dto.Fields) is { } fieldError)
             return fieldError;
 
-        var person = await unitOfWork.Repository<Person, Guid>().GetByIdWithSpecAsync(new PersonWithSpecs(dto.PersonId));
-        if (person is null)
-            return Fail(localizer["People.NotFound"], "People.NotFound", 404);
-
-        var (enrollment, enrollmentError) = await LoadEligibleEnrollmentAsync(template, dto.PersonId, dto.EnrollmentId);
-        if (enrollmentError is not null)
-            return enrollmentError;
-
-        if (enrollment is not null
-            && await unitOfWork.Repository<Certificate, Guid>().GetByIdWithSpecAsync(CertificateWithSpecs.ForEnrollmentAndTemplate(enrollment.Id, template.Id)) is { } existing)
+        Person? person = null;
+        Facility? facility = null;
+        Enrollment? enrollment = null;
+        if (dto.FacilityId is { } facilityId)
         {
-            logger.LogWarning("A {TemplateCode} certificate already exists for enrollment {EnrollmentId}", template.TypeCode, enrollment.Id);
-            var duplicate = Fail(localizer["Certificates.AlreadyExists"], "Certificates.AlreadyExists", 409);
-            duplicate.Data = (await LoadAsync(existing.Id))!.ToDetailsDto(Now, urls.Value);
-            return duplicate;
+            facility = await unitOfWork.Repository<Facility, Guid>().GetByIdWithSpecAsync(new FacilityWithSpecs(facilityId));
+            if (facility is null)
+                return Fail(localizer["Facilities.NotFound"], "Facilities.NotFound", 404);
+            if (!facility.IsActive)
+                return Fail(localizer["Certificates.FacilityInactive"], "Certificates.FacilityInactive", 400);
+        }
+        else
+        {
+            person = await unitOfWork.Repository<Person, Guid>().GetByIdWithSpecAsync(new PersonWithSpecs(dto.PersonId!.Value));
+            if (person is null)
+                return Fail(localizer["People.NotFound"], "People.NotFound", 404);
+
+            var (loaded, enrollmentError) = await LoadEligibleEnrollmentAsync(template, person.Id, dto.EnrollmentId);
+            if (enrollmentError is not null)
+                return enrollmentError;
+            enrollment = loaded;
+
+            if (enrollment is not null
+                && await unitOfWork.Repository<Certificate, Guid>().GetByIdWithSpecAsync(CertificateWithSpecs.ForEnrollmentAndTemplate(enrollment.Id, template.Id)) is { } existing)
+            {
+                logger.LogWarning("A {TemplateCode} certificate already exists for enrollment {EnrollmentId}", template.TypeCode, enrollment.Id);
+                var duplicate = Fail(localizer["Certificates.AlreadyExists"], "Certificates.AlreadyExists", 409);
+                duplicate.Data = (await LoadAsync(existing.Id))!.ToDetailsDto(Now, urls.Value);
+                return duplicate;
+            }
         }
 
         var now = Now;
         var certificate = new Certificate
         {
             TemplateId = template.Id,
-            PersonId = person.Id,
+            PersonId = person?.Id,
+            FacilityId = facility?.Id,
             EnrollmentId = enrollment?.Id,
             CreatedById = callerId,
             CreatedAt = now,
             UpdatedAt = now,
         };
-        var version = Snapshot(person, enrollment, dto.Fields, dto.EligibilityConfirmed, callerId, now);
+        var version = facility is not null
+            ? Snapshot(facility, dto.Fields, dto.EligibilityConfirmed, callerId, now)
+            : Snapshot(person!, enrollment, dto.Fields, dto.EligibilityConfirmed, callerId, now);
         version.Number = 1;
         certificate.Versions.Add(version);
         certificate.Events.Add(Event(CertificateEventType.Drafted, callerId, now, 1));
@@ -185,13 +211,20 @@ public class CertificateService(
         if (FieldErrors(certificate.Template!, dto.Fields) is { } fieldError)
             return fieldError;
 
-        var (enrollment, enrollmentError) = await LoadEligibleEnrollmentAsync(certificate.Template!, certificate.PersonId, certificate.EnrollmentId);
-        if (enrollmentError is not null)
-            return enrollmentError;
+        Enrollment? enrollment = null;
+        if (certificate.PersonId is { } personId)
+        {
+            var (loaded, enrollmentError) = await LoadEligibleEnrollmentAsync(certificate.Template!, personId, certificate.EnrollmentId);
+            if (enrollmentError is not null)
+                return enrollmentError;
+            enrollment = loaded;
+        }
 
-        // A fresh snapshot: the draft follows corrections to the person or program until it's approved.
+        // A fresh snapshot: the draft follows corrections to the holder or program until it's approved.
         var now = Now;
-        var fresh = Snapshot(certificate.Person!, enrollment, dto.Fields, dto.EligibilityConfirmed, callerId, now);
+        var fresh = certificate.Facility is not null
+            ? Snapshot(certificate.Facility, dto.Fields, dto.EligibilityConfirmed, callerId, now)
+            : Snapshot(certificate.Person!, enrollment, dto.Fields, dto.EligibilityConfirmed, callerId, now);
         version.HolderName = fresh.HolderName;
         version.HolderNameAr = fresh.HolderNameAr;
         version.ProgramTitle = fresh.ProgramTitle;
@@ -606,6 +639,21 @@ public class CertificateService(
 
         return (enrollment, null);
     }
+
+    // The organisation templates: the facility's own names are the holder, and there is no enrollment or program.
+    private static CertificateVersion Snapshot(Facility facility, Dictionary<string, string> fields, bool eligibilityConfirmed,
+        Guid preparedById, DateTime now) => new()
+        {
+            HolderName = facility.Name,
+            HolderNameAr = facility.NameAr,
+            Fields = fields.ToDictionary(f => f.Key, f => f.Value.Trim()),
+            Warnings = string.IsNullOrWhiteSpace(facility.NameAr) ? ["Certificates.Warning.NoArabicName"] : [],
+            EligibilityConfirmed = eligibilityConfirmed,
+            PreparedById = preparedById,
+            PreparedAt = now,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
 
     private static CertificateVersion Snapshot(Person person, Enrollment? enrollment, Dictionary<string, string> fields, bool eligibilityConfirmed,
         Guid preparedById, DateTime now)
