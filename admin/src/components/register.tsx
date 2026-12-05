@@ -1,7 +1,8 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 
+import { ActiveFilters } from "@/components/active-filters";
+import { DataTable } from "@/components/data-table";
 import { FilterChips, PageHead, Pagination } from "@/components/ui";
 import { buttonClass } from "@/components/ui";
 import { filterHref, pageHref, pageNumber } from "@/lib/format";
@@ -11,6 +12,16 @@ type Paged<T> = { items: T[]; pageIndex: number; totalPages: number; totalItems:
 
 export type Chip = { param: string; label: string; options: { value: string; label: string }[] };
 export type Column<T> = { label: string; cell: (row: T) => ReactNode };
+
+// The plain text of a cell, which is what the column filter matches: strings, numbers, nested elements, and the
+// label a badge carries.
+export function plain(node: ReactNode): string {
+  if (node === null || node === undefined || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(plain).join(" ");
+  if (isValidElement<{ children?: ReactNode; label?: string }>(node)) return `${node.props.label ?? ""} ${plain(node.props.children)}`.trim();
+  return "";
+}
 
 // A read-only register over a paged backend list: search box, filter chips, "clear all", table, pagination.
 // Filters live in the URL. A failed call shows an error line, never an empty-looking table.
@@ -45,7 +56,6 @@ export async function Register<T extends { id?: string }>({
   const page = list.data ?? { items: [], pageIndex: 1, totalPages: 0, totalItems: 0 };
   const { page: _page, ...active } = filters;
   void _page;
-  const anyActive = Object.values(active).some(Boolean);
 
   return (
     <div className="flex flex-col gap-6">
@@ -62,7 +72,6 @@ export async function Register<T extends { id?: string }>({
               ]}
             />
           ))}
-          {anyActive ? <Link href={path} className="text-sm font-semibold text-accent-ink hover:underline">{c("clearAll")}</Link> : null}
         </div>
         <form action={path} className="flex flex-wrap gap-2">
           {chips.map((chip) => (filters[chip.param] ? <input key={chip.param} type="hidden" name={chip.param} value={filters[chip.param]} /> : null))}
@@ -77,32 +86,25 @@ export async function Register<T extends { id?: string }>({
           <button type="submit" className={buttonClass("navy")}>{c("filter")}</button>
         </form>
       </div>
+      <ActiveFilters
+        path={path}
+        filters={filters}
+        items={[
+          { param: "q", label: c("search"), value: filters.q ?? "" },
+          ...chips.map((chip) => ({ param: chip.param, label: chip.label, value: chip.options.find((o) => o.value === filters[chip.param])?.label ?? "" })),
+        ]}
+      />
       <section className="rounded-lg bg-surface p-6 shadow-card" aria-label={title}>
         {!list.success ? (
           <p role="alert" className="text-revoked">{c("loadFailed")}</p>
         ) : page.items.length === 0 ? (
           <p className="text-ink-muted">{emptyText}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-ink-muted">
-                <tr>
-                  {columns.map((col) => (
-                    <th key={col.label} className="whitespace-nowrap px-2 py-2 text-start font-semibold">{col.label}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {page.items.map((row) => (
-                  <tr key={rowKey(row)} className="border-t border-line hover:bg-surface-sunken">
-                    {columns.map((col) => (
-                      <td key={col.label} className="px-2 py-2">{col.cell(row)}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            tableId={path}
+            columns={columns.map((c) => c.label)}
+            rows={page.items.map((row) => ({ id: rowKey(row), cells: columns.map((c) => c.cell(row)), texts: columns.map((c) => plain(c.cell(row))) }))}
+          />
         )}
         <Pagination
           pageIndex={page.pageIndex}
