@@ -8,13 +8,15 @@ COPY Aiaetar.Data/Aiaetar.Data.csproj Aiaetar.Data/
 COPY Aiaetar.Repository/Aiaetar.Repository.csproj Aiaetar.Repository/
 COPY Aiaetar.Services/Aiaetar.Services.csproj Aiaetar.Services/
 COPY Aiaetar.WebAPI/Aiaetar.WebAPI.csproj Aiaetar.WebAPI/
+# One build node, no shared compiler server: keeps peak memory low on a small host.
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 MSBUILDDISABLENODEREUSE=1
 RUN dotnet restore Aiaetar.WebAPI/Aiaetar.WebAPI.csproj
 
 COPY Aiaetar.Data/ Aiaetar.Data/
 COPY Aiaetar.Repository/ Aiaetar.Repository/
 COPY Aiaetar.Services/ Aiaetar.Services/
 COPY Aiaetar.WebAPI/ Aiaetar.WebAPI/
-RUN dotnet publish Aiaetar.WebAPI/Aiaetar.WebAPI.csproj -c Release -o /app/publish --no-restore
+RUN dotnet publish Aiaetar.WebAPI/Aiaetar.WebAPI.csproj -c Release -o /app/publish --no-restore -m:1 -p:UseSharedCompilation=false
 
 # Fail the build if the Arabic satellite assembly didn't publish (scaffold edge case 10).
 RUN test -f /app/publish/ar/Aiaetar.Services.resources.dll
@@ -40,11 +42,15 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=chrome /opt/chrome /opt/chrome
 WORKDIR /app
+# Uploaded files and PDFs (Storage__Provider=FileSystem). Owned by the app user, so a volume mounted here is writable.
+RUN mkdir -p /data/storage && chown -R $APP_UID /data
 # The full publish folder, including ar/ and en/ resource satellites.
 COPY --from=build /app/publish .
 ENV ASPNETCORE_URLS=http://+:8080 \
     ASPNETCORE_ENVIRONMENT=Production \
-    Pdf__ChromiumPath=/opt/chrome/chrome-headless-shell
+    Pdf__ChromiumPath=/opt/chrome/chrome-headless-shell \
+    Storage__RootPath=/data/storage \
+    DOTNET_gcServer=0 DOTNET_GCConserveMemory=5
 EXPOSE 8080
 USER $APP_UID
 ENTRYPOINT ["dotnet", "Aiaetar.WebAPI.dll"]
