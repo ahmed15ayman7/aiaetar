@@ -33,6 +33,7 @@ public class FileService(
         [FileBucket.Receipts] = [Permissions.PaymentsConfirm, Permissions.ProgramsManage],
         [FileBucket.Reports] = [Permissions.QualityView],
         [FileBucket.Imports] = [Permissions.CertificatesDraft],
+        [FileBucket.Library] = [Permissions.QualityView],
     };
 
     public async Task<ServiceResult<StoredFile>> StageUploadAsync(FileBucket bucket, Stream content, string? originalName, Guid? uploadedById)

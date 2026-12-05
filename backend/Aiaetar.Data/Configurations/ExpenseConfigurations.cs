@@ -17,7 +17,6 @@ public class ExpenseConfigurations : IEntityTypeConfiguration<Expense>
         builder.Property(x => x.Description).HasMaxLength(500);
         // Money in EGP: two decimals, never a float.
         builder.Property(x => x.Amount).HasPrecision(18, 2);
-        builder.Property(x => x.RowVersion).IsRowVersion();
         // The register is read newest due date first, filtered by category.
         builder.HasIndex(x => new { x.DueAt, x.Category });
     }
