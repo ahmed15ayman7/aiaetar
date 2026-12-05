@@ -90,6 +90,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet tool restore
+      - run: dotnet restore Aiaetar.slnx
       # Production never migrates on boot (backend/README.md). This is the SQL to apply once, by hand, to an empty
       # database. It is idempotent, so running it again after a new migration is safe.
       - name: Generate idempotent SQL
