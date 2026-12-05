@@ -1,8 +1,9 @@
-import { Stamp } from "lucide-react";
+import { FileCheck2, Stamp, Wallet } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { Card, buttonClass } from "@/components/ui";
+import { StatCard } from "@/components/stat-card";
 import { visibleSections } from "@/lib/navigation";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
@@ -32,22 +33,19 @@ export default async function HomePage() {
         {me.roleDisplayName ? <p className="text-sm text-ink-muted">{t("role", { role: me.roleDisplayName })}</p> : null}
       </div>
       {waiting.length ? (
-        <Card title={nav("approvals")}>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <dl className="flex flex-wrap gap-8">
-              {waiting.map((w) => (
-                <div key={w.href} className="flex flex-col">
-                  <dt className="text-sm text-ink-muted">{w.label}</dt>
-                  <dd><Link href={w.href} className="font-mono text-[30px] font-bold text-heading hover:underline">{w.count}</Link></dd>
-                </div>
-              ))}
-            </dl>
+        <section aria-labelledby="queue" className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="queue" className="text-lg font-bold text-heading">{nav("approvals")}</h2>
             <Link href="/approvals" className={buttonClass("primary")}>
               <Stamp size={16} aria-hidden />
               {t("openQueue")}
             </Link>
           </div>
-        </Card>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {docs ? <StatCard label={t("waitingDocs")} value={docs.data?.totalItems ?? 0} icon={FileCheck2} tone="pending" /> : null}
+            {transfers ? <StatCard label={t("waitingTransfers")} value={transfers.data?.totalItems ?? 0} icon={Wallet} tone="gold" /> : null}
+          </div>
+        </section>
       ) : null}
       <Card title={nav("sections")}>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
