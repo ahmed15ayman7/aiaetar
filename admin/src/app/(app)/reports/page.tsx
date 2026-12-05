@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { DemoNote } from "@/components/demo-note";
 import { Card, PageHead } from "@/components/ui";
 import { StatCard } from "@/components/stat-card";
+import { LineChart } from "@/components/line-chart";
 import { issuanceByMonth } from "@/lib/demo";
 import { Award, BadgeCheck, ShieldCheck } from "lucide-react";
 import { currentUser } from "@/lib/server/current-user";
@@ -15,7 +16,6 @@ export default async function ReportsPage() {
   if (!me.permissions.includes("audit.view") && !me.permissions.includes("certificates.view")) notFound();
   const t = await getTranslations("reports");
   const { thisYear, lastYear } = issuanceByMonth;
-  const max = Math.max(...thisYear, ...lastYear);
   const total = thisYear.reduce((s, n) => s + n, 0);
 
   return (
@@ -27,18 +27,8 @@ export default async function ReportsPage() {
         <StatCard label={t("verified")} value={2418} icon={ShieldCheck} tone="valid" />
         <StatCard label={t("openIssues")} value={6} icon={BadgeCheck} tone="pending" />
       </div>
-      <Card title={t("monthly")} extra={<span className="text-sm text-ink-muted">{t("legend")}</span>}>
-        <div className="flex h-56 items-end gap-2" role="img" aria-label={t("monthly")}>
-          {thisYear.map((value, i) => (
-            <div key={i} className="flex flex-1 flex-col items-center gap-1">
-              <div className="flex h-44 w-full items-end justify-center gap-1">
-                <span className="w-1/2 rounded-t bg-accent" style={{ height: `${(value / max) * 100}%` }} title={`${value}`} />
-                <span className="w-1/2 rounded-t bg-line-strong/60" style={{ height: `${(lastYear[i] / max) * 100}%` }} title={`${lastYear[i]}`} />
-              </div>
-              <span className="font-mono text-[11px] text-ink-muted">{i + 1}</span>
-            </div>
-          ))}
-        </div>
+      <Card title={t("monthly")}>
+        <LineChart thisYear={thisYear} lastYear={lastYear} label={t("monthly")} seriesLabels={[t("seriesThis"), t("seriesLast")]} />
       </Card>
     </div>
   );

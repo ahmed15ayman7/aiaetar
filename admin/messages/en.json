@@ -858,7 +858,8 @@
       "InstaPay": "InstaPay",
       "BankTransfer": "Bank transfer",
       "Cash": "Cash"
-    }
+    },
+    "statusLabel": "Status"
   },
   "expenses": {
     "title": "Expenses",
@@ -874,7 +875,8 @@
       "Scheduled": "Scheduled",
       "Overdue": "Overdue"
     },
-    "paidTotal": "Paid: EGP {total}"
+    "paidTotal": "Paid: EGP {total}",
+    "statusLabel": "Status"
   },
   "library": {
     "title": "Library",
@@ -897,7 +899,9 @@
     "verified": "Verifications",
     "openIssues": "Open non-conformities",
     "monthly": "Documents issued monthly",
-    "legend": "2026 in gold · 2025 in grey"
+    "legend": "2026 in gold · 2025 in grey",
+    "seriesThis": "2026",
+    "seriesLast": "2025"
   },
   "settings": {
     "title": "Settings",

@@ -858,7 +858,8 @@
       "InstaPay": "إنستاباي",
       "BankTransfer": "تحويل بنكي",
       "Cash": "نقدي"
-    }
+    },
+    "statusLabel": "الحالة"
   },
   "expenses": {
     "title": "المصروفات",
@@ -874,7 +875,8 @@
       "Scheduled": "مجدول",
       "Overdue": "متأخر"
     },
-    "paidTotal": "المسدد: {total} ج.م"
+    "paidTotal": "المسدد: {total} ج.م",
+    "statusLabel": "الحالة"
   },
   "library": {
     "title": "المكتبة",
@@ -897,7 +899,9 @@
     "verified": "عمليات تحقق",
     "openIssues": "حالات عدم مطابقة مفتوحة",
     "monthly": "الوثائق الصادرة شهريًا",
-    "legend": "2026 بالأعمدة الدهبية · 2025 بالرمادي"
+    "legend": "2026 بالأعمدة الدهبية · 2025 بالرمادي",
+    "seriesThis": "2026",
+    "seriesLast": "2025"
   },
   "settings": {
     "title": "الإعدادات",
