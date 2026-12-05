@@ -17,5 +17,14 @@ export function forwardedHeaders(source: Headers, locale: string): Headers {
 // site can't make a signed-in browser act through the BFF.
 export function sameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
-  return origin === null || origin === new URL(request.url).origin;
+  if (origin === null) return true;
+  // Behind the reverse proxy request.url is the container's own address (http://0.0.0.0:3001), never what the
+  // browser used, so compare against the Host the proxy forwards.
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  try {
+    const o = new URL(origin);
+    return o.host === (host ?? new URL(request.url).host);
+  } catch {
+    return false;
+  }
 }
