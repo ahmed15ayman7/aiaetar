@@ -466,4 +466,52 @@
   <data name="Magazine.ArticlePublishedNow" xml:space="preserve">
     <value>تم نشر المقال.</value>
   </data>
+  <data name="Magazine.ConsentRequired" xml:space="preserve">
+    <value>لازم توافق على سياسة النشر قبل إرسال المقال.</value>
+  </data>
+  <data name="Magazine.EmailInvalid" xml:space="preserve">
+    <value>الإيميل ده شكله مش مظبوط.</value>
+  </data>
+  <data name="Magazine.FileMissing" xml:space="preserve">
+    <value>ارفع ملف المقال (Word أو PDF) الأول.</value>
+  </data>
+  <data name="Magazine.SubmissionReceived" xml:space="preserve">
+    <value>تم استلام المقال. رقم المتابعة {0}.</value>
+  </data>
+  <data name="Magazine.SubmissionNotFound" xml:space="preserve">
+    <value>مفيش طلب مطابق للينك ده.</value>
+  </data>
+  <data name="Magazine.RevisionNotAllowed" xml:space="preserve">
+    <value>النسخة الجديدة تتبعت بس والمقال تحت المراجعة أو بعد طلب تعديلات.</value>
+  </data>
+  <data name="Magazine.RevisionReceived" xml:space="preserve">
+    <value>تم استلام النسخة {0}.</value>
+  </data>
+  <data name="Magazine.DecisionInvalid" xml:space="preserve">
+    <value>المرحلة دي مينفعش تتحدد من هنا.</value>
+  </data>
+  <data name="Magazine.DecisionRecorded" xml:space="preserve">
+    <value>تم تسجيل القرار.</value>
+  </data>
+  <data name="Magazine.NotAccepted" xml:space="preserve">
+    <value>الطلبات المقبولة بس هي اللي تتجدول في عدد.</value>
+  </data>
+  <data name="Magazine.SubmissionScheduled" xml:space="preserve">
+    <value>تم جدولة الطلب في العدد.</value>
+  </data>
+  <data name="Magazine.AlreadySubscribed" xml:space="preserve">
+    <value>الإيميل ده مشترك بالفعل.</value>
+  </data>
+  <data name="Magazine.SubscriptionPending" xml:space="preserve">
+    <value>فاضل خطوة: افتح لينك التأكيد اللي بعتناه.</value>
+  </data>
+  <data name="Magazine.SubscriptionConfirmed" xml:space="preserve">
+    <value>تم تأكيد الاشتراك.</value>
+  </data>
+  <data name="Magazine.SubscriptionNotFound" xml:space="preserve">
+    <value>لينك الاشتراك ده مش صحيح.</value>
+  </data>
+  <data name="Magazine.Unsubscribed" xml:space="preserve">
+    <value>تم إلغاء الاشتراك. مش هيوصلك أعداد تانية.</value>
+  </data>
 </root>

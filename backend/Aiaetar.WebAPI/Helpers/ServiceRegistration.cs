@@ -50,6 +50,7 @@ public static class ServiceRegistration
         services.AddScoped<IBadgeService, BadgeService>();
         services.AddScoped<IDocumentService, DocumentService>();
         services.AddScoped<IMagazineService, MagazineService>();
+        services.AddScoped<IMagazineSubmissionService, MagazineSubmissionService>();
 
         // Programs, cohorts, enrollments and payments
         services.AddScoped<IProgramService, ProgramService>();

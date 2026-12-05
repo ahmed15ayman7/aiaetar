@@ -466,4 +466,52 @@
   <data name="Magazine.ArticlePublishedNow" xml:space="preserve">
     <value>Article published.</value>
   </data>
+  <data name="Magazine.ConsentRequired" xml:space="preserve">
+    <value>The publishing policy has to be accepted before the article is sent.</value>
+  </data>
+  <data name="Magazine.EmailInvalid" xml:space="preserve">
+    <value>That email address does not look right.</value>
+  </data>
+  <data name="Magazine.FileMissing" xml:space="preserve">
+    <value>Attach the article file (Word or PDF) first.</value>
+  </data>
+  <data name="Magazine.SubmissionReceived" xml:space="preserve">
+    <value>Article received. Your tracking number is {0}.</value>
+  </data>
+  <data name="Magazine.SubmissionNotFound" xml:space="preserve">
+    <value>No submission matches that link.</value>
+  </data>
+  <data name="Magazine.RevisionNotAllowed" xml:space="preserve">
+    <value>A new version can only be sent while the piece is under review or after revisions were requested.</value>
+  </data>
+  <data name="Magazine.RevisionReceived" xml:space="preserve">
+    <value>Version {0} received.</value>
+  </data>
+  <data name="Magazine.DecisionInvalid" xml:space="preserve">
+    <value>That stage cannot be set from here.</value>
+  </data>
+  <data name="Magazine.DecisionRecorded" xml:space="preserve">
+    <value>Decision recorded.</value>
+  </data>
+  <data name="Magazine.NotAccepted" xml:space="preserve">
+    <value>Only an accepted submission can be scheduled into an issue.</value>
+  </data>
+  <data name="Magazine.SubmissionScheduled" xml:space="preserve">
+    <value>Submission scheduled into the issue.</value>
+  </data>
+  <data name="Magazine.AlreadySubscribed" xml:space="preserve">
+    <value>This address is already subscribed.</value>
+  </data>
+  <data name="Magazine.SubscriptionPending" xml:space="preserve">
+    <value>Almost done: open the confirmation link we sent to finish subscribing.</value>
+  </data>
+  <data name="Magazine.SubscriptionConfirmed" xml:space="preserve">
+    <value>Subscription confirmed.</value>
+  </data>
+  <data name="Magazine.SubscriptionNotFound" xml:space="preserve">
+    <value>That subscription link is not valid.</value>
+  </data>
+  <data name="Magazine.Unsubscribed" xml:space="preserve">
+    <value>You are unsubscribed. No further issues will be sent.</value>
+  </data>
 </root>

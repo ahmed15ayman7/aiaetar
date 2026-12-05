@@ -122,6 +122,13 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
             RETURNING "LastValue" AS "Value"
             """).ToListAsync(cancellationToken)).Single();
 
+    public async Task IncrementMagazineMetricAsync(string subject, Guid? issueId, Guid? articleId, string kind, DateOnly day, CancellationToken cancellationToken = default) =>
+        await context.Database.ExecuteSqlAsync($"""
+            INSERT INTO "MagazineMetrics" ("Id", "Subject", "IssueId", "ArticleId", "Kind", "Day", "Count")
+            VALUES ({Guid.CreateVersion7()}, {subject}, {issueId}, {articleId}, {kind}, {day}, 1)
+            ON CONFLICT ("Subject", "Kind", "Day") DO UPDATE SET "Count" = "MagazineMetrics"."Count" + 1
+            """, cancellationToken);
+
     public async Task<bool> TryClaimBulkIssueAsync(Guid jobId, DateTime now, DateTime staleBefore, CancellationToken cancellationToken = default) =>
         await context.BulkIssueJobs
             .Where(x => x.Id == jobId

@@ -25,6 +25,11 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
     public DbSet<MagazineIssue> MagazineIssues => Set<MagazineIssue>();
     public DbSet<MagazineIssuePage> MagazineIssuePages => Set<MagazineIssuePage>();
     public DbSet<MagazineArticle> MagazineArticles => Set<MagazineArticle>();
+    public DbSet<MagazineSubmission> MagazineSubmissions => Set<MagazineSubmission>();
+    public DbSet<MagazineSubmissionVersion> MagazineSubmissionVersions => Set<MagazineSubmissionVersion>();
+    public DbSet<MagazineSubmissionEvent> MagazineSubmissionEvents => Set<MagazineSubmissionEvent>();
+    public DbSet<MagazineSubscriber> MagazineSubscribers => Set<MagazineSubscriber>();
+    public DbSet<MagazineMetric> MagazineMetrics => Set<MagazineMetric>();
     public DbSet<PersonRole> PersonRoles => Set<PersonRole>();
     public DbSet<TrainingProgram> Programs => Set<TrainingProgram>();
     public DbSet<ProgramModule> ProgramModules => Set<ProgramModule>();
