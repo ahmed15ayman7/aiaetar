@@ -1,0 +1,103 @@
+name: Docker images
+
+# Builds the three production images exactly as Coolify will (same Dockerfile, same context) and starts each one,
+# so a Dockerfile that builds but does not run fails here, not on the server. Nothing is pushed.
+
+on:
+  push:
+    paths:
+      - '*/Dockerfile'
+      - '*/.dockerignore'
+      - 'backend/**'
+      - 'admin/**'
+      - 'web/**'
+      - '.github/workflows/docker.yml'
+  pull_request:
+    paths:
+      - '*/Dockerfile'
+      - '.github/workflows/docker.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Image (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [backend, admin, web]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.app }}
+          load: true
+          push: false
+          tags: aiaetar-${{ matrix.app }}:ci
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+
+      - name: Runs as a non-root user
+        run: |
+          uid=$(docker run --rm --entrypoint id aiaetar-${{ matrix.app }}:ci -u 2>/dev/null || docker run --rm --entrypoint sh aiaetar-${{ matrix.app }}:ci -c 'id -u')
+          echo "uid=$uid"
+          test "$uid" != "0"
+
+      - name: Backend starts its renderer and ships the Arabic resources
+        if: matrix.app == 'backend'
+        run: |
+          docker run --rm --entrypoint /opt/chrome/chrome-headless-shell aiaetar-backend:ci --version
+          docker run --rm --entrypoint test aiaetar-backend:ci -f /app/ar/Aiaetar.Services.resources.dll
+          docker run --rm --entrypoint test aiaetar-backend:ci -w /data/storage
+
+      - name: Node app answers on its port
+        if: matrix.app != 'backend'
+        run: |
+          port=$([ "${{ matrix.app }}" = admin ] && echo 3001 || echo 3000)
+          docker run -d --name app -p $port:$port -e BACKEND_URL=http://localhost:5200 -e DATABASE_URL=postgres://x:y@localhost:5432/z aiaetar-${{ matrix.app }}:ci
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:$port/ || true)
+            echo "attempt $i: HTTP $code"
+            if [ "$code" != "000" ] && [ "$code" -lt 500 ]; then ok=1; break; fi
+            sleep 2
+          done
+          docker stats --no-stream --format 'memory: {{.MemUsage}}' app
+          docker logs app | tail -20
+          test "${ok:-0}" = 1
+
+  migrations:
+    name: Migration script
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet tool restore
+      - run: dotnet restore Aiaetar.slnx
+      # Production never migrates on boot (backend/README.md). This is the SQL to apply once, by hand, to an empty
+      # database. It is idempotent, so running it again after a new migration is safe.
+      - name: Generate idempotent SQL
+        run: dotnet ef migrations script --idempotent --project Aiaetar.Data --startup-project Aiaetar.WebAPI --output ../migrate.sql
+        env:
+          ConnectionStrings__AiaetarDB: Host=localhost;Database=x;Username=x;Password=x
+      - uses: actions/upload-artifact@v4
+        with:
+          name: migrate-sql
+          path: migrate.sql
