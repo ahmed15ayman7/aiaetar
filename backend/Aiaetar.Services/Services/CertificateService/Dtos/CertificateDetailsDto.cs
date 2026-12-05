@@ -5,6 +5,8 @@ public class CertificateDetailsDto
     public Guid Id { get; set; }
     public string? Serial { get; set; }
     public string? VerifyCode { get; set; }
+    // The public verification page the QR code prints: {Urls:Site}/verify/{code}.
+    public string? VerifyUrl { get; set; }
     public required string TemplateCode { get; set; }
     public required string TemplateName { get; set; }
     public Guid PersonId { get; set; }

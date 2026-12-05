@@ -72,11 +72,16 @@ test("signing out ends the session", async ({ page }) => {
 // So each CEO sign-in in a run (workers: 1) takes a neighbouring time step not used yet.
 const usedCeoCodes = new Set<string>();
 
+// The backend takes each code once, within 90 s either side of now; the codes are remembered for 4 minutes.
+function ceoCode() {
+  const code = [0, 1, -1, 2, -2, 3, -3].map((step) => totp(CEO_KEY, Date.now() + step * 30_000)).find((c) => !usedCeoCodes.has(c))!;
+  usedCeoCodes.add(code);
+  return code;
+}
+
 async function signInAsCeo(page: Page) {
   await signIn(page, "ceo@dev.aiaetar.local");
-  const code = [0, 1, -1, 2, -2].map((step) => totp(CEO_KEY, Date.now() + step * 30_000)).find((c) => !usedCeoCodes.has(c))!;
-  usedCeoCodes.add(code);
-  await page.locator("input[name=code]").fill(code);
+  await page.locator("input[name=code]").fill(ceoCode());
   await page.locator("button[type=submit]").click();
   await expect(page).toHaveURL("/");
 }
@@ -141,8 +146,7 @@ test("the certificates officer bulk-issues from Excel and follows the issuing li
   // The CEO resets the officer's 2FA (so the test reruns) and marks a contract cohort paid, so its new trainees are ready.
   const ceo = await (await browser.newContext()).newPage();
   await signInAsCeo(ceo);
-  const code = [0, 1, -1, 2, -2].map((step) => totp(CEO_KEY, Date.now() + step * 30_000)).find((c) => !usedCeoCodes.has(c))!;
-  usedCeoCodes.add(code);
+  const code = ceoCode();
   const cohortId = await ceo.evaluate(async (twoFactorCode) => {
     const list = await (await fetch("/api/backend/users?search=certificates@dev.aiaetar.local")).json();
     await fetch(`/api/backend/users/${list.data.items[0].id}/2fa/reset`, { method: "POST" });
@@ -191,4 +195,23 @@ test("the certificates officer bulk-issues from Excel and follows the issuing li
   await page.getByRole("button", { name: /^إصدار 1/ }).click();
   await expect(page.getByText("1 شهادات راحت للاعتماد")).toBeVisible();
   await expect(rows.nth(0)).toContainText("راح للاعتماد");
+});
+
+test("the CEO finds a document waiting in the register, approves it with a 2FA code, and it gets its QR", async ({ page }) => {
+  await signInAsCeo(page);
+  await page.goto("/certificates");
+  await expect(page.getByRole("heading", { name: "سجل الوثائق" })).toBeVisible();
+  await page.getByRole("navigation", { name: "تصفية حسب الحالة" }).getByRole("link", { name: "بانتظار الاعتماد" }).click();
+  await expect(page).toHaveURL(/status=PendingApproval/);
+  await page.locator("tbody tr a").first().click();
+
+  await page.getByRole("button", { name: "اعتماد وإتاحة" }).first().click();
+  await page.locator("input[name=code]").fill(ceoCode());
+  await page.locator("form button[type=submit]").click();
+
+  await expect(page.getByRole("heading", { name: "رابط التحقق" })).toBeVisible();
+  await expect(page.locator("section", { hasText: "بيانات الوثيقة" })).toContainText("سارية");
+  await expect(page.locator("code")).toContainText("/verify/");
+  await page.getByRole("link", { name: "سجل الوثيقة" }).click();
+  await expect(page.getByText("اتعتمدت واتاحت")).toBeVisible();
 });

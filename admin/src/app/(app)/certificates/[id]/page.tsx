@@ -1,0 +1,182 @@
+import { QrCode } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import QRCode from "qrcode";
+
+import { Alert, Card, StatusBadge, buttonClass } from "@/components/ui";
+import { backendGet } from "@/lib/server/backend";
+import { currentUser } from "@/lib/server/current-user";
+import { CertificateActions } from "./certificate-actions";
+
+type Version = {
+  number: number; state: string; holderName: string; holderNameAr?: string | null; programTitle?: string | null; hours?: number | null;
+  pdfStatus: string; pdfSha256?: string | null; correctionReason?: string | null; returnReason?: string | null; preparedAt: string; decidedAt?: string | null;
+};
+type Certificate = {
+  id: string; serial?: string | null; verifyCode?: string | null; verifyUrl?: string | null; templateCode: string; templateName: string;
+  status: string; currentVersion: number; issuedAt?: string | null; expiresAt?: string | null; suspendedAt?: string | null; revokedAt?: string | null;
+  versions: Version[]; events: { type: string; versionNumber?: number | null; reason?: string | null; note?: string | null; at: string }[];
+};
+
+const day = (iso?: string | null) => iso?.slice(0, 10) ?? "—";
+const TABS = ["preview", "versions", "history"] as const;
+
+// One document (prototype "doc-…"): its preview, versions and history, and the actions its state and the reader allow.
+export default async function CertificatePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
+  const me = await currentUser();
+  if (!me.permissions.includes("certificates.view")) notFound();
+  const [{ id }, { tab: asked }] = await Promise.all([params, searchParams]);
+  const result = await backendGet<Certificate>(`certificates/${id}`);
+  const c = result.data;
+  if (!c) notFound();
+
+  const [t, list, nav] = await Promise.all([getTranslations("certificate"), getTranslations("certificates"), getTranslations("nav")]);
+  const tab = TABS.find((x) => x === asked) ?? "preview";
+  // What the world sees: the approved current version, or the latest while nothing is approved yet.
+  const shown = c.versions.find((v) => v.number === c.currentVersion && v.state === "Approved") ?? c.versions[c.versions.length - 1];
+  const pending = c.versions.find((v) => v.state === "PendingApproval");
+  const correcting = pending && pending.number > 1;
+  const lastReturned = [...c.versions].reverse().find((v) => v.returnReason);
+  const qr = c.verifyUrl ? await QRCode.toDataURL(c.verifyUrl, { margin: 1, width: 180, color: { dark: "#0c2c59" } }) : null;
+  const can = (p: string) => me.permissions.includes(p);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm text-ink-muted">
+            <Link href="/certificates" className="hover:underline">{nav("certificates")}</Link> / <bdi className="font-mono">{c.serial ?? "—"}</bdi>
+          </p>
+          <h1 className="text-[30px] font-bold leading-[42px] text-heading">{`${c.templateName} · ${shown.holderName}`}</h1>
+        </div>
+        <CertificateActions
+          id={c.id}
+          status={c.status}
+          pendingVersion={pending?.number ?? null}
+          can={{ draft: can("certificates.draft"), approve: can("certificates.approve"), revoke: can("certificates.revoke") }}
+        />
+      </div>
+
+      {correcting ? <Alert tone="warning">{t("correctionPending", { version: pending.number, current: c.currentVersion })}</Alert> : null}
+      {c.status === "PendingApproval" && !can("certificates.approve") ? <Alert tone="info">{t("awaiting")}</Alert> : null}
+      {c.status === "Returned" ? <Alert>{t("returned", { reason: lastReturned?.returnReason ?? "—" })}</Alert> : null}
+      {c.status === "Suspended" ? <Alert tone="warning">{t("suspendedSince", { date: day(c.suspendedAt) })}</Alert> : null}
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex flex-col gap-4">
+          <nav aria-label={t("view")} className="flex gap-2 text-sm">
+            {TABS.map((x) => (
+              <Link
+                key={x}
+                href={x === "preview" ? `/certificates/${c.id}` : `/certificates/${c.id}?tab=${x}`}
+                aria-current={tab === x ? "page" : undefined}
+                className={`rounded-full px-3 py-1 ${tab === x ? "bg-navy text-on-navy" : "bg-surface-sunken text-ink hover:bg-line"}`}
+              >
+                {t(x)}
+              </Link>
+            ))}
+          </nav>
+
+          {tab === "preview" ? (
+            <Card>
+              {shown.pdfStatus === "Rendered" ? (
+                <div className="flex flex-col gap-3">
+                  <iframe title={c.serial ?? c.templateName} src={`/api/backend/certificates/${c.id}/pdf`} className="aspect-[297/210] w-full rounded-md border border-line" />
+                  <a href={`/api/backend/certificates/${c.id}/pdf`} download className={`${buttonClass("outline")} self-end`}>{t("pdf")}</a>
+                </div>
+              ) : (
+                <p className="text-ink-muted">{t(shown.pdfStatus === "Failed" ? "pdfFailed" : shown.pdfStatus === "Pending" ? "pdfPending" : "pdfNone")}</p>
+              )}
+            </Card>
+          ) : tab === "versions" ? (
+            <Card title={t("versions")}>
+              <ul className="flex flex-col divide-y divide-line">
+                {[...c.versions].reverse().map((v) => (
+                  <li key={v.number} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                    <div className="flex flex-col gap-1">
+                      <span className="flex items-center gap-2">
+                        <b className="font-mono">v{v.number}</b>
+                        <StatusBadge status={v.state} label={v.number === c.currentVersion && v.state === "Approved" ? t("current") : list(`status.${v.state}`)} />
+                      </span>
+                      <span className="text-[13px] text-ink-muted">
+                        <bdi className="font-mono">{day(v.decidedAt ?? v.preparedAt)}</bdi>
+                        {v.correctionReason ? ` · ${v.correctionReason}` : ""}
+                      </span>
+                    </div>
+                    {v.pdfSha256 ? <span className="font-mono text-[13px] text-ink-muted" dir="ltr">SHA-256 {v.pdfSha256.slice(0, 4)}…{v.pdfSha256.slice(-4)}</span> : null}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-[13px] text-ink-muted">{t("versionsNote")}</p>
+            </Card>
+          ) : (
+            <Card title={t("history")}>
+              <ol className="flex flex-col gap-4 border-s-2 border-line ps-4">
+                {[...c.events].reverse().map((e, i) => (
+                  <li key={i} className="flex flex-col gap-0.5">
+                    <span className="font-semibold text-ink">
+                      {t(`event.${e.type}`)}
+                      {e.versionNumber ? <span className="font-mono text-ink-muted"> · v{e.versionNumber}</span> : null}
+                    </span>
+                    <bdi className="font-mono text-[13px] text-ink-muted">{e.at.slice(0, 16).replace("T", " ")}</bdi>
+                    {e.reason || e.note ? (
+                      <span className="text-sm text-ink-muted">
+                        {[e.reason && t.has(`reason.${e.reason}`) ? t(`reason.${e.reason}`) : e.reason, e.note].filter(Boolean).join(" · ")}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ol>
+            </Card>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <Card>
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="text-[22px] font-bold leading-8 text-heading">{t("details")}</h2>
+              <StatusBadge status={c.status} label={list(`status.${c.status}`)} />
+            </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+              {([
+                [list("serial"), c.serial ?? "—", true],
+                [t("template"), `${c.templateCode} · ${c.templateName}`],
+                [t("version"), `v${c.currentVersion}`, true],
+                [t("verifyCode"), c.verifyCode ?? "—", true],
+                [list("holder"), shown.holderNameAr ? `${shown.holderNameAr} · ${shown.holderName}` : shown.holderName],
+                shown.programTitle ? [t("program"), shown.programTitle] : null,
+                shown.hours ? [t("hours"), String(shown.hours), true] : null,
+                [list("issuedAt"), day(c.issuedAt), true],
+                [t("validity"), c.expiresAt ? day(c.expiresAt) : t("permanent"), Boolean(c.expiresAt)],
+                c.revokedAt ? [t("revokedOn"), day(c.revokedAt), true] : null,
+                [t("issuer"), "AIAETAR"],
+              ] as ([string, string, boolean?] | null)[])
+                .filter((x): x is [string, string, boolean?] => x !== null)
+                .map(([k, v, mono]) => (
+                  <div key={k} className="contents">
+                    <dt className="text-ink-muted">{k}</dt>
+                    <dd className={mono ? "font-mono" : ""}>{v}</dd>
+                  </div>
+                ))}
+            </dl>
+          </Card>
+
+          {c.verifyUrl && qr ? (
+            <Card title={t("verifyTitle")}>
+              <div className="flex flex-col items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a generated data URL, nothing to optimise */}
+                <img src={qr} alt={c.verifyUrl} width={180} height={180} />
+                <code className="w-full break-all rounded-md bg-surface-sunken px-3 py-2 text-[13px]" dir="ltr">{c.verifyUrl}</code>
+                <a href={c.verifyUrl} target="_blank" rel="noreferrer" className={buttonClass("navy")}>
+                  <QrCode size={16} aria-hidden />
+                  {t("openVerify")}
+                </a>
+              </div>
+            </Card>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

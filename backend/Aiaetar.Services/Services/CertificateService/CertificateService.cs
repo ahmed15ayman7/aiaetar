@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
@@ -16,6 +17,7 @@ using Aiaetar.Repository.Specifications.ProgramSpecifications;
 using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
+using Aiaetar.Services.Settings;
 using Aiaetar.Services.Services.CertificateService.Dtos;
 using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.PermissionService;
@@ -31,6 +33,7 @@ public class CertificateService(
     IDistributedCache cache,
     INotificationService notifications,
     TimeProvider timeProvider,
+    IOptions<UrlSettings> urls,
     IStringLocalizer<SharedResource> localizer,
     ILogger<CertificateService> logger) : ICertificateService
 {
@@ -95,7 +98,7 @@ public class CertificateService(
         {
             logger.LogWarning("A {TemplateCode} certificate already exists for enrollment {EnrollmentId}", template.TypeCode, enrollment.Id);
             var duplicate = Fail(localizer["Certificates.AlreadyExists"], "Certificates.AlreadyExists", 409);
-            duplicate.Data = (await LoadAsync(existing.Id))!.ToDetailsDto(Now);
+            duplicate.Data = (await LoadAsync(existing.Id))!.ToDetailsDto(Now, urls.Value);
             return duplicate;
         }
 
@@ -116,7 +119,7 @@ public class CertificateService(
 
         await unitOfWork.Repository<Certificate, Guid>().AddAsync(certificate);
         await unitOfWork.SaveChangesAsync();
-        return ServiceResult<CertificateDetailsDto>.Created((await LoadAsync(certificate.Id))!.ToDetailsDto(now), localizer["Certificates.Drafted"]);
+        return ServiceResult<CertificateDetailsDto>.Created((await LoadAsync(certificate.Id))!.ToDetailsDto(now, urls.Value), localizer["Certificates.Drafted"]);
     }
 
     public async Task<ServiceResult<CertificateDetailsDto>> UpdateDraftAsync(Guid callerId, Guid id, UpdateCertificateDraftDto dto)
@@ -676,7 +679,7 @@ public class CertificateService(
         new() { Type = type, ActorId = actorId, At = at, VersionNumber = version, Reason = reason, Note = note, CreatedAt = at, UpdatedAt = at };
 
     private ServiceResult<CertificateDetailsDto> Ok(Certificate certificate, string? message = null) =>
-        ServiceResult<CertificateDetailsDto>.Ok(certificate.ToDetailsDto(Now), message ?? "Success");
+        ServiceResult<CertificateDetailsDto>.Ok(certificate.ToDetailsDto(Now, urls.Value), message ?? "Success");
 
     private static ServiceResult<CertificateDetailsDto> Fail(string message, string code, int status) =>
         ServiceResult<CertificateDetailsDto>.Fail(message, code, status);

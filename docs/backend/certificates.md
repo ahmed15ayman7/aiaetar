@@ -18,7 +18,7 @@ Draft ──submit──▶ PendingApproval ──approve (someone else + 2FA co
 | Separation of duties | The approver can never be the one who prepared that version. Enforced by the server even for someone holding both permissions or a delegation. |
 | Approval security | `certificates.approve`, a 2FA session, and a fresh 2FA code (step-up). |
 | Numbering | `{type}-{template}-{year}-{5 digits}`, e.g. `TRN-001-2026-00045`. Reserved at the first approval from a counter per template per year: one atomic upsert, verified with 50 concurrent calls on Postgres giving 1–50 with no duplicates. The counter and the certificate commit together, so a failed approval doesn't burn a number. |
-| Verification code | 10 random Crockford Base32 characters (no I, L, O or U), about 50 bits. Unique. The QR on the PDF points to `/verify/{code}`. |
+| Verification code | 10 random Crockford Base32 characters (no I, L, O or U), about 50 bits. Unique. The QR on the PDF points to `/verify/{code}`; the details response carries that full link as `verifyUrl` (`{Urls:Site}/verify/{code}`), so the admin shows the same QR. |
 | Snapshot | A draft freezes the name in both languages, program title, hours and cohort dates. Editing a draft takes a fresh snapshot; an approved version never changes. |
 | Payment before a draft | Program-based templates (TRN, ATT, DIP, TOT) need the trainee's registration, and its payment must be confirmed: `409 Certificates.PaymentNotConfirmed`. |
 | Eligibility (CERT-F02) | The preparer ticks "attendance and assessment confirmed" before submitting; the system doesn't compute them. |

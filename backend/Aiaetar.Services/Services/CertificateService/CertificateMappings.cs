@@ -2,6 +2,7 @@ using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Services.CertificateService.Dtos;
+using Aiaetar.Services.Settings;
 
 namespace Aiaetar.Services.Services.CertificateService;
 
@@ -52,11 +53,12 @@ public static class CertificateMappings
         };
     }
 
-    public static CertificateDetailsDto ToDetailsDto(this Certificate c, DateTime now) => new()
+    public static CertificateDetailsDto ToDetailsDto(this Certificate c, DateTime now, UrlSettings urls) => new()
     {
         Id = c.Id,
         Serial = c.Serial,
         VerifyCode = c.VerifyCode,
+        VerifyUrl = c.VerifyCode is null ? null : urls.SiteLink($"verify/{c.VerifyCode}"),
         TemplateCode = c.Template?.Code ?? string.Empty,
         TemplateName = c.Template is null ? string.Empty : LocalizedText.Pick(c.Template.Name, c.Template.NameAr),
         PersonId = c.PersonId,

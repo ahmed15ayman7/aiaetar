@@ -22,7 +22,9 @@ public class CertificateLifecycleTests
 
         status.Should().Be(HttpStatusCode.OK);
         body["data"]!["serial"]!.GetValue<string>().Should().MatchRegex($@"^QLF-004-{DateTime.UtcNow.Year}-\d{{5}}$");
-        body["data"]!["verifyCode"]!.GetValue<string>().Should().MatchRegex("^[0-9A-HJKMNP-TV-Z]{10}$");
+        var code = body["data"]!["verifyCode"]!.GetValue<string>();
+        code.Should().MatchRegex("^[0-9A-HJKMNP-TV-Z]{10}$");
+        body["data"]!["verifyUrl"]!.GetValue<string>().Should().EndWith($"/verify/{code}");
         body["data"]!["status"]!.GetValue<string>().Should().Be("Issued");
     }
 

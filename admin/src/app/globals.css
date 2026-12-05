@@ -27,6 +27,16 @@
   --color-revoked-bg: #f6e3e3;
   --color-valid: #1f6b47;
   --color-valid-bg: #e3f1e9;
+  --color-pending: #355a90;
+  --color-pending-bg: #e5ecf6;
+  --color-suspended: #8a4410;
+  --color-suspended-bg: #fbe9da;
+  --color-expired: #5b5470;
+  --color-expired-bg: #ece9f3;
+  --color-draft: #5a6470;
+  --color-draft-bg: #eceff3;
+  --color-superseded: #82570f;
+  --color-superseded-bg: #f7eedb;
 
   --font-arabic: var(--font-cairo), "Segoe UI", Tahoma, sans-serif;
   --font-heading: var(--font-montserrat), "Segoe UI", Arial, sans-serif;
