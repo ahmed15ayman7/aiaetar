@@ -15,7 +15,7 @@ Each project's own `CLAUDE.md` (and its `.claude/rules/`, `.claude/templates/`) 
 
 ## Project skills
 
-`.claude/skills/` holds two skills for every folder: `lean-code` (write the smallest sufficient code) and `simplify-codebase` (prove and remove accidental complexity). Each folder's rules still win; see `.claude/skills/README.md`.
+`.claude/skills/` holds the skills for every folder: `lean-code` and `ponytail` (the smallest sufficient change), `simplify-codebase`, `ponytail-review`/`ponytail-audit` and `security-audit` (review and audit), `frontend-design` and `codebase-design`, and `docx`/`pdf`/`xlsx`/`markitdown` for documents. Each folder's rules still win; see `.claude/skills/README.md`.
 
 ## Cross-project rules
 
