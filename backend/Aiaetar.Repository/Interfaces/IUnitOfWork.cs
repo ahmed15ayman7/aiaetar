@@ -30,6 +30,9 @@ public interface IUnitOfWork : IAsyncDisposable
     // The next serial for a template in a year, atomically: two approvals at once never get the same number.
     Task<int> NextCertificateSerialAsync(string templateCode, int year, CancellationToken cancellationToken = default);
 
+    // The next expense reference number for a year: one atomic upsert, like the certificate counter.
+    Task<int> NextExpenseSerialAsync(int year, CancellationToken cancellationToken = default);
+
     // The next badge number for a standard and year: one atomic upsert, like the certificate counter.
     Task<int> NextBadgeSerialAsync(string standard, int year, CancellationToken cancellationToken = default);
     Task<int> NextDocumentSerialAsync(string kind, int year, CancellationToken cancellationToken = default);

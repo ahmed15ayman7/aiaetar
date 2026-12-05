@@ -22,6 +22,8 @@ using Aiaetar.Services.Services.PermissionService;
 using Aiaetar.Services.Services.ProgramService;
 using Aiaetar.Services.Services.StepUpService;
 using Aiaetar.Services.Services.TokenService;
+using Aiaetar.Services.Services.ExpenseService;
+using Aiaetar.Services.Services.LibraryService;
 using Aiaetar.Services.Services.ReportService;
 using Aiaetar.Services.Services.UserService;
 
@@ -63,6 +65,10 @@ public static class ServiceRegistration
         services.AddScoped<IDelegationService, DelegationService>();
         services.AddScoped<IBulkIssueService, BulkIssueService>();
         services.AddHostedService<BulkIssueProcessingJob>();
+
+        // Expenses and the library (R1b): new tables, merged behind the demo flag until the migration is applied
+        services.AddScoped<IExpenseService, ExpenseService>();
+        services.AddScoped<ILibraryService, LibraryService>();
 
         // Reports: figures counted from the registers
         services.AddScoped<IReportService, ReportService>();

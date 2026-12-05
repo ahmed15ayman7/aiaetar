@@ -514,4 +514,10 @@
   <data name="Magazine.Unsubscribed" xml:space="preserve">
     <value>تم إلغاء الاشتراك. مش هيوصلك أعداد تانية.</value>
   </data>
+  <data name="Expenses.Created" xml:space="preserve"><value>تم تسجيل المصروف {0}.</value></data>
+  <data name="Expenses.Paid" xml:space="preserve"><value>تم تسجيل سداد المصروف {0}.</value></data>
+  <data name="Expenses.NotFound" xml:space="preserve"><value>المصروف غير موجود.</value></data>
+  <data name="Expenses.AlreadyPaid" xml:space="preserve"><value>المصروف ده مسجل مسدد بالفعل.</value></data>
+  <data name="Library.Added" xml:space="preserve"><value>تمت إضافة {0} للمكتبة.</value></data>
+  <data name="Library.NotFound" xml:space="preserve"><value>المستند غير موجود في المكتبة.</value></data>
 </root>

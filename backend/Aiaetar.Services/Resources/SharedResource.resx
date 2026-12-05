@@ -514,4 +514,10 @@
   <data name="Magazine.Unsubscribed" xml:space="preserve">
     <value>You are unsubscribed. No further issues will be sent.</value>
   </data>
+  <data name="Expenses.Created" xml:space="preserve"><value>Expense {0} recorded.</value></data>
+  <data name="Expenses.Paid" xml:space="preserve"><value>Expense {0} marked paid.</value></data>
+  <data name="Expenses.NotFound" xml:space="preserve"><value>Expense not found.</value></data>
+  <data name="Expenses.AlreadyPaid" xml:space="preserve"><value>This expense is already marked paid.</value></data>
+  <data name="Library.Added" xml:space="preserve"><value>{0} added to the library.</value></data>
+  <data name="Library.NotFound" xml:space="preserve"><value>Library document not found.</value></data>
 </root>
