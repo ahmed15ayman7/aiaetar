@@ -34,6 +34,9 @@ type Details = {
   withdrawalReason?: string | null;
 };
 
+type AuditEntry = { id: string; at: string; actorName?: string | null; action: string; changes: Record<string, (string | null)[]> };
+type AuditPage = { items?: AuditEntry[] } | AuditEntry[];
+
 const TABS = ["details", "preview", "audit"] as const;
 
 export default async function DocumentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
@@ -50,6 +53,10 @@ export default async function DocumentPage({ params, searchParams }: { params: P
   ]);
   if (!result.success || !result.data) notFound();
   const d = result.data;
+  // The record's own trail comes from the audit log, for people who may read it.
+  const canAudit = me.permissions.includes("audit.view");
+  const trail = canAudit ? await backendGet<AuditPage>(`audit?entity=Document&entityId=${encodeURIComponent(id)}&pageSize=50`) : null;
+  const entries = trail?.success && trail.data ? (Array.isArray(trail.data) ? trail.data : (trail.data.items ?? [])) : [];
   const qr = d.verifyUrl ? await QRCode.toDataURL(d.verifyUrl, { margin: 1, width: 160, color: { dark: "#0c2c59" } }) : null;
   const stamp = d.status === "Withdrawn" ? t("stampWithdrawn") : d.status === "PendingApproval" ? t("stampPending") : d.status === "Issued" ? null : t("stampDraft");
 
@@ -162,8 +169,18 @@ export default async function DocumentPage({ params, searchParams }: { params: P
                     {d.withdrawalReason ? <span className="text-sm text-ink-muted">{d.withdrawalReason}</span> : null}
                   </li>
                 ) : null}
+                {entries.map((e) => (
+                  <li key={e.id} className="flex flex-col gap-0.5">
+                    <span className="font-semibold text-ink">{t.has(`auditAction.${e.action}`) ? t(`auditAction.${e.action}`) : e.action}</span>
+                    <bdi className="font-mono text-[13px] text-ink-muted">{day(e.at)}</bdi>
+                    <span className="text-sm text-ink-muted">{e.actorName ?? t("auditSystem")}</span>
+                    {Object.keys(e.changes ?? {}).length ? (
+                      <span className="text-[13px] text-ink-muted" dir="ltr">{Object.keys(e.changes).join(", ")}</span>
+                    ) : null}
+                  </li>
+                ))}
               </ol>
-              <p className="mt-3 text-[13px] text-ink-muted">{t("auditNote")}</p>
+              {canAudit && trail?.success ? null : <p className="mt-3 text-[13px] text-ink-muted">{t("auditNote")}</p>}
             </Card>
           </div>
         </div>

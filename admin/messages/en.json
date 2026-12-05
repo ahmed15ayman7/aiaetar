@@ -651,7 +651,7 @@
     "auditCurrent": "Current state",
     "auditIssued": "Approved and published",
     "auditWithdrawn": "Withdrawn",
-    "auditNote": "Only the states the document record holds are shown. A full per-action trail needs a document events endpoint, which the backend does not have yet.",
+    "auditNote": "The full trail is shown to people who may view the audit log. Only the current states are shown here.",
     "copyLink": "Verification link",
     "stepsLabel": "Steps",
     "stepType": "Type",
@@ -662,7 +662,13 @@
     "howGenerated": "Generated from a completed enrollment",
     "howWritten": "Written here",
     "reviewNote": "This saves a draft. Nothing is published until it is approved.",
-    "chooseFile": "Upload the report PDF first"
+    "chooseFile": "Upload the report PDF first",
+    "auditSystem": "System",
+    "auditAction": {
+      "Created": "Created",
+      "Updated": "Updated",
+      "Deleted": "Deleted"
+    }
   },
   "bulkIssues": {
     "title": "Bulk issue batches",
