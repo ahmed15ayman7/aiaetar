@@ -9,6 +9,7 @@ using Aiaetar.Data.Enums;
 using Aiaetar.Data.Security;
 using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
+using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.Services.Services.FileService;
 using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.PeopleService.Rules;
@@ -34,6 +35,7 @@ public static class MockDataSeeder
         await SeedProgramsAsync(context);
         await SeedCertificatesAsync(context);
         await SeedFilesAsync(context, storage);
+        await SeedBulkIssuesAsync(context, storage);
         await SeedVerificationAsync(context, storage);
         await SeedEmailsAsync(context);
         await SeedAuditAsync(context);
@@ -241,6 +243,92 @@ public static class MockDataSeeder
         if (correction is not null)
             correction.SupportingDocumentFileId = (await Store(FileBucket.Documents, SamplePdf, "application/pdf", ".pdf", "Memo QA-2026-114.pdf")).Id;
 
+        await context.SaveChangesAsync();
+    }
+
+    // Two Excel uploads for the cohort of an issued certificate: one finished (an issued row, a row that failed while
+    // running, a row the preview rejected) and one waiting for confirmation (a ready row and a name-mismatch warning).
+    // Edge case: the second was uploaded in Arabic, so its messages are Arabic.
+    public static async Task SeedBulkIssuesAsync(AiaetarDbContext context, IFileStorage storage)
+    {
+        if (await context.BulkIssueJobs.AnyAsync())
+            return;
+
+        var certificate = await context.Certificates.Include(c => c.Versions)
+            .Where(c => c.EnrollmentId != null).OrderBy(c => c.CreatedAt).FirstOrDefaultAsync();
+        if (certificate is null)
+            return;
+
+        var enrollment = await context.Enrollments.FirstAsync(e => e.Id == certificate.EnrollmentId);
+        var officerId = await context.Users.Where(u => u.Email == "certificates@dev.aiaetar.local").Select(u => u.Id).FirstAsync();
+        var fields = certificate.Versions.OrderByDescending(v => v.Number).First().Fields;
+        var now = DateTime.UtcNow;
+
+        async Task<StoredFile> Store(string name, params string[][] rows)
+        {
+            var bytes = ExcelSheet.Write("Trainees", [BulkIssueService.Headers, .. rows]);
+            var key = $"bulk-issues/{Guid.CreateVersion7():N}.xlsx";
+            using (var stream = new MemoryStream(bytes))
+                await storage.PutAsync(FileBucket.Imports, key, stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            var file = new StoredFile
+            {
+                Bucket = FileBucket.Imports,
+                Key = key,
+                ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                Size = bytes.Length,
+                Sha256 = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)),
+                OriginalName = name,
+                UploadedById = officerId,
+            };
+            context.Files.Add(file);
+            return file;
+        }
+
+        BulkIssueRow Row(int number, string name, string? nameAr, BulkIssueRowStatus status, params string[] problems) => new()
+        {
+            RowNumber = number, FullName = name, FullNameAr = nameAr, IdNumberMasked = status == BulkIssueRowStatus.Invalid ? null : "•••••••••••" + (1000 + number),
+            Status = status, Problems = [.. problems], CreatedAt = now.AddDays(-3), UpdatedAt = now.AddDays(-3),
+        };
+
+        var finishedRows = new List<BulkIssueRow>
+        {
+            Row(2, "Mona Adel Hassan", "منى عادل حسن", BulkIssueRowStatus.Succeeded),
+            Row(3, "Karim Samir Fathy", "كريم سمير فتحي", BulkIssueRowStatus.Failed, "The cohort is full."),
+            Row(4, "Omar", null, BulkIssueRowStatus.Invalid, "Full name (Arabic): Required", "ID number: Invalid national ID number."),
+        };
+        finishedRows[0].PersonId = certificate.PersonId;
+        finishedRows[0].CertificateId = certificate.Id;
+        context.BulkIssueJobs.Add(new BulkIssueJob
+        {
+            CohortId = enrollment.CohortId,
+            TemplateId = certificate.TemplateId,
+            Fields = fields,
+            FileId = (await Store("cohort-trainees.xlsx")).Id,
+            Language = "en",
+            Status = BulkIssueStatus.Completed,
+            TotalRows = 3, ProcessedRows = 2, SucceededRows = 1, FailedRows = 1,
+            CreatedById = officerId, ConfirmedById = officerId,
+            ConfirmedAt = now.AddDays(-3), CompletedAt = now.AddDays(-3),
+            CreatedAt = now.AddDays(-3), UpdatedAt = now.AddDays(-3),
+            Rows = finishedRows,
+        });
+
+        context.BulkIssueJobs.Add(new BulkIssueJob
+        {
+            CohortId = enrollment.CohortId,
+            TemplateId = certificate.TemplateId,
+            Fields = fields,
+            FileId = (await Store("متدربين الدفعة.xlsx")).Id,
+            Language = "ar",
+            TotalRows = 2,
+            CreatedById = officerId,
+            CreatedAt = now.AddHours(-2), UpdatedAt = now.AddHours(-2),
+            Rows =
+            [
+                Row(2, "Youssef Ali", "يوسف علي", BulkIssueRowStatus.Ready),
+                Row(3, "Hana Mahmoud", "هنا محمود", BulkIssueRowStatus.Warning, "الاسم في الملف مختلف عن الاسم المسجل، وتم استخدام الاسم المسجل."),
+            ],
+        });
         await context.SaveChangesAsync();
     }
 

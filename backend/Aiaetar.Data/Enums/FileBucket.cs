@@ -14,4 +14,7 @@ public enum FileBucket
 
     // Files attached to a "report to the institute" from the public verification page.
     Reports,
+
+    // Excel files uploaded for bulk certificate issue.
+    Imports,
 }

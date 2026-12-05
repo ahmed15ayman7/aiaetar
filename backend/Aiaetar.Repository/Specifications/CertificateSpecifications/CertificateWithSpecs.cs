@@ -78,6 +78,9 @@ public class CertificateWithSpecs : BaseSpecification<Certificate>
     public static CertificateWithSpecs ForEnrollmentAndTemplate(Guid enrollmentId, Guid templateId) =>
         new(x => x.EnrollmentId == enrollmentId && x.TemplateId == templateId && x.Status != CertificateStatus.Revoked);
 
+    public static CertificateWithSpecs ForEnrollmentsAndTemplate(IReadOnlyCollection<Guid> enrollmentIds, Guid templateId) =>
+        new(x => x.EnrollmentId != null && enrollmentIds.Contains(x.EnrollmentId.Value) && x.TemplateId == templateId && x.Status != CertificateStatus.Revoked);
+
     private CertificateWithSpecs(Expression<Func<Certificate, bool>> criteria)
         : base(criteria)
     {

@@ -7,9 +7,11 @@ using FluentValidation;
 
 using Aiaetar.Repository.Interfaces;
 using Aiaetar.Repository.Repositories;
+using Aiaetar.Services.BackgroundJobs;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.AuditService;
 using Aiaetar.Services.Services.AuthService;
+using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.Services.Services.CertificateService;
 using Aiaetar.Services.Services.PeopleService;
 using Aiaetar.Services.Services.PermissionService;
@@ -49,6 +51,8 @@ public static class ServiceRegistration
         // Certificates
         services.AddScoped<ICertificateService, CertificateService>();
         services.AddScoped<IDelegationService, DelegationService>();
+        services.AddScoped<IBulkIssueService, BulkIssueService>();
+        services.AddHostedService<BulkIssueProcessingJob>();
 
         // Audit trail (reading; writing is AuditInterceptor)
         services.AddScoped<IAuditService, AuditService>();

@@ -68,6 +68,5 @@ In Development there are 65 sample people (fixed seed, so every machine gets the
 |---|---|
 | Photo upload (`PhotoFileId`; storage exists, the upload endpoint doesn't) | R2 (trainer photos) |
 | "Has certificates" and "program or cohort" filters | Certificates and Programs features |
-| Excel import with automatic linking of existing IDs | Bulk issue, inside Certificates |
 | A trigram index (`pg_trgm`) on `SearchText` for typo-tolerant search | When the registry grows beyond a few thousand rows; today a scan is fast enough |
 | A Postgres-backed test (Testcontainers) for the search SQL | When CI has Docker. The current tests run on SQLite. |

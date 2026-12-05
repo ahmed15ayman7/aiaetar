@@ -30,6 +30,10 @@ public class PersonWithSpecs : BaseSpecification<Person>
     // The duplicate check: soft-deleted people count too, because the unique index covers them.
     public static PersonWithSpecs ByIdNumberHash(string idNumberHash) => new(x => x.IdNumberHash == idNumberHash);
 
+    // Everyone in a bulk-issue file at once.
+    public static PersonWithSpecs ByIdNumberHashes(IReadOnlyCollection<string> idNumberHashes) =>
+        new(x => idNumberHashes.Contains(x.IdNumberHash));
+
     private PersonWithSpecs(Expression<Func<Person, bool>> criteria)
         : base(criteria)
     {

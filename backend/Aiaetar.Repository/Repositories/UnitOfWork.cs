@@ -108,6 +108,13 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
             RETURNING "LastValue" AS "Value"
             """).ToListAsync(cancellationToken)).Single();
 
+    public async Task<bool> TryClaimBulkIssueAsync(Guid jobId, DateTime now, CancellationToken cancellationToken = default) =>
+        await context.BulkIssueJobs
+            .Where(x => x.Id == jobId && x.Status == BulkIssueStatus.Queued)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(x => x.Status, BulkIssueStatus.Running).SetProperty(x => x.UpdatedAt, now),
+                cancellationToken) == 1;
+
     public Task<bool> CanConnectAsync(CancellationToken cancellationToken = default) => context.Database.CanConnectAsync(cancellationToken);
 
     public Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default) =>

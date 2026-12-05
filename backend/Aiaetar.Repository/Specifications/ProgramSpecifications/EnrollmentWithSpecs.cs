@@ -35,6 +35,9 @@ public class EnrollmentWithSpecs : BaseSpecification<Enrollment>
     public static EnrollmentWithSpecs ForCohortAndPerson(Guid cohortId, Guid personId) =>
         new(x => x.CohortId == cohortId && x.PersonId == personId);
 
+    // Every registration in a cohort, withdrawn ones too: a withdrawn trainee can't be registered again.
+    public static EnrollmentWithSpecs AllInCohort(Guid cohortId) => new(x => x.CohortId == cohortId);
+
     // The trainee's private receipt link, looked up by the SHA-256 of its 32-byte token (high entropy, so a unique
     // hash index is safe here, unlike a short OTP).
     public static EnrollmentWithSpecs ByReceiptLink(string tokenHash) => new(x => x.ReceiptLinkTokenHash == tokenHash, fullIncludes: true);

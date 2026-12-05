@@ -60,6 +60,30 @@ All 20 from the 2026 catalogue are seeded in every environment from `TemplateCat
 | POST | `/{id}/suspend`, `/{id}/reinstate`, `/{id}/revoke` (2FA code each) | `certificates.revoke` |
 | GET, POST, DELETE | `/delegations` | `certificates.delegate` |
 
+## Bulk issue from Excel
+
+Under `/api/v1/certificates/bulk-issues`, all with `certificates.draft` (so 2FA):
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/template` | the .xlsx template: 7 text columns with headers in both languages |
+| POST | `/` | multipart: `cohortId`, `templateCode`, `Fields[key]=value` and `file` (.xlsx, up to 2 MB and 500 rows). Nothing is issued: the answer is the row-by-row preview. |
+| GET | `/`, `/{id}` | the uploads, newest first; one upload with progress and every row's outcome |
+| POST | `/{id}/confirm` | `{ eligibilityConfirmed: true }` (CERT-F02 for the whole upload). Queues it. |
+| GET | `/{id}/errors` | the rows that weren't issued, with why, as .xlsx |
+
+**Preview rules:**
+
+- Each row is checked with the same rules as registering a person by hand. A duplicate ID inside the file is refused.
+- An ID already in the registry links to that person. When the name in the file differs, the row becomes a **Warning**: the certificate uses the registered name and carries `Certificates.Warning.NameDiffersFromFile`, which keeps it out of bulk approval.
+- **Payment:**
+  - A trainee already in the cohort needs a confirmed payment.
+  - A new trainee can only join a contract cohort whose payment is confirmed.
+  - A closed or full cohort refuses new trainees.
+- A row whose certificate of this template already exists is refused.
+
+**Running:** `BulkIssueProcessingJob` claims a confirmed upload atomically and goes row by row. Each row is one transaction: register the person (or reuse them), register them in the cohort (or reuse that), draft, submit. A failed row is rolled back and recorded; the rest carry on. The audit trail shows the person who confirmed, with operation id `bulk-issue:{id}`. Row messages are stored in the uploader's language.
+
 ## Development data
 
 - **14 certificates:**
@@ -69,11 +93,13 @@ All 20 from the 2026 catalogue are seeded in every environment from `TemplateCat
   - one suspended, one revoked, one expired;
   - one corrected (v1 superseded, v2 approved).
 - **Counters:** the serial counters are seeded past the sample serials.
+- **2 bulk-issue uploads:** one completed (issued, failed and invalid rows), and one in Arabic waiting for confirmation (a ready row and a warning).
 
 ## Left for later
 
 | What | Where it lands |
 |---|---|
-| Bulk issue from Excel | After Files |
+| Live progress push (SignalR) for bulk issue | When a screen needs it; clients poll `GET /bulk-issues/{id}` today |
+| Re-queuing a bulk issue interrupted by a restart | Today it stays `Running`; set it back to `Queued` by hand |
 | Facility holders and the R1b templates | Facilities module (R1b) |
 | Badges registry | R1b |

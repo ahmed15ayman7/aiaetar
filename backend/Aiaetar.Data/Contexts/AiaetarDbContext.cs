@@ -36,6 +36,8 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+    public DbSet<BulkIssueJob> BulkIssueJobs => Set<BulkIssueJob>();
+    public DbSet<BulkIssueRow> BulkIssueRows => Set<BulkIssueRow>();
 
     // Every SaveChanges records what it changed, whoever built the options (the API, the tests, dotnet ef).
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>

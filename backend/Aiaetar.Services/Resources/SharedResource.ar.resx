@@ -185,4 +185,23 @@
   <data name="Users.AlreadyActivated" xml:space="preserve"><value>اختار هذا المستخدم كلمة مرور بالفعل؛ يمكنه استخدام «نسيت كلمة المرور».</value></data>
   <data name="Users.InvitationSent" xml:space="preserve"><value>تمت إعادة إرسال الدعوة.</value></data>
   <data name="Verification.LostRequestReceived" xml:space="preserve"><value>إذا كان هذا الرقم مسجلاً لدينا، فسيصل إلى بريدك رابط بشهاداتك.</value></data>
+  <data name="BulkIssue.AlreadyConfirmed" xml:space="preserve"><value>تم تأكيد هذا الملف بالفعل.</value></data>
+  <data name="BulkIssue.DuplicateInFile" xml:space="preserve"><value>رقم الهوية ده مكرر في صف سابق من الملف.</value></data>
+  <data name="BulkIssue.EligibilityRequired" xml:space="preserve"><value>أكّد الحضور والتقييم لكل الصفوف اللي هتتصدر.</value></data>
+  <data name="BulkIssue.Empty" xml:space="preserve"><value>الملف مفيهوش أي متدربين.</value></data>
+  <data name="BulkIssue.FileTooLarge" xml:space="preserve"><value>حجم الملف أكبر من {0} ميجابايت.</value></data>
+  <data name="BulkIssue.FileUnavailable" xml:space="preserve"><value>تعذرت قراءة الملف المرفوع مرة أخرى. ارفعه من جديد.</value></data>
+  <data name="BulkIssue.NotExcel" xml:space="preserve"><value>ارفع قالب Excel (.xlsx).</value></data>
+  <data name="BulkIssue.NotFound" xml:space="preserve"><value>الإصدار الجماعي غير موجود.</value></data>
+  <data name="BulkIssue.NothingToIssue" xml:space="preserve"><value>مفيش ولا صف في الملف ده ينفع يتصدر.</value></data>
+  <data name="BulkIssue.PersonDeleted" xml:space="preserve"><value>رقم الهوية ده تابع لسجل شخص محذوف.</value></data>
+  <data name="BulkIssue.Previewed" xml:space="preserve"><value>تم فحص الملف. راجع الصفوف ثم أكّد.</value></data>
+  <data name="BulkIssue.Queued" xml:space="preserve"><value>تم التأكيد. جاري تجهيز الشهادات.</value></data>
+  <data name="BulkIssue.Report.Problems" xml:space="preserve"><value>المشاكل</value></data>
+  <data name="BulkIssue.Report.Row" xml:space="preserve"><value>الصف</value></data>
+  <data name="BulkIssue.Report.Status" xml:space="preserve"><value>الحالة</value></data>
+  <data name="BulkIssue.RowError" xml:space="preserve"><value>تعذر إصدار هذا الصف بسبب خطأ غير متوقع.</value></data>
+  <data name="BulkIssue.TooManyRows" xml:space="preserve"><value>الملف الواحد يستوعب {0} متدرب كحد أقصى.</value></data>
+  <data name="BulkIssue.WrongColumns" xml:space="preserve"><value>الأعمدة مش مطابقة للقالب. نزّل القالب واستخدمه زي ما هو.</value></data>
+  <data name="Certificates.Warning.NameDiffersFromFile" xml:space="preserve"><value>الاسم في الملف مختلف عن الاسم المسجل، وتم استخدام الاسم المسجل.</value></data>
 </root>

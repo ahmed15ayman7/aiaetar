@@ -185,4 +185,23 @@
   <data name="Users.AlreadyActivated" xml:space="preserve"><value>This user has already chosen a password; they can use "Forgot password".</value></data>
   <data name="Users.InvitationSent" xml:space="preserve"><value>Invitation sent again.</value></data>
   <data name="Verification.LostRequestReceived" xml:space="preserve"><value>If this number is registered with us, a link to your certificates will reach your email.</value></data>
+  <data name="BulkIssue.AlreadyConfirmed" xml:space="preserve"><value>This upload was already confirmed.</value></data>
+  <data name="BulkIssue.DuplicateInFile" xml:space="preserve"><value>The same ID number appears earlier in the file.</value></data>
+  <data name="BulkIssue.EligibilityRequired" xml:space="preserve"><value>Confirm attendance and assessment for every row being issued.</value></data>
+  <data name="BulkIssue.Empty" xml:space="preserve"><value>The file has no trainee rows.</value></data>
+  <data name="BulkIssue.FileTooLarge" xml:space="preserve"><value>The file is larger than {0} MB.</value></data>
+  <data name="BulkIssue.FileUnavailable" xml:space="preserve"><value>The uploaded file could not be read again. Upload it again.</value></data>
+  <data name="BulkIssue.NotExcel" xml:space="preserve"><value>Upload the Excel template (.xlsx).</value></data>
+  <data name="BulkIssue.NotFound" xml:space="preserve"><value>Bulk issue not found.</value></data>
+  <data name="BulkIssue.NothingToIssue" xml:space="preserve"><value>No row in this upload can be issued.</value></data>
+  <data name="BulkIssue.PersonDeleted" xml:space="preserve"><value>This ID number belongs to a deleted person record.</value></data>
+  <data name="BulkIssue.Previewed" xml:space="preserve"><value>File checked. Review the rows, then confirm.</value></data>
+  <data name="BulkIssue.Queued" xml:space="preserve"><value>Confirmed. The certificates are being prepared.</value></data>
+  <data name="BulkIssue.Report.Problems" xml:space="preserve"><value>Problems</value></data>
+  <data name="BulkIssue.Report.Row" xml:space="preserve"><value>Row</value></data>
+  <data name="BulkIssue.Report.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="BulkIssue.RowError" xml:space="preserve"><value>This row could not be issued because of an unexpected error.</value></data>
+  <data name="BulkIssue.TooManyRows" xml:space="preserve"><value>A file can hold at most {0} trainees.</value></data>
+  <data name="BulkIssue.WrongColumns" xml:space="preserve"><value>The columns don't match the template. Download the template and use it as is.</value></data>
+  <data name="Certificates.Warning.NameDiffersFromFile" xml:space="preserve"><value>The name in the uploaded file differs from the registered name; the registered name is used.</value></data>
 </root>

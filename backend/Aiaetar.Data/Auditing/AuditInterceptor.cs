@@ -26,14 +26,14 @@ public sealed class AuditInterceptor(IAuditContext context) : SaveChangesInterce
     [
         typeof(AuditEntry), typeof(EmailMessage), typeof(VerificationAttempt), typeof(UserSession), typeof(RefreshToken),
         typeof(CertificateSerialCounter), typeof(IdentityUserToken<Guid>), typeof(IdentityUserClaim<Guid>),
-        typeof(IdentityUserLogin<Guid>), typeof(IdentityRoleClaim<Guid>),
+        typeof(IdentityUserLogin<Guid>), typeof(IdentityRoleClaim<Guid>), typeof(BulkIssueRow),
     ];
 
     // Change on every save, or derived from other fields: noise, not history.
     private static readonly HashSet<string> IgnoredProperties =
     [
         "UpdatedAt", "RowVersion", "ConcurrencyStamp", "SecurityStamp", "LastLoginAt", "LastUsedAt", "AccessFailedCount",
-        "SearchText", "NormalizedEmail", "NormalizedUserName", "NormalizedName",
+        "SearchText", "NormalizedEmail", "NormalizedUserName", "NormalizedName", "ProcessedRows", "SucceededRows", "FailedRows",
     ];
 
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)

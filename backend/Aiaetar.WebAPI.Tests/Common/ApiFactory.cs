@@ -18,6 +18,7 @@ using Microsoft.Extensions.Options;
 using Aiaetar.Data.Contexts;
 using Aiaetar.Data.Entities;
 using Aiaetar.Services.BackgroundJobs;
+using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.Services.Services.CertificatePdfService;
 using Aiaetar.Services.Services.FileService;
 using Aiaetar.Services.Services.NotificationService;
@@ -46,6 +47,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     {
         await using var scope = Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<ICertificatePdfService>().RenderPendingAsync(50);
+    }
+
+    // Runs confirmed bulk-issue uploads, as BulkIssueProcessingJob would.
+    public async Task<int> RunBulkIssuesAsync()
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IBulkIssueService>().RunQueuedAsync();
     }
 
     public ApiFactory() => _connection.Open();
@@ -116,7 +124,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IEmailSender>(Email);
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
-            foreach (var job in new[] { typeof(EmailDispatchJob), typeof(NotificationSchedulerJob) })
+            foreach (var job in new[] { typeof(EmailDispatchJob), typeof(NotificationSchedulerJob), typeof(BulkIssueProcessingJob) })
                 services.Remove(services.Single(d => d.ImplementationType == job));
 
             services.RemoveAll<ITurnstileVerifier>();

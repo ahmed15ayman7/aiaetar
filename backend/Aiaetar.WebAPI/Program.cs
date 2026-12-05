@@ -74,6 +74,7 @@ builder.Services.AddFieldEncryption(builder.Configuration);
 var connectionString = ConnectionStringResolver.Resolve(builder.Configuration);
 // Every SaveChanges is audited with the caller and IP from the current request (see AuditInterceptor).
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<BackgroundAuditActor>();
 builder.Services.AddScoped<IAuditContext, HttpAuditContext>();
 builder.Services.AddDbContext<AiaetarDbContext>(options => options.UseNpgsql(connectionString));
 
