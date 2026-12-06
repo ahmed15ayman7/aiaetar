@@ -33,6 +33,8 @@ const statusTone: Record<string, string> = {
   Completed: "bg-valid-bg text-valid",
   Succeeded: "bg-valid-bg text-valid",
   Ready: "bg-valid-bg text-valid",
+  New: "bg-pending-bg text-pending",
+  Handled: "bg-valid-bg text-valid",
   PendingApproval: "bg-pending-bg text-pending",
   Pending: "bg-pending-bg text-pending",
   Scheduled: "bg-pending-bg text-pending",
