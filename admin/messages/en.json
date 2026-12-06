@@ -1145,6 +1145,10 @@
     "action": "Action",
     "retry": "Try again",
     "queued": "Queued",
-    "retryFailed": "Couldn't"
+    "retryFailed": "Couldn't",
+    "reasonStorageUnavailable": "The server cannot store the message: the mail settings are incomplete or the folder is not writable.",
+    "reasonCredentialsRejected": "The mail server rejected the username or password.",
+    "reasonMailServerUnreachable": "No connection to the mail server: wrong host or port, or it is down.",
+    "reasonNotAccepted": "The mail server refused the message. The raw text is below."
   }
 }

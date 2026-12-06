@@ -77,6 +77,17 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
                     .SetProperty(x => x.UpdatedAt, now),
                 cancellationToken) == 1;
 
+    public async Task<bool> TryRequeueFailedEmailAsync(Guid messageId, DateTime now, CancellationToken cancellationToken = default) =>
+        await context.EmailMessages
+            .Where(x => x.Id == messageId && x.Status == EmailStatus.Failed)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(x => x.Status, EmailStatus.Pending)
+                    .SetProperty(x => x.Attempts, 0)
+                    .SetProperty(x => x.NextAttemptAt, now)
+                    .SetProperty(x => x.UpdatedAt, now),
+                cancellationToken) == 1;
+
     public void ClearTracking() => context.ChangeTracker.Clear();
 
     public Task<List<Aiaetar.Data.Entities.StoredFile>> ListOrphanSubmissionUploadsAsync(DateTime cutoff, int limit, CancellationToken cancellationToken = default) =>

@@ -17,6 +17,7 @@ type Row = {
   attempts: number;
   nextAttemptAt?: string | null;
   lastError?: string | null;
+  failureReason?: string | null;
   sentAt?: string | null;
   createdAt: string;
 };
@@ -57,7 +58,16 @@ export default async function EmailsPage({ searchParams }: { searchParams: Promi
         { label: t("status"), cell: (r) => <StatusBadge status={r.status} label={t(r.status.toLowerCase())} /> },
         { label: t("attempts"), cell: (r) => <bdi className="font-mono text-[13px]">{r.attempts}</bdi> },
         { label: t("when"), cell: (r) => <bdi className="whitespace-nowrap font-mono text-[13px]">{dateTime(r.sentAt ?? r.createdAt)}</bdi> },
-        { label: t("error"), cell: (r) => (r.lastError ? <span className="text-[13px] text-revoked">{r.lastError}</span> : "—") },
+        {
+          label: t("error"),
+          cell: (r) =>
+            r.lastError ? (
+              <span className="flex flex-col gap-0.5">
+                <span className="text-[13px] font-semibold text-revoked">{t(`reason${r.failureReason ?? "NotAccepted"}`)}</span>
+                <bdi className="font-mono text-[11px] text-ink-muted">{r.lastError}</bdi>
+              </span>
+            ) : ("—"),
+        },
         { label: t("action"), cell: (r) => (r.status === "Failed" ? <span className="whitespace-nowrap"><RetryEmail id={r.id} /></span> : "—") },
       ]}
     />
