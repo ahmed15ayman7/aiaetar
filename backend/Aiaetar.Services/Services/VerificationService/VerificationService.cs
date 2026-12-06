@@ -304,7 +304,7 @@ public class VerificationService(
         var download = await fileService.OpenTrustedAsync(fileId);
         return download is null
             ? ServiceResult<FileDownload>.NotFound(localizer["Verification.FileUnavailable"], "Verification.FileUnavailable")
-            : ServiceResult<FileDownload>.Ok(download with { FileName = $"{snapshot.Serial}.{extension}" });
+            : ServiceResult<FileDownload>.Ok(download with { FileName = $"AIAETAR-{snapshot.Serial}.{extension}" });
     }
 
     // Cached per code; the certificate service and the PDF job clear the entry whenever what it shows changes.

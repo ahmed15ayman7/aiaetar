@@ -36,6 +36,9 @@ public class VerificationTests
         arabic["data"]!["certificate"]!["title"]!.GetValue<string>().Should().Be("شهادة التأهيل المهني");
         pdf.StatusCode.Should().Be(HttpStatusCode.OK);
         pdf.Content.Headers.ContentType!.MediaType.Should().Be("application/pdf");
+        // The same URL is printed on the certificate: it must always download, never open in a viewer.
+        pdf.Content.Headers.ContentDisposition!.DispositionType.Should().Be("attachment");
+        pdf.Content.Headers.ContentDisposition!.FileName.Should().StartWith("AIAETAR-QLF-004-").And.EndWith(".pdf");
         preview.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
         preview.Headers.GetValues("X-Robots-Tag").Should().ContainSingle().Which.Should().Contain("noindex");
         factory.PdfRenderer.LastPreviewHtml.Should().Contain("نسخة عرض");
