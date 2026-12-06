@@ -133,8 +133,7 @@
       "Queued": "Queued",
       "Running": "Running",
       "Completed": "Completed"
-    },
-    "eligibilityHolder": "I confirm the holder is entitled to this document; this template is not tied to a program or an assessment."
+    }
   },
   "certificates": {
     "subtitle": "The qualification documents issue register (F09). Click any document to open it.",
@@ -291,7 +290,8 @@
     "preview": "Live preview",
     "previewDraft": "Draft",
     "previewAwarded": "Awarded to",
-    "previewNote": "An approximate preview. The official A4 file with signature and QR is made after approval."
+    "previewNote": "An approximate preview. The official A4 file with signature and QR is made after approval.",
+    "eligibilityHolder": "I confirm the holder is entitled to this document; this template is not tied to a program or an assessment."
   },
   "correction": {
     "title": "Correct the document (v{version})",
