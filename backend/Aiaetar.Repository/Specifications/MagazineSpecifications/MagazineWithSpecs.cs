@@ -104,3 +104,21 @@ public class MagazineArticleWithSpecs : BaseSpecification<MagazineArticle>
 }
 
 public sealed record MagazineArticleListFilter(Guid? IssueId, Guid? CategoryId, MagazineArticleStatus? Status, bool PublishedOnly, string? Search);
+
+// The only magazine files the public site may read: one that belongs to a published issue (its cover, its PDF, one of
+// its page images) or to a published article. A draft's file is not reachable, and neither is anything else's.
+public class PublishedMagazineAssetSpecs : BaseSpecification<MagazineIssue>
+{
+    public PublishedMagazineAssetSpecs(Guid fileId)
+        : base(x => x.Status == MagazineIssueStatus.Published
+            && (x.CoverFileId == fileId || x.PdfFileId == fileId
+                || x.Pages.Any(p => p.ImageFileId == fileId || p.LargeImageFileId == fileId)))
+    { }
+}
+
+public class PublishedArticleAssetSpecs : BaseSpecification<MagazineArticle>
+{
+    public PublishedArticleAssetSpecs(Guid fileId)
+        : base(x => x.Status == MagazineArticleStatus.Published && x.ImageFileId == fileId)
+    { }
+}
