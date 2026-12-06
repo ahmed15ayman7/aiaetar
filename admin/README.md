@@ -92,4 +92,4 @@ docker build -t aiaetar-admin .
 docker run -p 3001:3001 -e BACKEND_URL=https://api.aiaetar.com aiaetar-admin
 ```
 
-The image is Next's standalone server on Node 22, running as `node`. Serve it at `Urls__Admin` (`https://app.aiaetar.com`), because the backend's emails link there.
+The image is Next's standalone server on Node 22, running as `node`. Serve it at `Urls__Admin` (`https://admin.aiaetar.com`), because the backend's emails link there.
