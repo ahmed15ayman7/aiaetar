@@ -116,6 +116,7 @@ test("an account whose permissions need 2FA must enrol first, then gets recovery
 
 test("the email-link pages work without a session", async ({ page }) => {
   await page.goto("/forgot-password");
+  await page.waitForLoadState("networkidle"); // the form only posts once React has hydrated it
   await page.locator("input[name=email]").fill("editor@dev.aiaetar.local");
   await page.locator("button[type=submit]").click();
   await expect(page.getByRole("status")).toContainText("رابط");
