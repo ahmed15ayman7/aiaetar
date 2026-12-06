@@ -895,7 +895,15 @@
       "bodyHint": "Simple HTML: paragraphs, headings, lists.",
       "save": "Save",
       "create": "Create the article",
-      "editTitle": "Edit the article"
+      "editTitle": "Edit the article",
+      "saved": "Article saved.",
+      "created": "Article created.",
+      "categoryHint": "Optional. The reader groups articles by category.",
+      "titleHint": "Shown on the article page and in the issue contents.",
+      "titleArHint": "Shown to readers using the Arabic interface.",
+      "authorHint": "The byline on the article.",
+      "pageNumberHint": "The page in the issue the reader opens.",
+      "summaryHint": "A short standfirst under the title; up to 1000 characters."
     },
     "articleAction": {
       "publish": "Publish the article"
@@ -928,7 +936,12 @@
       "order": "Order",
       "active": "Active",
       "save": "Save",
-      "create": "Add"
+      "create": "Add",
+      "saved": "Category saved.",
+      "created": "Category added.",
+      "nameHint": "Shown in the reader's category list.",
+      "nameArHint": "Shown to readers using the Arabic interface.",
+      "orderHint": "Lower numbers come first in the reader."
     },
     "articlesLabel": "Articles",
     "submissionsLabel": "Submissions",
