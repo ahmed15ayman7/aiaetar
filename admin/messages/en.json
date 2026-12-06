@@ -66,7 +66,8 @@
     "copy": "Copy the key",
     "copied": "Copied",
     "addToApp": "Add to authenticator app",
-    "handoffCaveat": "If this page is open inside another app's browser (Facebook, WhatsApp), the handoff may be blocked. Open the link in the phone's own browser."
+    "handoffCaveat": "If this page is open inside another app's browser (Facebook, WhatsApp), the handoff may be blocked. Open the link in the phone's own browser.",
+    "getApp": "No authenticator app yet? Get Google Authenticator"
   },
   "nav": {
     "home": "Home",
