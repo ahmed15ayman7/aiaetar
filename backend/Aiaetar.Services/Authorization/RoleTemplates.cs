@@ -28,7 +28,7 @@ public static class RoleTemplates
         new(QualityManager, "Quality Manager", "مدير الجودة",
             [PeopleView, PeopleViewSensitive, CertificatesView, QualityView, QualityManage, FacilitiesView, BadgesView, DocumentsView, ReportsView, AuditView]),
         new(ItAdmin, "System Administrator", "مدير النظام",
-            [UsersManage, SettingsManage, ContentManage]),
+            [UsersManage, SettingsManage, ContentManage, IntegrationsView, IntegrationsManage]),
         new(EditorChief, "Editor-in-Chief", "رئيس التحرير",
             [MagazineEdit, MagazinePublish, ContentManage, InboxView]),
         new(Editor, "Editor", "المحرر",

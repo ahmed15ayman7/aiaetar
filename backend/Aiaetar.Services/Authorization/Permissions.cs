@@ -33,6 +33,8 @@ public static class Permissions
     public const string MagazinePublish = "magazine.publish";
     public const string ContentManage = "content.manage";
     public const string InboxView = "inbox.view";
+    public const string IntegrationsView = "integrations.view";
+    public const string IntegrationsManage = "integrations.manage";
 
     // Sensitive: only a holder of users.grant-sensitive (the CEO) may grant or remove it.
     // RequiresTwoFactor: the permission is only honoured on a session that passed 2FA.
@@ -68,6 +70,8 @@ public static class Permissions
         new(MagazinePublish, "Schedule and publish magazine issues", "جدولة ونشر أعداد المجلة", Sensitive: false, RequiresTwoFactor: false),
         new(ContentManage, "Manage public site content", "إدارة محتوى الموقع العام", Sensitive: false, RequiresTwoFactor: false),
         new(InboxView, "Handle the inbox", "متابعة صندوق الوارد", Sensitive: false, RequiresTwoFactor: false),
+        new(IntegrationsView, "View integration keys, endpoints and webhook deliveries", "عرض مفاتيح التكامل ونقاط الويب هوك ومحاولات الإرسال", Sensitive: false, RequiresTwoFactor: false),
+        new(IntegrationsManage, "Issue and revoke API keys, manage webhook endpoints and resend deliveries", "إصدار وإلغاء مفاتيح الواجهة وإدارة نقاط الويب هوك وإعادة الإرسال", Sensitive: true, RequiresTwoFactor: true),
     ];
 
     private static readonly Dictionary<string, PermissionDefinition> ByCode = All.ToDictionary(p => p.Code);

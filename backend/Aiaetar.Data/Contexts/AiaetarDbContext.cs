@@ -57,6 +57,11 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
     public DbSet<LibraryItem> LibraryItems => Set<LibraryItem>();
     public DbSet<BulkIssueJob> BulkIssueJobs => Set<BulkIssueJob>();
     public DbSet<BulkIssueRow> BulkIssueRows => Set<BulkIssueRow>();
+    public DbSet<ApiParty> ApiParties => Set<ApiParty>();
+    public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
+    public DbSet<WebhookEndpoint> WebhookEndpoints => Set<WebhookEndpoint>();
+    public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
+    public DbSet<WebhookDeliveryAttempt> WebhookDeliveryAttempts => Set<WebhookDeliveryAttempt>();
 
     // Every SaveChanges records what it changed, whoever built the options (the API, the tests, dotnet ef).
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
