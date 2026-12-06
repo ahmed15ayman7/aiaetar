@@ -8,6 +8,7 @@ using Aiaetar.Repository.Specifications.Paginated;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.ContactMessageService.Dtos;
+using Aiaetar.Services.Services.InAppNotificationService;
 
 namespace Aiaetar.Services.Services.ContactMessageService;
 
@@ -16,6 +17,7 @@ namespace Aiaetar.Services.Services.ContactMessageService;
 // empty submission means).
 public class ContactMessageService(
     IUnitOfWork unitOfWork,
+    IInAppNotificationService inApp,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer) : IContactMessageService
 {
@@ -42,7 +44,11 @@ public class ContactMessageService(
         };
 
         await unitOfWork.Repository<ContactMessage, Guid>().AddAsync(message);
+        // Whoever answers the messages hears about it in the bell. QueueAsync and PublishAsync both guard themselves,
+        // so a notification can never cost the visitor their message (scope).
+        await inApp.QueueAsync(InAppNotificationEvents.ContactMessageReceived(message));
         await unitOfWork.SaveChangesAsync();
+        await inApp.PublishAsync();
         return ServiceResult.Ok(localizer["Contact.Sent"]);
     }
 

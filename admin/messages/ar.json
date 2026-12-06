@@ -1295,6 +1295,7 @@
       "magazine.submission-received": "مقال جديد وصل: {title} ({tracking}) من {name}.",
       "magazine.submission-revised": "نسخة جديدة من {tracking} وصلت: {title}.",
       "verification.report-received": "بلاغ إن شهادة مش بتتحقق: {name} جرّب {tried}.",
+    "contact.received": "وصلت رسالة من {name} ({email}): {excerpt}",
       "certificate.bulk-issue-finished": "الإصدار الجماعي خلص: {count} صدرت، {failed} فشلت.",
       "notification.email-gave-up": "إيميل فشل في الإرسال نهائيًا: {template}."
     },
