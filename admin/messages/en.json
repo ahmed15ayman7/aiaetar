@@ -52,7 +52,11 @@
     "notMeConfirm": "End all sessions",
     "signOutTitle": "Sign out",
     "signOutHint": "You'll need to sign in again to continue.",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "emailHint": "The address your account was created with.",
+    "passwordHint": "The password you set for this account.",
+    "codeHint": "6 digits from your authenticator app. Spaces are allowed, the way the app shows them.",
+    "recoveryHint": "One of the recovery codes you saved when you turned two-factor on."
   },
   "twoFactor": {
     "title": "Set up two-step verification",
@@ -67,7 +71,9 @@
     "copied": "Copied",
     "addToApp": "Add to authenticator app",
     "handoffCaveat": "If this page is open inside another app's browser (Facebook, WhatsApp), the handoff may be blocked. Open the link in the phone's own browser.",
-    "getApp": "No authenticator app yet? Get"
+    "getApp": "No authenticator app yet? Get",
+    "codeHint": "6 digits from your authenticator app. Spaces are allowed, the way the app shows them.",
+    "enabled": "Two-factor is on. Save the recovery codes."
   },
   "nav": {
     "home": "Home",
@@ -166,7 +172,9 @@
     "export": {
       "open": "Export to Excel",
       "note": "Exports the register with the filters applied; the export is recorded in the audit log.",
-      "run": "Export"
+      "run": "Export",
+      "codeHint": "6 digits from your authenticator app.",
+      "done": "The register was exported with the filters on screen."
     }
   },
   "certificate": {
@@ -236,7 +244,18 @@
       "suspendNotice": "The document shows as Suspended on the verification page, and can be reinstated by a documented decision.",
       "revokeAck": "I understand the document will show as revoked to anyone who checks it, and the reason is recorded under my name.",
       "suspendAck": "I understand the document shows as suspended until reinstated, and the reason is recorded under my name.",
-      "chooseReason": "Choose a reason type"
+      "chooseReason": "Choose a reason type",
+      "codeHint": "6 digits from your authenticator app.",
+      "noteHint": "Recorded in the document's history under your name.",
+      "done": {
+        "submit": "Sent for approval.",
+        "approve": "Approved. The document is now verifiable.",
+        "approveCorrection": "Correction approved and the version replaced.",
+        "return": "Returned to the preparer with the reason.",
+        "suspend": "Suspended. It no longer verifies as valid.",
+        "reinstate": "Reinstated. The document verifies again.",
+        "revoke": "Revoked. It now shows as revoked on the verification page."
+      }
     },
     "pdfRetry": "Render the PDF again"
   },
@@ -393,8 +412,16 @@
       "end": "End delegation",
       "active": "Active",
       "scheduled": "Scheduled",
-      "noDelegates": "No user with 2FA on can be delegated."
-    }
+      "noDelegates": "No user with 2FA on can be delegated.",
+      "delegateHint": "Only users with two-factor on can be delegated.",
+      "fromHint": "The delegation starts at 00:00 on this day.",
+      "untilHint": "It ends at 23:59 on this day, and a delegation runs up to 30 days.",
+      "started": "Delegation started.",
+      "ended": "Delegation ended."
+    },
+    "reasonHint": "The reason is recorded and sent to the person who prepared the document.",
+    "codeHint": "6 digits from your authenticator app.",
+    "reviewFailed": "The selection could not be reviewed. Nothing was approved."
   },
   "facilities": {
     "subtitle": "The organisations the institute works with: hotels, resorts, healthcare facilities and companies, with each one's qualification scope. A retired facility stays in the register.",
@@ -537,7 +564,17 @@
       "withdrawNotice": "Withdrawal is final, and the badge shows as withdrawn on the verification page.",
       "suspendNotice": "The facility is told to take the badge down within 14 days; the verification page shows it as suspended.",
       "renewNotice": "Renewal starts where the current validity ends, so the number and the QR stay as they are.",
-      "needConditions": "All eight conditions need their evidence before this can be sent for approval."
+      "needConditions": "All eight conditions need their evidence before this can be sent for approval.",
+      "codeHint": "6 digits from your authenticator app.",
+      "done": {
+        "submit": "Sent for approval.",
+        "approve": "Badge approved and valid for 12 months.",
+        "renew": "Badge renewed for 12 months.",
+        "suspend": "Badge suspended.",
+        "reinstate": "Badge reinstated.",
+        "withdraw": "Badge withdrawn.",
+        "removal-confirmed": "Removal confirmed and recorded."
+      }
     },
     "conditions": {
       "evidence": "Evidence · {date}",
@@ -636,7 +673,14 @@
       "withdrawNotice": "Withdrawal is final, and the verification page shows the document as withdrawn.",
       "confirmTitle": "Withdraw this document?",
       "confirmBody": "The document stops verifying publicly. This cannot be undone. The reason is kept in the audit log:",
-      "confirmWithdraw": "Yes, withdraw it"
+      "confirmWithdraw": "Yes, withdraw it",
+      "codeHint": "6 digits from your authenticator app.",
+      "reasonHint": "Recorded in the document's history and shown to whoever asks about it.",
+      "done": {
+        "submit": "Sent for approval.",
+        "approve": "Approved. The document is now verifiable.",
+        "withdraw": "Withdrawn. It no longer verifies."
+      }
     },
     "kindNames": {
       "ResultsTranscript": "Results transcript (TRN)",
@@ -1186,5 +1230,29 @@
     "reasonCredentialsRejected": "The mail server rejected the username or password.",
     "reasonMailServerUnreachable": "No connection to the mail server: wrong host or port, or it is down.",
     "reasonNotAccepted": "The mail server refused the message. The raw text is below."
+  },
+  "validation": {
+    "required": "This field is required.",
+    "invalidEmail": "Enter a valid email address.",
+    "maxLength": "Must be {max} characters or fewer.",
+    "passwordTooShort": "The password must be at least {min} characters.",
+    "twoFactorCodeFormat": "Enter the 6-digit code from your authenticator app.",
+    "twoFactorOneOf": "Send either the authenticator code or a recovery code, not both.",
+    "latinName": "Use English letters only, as on the ID document.",
+    "arabicName": "Use Arabic letters only.",
+    "invalidNationalId": "Enter a valid 14-digit national ID.",
+    "invalidPassport": "A passport number is 6 to 20 letters and digits.",
+    "invalidNationality": "Nationality is a two-letter country code, e.g. EG.",
+    "nationalIdRequiresEgypt": "A national ID holder's nationality is EG.",
+    "invalidPhone": "Enter a mobile number like 01001234567, or with its country code like +971501234567.",
+    "programCode": "Use 3 to 32 letters, digits and dashes, e.g. PRG-DIP-001.",
+    "invalidUrl": "Enter a full https URL, including the domain.",
+    "range": "Must be between {min} and {max}.",
+    "sessionMinutes": "Session length must be between {min} and {max} minutes.",
+    "endBeforeStart": "The end date can't be before the start date.",
+    "endInPast": "The end can't be in the past.",
+    "delegationTooLong": "A delegation can last up to {days} days.",
+    "checkFields": "Check the highlighted fields",
+    "failed": "The request was refused. Nothing was saved."
   }
 }

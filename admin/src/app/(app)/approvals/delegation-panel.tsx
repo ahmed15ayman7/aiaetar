@@ -4,8 +4,11 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-import { Alert, Button, Card, Field, StatusBadge } from "@/components/ui";
+import { useToast } from "@/components/toast";
+import { Alert, Button, Card, Field, Select, StatusBadge } from "@/components/ui";
 import { api } from "@/lib/api";
+import { errorsFor, firstError, focusFirst } from "@/lib/form-errors";
+import * as rules from "@/lib/rules";
 
 export type Delegation = { id: string; delegateName: string; startsAt: string; endsAt: string; isActive: boolean };
 export type Delegate = { id: string; fullName: string; roleDisplayName?: string | null };
@@ -17,17 +20,40 @@ const day = (iso: string) => iso.slice(0, 10);
 export function DelegationPanel({ delegations, delegates }: { delegations: Delegation[]; delegates: Delegate[] }) {
   const t = useTranslations("approvals.delegation");
   const common = useTranslations("common");
+  const v = useTranslations("validation");
+  const toast = useToast();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const today = new Date().toISOString().slice(0, 10);
+
+  // CreateDelegationDtoValidator plus DelegationService.MaxDays: the delegate is required, the end has to be after
+  // the start, the end cannot be in the past, and the whole span is at most 30 days.
+  function check(form: Record<string, string>): Record<string, string> {
+    const found: Record<string, string> = {};
+    const put = (field: string, rule: rules.RuleError) => {
+      if (rule) found[field] = v(rule.key, rule.values);
+    };
+    put("delegate", rules.required(form.delegate));
+    put("from", rules.required(form.from));
+    put("until", rules.first(rules.required(form.until), rules.endBeforeStart(form.from, form.until), rules.endInPast(form.until), rules.delegationSpan(form.from, form.until)));
+    return found;
+  }
 
   async function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
-    setBusy(true);
+    const found = check(form);
+    setErrors(found);
     setError(null);
+    if (Object.keys(found).length) {
+      focusFirst(found);
+      toast(v("checkFields"), "error");
+      return;
+    }
+    setBusy(true);
     // From the start of the first day to the end of the last one.
     const result = await api.post("certificates/delegations", {
       delegateUserId: form.delegate,
@@ -35,8 +61,22 @@ export function DelegationPanel({ delegations, delegates }: { delegations: Deleg
       endsAt: new Date(`${form.until}T23:59:59`).toISOString(),
     });
     setBusy(false);
-    if (!result.success) return setError(Object.values(result.errors ?? {}).flat()[0] ?? result.message ?? common("error"));
+    if (!result.success) {
+      // The API names the field it refused; the form names the same field, so the message lands under it.
+      const mapped = errorsFor(result, ["delegateUserId", "startsAt", "endsAt"]);
+      const placed: Record<string, string> = {};
+      if (mapped.delegateUserId) placed.delegate = mapped.delegateUserId;
+      if (mapped.startsAt) placed.from = mapped.startsAt;
+      if (mapped.endsAt) placed.until = mapped.endsAt;
+      setErrors(placed);
+      if (Object.keys(placed).length) focusFirst(placed);
+      else setError(firstError(result, common("error")));
+      toast(firstError(result, common("error")), "error");
+      return;
+    }
     setOpen(false);
+    setErrors({});
+    toast(t("started"));
     router.refresh();
   }
 
@@ -44,7 +84,12 @@ export function DelegationPanel({ delegations, delegates }: { delegations: Deleg
     setBusy(true);
     const result = await api.del(`certificates/delegations/${id}`);
     setBusy(false);
-    if (!result.success) return setError(result.message ?? common("error"));
+    if (!result.success) {
+      setError(result.message ?? common("error"));
+      toast(firstError(result, common("error")), "error");
+      return;
+    }
+    toast(t("ended"));
     router.refresh();
   }
 
@@ -68,16 +113,15 @@ export function DelegationPanel({ delegations, delegates }: { delegations: Deleg
         ) : null}
         {error && !open ? <Alert>{error}</Alert> : null}
         {open ? (
-          <form onSubmit={start} className="flex flex-col gap-4">
+          <form onSubmit={start} className="flex flex-col gap-4" noValidate>
             <div className="grid gap-4 sm:grid-cols-3">
-              <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-semibold text-ink">{t("delegate")}</span>
-                <select name="delegate" required className="h-11 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-ink">
-                  {delegates.map((u) => <option key={u.id} value={u.id}>{u.roleDisplayName ? `${u.fullName} · ${u.roleDisplayName}` : u.fullName}</option>)}
-                </select>
-              </label>
-              <Field name="from" type="date" label={t("from")} required defaultValue={today} min={today} />
-              <Field name="until" type="date" label={t("until")} required min={today} />
+              <Select name="delegate" label={t("delegate")} required hint={t("delegateHint")} error={errors.delegate}>
+                {delegates.map((u) => <option key={u.id} value={u.id}>{u.roleDisplayName ? `${u.fullName} · ${u.roleDisplayName}` : u.fullName}</option>)}
+              </Select>
+              <Field name="from" type="date" label={t("from")} required defaultValue={today} min={today}
+                hint={t("fromHint")} error={errors.from} />
+              <Field name="until" type="date" label={t("until")} required min={today}
+                hint={t("untilHint")} error={errors.until} />
             </div>
             {error ? <Alert>{error}</Alert> : null}
             <div className="flex justify-end gap-3">

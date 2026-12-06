@@ -1,0 +1,167 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useState, type FocusEvent, type FormEvent, type ReactNode } from "react";
+
+import { useToast } from "@/components/toast";
+import { Alert, Button } from "@/components/ui";
+import type { ApiResult } from "@/lib/api";
+import { errorsFor, firstError, focusFirst } from "@/lib/form-errors";
+import type { RuleError } from "@/lib/rules";
+
+// One foundation for every form in the admin. Before this, 29 forms each carried their own copy of the same submit
+// logic: its own busy flag, its own first-error expression, its own alert at the bottom. Here that logic exists once,
+// so a form is only its fields, its rules and its wording.
+
+export type Values = Record<string, string>;
+
+// The client mirrors of the API's rules, per field. Returning null means the API would accept the value.
+export type Checks = (values: Values) => Record<string, RuleError>;
+
+export type FormOptions<T> = {
+  // The API's field names this form can place. An error for one of them lands under the field; anything else is
+  // reported in the toast and the footer, so a refusal is never swallowed.
+  fields: string[];
+  // Where the API's name differs from the input's name attribute, e.g. twoFactorCode -> code.
+  toField?: Record<string, string>;
+  // The API's rules, mirrored. Run on blur (one field) and again before the request (all of them).
+  check?: Checks;
+  // What a successful save says: one wording per action, in the form's own words.
+  success: string | ((data: T | null | undefined) => string);
+};
+
+export type Form<T> = ReturnType<typeof useForm<T>>;
+
+export function useForm<T>({ fields, toField = {}, check, success }: FormOptions<T>) {
+  const v = useTranslations("validation");
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  // A refusal the form cannot place under a field: shown in the footer and in the toast, never dropped.
+  const [failure, setFailure] = useState<string | null>(null);
+
+  function messages(found: Record<string, RuleError>): Record<string, string> {
+    const placed: Record<string, string> = {};
+    for (const [field, error] of Object.entries(found)) {
+      if (error) placed[field] = v(error.key, error.values);
+    }
+    return placed;
+  }
+
+  function values(data: FormData): Values {
+    const out: Values = {};
+    for (const [key, value] of data.entries()) out[key] = typeof value === "string" ? value : "";
+    return out;
+  }
+
+  // On blur, one field at a time: a person hears about a value they have finished typing, not one they are still in
+  // the middle of. Errors from the server clear as soon as the field changes, so a fixed field stops looking wrong.
+  function onBlur(event: FocusEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
+    if (!check) return;
+    const { name, value } = event.target;
+    const found = check({ [name]: value });
+    setErrors((current) => {
+      const next = { ...current };
+      if (found[name]) next[name] = v(found[name]!.key, found[name]!.values);
+      else delete next[name];
+      return next;
+    });
+  }
+
+  // The field's wiring for an input: its error, and the blur that produces one.
+  const field = (name: string) => ({ name, error: errors[name], onBlur });
+
+  // Wraps a submit: mirror the rules, refuse before the request, then place the API's own refusals under the same
+  // fields, and confirm the save in the toast. Everything a form used to do by hand, done the same way every time.
+  function handle(submit: (values: Values, data: FormData) => Promise<ApiResult<T>>, onSuccess?: (data: T | null | undefined) => void) {
+    return async (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      const entered = values(data);
+      if (check) {
+        const found = messages(check(entered));
+        if (Object.keys(found).length) {
+          setErrors(found);
+          setFailure(null);
+          focusFirst(found);
+          toast(v("checkFields"), "error");
+          return;
+        }
+      }
+      setErrors({});
+      setFailure(null);
+      setBusy(true);
+      const result = await submit(entered, data);
+      setBusy(false);
+      if (!result.success) {
+        const mapped = errorsFor(result, fields);
+        const placed: Record<string, string> = {};
+        for (const [apiField, message] of Object.entries(mapped)) placed[toField[apiField] ?? apiField] = message;
+        if (Object.keys(placed).length) {
+          setErrors(placed);
+          focusFirst(placed);
+          toast(v("checkFields"), "error");
+        } else {
+          const message = firstError(result, v("failed"));
+          setFailure(message);
+          toast(message, "error");
+        }
+        return;
+      }
+      setErrors({});
+      setFailure(null);
+      toast(typeof success === "function" ? success(result.data) : success);
+      onSuccess?.(result.data);
+    };
+  }
+
+  const reset = () => {
+    setErrors({});
+    setFailure(null);
+  };
+
+  return { busy, errors, failure, field, handle, reset, setErrors, setFailure };
+}
+
+// The end of every form: the form-level refusal, the "check the highlighted fields" line when a field carries the
+// message, and the two buttons. Rendered once so no form forgets the message or the disabled state.
+export function FormFooter({
+  form,
+  submit,
+  cancel,
+  variant = "primary",
+  className = "flex justify-end gap-3",
+  children,
+}: {
+  form: Pick<Form<unknown>, "busy" | "failure" | "errors">;
+  submit: ReactNode;
+  cancel?: { label: string; onClick: () => void };
+  variant?: "primary" | "danger";
+  className?: string;
+  children?: ReactNode;
+}) {
+  const common = useTranslations("common");
+  const v = useTranslations("validation");
+  const hasFieldErrors = Object.keys(form.errors).length > 0;
+  return (
+    <>
+      {form.failure ? <Alert>{form.failure}</Alert> : null}
+      {hasFieldErrors ? (
+        <p role="status" className="text-[13px] font-semibold text-revoked">
+          {v("checkFields")}
+        </p>
+      ) : null}
+      <div className={className}>
+        {children}
+        {cancel ? (
+          <Button type="button" variant="outline" onClick={cancel.onClick}>
+            {cancel.label ?? common("cancel")}
+          </Button>
+        ) : null}
+        <Button type="submit" variant={variant} disabled={form.busy}>
+          {form.busy ? common("loading") : submit}
+        </Button>
+      </div>
+    </>
+  );
+}

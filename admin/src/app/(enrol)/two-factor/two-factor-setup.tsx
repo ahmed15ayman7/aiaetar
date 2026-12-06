@@ -3,10 +3,13 @@
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 
+import { useToast } from "@/components/toast";
 import { Alert, Button, buttonClass, Field } from "@/components/ui";
 import { api } from "@/lib/api";
+import { errorsFor, firstError, focusFirst } from "@/lib/form-errors";
+import { twoFactorCode } from "@/lib/rules";
 
 type Setup = { sharedKey: string; authenticatorUri: string };
 
@@ -19,34 +22,42 @@ export function TwoFactorSetup() {
   const t = useTranslations("twoFactor");
   const auth = useTranslations("auth");
   const common = useTranslations("common");
+  const v = useTranslations("validation");
+  const toast = useToast();
   const router = useRouter();
   const [setup, setSetup] = useState<Setup | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [codeError, setCodeError] = useState<string | undefined>(undefined);
   const [copied, setCopied] = useState(false);
-  const [storeUrl, setStoreUrl] = useState<string | null>(null);
-
-  // Read after mount, not during render: the server has no user agent to branch on and would hydrate a mismatch.
-  useEffect(() => {
-    const ua = navigator.userAgent;
-    const isIos = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-    setStoreUrl(isIos ? APP_STORE : PLAY_STORE);
-  }, []);
+  const [busy, setBusy] = useState(false);
+  // Read through the store, not during render: the server has no user agent to branch on, and setting it in an
+  // effect would render twice for a link that never changes once the page is open.
+  const storeUrl = useSyncExternalStore(
+    () => () => {},
+    () => (/iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? APP_STORE : PLAY_STORE),
+    () => null,
+  );
 
   useEffect(() => {
     api.get<Setup>("auth/2fa/setup").then(async (result) => {
-      if (!result.data) return setError(result.message ?? common("error"));
+      if (!result.data) {
+        setError(result.message ?? common("error"));
+        toast(firstError(result, common("error")), "error");
+        return;
+      }
       setSetup(result.data);
       setQr(await QRCode.toDataURL(result.data.authenticatorUri, { margin: 1, width: 200, color: { dark: "#0c2c59" } }));
     });
-  }, [common]);
+  }, [common, toast]);
 
   async function copyKey() {
     if (!setup) return;
     try {
       await navigator.clipboard.writeText(setup.sharedKey);
       setCopied(true);
+      toast(t("copied"));
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       // Clipboard access can be refused; the key stays selectable on screen, so there is nothing to report.
@@ -55,10 +66,36 @@ export function TwoFactorSetup() {
 
   async function enable(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const code = String(form.get("code") ?? "");
+    // The API's rule for this call (TwoFactorCodeDtoValidator): six digits, spaces and dashes allowed.
+    const refused = twoFactorCode(code);
+    if (refused) {
+      const message = v(refused.key, refused.values);
+      setCodeError(message);
+      focusFirst({ code: message });
+      toast(v("checkFields"), "error");
+      return;
+    }
+    setCodeError(undefined);
+    setBusy(true);
     // The BFF keeps the new multi-factor session's tokens; only the recovery codes come back here.
-    const result = await api.session<{ recoveryCodes: string[] }>("2fa/enable", { code: new FormData(event.currentTarget).get("code") });
-    if (result.success && result.data) setCodes(result.data.recoveryCodes);
-    else setError(result.message ?? common("error"));
+    const result = await api.session<{ recoveryCodes: string[] }>("2fa/enable", { code });
+    setBusy(false);
+    if (result.success && result.data) {
+      setCodes(result.data.recoveryCodes);
+      toast(t("enabled"));
+      return;
+    }
+    const mapped = errorsFor(result, ["code"]);
+    if (mapped.code) {
+      setCodeError(mapped.code);
+      focusFirst(mapped);
+      toast(v("checkFields"), "error");
+      return;
+    }
+    setError(result.message ?? common("error"));
+    toast(firstError(result, common("error")), "error");
   }
 
   if (codes)
@@ -74,7 +111,7 @@ export function TwoFactorSetup() {
     );
 
   return (
-    <form onSubmit={enable} className="flex flex-col gap-4">
+    <form onSubmit={enable} className="flex flex-col gap-4" noValidate>
       {error ? <Alert>{error}</Alert> : null}
       {setup ? (
         <>
@@ -96,8 +133,9 @@ export function TwoFactorSetup() {
           <Button type="button" variant="outline" onClick={copyKey} className="self-center">
             {copied ? t("copied") : t("copy")}
           </Button>
-          <Field name="code" label={auth("code")} required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" dir="ltr" />
-          <Button type="submit">{t("enable")}</Button>
+          <Field name="code" label={auth("code")} required inputMode="numeric" autoComplete="one-time-code" dir="ltr"
+            hint={t("codeHint")} error={codeError} />
+          <Button type="submit" disabled={busy}>{t("enable")}</Button>
         </>
       ) : (
         <p className="text-sm text-ink-muted">{common("loading")}</p>
