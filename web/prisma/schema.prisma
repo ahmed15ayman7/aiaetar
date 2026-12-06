@@ -1,6 +1,7 @@
 // Prisma v7 schema – connection URL is configured in prisma.config.ts (not here)
 //
-// This schema is the site's own data only: contact messages and gallery media. Certificates and admin accounts belong
+// This schema is the site's own data only: gallery media. Contact messages are stored and read by the system
+// (backend/Aiaetar.*) through its public contact endpoint. Certificates and admin accounts belong
 // to the system (backend/Aiaetar.*) and are reached through its API; they used to be modelled here as a stale parallel
 // domain, which meant `prisma db push` could create or alter those tables. They are gone on purpose - do not add them
 // back.
@@ -14,21 +15,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-}
-
-model ContactRequest {
-  id        String   @id @default(cuid())
-  name      String
-  email     String
-  phone     String
-  message   String
-  status    String   @default("new")   // "new" | "read" | "replied"
-  notes     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([status])
-  @@index([createdAt])
 }
 
 model Media {

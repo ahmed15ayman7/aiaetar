@@ -1,62 +1,44 @@
-import { prisma } from "@/lib/prisma";
+import { headers } from "next/headers";
 
-// The public contact form. It has no login, so it is limited: a size cap on the body and on every field, a limit per
-// address, and a hidden field that real visitors never fill. The limit lives in this process's memory, which is
-// enough to stop a script hammering one server; it resets on redeploy.
-const LIMITS = { name: 120, email: 200, phone: 40, message: 4000 };
+import { backend } from "@/lib/backend";
+
+// The public contact form. The message itself is stored and read by the system (the API), not by this site: the site
+// owns no copy of it. This route stays because the form posts here, and because it can refuse junk before it costs
+// the API a request.
 const MAX_BODY = 16_000;
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_PER_WINDOW = 5;
-const hits = new Map<string, number[]>();
 
-function limited(ip: string) {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (recent.length >= MAX_PER_WINDOW) {
-    hits.set(ip, recent);
-    return true;
+// The system counts its rate limit and its failure window per client address, and this app calls it from its own
+// server, so the visitor's address has to be carried across by hand.
+async function callerHeaders(): Promise<Record<string, string>> {
+  const incoming = await headers();
+  const out: Record<string, string> = {};
+  for (const name of ["x-forwarded-for", "x-real-ip", "user-agent"]) {
+    const value = incoming.get(name);
+    if (value) out[name] = value;
   }
-  recent.push(now);
-  hits.set(ip, recent);
-  // Keep the map from growing without bound.
-  if (hits.size > 5000) for (const [key, times] of hits) if (times.every((t) => now - t >= WINDOW_MS)) hits.delete(key);
-  return false;
+  return out;
 }
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (limited(ip)) return Response.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": "600" } });
-
   const raw = await request.text().catch(() => "");
   if (raw.length > MAX_BODY) return Response.json({ error: "Request too large" }, { status: 413 });
 
-  let body: Record<string, unknown>;
+  let body: unknown;
   try {
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) throw new Error("shape");
-    body = parsed as Record<string, unknown>;
+    body = JSON.parse(raw);
+    if (typeof body !== "object" || body === null || Array.isArray(body)) throw new Error("shape");
   } catch {
     return Response.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  // A bot fills every field. Answer as if it worked, and store nothing.
-  if (typeof body.website === "string" && body.website.trim()) return Response.json({ ok: true }, { status: 201 });
+  // The system answers a filled hidden field exactly as it answers a real message, so a bot learns nothing.
+  const result = await backend.post<null>("/api/v1/public/contact", body, await callerHeaders());
 
-  const text = (key: keyof typeof LIMITS) => (typeof body[key] === "string" ? (body[key] as string).trim() : "");
-  const name = text("name");
-  const email = text("email");
-  const phone = text("phone");
-  const message = text("message");
-
-  if (!name || !email || !phone || !message) return Response.json({ error: "All fields are required" }, { status: 422 });
-  for (const key of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) {
-    if (text(key).length > LIMITS[key]) return Response.json({ error: `${key} is too long` }, { status: 422 });
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Response.json({ error: "Invalid email address" }, { status: 422 });
-
-  const record = await prisma.contactRequest.create({
-    data: { name, email: email.toLowerCase(), phone, message },
-  });
-
-  return Response.json({ ok: true, id: record.id }, { status: 201 });
+  if (result.ok) return Response.json({ ok: true }, { status: 201 });
+  // Its rules are the form's rules: a refused field is the visitor's mistake, not a broken server.
+  if (result.status === 400 || result.status === 422)
+    return Response.json({ error: result.message || "Check the fields and try again" }, { status: 422 });
+  if (result.status === 429)
+    return Response.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": "600" } });
+  return Response.json({ error: "The message could not be sent" }, { status: 502 });
 }

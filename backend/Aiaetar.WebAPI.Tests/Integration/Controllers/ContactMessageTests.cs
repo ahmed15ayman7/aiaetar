@@ -1,0 +1,117 @@
+using System.Net;
+
+using Aiaetar.WebAPI.Tests.Common;
+
+namespace Aiaetar.WebAPI.Tests.Integration.Controllers;
+
+// The public contact form and the staff reader that answers it: a message nobody can read is a message nobody
+// answers, so both halves are tested together.
+public class ContactMessageTests
+{
+    private const string Public = "/api/v1/public/contact";
+    private const string Staff = "/api/v1/contact-messages";
+
+    private static object Valid(string email = "mona@example.com") => new
+    {
+        name = "Mona Adel",
+        email,
+        phone = "+201000000000",
+        message = "I would like to know when the next quality management cohort starts.",
+    };
+
+    [Fact]
+    public async Task A_visitor_sends_a_message_and_staff_read_it_and_mark_it_handled()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+
+        var (sent, _) = await client.SendAsync(HttpMethod.Post, Public, Valid());
+        var (ceo, _) = await client.LoginCeoAsync();
+        var (listStatus, list) = await client.SendAsync(HttpMethod.Get, Staff, token: ceo);
+
+        sent.Should().Be(HttpStatusCode.OK);
+        listStatus.Should().Be(HttpStatusCode.OK);
+        list["data"]!["totalItems"]!.GetValue<int>().Should().Be(1);
+        var row = list["data"]!["items"]![0]!;
+        row["status"]!.GetValue<string>().Should().Be("New");
+        row["email"]!.GetValue<string>().Should().Be("mona@example.com", "the address is stored in lower case");
+
+        var id = row["id"]!.GetValue<string>();
+        var (detailStatus, detail) = await client.SendAsync(HttpMethod.Get, $"{Staff}/{id}", token: ceo);
+        detailStatus.Should().Be(HttpStatusCode.OK);
+        detail["data"]!["message"]!.GetValue<string>()
+            .Should().Be("I would like to know when the next quality management cohort starts.");
+
+        var (handledStatus, handled) = await client.SendAsync(HttpMethod.Post, $"{Staff}/{id}/handled", new { }, token: ceo);
+        handledStatus.Should().Be(HttpStatusCode.OK);
+        handled["data"]!["status"]!.GetValue<string>().Should().Be("Handled");
+        handled["data"]!["handledAt"]!.GetValue<DateTime>().Should().NotBe(default);
+
+        // Handled messages leave the waiting list.
+        var (waitingStatus, waiting) = await client.SendAsync(HttpMethod.Get, $"{Staff}?status=New", token: ceo);
+        waitingStatus.Should().Be(HttpStatusCode.OK);
+        waiting["data"]!["totalItems"]!.GetValue<int>().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task The_form_refuses_a_missing_field_a_field_that_is_too_long_and_an_address_that_is_not_one()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+
+        var (missing, _) = await client.SendAsync(HttpMethod.Post, Public, new { name = "Mona", email = "mona@example.com", phone = "+201000000000" });
+        var (tooLong, _) = await client.SendAsync(HttpMethod.Post, Public, new
+        {
+            name = "Mona", email = "mona@example.com", phone = "+201000000000", message = new string('x', 4001),
+        });
+        var (badAddress, _) = await client.SendAsync(HttpMethod.Post, Public, new
+        {
+            name = "Mona", email = "not-an-address", phone = "+201000000000", message = "hello",
+        });
+
+        // 422, the same answer the site's own route gave for these: the shape was fine, the content was not.
+        missing.Should().Be(HttpStatusCode.UnprocessableEntity);
+        tooLong.Should().Be(HttpStatusCode.UnprocessableEntity);
+        badAddress.Should().Be(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
+    public async Task A_filled_hidden_field_is_answered_as_success_and_stores_nothing()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+
+        var (sent, _) = await client.SendAsync(HttpMethod.Post, Public, new
+        {
+            name = "Bot", email = "bot@example.com", phone = "0", message = "spam", website = "http://spam.example",
+        });
+        var (ceo, _) = await client.LoginCeoAsync();
+        var (_, list) = await client.SendAsync(HttpMethod.Get, Staff, token: ceo);
+
+        sent.Should().Be(HttpStatusCode.OK, "a bot learns nothing from a rejection");
+        list["data"]!["totalItems"]!.GetValue<int>().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task The_reader_needs_a_signed_in_staff_session()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+
+        var (status, _) = await client.SendAsync(HttpMethod.Get, Staff);
+
+        status.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task An_unknown_message_is_not_found()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+
+        var (status, _) = await client.SendAsync(HttpMethod.Get, $"{Staff}/{Guid.NewGuid()}", token: ceo);
+
+        status.Should().Be(HttpStatusCode.NotFound);
+    }
+}

@@ -1,0 +1,117 @@
+using Microsoft.Extensions.Localization;
+
+using Aiaetar.Data.Entities;
+using Aiaetar.Data.Enums;
+using Aiaetar.Repository.Interfaces;
+using Aiaetar.Repository.Specifications.ContactSpecifications;
+using Aiaetar.Repository.Specifications.Paginated;
+using Aiaetar.Services.Helper;
+using Aiaetar.Services.Resources;
+using Aiaetar.Services.Services.ContactMessageService.Dtos;
+
+namespace Aiaetar.Services.Services.ContactMessageService;
+
+// The public contact form and the staff list that reads it. The form has no account, so it is checked twice: the
+// validator holds the field rules, and the service holds the rules a validator cannot see (the honeypot, and what an
+// empty submission means).
+public class ContactMessageService(
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider,
+    IStringLocalizer<SharedResource> localizer) : IContactMessageService
+{
+    private const int ExcerptLength = 140;
+
+    private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
+
+    public async Task<ServiceResult> SubmitAsync(CreateContactMessageDto dto)
+    {
+        // A bot fills every field it finds. Answer as if it worked and store nothing, so it learns nothing.
+        if (!string.IsNullOrWhiteSpace(dto.Website))
+            return ServiceResult.Ok(localizer["Contact.Sent"]);
+
+        var now = Now;
+        var message = new ContactMessage
+        {
+            Name = dto.Name!.Trim(),
+            Email = dto.Email!.Trim().ToLowerInvariant(),
+            Phone = dto.Phone!.Trim(),
+            Message = dto.Message!.Trim(),
+            Status = ContactMessageStatus.New,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+
+        await unitOfWork.Repository<ContactMessage, Guid>().AddAsync(message);
+        await unitOfWork.SaveChangesAsync();
+        return ServiceResult.Ok(localizer["Contact.Sent"]);
+    }
+
+    public async Task<ServiceResult<PaginatedResultDto<ContactMessageProfileDto>>> GetAsync(ContactMessageQueryDto query)
+    {
+        var pageIndex = query.PageIndex < 1 ? 1 : query.PageIndex;
+        var pageSize = query.PageSize is < 1 or > 100 ? 20 : query.PageSize;
+        var status = Enum.TryParse<ContactMessageStatus>(query.Status, ignoreCase: true, out var parsed) ? parsed : (ContactMessageStatus?)null;
+        var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim();
+
+        var repo = unitOfWork.Repository<ContactMessage, Guid>();
+        var paging = new PaginationSpecification { PageIndex = pageIndex, PageSize = pageSize };
+        var items = await repo.ListAllWithSpecAsync(new ContactMessageWithSpecs(status, search, paging));
+        var total = await repo.CountWithSpecAsync(new ContactMessageWithSpecs(status, search));
+
+        var rows = items.Select(x => new ContactMessageProfileDto
+        {
+            Id = x.Id,
+            Name = x.Name,
+            Email = x.Email,
+            Phone = x.Phone,
+            Excerpt = x.Message.Length <= ExcerptLength ? x.Message : x.Message[..ExcerptLength] + "…",
+            Status = x.Status.ToString(),
+            CreatedAt = x.CreatedAt,
+        }).ToList();
+
+        return ServiceResult<PaginatedResultDto<ContactMessageProfileDto>>.Ok(
+            new PaginatedResultDto<ContactMessageProfileDto>(rows, pageIndex, pageSize, total));
+    }
+
+    public async Task<ServiceResult<ContactMessageDetailsDto>> GetAsync(Guid id)
+    {
+        var message = await unitOfWork.Repository<ContactMessage, Guid>()
+            .GetByIdWithSpecAsync(new ContactMessageWithSpecs(id));
+        return message is null
+            ? ServiceResult<ContactMessageDetailsDto>.Fail(localizer["Contact.NotFound"], "Contact.NotFound", 404)
+            : ServiceResult<ContactMessageDetailsDto>.Ok(ToDetails(message));
+    }
+
+    public async Task<ServiceResult<ContactMessageDetailsDto>> MarkHandledAsync(Guid callerId, Guid id)
+    {
+        var message = await unitOfWork.Repository<ContactMessage, Guid>()
+            .GetByIdWithSpecAsync(new ContactMessageWithSpecs(id));
+        if (message is null)
+            return ServiceResult<ContactMessageDetailsDto>.Fail(localizer["Contact.NotFound"], "Contact.NotFound", 404);
+
+        // Marking a handled message handled again is not an error and does not move the first time it was dealt with.
+        if (message.Status != ContactMessageStatus.Handled)
+        {
+            message.Status = ContactMessageStatus.Handled;
+            message.HandledAt = Now;
+            message.HandledByUserId = callerId;
+            message.UpdatedAt = Now;
+            await unitOfWork.SaveChangesAsync();
+        }
+
+        return ServiceResult<ContactMessageDetailsDto>.Ok(ToDetails(message), localizer["Contact.Handled"]);
+    }
+
+    private static ContactMessageDetailsDto ToDetails(ContactMessage x) => new()
+    {
+        Id = x.Id,
+        Name = x.Name,
+        Email = x.Email,
+        Phone = x.Phone,
+        Message = x.Message,
+        Status = x.Status.ToString(),
+        CreatedAt = x.CreatedAt,
+        HandledAt = x.HandledAt,
+        HandledByUserId = x.HandledByUserId,
+    };
+}
