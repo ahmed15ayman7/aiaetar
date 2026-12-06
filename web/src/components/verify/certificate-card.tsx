@@ -90,7 +90,7 @@ export function CertificateCard({ record }: { record: VerifiedRecord }) {
         {c.previewUrl ? (
           <CertificatePreview src={c.previewUrl} alt={`${c.title} · ${c.holderName} · ${c.serial}`}>
           {c.pdfUrl ? (
-            <DownloadPdf url={c.pdfUrl} filename={`AIAETAR-${c.serial}.pdf`} />
+            <DownloadPdf url={c.pdfUrl} code={c.verifyCode} filename={`AIAETAR-${c.serial}.pdf`} />
           ) : null}
           {c.linkedInUrl ? (
             <a href={c.linkedInUrl} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/5">
@@ -104,7 +104,7 @@ export function CertificateCard({ record }: { record: VerifiedRecord }) {
         ) : (
         <div className="flex flex-wrap items-center justify-center gap-3 border-t border-white/10 px-6 py-4">
           {c.pdfUrl ? (
-            <DownloadPdf url={c.pdfUrl} filename={`AIAETAR-${c.serial}.pdf`} />
+            <DownloadPdf url={c.pdfUrl} code={c.verifyCode} filename={`AIAETAR-${c.serial}.pdf`} />
           ) : null}
           {c.linkedInUrl ? (
             <a href={c.linkedInUrl} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/5">

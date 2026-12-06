@@ -4,23 +4,41 @@ import { Download, Loader2 } from "lucide-react";
 import { useState } from "react";
 
 // Some browsers (Safari on iPhone among them) show a PDF instead of saving it, whatever the server header says. So the
-// button fetches the file and saves it through a blob link with the serial-based name. The href stays the real URL: it
-// is what opens if scripting is off, and what the failure message offers.
-type State = "idle" | "loading" | "failed";
-
-export function DownloadPdf({ url, filename }: { url: string; filename: string }) {
-  const [state, setState] = useState<State>("idle");
+// button gets the file itself and hands it over: the share sheet where the device offers one for files (on iPhone it
+// has "Save to Files"), a blob download everywhere else. If the file cannot be fetched at all it opens the direct URL, so
+// the button is never a dead end. The file is fetched from this site's own route, which works from any host name of
+// the site; the href stays the system's real URL for the printed link and for no-script use.
+export function DownloadPdf({ url, code, filename }: { url: string; code: string; filename: string }) {
+  const [busy, setBusy] = useState(false);
 
   async function save(e: React.MouseEvent<HTMLAnchorElement>) {
     e.preventDefault();
-    if (state === "loading") return;
-    setState("loading");
+    if (busy) return;
+    setBusy(true);
+    let file: File;
     try {
-      const response = await fetch(url, { headers: { Accept: "application/pdf" } });
+      const response = await fetch(`/api/verify-pdf/${encodeURIComponent(code)}`);
       if (!response.ok) throw new Error(String(response.status));
       const blob = await response.blob();
-      if (blob.type !== "application/pdf" && blob.size === 0) throw new Error("empty");
-      const href = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
+      if (blob.size === 0) throw new Error("empty");
+      file = new File([blob], filename, { type: "application/pdf" });
+    } catch {
+      setBusy(false);
+      window.location.assign(url);
+      return;
+    }
+
+    try {
+      if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: filename });
+          return;
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError") return; // they closed the sheet
+          // Sharing failed for another reason: fall through to the plain download.
+        }
+      }
+      const href = URL.createObjectURL(file);
       const link = document.createElement("a");
       link.href = href;
       link.download = filename;
@@ -28,30 +46,21 @@ export function DownloadPdf({ url, filename }: { url: string; filename: string }
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(href), 60_000);
-      setState("idle");
-    } catch {
-      setState("failed");
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
-    <span className="inline-flex flex-col items-center gap-1">
-      <a
-        href={url}
-        download={filename}
-        onClick={save}
-        aria-busy={state === "loading"}
-        className="inline-flex items-center gap-2 rounded-xl border border-[#c4854a]/50 px-4 py-2 text-sm font-semibold text-[#ebd190] transition hover:bg-white/5"
-      >
-        {state === "loading" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Download className="size-4" aria-hidden />}
-        {state === "loading" ? "Preparing the file… | جارٍ تجهيز الملف" : "Download PDF | تحميل الشهادة"}
-      </a>
-      {state === "failed" ? (
-        <span role="alert" className="max-w-xs text-center text-xs text-red-300">
-          The download did not start. | لم يبدأ التحميل.{" "}
-          <a href={url} className="underline">Open the file | افتح الملف</a>
-        </span>
-      ) : null}
-    </span>
+    <a
+      href={url}
+      download={filename}
+      onClick={save}
+      aria-busy={busy}
+      className="inline-flex items-center gap-2 rounded-xl border border-[#c4854a]/50 px-4 py-2 text-sm font-semibold text-[#ebd190] transition hover:bg-white/5"
+    >
+      {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Download className="size-4" aria-hidden />}
+      {busy ? "Preparing the file… | جارٍ تجهيز الملف" : "Download PDF | تحميل الشهادة"}
+    </a>
   );
 }
