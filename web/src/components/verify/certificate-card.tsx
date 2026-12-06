@@ -1,6 +1,7 @@
 import { BadgeCheck, CalendarDays, FileText, MapPin, ShieldAlert, ShieldX, User } from "lucide-react";
 
 import type { VerifiedRecord } from "@/lib/verify";
+import { CertificatePreview } from "./certificate-preview";
 
 // One verified certificate, exactly as the system returned it. Shared by the search page and the QR page so both
 // show the same thing; no hooks, so either can render it.
@@ -85,6 +86,23 @@ export function CertificateCard({ record }: { record: VerifiedRecord }) {
           {date(c.suspendedAt) ? <Detail icon={ShieldAlert} label="Suspended | تاريخ الإيقاف" value={date(c.suspendedAt)!} /> : null}
         </div>
 
+        {c.previewUrl ? (
+          <CertificatePreview src={c.previewUrl} alt={`${c.title} · ${c.holderName} · ${c.serial}`}>
+          {c.pdfUrl ? (
+            <a href={c.pdfUrl} className="rounded-xl border border-[#c4854a]/50 px-4 py-2 text-sm font-semibold text-[#ebd190] transition hover:bg-white/5">
+              Download PDF | تحميل الشهادة
+            </a>
+          ) : null}
+          {c.linkedInUrl ? (
+            <a href={c.linkedInUrl} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/5">
+              Add to LinkedIn | أضف إلى لينكدإن
+            </a>
+          ) : null}
+          <a href={c.verifyUrl} className="text-xs text-slate-400 underline">
+            {c.verifyUrl}
+          </a>
+          </CertificatePreview>
+        ) : (
         <div className="flex flex-wrap items-center justify-center gap-3 border-t border-white/10 px-6 py-4">
           {c.pdfUrl ? (
             <a href={c.pdfUrl} className="rounded-xl border border-[#c4854a]/50 px-4 py-2 text-sm font-semibold text-[#ebd190] transition hover:bg-white/5">
@@ -100,6 +118,7 @@ export function CertificateCard({ record }: { record: VerifiedRecord }) {
             {c.verifyUrl}
           </a>
         </div>
+        )}
       </div>
 
       <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-slate-500">
