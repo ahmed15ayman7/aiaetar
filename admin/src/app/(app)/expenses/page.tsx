@@ -1,49 +1,61 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import { DemoNote } from "@/components/demo-note";
-import { Card, PageHead, StatusBadge } from "@/components/ui";
-import { expenses } from "@/lib/demo";
+import { Register } from "@/components/register";
+import { StatusBadge } from "@/components/ui";
 import { day } from "@/lib/format";
 import { currentUser } from "@/lib/server/current-user";
 
-// The walkthrough's expenses screen: sample data until the backend has an endpoint for it (src/lib/demo.ts).
-export default async function ExpensesPage() {
+type Row = {
+  id: string;
+  reference: string;
+  category: "Venue" | "Printing" | "Marketing" | "Hosting" | "Salaries" | "Equipment" | "Other";
+  description: string;
+  amount: number;
+  dueAt: string;
+  paidAt?: string | null;
+  status: "Paid" | "Scheduled" | "Overdue";
+};
+
+const STATUSES = ["Scheduled", "Overdue", "Paid"] as const;
+const CATEGORIES = ["Venue", "Printing", "Marketing", "Hosting", "Salaries", "Equipment", "Other"] as const;
+const money = (n: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(n);
+
+// The institute's operating expenses, read from the expenses API. Status is not a column: the API works it out from
+// the due and paid dates, so an unpaid row past its date shows overdue without anyone touching it.
+export default async function ExpensesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await currentUser();
-  if (!me.permissions.includes("payments.confirm") && !me.permissions.includes("audit.view")) notFound();
-  const t = await getTranslations("expenses");
-  const money = (n: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n);
-  const paid = expenses.filter((e) => e.status === "Paid").reduce((s, e) => s + e.amount, 0);
+  if (!me.permissions.includes("payments.confirm")) notFound();
+  const [t, f] = await Promise.all([getTranslations("expenses"), searchParams]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHead title={t("title")} subtitle={t("subtitle")} />
-      <DemoNote />
-      <Card title={t("register")} extra={<span className="text-sm text-ink-muted">{t("paidTotal", { total: money(paid) })}</span>}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-ink-muted">
-              <tr className="border-b border-line">
-                {[t("reference"), t("category"), t("description"), t("amount"), t("paidAt"), t("statusLabel")].map((h) => (
-                  <th key={h} className="whitespace-nowrap px-2 py-2 text-start font-semibold">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {expenses.map((e) => (
-                <tr key={e.id} className="border-b border-line last:border-0 hover:bg-surface-sunken">
-                  <td className="px-2 py-3 font-mono text-[13px]"><span dir="ltr">{e.reference}</span></td>
-                  <td className="px-2 py-3">{e.category}</td>
-                  <td className="px-2 py-3 text-ink-muted">{e.description}</td>
-                  <td className="px-2 py-3 font-mono">{money(e.amount)}</td>
-                  <td className="px-2 py-3 font-mono text-ink-muted">{day(e.paidAt)}</td>
-                  <td className="px-2 py-3"><StatusBadge status={e.status} label={t(`status.${e.status}`)} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-    </div>
+    <Register<Row>
+      path="/expenses"
+      endpoint="expenses"
+      title={t("title")}
+      subtitle={t("subtitle")}
+      searchLabel={t("title")}
+      searchable={false}
+      filters={f}
+      toQuery={(x): Record<string, string> => ({
+        ...(x.status && (STATUSES as readonly string[]).includes(x.status) ? { status: x.status } : {}),
+        ...(x.category && (CATEGORIES as readonly string[]).includes(x.category) ? { category: x.category } : {}),
+      })}
+      chips={[
+        { param: "status", label: t("statusLabel"), options: STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })) },
+        { param: "category", label: t("category"), options: CATEGORIES.map((c) => ({ value: c, label: t(`categories.${c}`) })) },
+      ]}
+      emptyText={t("empty")}
+      rowKey={(r) => r.id}
+      columns={[
+        { label: t("reference"), cell: (r) => <span className="font-mono text-[13px]" dir="ltr">{r.reference}</span> },
+        { label: t("category"), cell: (r) => <span className="text-ink">{t(`categories.${r.category}`)}</span> },
+        { label: t("description"), cell: (r) => <span className="text-ink-muted">{r.description}</span> },
+        { label: t("amount"), cell: (r) => <span className="font-mono">{money(r.amount)}</span> },
+        { label: t("dueAt"), cell: (r) => <span className="font-mono text-ink-muted">{day(r.dueAt)}</span> },
+        { label: t("paidAt"), cell: (r) => <span className="font-mono text-ink-muted">{r.paidAt ? day(r.paidAt) : "—"}</span> },
+        { label: t("statusLabel"), cell: (r) => <StatusBadge status={r.status} label={t(`status.${r.status}`)} /> },
+      ]}
+    />
   );
 }
