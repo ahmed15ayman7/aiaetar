@@ -45,7 +45,9 @@ async function call<T>(path: string, init: RequestInit): Promise<BackendResult<T
 }
 
 export const backend = {
-  get: <T>(path: string) => call<T>(path, { method: "GET", headers: { Accept: "application/json" } }),
+  // headers carries the language for the public endpoints that answer in one culture.
+  get: <T>(path: string, headers?: Record<string, string>) =>
+    call<T>(path, { method: "GET", headers: { Accept: "application/json", ...headers } }),
   post: <T>(path: string, body: unknown) =>
     call<T>(path, {
       method: "POST",

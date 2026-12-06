@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowRight, Clock, Filter, MapPin, Monitor, X } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -16,33 +15,31 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { type ProgramCategory, programs } from "@/lib/data";
+import { type SiteProgram, type SiteProgramCategory } from "@/lib/programs";
 import { useLanguageStore } from "@/stores/useLanguageStore";
 import { cn } from "@/lib/utils";
 
 const categoryColors: Record<string, string> = {
-  diploma:     "#1a56db",
-  short:       "#c4854a",
-  elearning:   "#0d9488",
-  leadership:  "#7c3aed",
-  engineering: "#d97706",
+  diploma:   "#1a56db",
+  short:     "#c4854a",
+  elearning: "#0d9488",
+  workshop:  "#7c3aed",
 };
 
-const categories: { id: ProgramCategory | "all"; labelKey: string }[] = [
-  { id: "all",         labelKey: "all" },
-  { id: "diploma",     labelKey: "categoryDiploma" },
-  { id: "short",       labelKey: "categoryShort" },
-  { id: "elearning",   labelKey: "categoryElearning" },
-  { id: "leadership",  labelKey: "categoryLeadership" },
-  { id: "engineering", labelKey: "categoryEngineering" },
+const categories: { id: SiteProgramCategory | "all"; labelKey: string }[] = [
+  { id: "all",       labelKey: "all" },
+  { id: "diploma",   labelKey: "categoryDiploma" },
+  { id: "short",     labelKey: "categoryShort" },
+  { id: "elearning", labelKey: "categoryElearning" },
+  { id: "workshop",  labelKey: "categoryWorkshop" },
 ];
 
 function FilterPanel({
   active,
   onChange,
 }: {
-  active: ProgramCategory | "all";
-  onChange: (c: ProgramCategory | "all") => void;
+  active: SiteProgramCategory | "all";
+  onChange: (c: SiteProgramCategory | "all") => void;
 }) {
   const t = useTranslations("programs");
   return (
@@ -71,16 +68,18 @@ function FilterPanel({
   );
 }
 
-export function ProgramsCatalog() {
+// The catalog renders what the system publishes. No programs yet is a state of its own, not a reason to show a list
+// the institute never published.
+export function ProgramsCatalog({ items, ok }: { items: SiteProgram[]; ok: boolean }) {
   const t = useTranslations("programs");
-  const [active, setActive] = useState<ProgramCategory | "all">("all");
+  const [active, setActive] = useState<SiteProgramCategory | "all">("all");
   const [open, setOpen] = useState(false);
   const locale = useLanguageStore((s) => s.locale);
 
   const filtered = useMemo(() => {
-    if (active === "all") return programs;
-    return programs.filter((p) => p.category === active);
-  }, [active]);
+    if (active === "all") return items;
+    return items.filter((p) => p.category === active);
+  }, [active, items]);
 
   return (
     <div className="py-14">
@@ -144,23 +143,25 @@ export function ProgramsCatalog() {
             </Sheet>
           </div>
 
+          {!ok ? (
+            <p className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 text-sm text-slate-300">{t("unavailable")}</p>
+          ) : items.length === 0 ? (
+            <p className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 text-sm text-slate-300">{t("emptyPublished")}</p>
+          ) : (
           <StaggerContainer className="grid gap-6 sm:grid-cols-2">
             {filtered.map((p) => {
               const localData = p[locale];
               const accentColor = categoryColors[p.category] ?? "#c4854a";
               return (
-                <StaggerItem key={p.id}>
+                <StaggerItem key={p.code}>
                   <article className="glass-card group flex h-full flex-col overflow-hidden">
-                    {/* Image */}
-                    <div className="relative aspect-[16/9] overflow-hidden">
-                      <Image
-                        src={p.image}
-                        alt={localData.title}
-                        fill
-                        className="object-cover transition duration-700 group-hover:scale-110"
-                        sizes="(max-width: 640px) 100vw, 50vw"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0c2c59] via-[#0c2c59]/30 to-transparent" />
+                    {/* Header band: the system publishes no photograph, so the category carries the colour */}
+                    <div
+                      className="relative aspect-[16/9] overflow-hidden"
+                      style={{ background: `linear-gradient(135deg, ${accentColor}33, rgba(12,44,89,0.9))` }}
+                      aria-hidden
+                    >
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0c2c59] via-transparent to-transparent" />
                       <span
                         className="absolute start-3 top-3 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest backdrop-blur-sm"
                         style={{ borderColor: `${accentColor}60`, color: accentColor, background: "rgba(12,44,89,0.85)" }}
@@ -188,7 +189,7 @@ export function ProgramsCatalog() {
                       <div className="mt-auto flex flex-wrap gap-4 border-t border-white/10 pt-4 text-xs">
                         <span className="flex items-center gap-1.5 text-slate-400">
                           <Clock className="size-3.5 text-[#c4854a]" aria-hidden />
-                          <span className="text-slate-300">{p.duration} {t("weeksSuffix")}</span>
+                          <span className="text-slate-300">{p.hours} {t("hoursSuffix")}</span>
                         </span>
                       </div>
 
@@ -213,6 +214,7 @@ export function ProgramsCatalog() {
               );
             })}
           </StaggerContainer>
+          )}
         </div>
       </div>
     </div>
