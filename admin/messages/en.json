@@ -1117,13 +1117,20 @@
       "preview": "Preview",
       "previewTitle": "Preview with sample values",
       "placeholders": "Placeholders like '{name}' are filled by the system. Keep them as they are: a removed one leaves a gap in the email.",
-      "editorSubtitle": "Arabic and English wording, with a preview before saving."
+      "editorSubtitle": "Arabic and English wording, with a preview before saving.",
+      "subjectHint": "The line the recipient sees before opening the message.",
+      "bodyHint": "The message itself. The placeholders above are filled in when it is sent.",
+      "buttonHint": "The wording on the button. Its link is set by the system.",
+      "resetDone": "The standard text is back."
     },
     "emails": {
       "title": "Send log",
       "subtitle": "Every email the system sent, and every one that failed and why.",
       "open": "Open the log"
-    }
+    },
+    "orgNameHint": "The institute's name in Arabic, as it appears on documents.",
+    "orgNameEnHint": "The same name in English, as it appears on documents.",
+    "contactEmailHint": "Where replies to the institute's emails go. One address."
   },
   "register": {
     "all": "All",
