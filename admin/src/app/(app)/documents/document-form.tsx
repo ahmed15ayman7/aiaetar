@@ -7,7 +7,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Button, Field, Select, Textarea } from "@/components/ui";
 import { Check } from "lucide-react";
 import { FormFooter, useForm, type Values } from "@/components/form";
-import { useToast } from "@/components/toast";
+import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import * as rules from "@/lib/rules";
 import { documentKinds, isUploaded, type DocumentKind } from "./document-kinds";

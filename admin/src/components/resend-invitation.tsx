@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { useToast } from "@/components/toast";
+import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 
 // Sends a fresh 48-hour invitation to someone who has not chosen a password yet.

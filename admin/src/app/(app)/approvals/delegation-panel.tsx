@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-import { useToast } from "@/components/toast";
+import { useToast } from "@/components/ui/toast";
 import { Alert, Button, Card, Field, Select, StatusBadge } from "@/components/ui";
 import { api } from "@/lib/api";
 import { errorsFor, firstError, focusFirst } from "@/lib/form-errors";

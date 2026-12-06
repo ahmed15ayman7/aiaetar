@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState, type FocusEvent, type FormEvent, type ReactNode } from "react";
 
-import { useToast } from "@/components/toast";
+import { useToast } from "@/components/ui/toast";
 import { Alert, Button } from "@/components/ui";
 import type { ApiResult } from "@/lib/api";
 import { errorsFor, firstError, focusFirst } from "@/lib/form-errors";

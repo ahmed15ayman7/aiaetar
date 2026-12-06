@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import { cookies } from "next/headers";
 
-import { ToastProvider } from "@/components/toast";
+import { Toaster, ToastProvider } from "@/components/ui/toast";
 import { direction, type Locale } from "@/i18n/config";
 import { THEME_COOKIE, defaultTheme, isTheme } from "@/lib/theme";
 
@@ -32,7 +32,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <body className="min-h-screen antialiased">
         <NextIntlClientProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            {children}
+            <Toaster />
+          </ToastProvider>
         </NextIntlClientProvider>
       </body>
     </html>

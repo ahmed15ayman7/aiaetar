@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState, type FocusEvent, type FormEvent } from "react";
 
-import { useToast } from "@/components/toast";
+import { useToast } from "@/components/ui/toast";
 import { Button, Field } from "@/components/ui";
 import { setLocale } from "@/i18n/actions";
 import { api } from "@/lib/api";

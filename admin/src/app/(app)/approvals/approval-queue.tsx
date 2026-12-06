@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 
-import { useToast } from "@/components/toast";
+import { useToast } from "@/components/ui/toast";
 import { Alert, Button, Card, Field } from "@/components/ui";
 import { api, type ApiResult } from "@/lib/api";
 import { errorsFor, firstError, focusFirst } from "@/lib/form-errors";

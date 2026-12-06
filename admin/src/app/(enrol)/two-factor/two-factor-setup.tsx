@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 
-import { useToast } from "@/components/toast";
+import { useToast } from "@/components/ui/toast";
 import { Alert, Button, buttonClass, Field } from "@/components/ui";
 import { api } from "@/lib/api";
 import { errorsFor, firstError, focusFirst } from "@/lib/form-errors";
