@@ -19,6 +19,7 @@ public static class UserMappings
             Role = role?.Name,
             RoleDisplayName = role is null ? null : LocalizedText.Pick(role.DisplayName, role.DisplayNameAr),
             IsActive = user.IsActive,
+            HasPassword = !string.IsNullOrEmpty(user.PasswordHash),
             TwoFactorEnabled = user.TwoFactorEnabled,
             IsLockedOut = user.LockoutEnd > now,
             LastLoginAt = user.LastLoginAt,

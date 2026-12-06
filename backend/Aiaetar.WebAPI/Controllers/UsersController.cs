@@ -57,7 +57,7 @@ public class UsersController(IUserService userService) : ControllerBase
     public async Task<IActionResult> ResetTwoFactor(Guid id) =>
         new ResultActionResult(await userService.ResetTwoFactorAsync(User.GetUserId(), id));
 
-    // A new one-hour invitation link, for someone who hasn't chosen a password yet.
+    // A new 48-hour invitation link, for someone who hasn't chosen a password yet.
     [HttpPost("{id:guid}/invitation")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

@@ -16,7 +16,7 @@ public interface IAuthService
     // Always the same answer, whether or not the email exists (CLAUDE.md "Security": account enumeration).
     Task<ServiceResult> ForgotPasswordAsync(ForgotPasswordDto dto);
 
-    // Sets a password from an invitation or reset link (one hour, single use); ends every session.
+    // Sets a password from an invitation or reset link (48 hours, single use); ends every session.
     Task<ServiceResult> ResetPasswordAsync(ResetPasswordDto dto);
 
     // "This wasn't me" in a security alert: ends every session of the account and voids pending reset links.

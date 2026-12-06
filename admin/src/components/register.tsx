@@ -37,6 +37,7 @@ export async function Register<T extends { id?: string }>({
   columns,
   emptyText,
   rowKey,
+  actions,
   searchable = true,
 }: {
   path: string;
@@ -50,6 +51,8 @@ export async function Register<T extends { id?: string }>({
   columns: Column<T>[];
   emptyText: string;
   rowKey: (row: T) => string;
+  // A control beside the page title (an invite button, for instance).
+  actions?: ReactNode;
   // False when the backend list has no text search, so the box is not shown doing nothing.
   searchable?: boolean;
 }) {
@@ -62,7 +65,7 @@ export async function Register<T extends { id?: string }>({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHead title={title} subtitle={subtitle} />
+      <PageHead title={title} subtitle={subtitle} actions={actions} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           {chips.map((chip) => (

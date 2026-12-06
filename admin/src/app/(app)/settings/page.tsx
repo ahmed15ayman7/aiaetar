@@ -31,6 +31,16 @@ export default async function SettingsPage() {
         </span>
         <span className="text-[13px] text-accent-ink">{t("templates.open")}</span>
       </Link>
+      <Link
+        href="/settings/emails"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4 shadow-card transition hover:bg-surface-raised"
+      >
+        <span className="flex flex-col gap-1">
+          <span className="text-[15px] font-semibold text-ink">{t("emails.title")}</span>
+          <span className="text-[13px] text-ink-muted">{t("emails.subtitle")}</span>
+        </span>
+        <span className="text-[13px] text-accent-ink">{t("emails.open")}</span>
+      </Link>
     </div>
   );
 }
