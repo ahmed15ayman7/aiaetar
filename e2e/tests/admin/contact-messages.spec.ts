@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { signInAsCeo } from "../../support/session";
 
@@ -11,27 +11,32 @@ test("a visitor's message reaches the settings inbox and is marked handled", asy
   const name = `زائر تجريبي ${stamp}`;
   const body = `رسالة اختبار آلية رقم ${stamp}: عايز أعرف مواعيد دورة إدارة الفنادق.`;
 
-  // The visitor: the public site, no session, Arabic by default.
+  // The visitor: the public site, no session, English (the site's default).
   const visitor = await (await browser.newContext({ baseURL: WEB_URL })).newPage();
-  // The site pulls fonts and map tiles from other hosts; in the gate those are refused so the page's own bundle
-  // loads and hydrates instead of waiting on the network.
-  await visitor.route("**/*", (route) => {
-    const url = new URL(route.request().url());
-    if (url.hostname === "127.0.0.1" || url.hostname === "localhost") return route.continue();
-    return route.abort();
+  const consoleErrors: string[] = [];
+  visitor.on("console", (m) => {
+    if (m.type() === "error") consoleErrors.push(`console: ${m.text()}`);
   });
-  // The public site loads a few things from outside; the page is ready for typing at domcontentloaded.
+  visitor.on("pageerror", (e) => consoleErrors.push(`pageerror: ${e.message}`));
+  visitor.on("requestfailed", (r) => consoleErrors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText ?? ""}`));
+
   await visitor.goto("/contact", { waitUntil: "domcontentloaded" });
-  // Give the client bundle time to hydrate (the site keeps a few external requests open, so idle may never come).
-  await visitor.waitForLoadState("networkidle", { timeout: 25_000 }).catch(() => {});
-  // The form posts through React: wait until it is the hydrated form, not the server-rendered one.
-  await expect(visitor.getByLabel("Full Name")).toBeVisible();
+  await expect(visitor.getByLabel("Full Name")).toBeVisible({ timeout: 30_000 });
   await visitor.getByLabel("Full Name").fill(name);
   await visitor.getByLabel("Email Address").fill(`visitor${stamp}@example.com`);
   await visitor.getByLabel("Phone Number").fill("+201000000001");
   await visitor.getByLabel("Your Message").fill(body);
   await visitor.getByRole("button", { name: "Send Message" }).click();
-  await expect(visitor.getByText("Thank you — your request has been received")).toBeVisible({ timeout: 20_000 });
+
+  // The form posts through React; if the bundle never took over, nothing reaches /api/contact and this is where the
+  // run stops - so say what the page's own console said, rather than only "the text did not appear".
+  try {
+    await expect(visitor.getByText("Thank you — your request has been received")).toBeVisible({ timeout: 25_000 });
+  } catch (error) {
+    console.log("BROWSER CONSOLE:\n" + (consoleErrors.join("\n") || "(nothing)"));
+    await visitor.screenshot({ path: "/downloads/e2e-contact-form-failure.png", fullPage: true });
+    throw error;
+  }
   await visitor.screenshot({ path: "/downloads/e2e-contact-form-sent.png", fullPage: true });
   await visitor.context().close();
 
@@ -53,4 +58,27 @@ test("a visitor's message reaches the settings inbox and is marked handled", asy
   // It leaves the waiting list: the same message is now under Handled, not New.
   await page.goto("/settings/messages?status=New");
   await expect(page.locator("tbody tr", { hasText: name })).toHaveCount(0);
+});
+
+// The holder is meant to be told when a message arrives. There is no contact notification type in the API yet
+// (InAppNotificationTypes), so this waits for that to land rather than asserting something the system does not do.
+test.fixme("the message raises a notification for the holder", async ({ page, browser }) => {
+  const stamp = Date.now();
+  await signInAsCeo(page);
+  await page.waitForLoadState("networkidle");
+  const badge = page.locator("summary span").first();
+  const before = (await badge.count()) ? Number.parseInt((await badge.innerText()).trim(), 10) || 0 : 0;
+
+  const visitor = await (await browser.newContext({ baseURL: WEB_URL })).newPage();
+  await visitor.goto("/contact", { waitUntil: "domcontentloaded" });
+  await expect(visitor.getByLabel("Full Name")).toBeVisible({ timeout: 30_000 });
+  await visitor.getByLabel("Full Name").fill(`منبّه ${stamp}`);
+  await visitor.getByLabel("Email Address").fill(`bell${stamp}@example.com`);
+  await visitor.getByLabel("Phone Number").fill("+201000000002");
+  await visitor.getByLabel("Your Message").fill(`رسالة ${stamp}`);
+  await visitor.getByRole("button", { name: "Send Message" }).click();
+  await expect(visitor.getByText("Thank you — your request has been received")).toBeVisible({ timeout: 25_000 });
+  await visitor.context().close();
+
+  await expect(badge).toHaveText(String(before + 1), { timeout: 30_000 });
 });
