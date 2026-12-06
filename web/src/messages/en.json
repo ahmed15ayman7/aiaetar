@@ -33,7 +33,9 @@
     "newsletterPlaceholder": "Your email address",
     "newsletterCta": "Subscribe",
     "rights": "All rights reserved.",
-    "followUs": "Follow Us"
+    "followUs": "Follow Us",
+    "newsletterSent": "Check your inbox and open the link to confirm your subscription.",
+    "newsletterInvalid": "Enter a valid email address."
   },
   "stats": {
     "graduates": "Graduates",
@@ -341,7 +343,11 @@
       "emailInvalid": "Enter a valid email address.",
       "phoneMin": "Enter a valid phone number (min. 7 digits).",
       "messageMin": "Please enter at least 10 characters."
-    }
+    },
+    "nameHint": "As you would like us to address you.",
+    "emailHint": "We reply to this address.",
+    "phoneHint": "So we can call you back if email is slow.",
+    "messageHint": "Tell us what you need. The more detail, the better the answer."
   },
   "trainers": {
     "pageBadge": "Expert Faculty",
@@ -363,5 +369,12 @@
     "empty": "No media available yet.",
     "loadMore": "Load more",
     "loading": "Loading…"
+  },
+  "form": {
+    "required": "This field is required.",
+    "maxLength": "Must be {max} characters or fewer.",
+    "invalidEmail": "Enter a valid email address.",
+    "checkFields": "Check the highlighted fields",
+    "failed": "That didn't go through. Please try again."
   }
 }
