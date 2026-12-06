@@ -12,14 +12,14 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ period: string }> }): Promise<Metadata> {
   const { period } = await params;
   const result = await magazineIssue(period);
-  return { title: result.ok ? `${result.data.title} — read | اقرأ` : "Read | اقرأ" };
+  return { title: result.ok && result.data ? `${result.data.title} — read | اقرأ` : "Read | اقرأ" };
 }
 
 export default async function ReadIssuePage({ params }: { params: Promise<{ period: string }> }) {
   const { period } = await params;
   if (!/^\d{4}-\d{2}$/.test(period)) notFound();
   const result = await magazineIssue(period);
-  if (!result.ok) notFound();
+  if (!result.ok || !result.data) notFound();
   const issue = result.data;
   const pages = [...issue.pages].sort((a, b) => a.pageNumber - b.pageNumber);
 

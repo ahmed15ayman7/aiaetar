@@ -9,14 +9,14 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const result = await magazineArticle(decodeURIComponent(slug));
-  if (!result.ok) return { title: "Article | مقال" };
+  if (!result.ok || !result.data) return { title: "Article | مقال" };
   return { title: result.data.title, description: result.data.summary ?? undefined };
 }
 
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const result = await magazineArticle(decodeURIComponent(slug));
-  if (!result.ok) notFound();
+  if (!result.ok || !result.data) notFound();
   const article = result.data;
 
   return (

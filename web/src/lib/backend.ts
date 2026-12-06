@@ -15,8 +15,12 @@ type Envelope<T> = {
   errors?: Record<string, string[]> | null;
 };
 
+// Success is the status code and the envelope's own flag, nothing else. Whether a payload came with it is the
+// caller's business: the public contact endpoint answers a stored message with success and no data, and reading that
+// as a failure told every visitor their message had not been sent while it sat in the system. A caller that needs a
+// payload checks for it (verify and the magazine do); a caller that only needs "it happened" does not.
 export type BackendResult<T> =
-  | { ok: true; data: T }
+  | { ok: true; data: T | null }
   | { ok: false; status: number; code: string | null; message: string };
 
 async function call<T>(path: string, init: RequestInit): Promise<BackendResult<T>> {
@@ -34,7 +38,7 @@ async function call<T>(path: string, init: RequestInit): Promise<BackendResult<T
     body = null;
   }
 
-  if (!response.ok || !body || body.success === false || body.data === null || body.data === undefined) {
+  if (!response.ok || !body || body.success === false) {
     return {
       ok: false,
       status: response.status,
@@ -43,7 +47,7 @@ async function call<T>(path: string, init: RequestInit): Promise<BackendResult<T
     };
   }
 
-  return { ok: true, data: body.data };
+  return { ok: true, data: body.data ?? null };
 }
 
 // Extra headers let a server-side caller pass on who it is acting for. The system rate-limits per client IP and asks

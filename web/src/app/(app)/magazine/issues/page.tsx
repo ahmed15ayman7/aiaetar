@@ -12,7 +12,7 @@ export default async function IssuesPage({ searchParams }: { searchParams: Promi
   const params = await searchParams;
   const year = params.year && /^\d{4}$/.test(params.year) ? Number(params.year) : undefined;
   const result = await magazineIssues(year);
-  const issues = result.ok ? result.data.items : [];
+  const issues = result.ok && result.data ? result.data.items : [];
 
   const years = Array.from(new Set(issues.map((i) => i.year))).sort((a, b) => b - a);
 

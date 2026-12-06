@@ -38,6 +38,8 @@ export async function verifyByCode(code: string): Promise<{ status: Verification
   const result = await backend.get<ResultDto>(`/api/v1/public/verify/${encodeURIComponent(code)}`, await callerHeaders());
   if (!result.ok)
     return { status: result.status === 428 ? "ChallengeRequired" : "Unavailable", records: [] };
+  // A success with no record says nothing about the code: the system could not answer for it.
+  if (!result.data) return { status: "Unavailable", records: [] };
 
   const status = result.data.status as VerificationStatus;
   const certificate = result.data.certificate;
@@ -62,7 +64,7 @@ export async function searchCertificates(input: {
     return { status: "Unavailable", records: [] };
   }
 
-  const records = (result.data.results ?? [])
+  const records = (result.data?.results ?? [])
     .filter((r) => r.certificate !== null)
     .map((r) => ({ status: r.status as VerificationStatus, certificate: r.certificate as VerifiedCertificate }));
 
