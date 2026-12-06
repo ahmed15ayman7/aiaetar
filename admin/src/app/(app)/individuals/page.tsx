@@ -1,8 +1,9 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { Register } from "@/components/register";
-import { StatusBadge } from "@/components/ui";
+import { StatusBadge, buttonClass } from "@/components/ui";
 import { currentUser } from "@/lib/server/current-user";
 
 type Row = { id: string; fullName: string; idDocumentType: string; idNumberMasked: string; nationality: string; phoneMasked?: string | null; email?: string | null; roles: string[]; isComplete: boolean };
@@ -18,6 +19,7 @@ export default async function IndividualsPage({ searchParams }: { searchParams: 
       endpoint="people"
       title={nav("individuals")}
       subtitle={t("subtitle")}
+      actions={me.permissions.includes("people.manage") ? <Link href="/individuals/new" className={buttonClass("navy")}>{t("newPerson")}</Link> : undefined}
       searchLabel={t("search")}
       filters={f}
       toQuery={(x) => ({ ...(x.q ? { search: x.q } : {}), ...(x.complete === "incomplete" ? { incompleteOnly: "true" } : {}) })}
