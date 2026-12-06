@@ -64,7 +64,9 @@
     "done": "Done, to the dashboard",
     "samePhone": "On the same phone: open your authenticator app, choose \"enter a setup key\", and paste this key instead of scanning the code.",
     "copy": "Copy the key",
-    "copied": "Copied"
+    "copied": "Copied",
+    "addToApp": "Add to authenticator app",
+    "handoffCaveat": "If this page is open inside another app's browser (Facebook, WhatsApp), the handoff may be blocked. Open the link in the phone's own browser."
   },
   "nav": {
     "home": "Home",

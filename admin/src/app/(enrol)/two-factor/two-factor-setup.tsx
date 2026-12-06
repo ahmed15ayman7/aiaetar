@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { useEffect, useState, type FormEvent } from "react";
 
-import { Alert, Button, Field } from "@/components/ui";
+import { Alert, Button, buttonClass, Field } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type Setup = { sharedKey: string; authenticatorUri: string };
@@ -66,6 +66,9 @@ export function TwoFactorSetup() {
       {setup ? (
         <>
           <p className="text-sm text-ink-muted">{t("scan")}</p>
+          {/* One device only: hand the account straight to the authenticator app instead of asking for a scan. */}
+          <a href={setup.authenticatorUri} className={`${buttonClass("primary")} self-center`}>{t("addToApp")}</a>
+          <p className="text-center text-xs text-ink-muted">{t("handoffCaveat")}</p>
           {/* A data URI made in the browser: next/image has nothing to optimise here. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {qr ? <img src={qr} alt="" width={200} height={200} className="self-center rounded-md" /> : null}
