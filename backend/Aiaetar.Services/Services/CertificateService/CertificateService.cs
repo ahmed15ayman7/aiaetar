@@ -272,7 +272,7 @@ public class CertificateService(
         if (certificate is null)
             return NotFound(id);
 
-        if (ApprovalBlocker(certificate, callerId) is { } blocker)
+        if (ApprovalBlocker(certificate, callerId, await IsTopRoleAsync(callerId)) is { } blocker)
             return Fail(localizer[blocker], blocker, blocker == "Certificates.SelfApproval" ? 403 : 409);
 
         var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
@@ -334,7 +334,7 @@ public class CertificateService(
     public async Task<ServiceResult<BulkApproveResultDto>> PreviewBulkApproveAsync(Guid callerId, BulkApprovePreviewDto dto)
     {
         var certificates = await LoadManyAsync(dto.CertificateIds);
-        return ServiceResult<BulkApproveResultDto>.Ok(Classify(dto.CertificateIds, certificates, callerId, preview: true));
+        return ServiceResult<BulkApproveResultDto>.Ok(Classify(dto.CertificateIds, certificates, callerId, preview: true, await IsTopRoleAsync(callerId)));
     }
 
     public async Task<ServiceResult<BulkApproveResultDto>> BulkApproveAsync(Guid callerId, BulkApproveDto dto)
@@ -345,7 +345,7 @@ public class CertificateService(
             return verified.AsFailure<BulkApproveResultDto>();
 
         var certificates = await LoadManyAsync(dto.CertificateIds);
-        var result = Classify(dto.CertificateIds, certificates, callerId, preview: false);
+        var result = Classify(dto.CertificateIds, certificates, callerId, preview: false, await IsTopRoleAsync(callerId));
         var onBehalfOf = await OnBehalfOfAsync(callerId);
         var now = Now;
 
@@ -561,12 +561,29 @@ public class CertificateService(
         pending.UpdatedAt = now;
         certificate.CurrentVersion = pending.Number;
         certificate.UpdatedAt = now;
-        certificate.Events.Add(Event(CertificateEventType.Approved, approverId, now, pending.Number,
-            note: onBehalfOf is null ? null : $"on behalf of {onBehalfOf}"));
+        var note = (pending.PreparedById == approverId, onBehalfOf) switch
+        {
+            (true, null) => "prepared and approved by the same person (executive director)",
+            (true, _) => $"prepared and approved by the same person (executive director), on behalf of {onBehalfOf}",
+            (false, null) => null,
+            _ => $"on behalf of {onBehalfOf}",
+        };
+        certificate.Events.Add(Event(CertificateEventType.Approved, approverId, now, pending.Number, note: note));
+    }
+
+    // The executive director holds the whole catalog and, by the institute's decision, may approve a version they
+    // prepared themselves. Every other role keeps the separation, enforced here on the server whatever permissions
+    // it holds. When the exception is used, the approval records it (see ApproveOneAsync) so the history never reads
+    // as a second reviewer who did not exist.
+    private async Task<bool> IsTopRoleAsync(Guid userId)
+    {
+        var user = await unitOfWork.Repository<User, Guid>().GetByIdWithSpecAsync(new UserWithSpecs(userId));
+        return user is not null
+            && user.UserRoles.Any(r => string.Equals(r.Role.Name, RoleTemplates.Ceo, StringComparison.OrdinalIgnoreCase));
     }
 
     // Why a certificate can't be approved by this caller right now, or null if it can.
-    private static string? ApprovalBlocker(Certificate certificate, Guid approverId)
+    private static string? ApprovalBlocker(Certificate certificate, Guid approverId, bool topRole)
     {
         var pending = certificate.Pending();
         if (pending is null)
@@ -574,11 +591,12 @@ public class CertificateService(
         if (certificate.Status == CertificateStatus.Revoked)
             return "Certificates.NotIssued";
 
-        // Separation of duties, enforced by the server even for someone holding both permissions (scope).
-        return pending.PreparedById == approverId ? "Certificates.SelfApproval" : null;
+        // Separation of duties, enforced by the server even for someone holding both permissions (scope); the
+        // executive director is the one exception, and the approval itself says when they used it.
+        return pending.PreparedById == approverId && !topRole ? "Certificates.SelfApproval" : null;
     }
 
-    private BulkApproveResultDto Classify(List<Guid> requested, Dictionary<Guid, Certificate> found, Guid approverId, bool preview)
+    private BulkApproveResultDto Classify(List<Guid> requested, Dictionary<Guid, Certificate> found, Guid approverId, bool preview, bool topRole)
     {
         var items = requested.Distinct().Select(id =>
         {
@@ -586,7 +604,7 @@ public class CertificateService(
                 return new BulkApproveItemDto { CertificateId = id, Outcome = "Skipped", ReasonCode = "Certificates.NotFound" };
 
             var warnings = certificate.Pending()?.Warnings ?? [];
-            var blocker = ApprovalBlocker(certificate, approverId)
+            var blocker = ApprovalBlocker(certificate, approverId, topRole)
                 ?? (warnings.Count > 0 ? "Certificates.HasWarnings" : null); // scope: drafts with warnings stay out of bulk approval
             return new BulkApproveItemDto
             {

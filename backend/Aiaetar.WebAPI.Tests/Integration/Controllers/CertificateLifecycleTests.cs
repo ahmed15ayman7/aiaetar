@@ -30,6 +30,23 @@ public class CertificateLifecycleTests
     }
 
     [Fact]
+    public async Task The_executive_director_may_approve_what_they_prepared_and_the_record_says_so()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        var id = await SubmittedQualificationAsync(client, ceo);
+
+        var (status, body) = await client.SendAsync(HttpMethod.Post, $"{Certificates}/{id}/approve", new { twoFactorCode = CeoCode() }, ceo);
+
+        status.Should().Be(HttpStatusCode.OK);
+        body["data"]!["status"]!.GetValue<string>().Should().Be("Issued");
+        var approved = body["data"]!["events"]!.AsArray().Single(e => e!["type"]!.GetValue<string>() == "Approved")!;
+        approved["note"]!.GetValue<string>().Should().Be("prepared and approved by the same person (executive director)",
+            "the history must say the same person did both, not imply a second reviewer");
+    }
+
+    [Fact]
     public async Task Whoever_prepared_a_version_cannot_approve_it()
     {
         await using var factory = new ApiFactory();
