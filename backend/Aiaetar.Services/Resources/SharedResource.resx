@@ -70,6 +70,10 @@
   <data name="Validation.ProgramCode" xml:space="preserve"><value>Use 3 to 32 letters, digits and dashes, e.g. PRG-DIP-001.</value></data>
   <data name="Validation.UnknownValue" xml:space="preserve"><value>Unknown value.</value></data>
   <data name="Validation.Range" xml:space="preserve"><value>Must be between {0} and {1}.</value></data>
+  <data name="Validation.EmailSubjectRequired" xml:space="preserve"><value>Write a subject for this email; a template with no subject cannot be sent.</value></data>
+  <data name="Validation.EmailBodyRequired" xml:space="preserve"><value>Write the body of this email; a template with no body sends an empty message.</value></data>
+  <data name="Validation.ArticleBodyRequired" xml:space="preserve"><value>Write the article text before saving; the public page shows it as the article.</value></data>
+  <data name="Validation.ArticleBodyTooLong" xml:space="preserve"><value>The article text is too long; keep it under 200,000 characters.</value></data>
   <data name="Validation.EndBeforeStart" xml:space="preserve"><value>The end date can&#x27;t be before the start date.</value></data>
   <data name="Validation.FacilityRequired" xml:space="preserve"><value>A facility cohort needs the facility&#x27;s name.</value></data>
   <data name="Validation.DiscountReasonRequired" xml:space="preserve"><value>Write the reason for the discount.</value></data>

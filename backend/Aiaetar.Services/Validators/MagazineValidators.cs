@@ -14,6 +14,7 @@ public class UpsertMagazineCategoryDtoValidator : AbstractValidator<UpsertMagazi
         RuleFor(x => x.Name).NotEmpty().WithMessage(localizer["Validation.Required"]).MaximumLength(120);
         RuleFor(x => x.NameAr).MaximumLength(120);
         RuleFor(x => x.Slug).MaximumLength(64);
+        RuleFor(x => x.Order).InclusiveBetween(0, 10000).WithMessage(localizer["Validation.Range", 0, 10000]);
     }
 }
 
@@ -71,17 +72,39 @@ public class CreateMagazineArticleDtoValidator : AbstractValidator<CreateMagazin
         RuleFor(x => x.Summary).MaximumLength(1000);
         RuleFor(x => x.SummaryAr).MaximumLength(1000);
         RuleFor(x => x.Slug).MaximumLength(160);
+        RuleFor(x => x.BodyHtml)
+            .NotEmpty().WithMessage(localizer["Validation.ArticleBodyRequired"])
+            .MaximumLength(200000).WithMessage(localizer["Validation.ArticleBodyTooLong"]);
+        RuleFor(x => x.BodyHtmlAr).MaximumLength(200000).WithMessage(localizer["Validation.ArticleBodyTooLong"]);
+        RuleFor(x => x.PageNumber).InclusiveBetween(1, 10000).WithMessage(localizer["Validation.Range", 1, 10000]);
     }
 }
 
 public class UpdateMagazineArticleDtoValidator : AbstractValidator<UpdateMagazineArticleDto>
 {
-    public UpdateMagazineArticleDtoValidator()
+    public UpdateMagazineArticleDtoValidator(IStringLocalizer<SharedResource> localizer)
     {
         RuleFor(x => x.Title).MaximumLength(300);
         RuleFor(x => x.TitleAr).MaximumLength(300);
         RuleFor(x => x.Author).MaximumLength(200);
         RuleFor(x => x.Summary).MaximumLength(1000);
         RuleFor(x => x.SummaryAr).MaximumLength(1000);
+        // Only when the body is sent: the service keeps the stored value when it is null, so requiring it here would
+        // lock an existing article with an empty body out of every other edit.
+        RuleFor(x => x.BodyHtml)
+            .NotEmpty().WithMessage(localizer["Validation.ArticleBodyRequired"])
+            .When(x => x.BodyHtml is not null);
+        RuleFor(x => x.BodyHtml).MaximumLength(200000).WithMessage(localizer["Validation.ArticleBodyTooLong"]);
+        RuleFor(x => x.BodyHtmlAr).MaximumLength(200000).WithMessage(localizer["Validation.ArticleBodyTooLong"]);
+        RuleFor(x => x.PageNumber).InclusiveBetween(1, 10000).WithMessage(localizer["Validation.Range", 1, 10000]);
+    }
+}
+
+public class DecideSubmissionDtoValidator : AbstractValidator<DecideSubmissionDto>
+{
+    public DecideSubmissionDtoValidator(IStringLocalizer<SharedResource> localizer)
+    {
+        // The note is optional on every decision; only its length is bounded.
+        RuleFor(x => x.Note).MaximumLength(2000).WithMessage(localizer["Validation.MaxLength", 2000]);
     }
 }

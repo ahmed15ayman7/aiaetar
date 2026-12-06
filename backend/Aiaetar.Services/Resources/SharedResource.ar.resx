@@ -70,6 +70,10 @@
   <data name="Validation.ProgramCode" xml:space="preserve"><value>استخدم من 3 إلى 32 حرفاً ورقماً وشرطة، مثل PRG-DIP-001.</value></data>
   <data name="Validation.UnknownValue" xml:space="preserve"><value>قيمة غير معروفة.</value></data>
   <data name="Validation.Range" xml:space="preserve"><value>يجب أن تكون القيمة بين {0} و{1}.</value></data>
+  <data name="Validation.EmailSubjectRequired" xml:space="preserve"><value>اكتب عنوان الإيميل؛ القالب من غير عنوان مينفعش يتبعت.</value></data>
+  <data name="Validation.EmailBodyRequired" xml:space="preserve"><value>اكتب نص الإيميل؛ القالب من غير نص بيبعت رسالة فاضية.</value></data>
+  <data name="Validation.ArticleBodyRequired" xml:space="preserve"><value>اكتب نص المقال قبل الحفظ؛ الصفحة العامة بتعرضه كمقال.</value></data>
+  <data name="Validation.ArticleBodyTooLong" xml:space="preserve"><value>نص المقال طويل أوي؛ خليه أقل من 200,000 حرف.</value></data>
   <data name="Validation.EndBeforeStart" xml:space="preserve"><value>تاريخ النهاية لا يمكن أن يسبق تاريخ البداية.</value></data>
   <data name="Validation.FacilityRequired" xml:space="preserve"><value>دفعة المنشأة تحتاج اسم المنشأة.</value></data>
   <data name="Validation.DiscountReasonRequired" xml:space="preserve"><value>اكتب سبب الخصم.</value></data>
