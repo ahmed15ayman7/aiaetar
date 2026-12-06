@@ -527,4 +527,5 @@
   <data name="Validation.InvalidUrl" xml:space="preserve"><value>أدخل رابطًا كاملًا يبدأ بـ https ويشمل النطاق.</value></data>
   <data name="Validation.SessionMinutes" xml:space="preserve"><value>مدة الجلسة يجب أن تكون بين {0} و{1} دقيقة.</value></data>
   <data name="Settings.Updated" xml:space="preserve"><value>تم حفظ الإعدادات.</value></data>
+  <data name="Notifications.InAppNotFound" xml:space="preserve"><value>الإشعار ده مش موجود.</value></data>
 </root>

@@ -11,6 +11,7 @@ using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.FileService;
 using Aiaetar.Services.Services.NotificationService.Dtos;
+using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.Services.Settings;
 
 namespace Aiaetar.Services.Services.NotificationService;
@@ -19,6 +20,7 @@ public class EmailOutboxService(
     IUnitOfWork unitOfWork,
     IEmailSender sender,
     IFileService fileService,
+    IInAppNotificationService inApp,
     IOptions<EmailSettings> options,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
@@ -122,6 +124,8 @@ public class EmailOutboxService(
             {
                 message.Status = EmailStatus.Failed;
                 logger.LogError("Email {MessageId} ({TemplateKey}) gave up after {Attempts} attempts", message.Id, message.TemplateKey, message.Attempts);
+                // Nobody was told before: a message that gives up means the mail server needs attention.
+                await inApp.QueueAsync(InAppNotificationEvents.EmailGaveUp(message), cancellationToken);
             }
             else
             {
@@ -131,6 +135,7 @@ public class EmailOutboxService(
 
         message.UpdatedAt = Now;
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await inApp.PublishAsync(cancellationToken);
         return message.Status == EmailStatus.Sent;
     }
 

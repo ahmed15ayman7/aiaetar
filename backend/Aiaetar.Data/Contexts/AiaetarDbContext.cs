@@ -50,6 +50,7 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
     public DbSet<VerificationReport> VerificationReports => Set<VerificationReport>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
+    public DbSet<InAppNotification> InAppNotifications => Set<InAppNotification>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
     public DbSet<Expense> Expenses => Set<Expense>();

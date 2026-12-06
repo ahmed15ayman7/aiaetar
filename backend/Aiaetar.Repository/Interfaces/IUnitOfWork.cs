@@ -60,6 +60,12 @@ public interface IUnitOfWork : IAsyncDisposable
 
     Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default);
 
+    // The whole bell in one statement, rather than a query and a save per row.
+    Task<int> MarkInAppNotificationsReadAsync(Guid userId, DateTime now, CancellationToken cancellationToken = default);
+
+    // Retention: read rows go after readBefore, unread ones after unreadBefore (both configured).
+    Task<int> DeleteInAppNotificationsAsync(DateTime readBefore, DateTime unreadBefore, CancellationToken cancellationToken = default);
+
     // Moves a confirmed bulk issue (or one interrupted before staleBefore) to Running, only if no other worker took it first.
     Task<bool> TryClaimBulkIssueAsync(Guid jobId, DateTime now, DateTime staleBefore, CancellationToken cancellationToken = default);
 
