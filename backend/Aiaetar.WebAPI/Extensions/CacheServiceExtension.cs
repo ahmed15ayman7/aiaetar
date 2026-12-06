@@ -6,11 +6,20 @@ public static class CacheServiceExtension
 {
     // Registers one shared Redis connection (Singleton) and IDistributedCache on top of it.
     // The connection is handed back so Data Protection can reuse it instead of opening a second one.
+    // Redis:UseInMemory swaps it for the process's own memory cache and returns null: the end-to-end stack runs on a
+    // laptop or a CI job with no Redis, the same swap the backend integration tests make.
     public static IServiceCollection AddCaching(
         this IServiceCollection services,
         IConfiguration configuration,
-        out IConnectionMultiplexer redis)
+        out IConnectionMultiplexer? redis)
     {
+        if (configuration.GetValue<bool>("Redis:UseInMemory"))
+        {
+            services.AddDistributedMemoryCache();
+            redis = null;
+            return services;
+        }
+
         var connectionString = configuration["Redis:ConnectionString"];
         if (string.IsNullOrWhiteSpace(connectionString))
             throw new InvalidOperationException(

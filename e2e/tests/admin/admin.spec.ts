@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { totp } from "./totp";
-import { xlsx } from "./xlsx";
+import { totp } from "../../support/totp";
+import { xlsx } from "../../support/xlsx";
 
 const PASSWORD = "Aiaetar-Dev-2026";
 const CEO_KEY = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";

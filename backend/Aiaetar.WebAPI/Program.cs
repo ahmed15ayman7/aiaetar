@@ -89,11 +89,23 @@ builder.Services.AddScoped<IAuditContext, HttpAuditContext>();
 builder.Services.AddDbContext<AiaetarDbContext>(options => options.UseNpgsql(connectionString));
 
 builder.Services.AddCaching(builder.Configuration, out var redis);
-// Permission sets are cached per user in Redis; a deploy can change the role templates, so they are cleared on boot.
-builder.Services.AddHostedService<PermissionCachePurger>();
-builder.Services.AddDataProtection()
-    .SetApplicationName("Aiaetar")
-    .PersistKeysToStackExchangeRedis(redis, "aiaetar-dataprotection-keys");
+if (redis is null)
+{
+    // No Redis (end-to-end stack, CI): keys live beside the storage root instead of in the cache.
+    builder.Services.AddDataProtection()
+        .SetApplicationName("Aiaetar")
+        .PersistKeysToFileSystem(new DirectoryInfo(
+            builder.Configuration["DataProtection:KeyPath"]
+            ?? Path.Combine(builder.Configuration["Storage:RootPath"] ?? "storage", "data-protection-keys")));
+}
+else
+{
+    // Permission sets are cached per user in Redis; a deploy can change the role templates, so they are cleared on boot.
+    builder.Services.AddHostedService<PermissionCachePurger>();
+    builder.Services.AddDataProtection()
+        .SetApplicationName("Aiaetar")
+        .PersistKeysToStackExchangeRedis(redis, "aiaetar-dataprotection-keys");
+}
 
 // Where links in QR codes and emails point; checked at startup (a broken URL would go out in every certificate).
 builder.Services.AddOptions<UrlSettings>().Bind(builder.Configuration.GetSection(UrlSettings.SectionName))
