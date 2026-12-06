@@ -313,7 +313,13 @@
     "previewDraft": "Draft",
     "previewAwarded": "Awarded to",
     "previewNote": "An approximate preview. The official A4 file with signature and QR is made after approval.",
-    "eligibilityHolder": "I confirm the holder is entitled to this document; this template is not tied to a program or an assessment."
+    "eligibilityHolder": "I confirm the holder is entitled to this document; this template is not tied to a program or an assessment.",
+    "sent": "Sent to the Chief Executive for approval.",
+    "draftSaved": "Draft saved. It stays with you until you send it.",
+    "templateHint": "The type of document. Each one carries its own fields and its own rules.",
+    "searchHint": "Search by name, national ID or mobile, then choose the person from the results.",
+    "enrollmentHint": "The registration the document is issued against. Its fees have to be confirmed.",
+    "choosePerson": "Choose the trainee before continuing."
   },
   "correction": {
     "title": "Correct the document (v{version})",
