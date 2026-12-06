@@ -520,4 +520,7 @@
   <data name="Expenses.AlreadyPaid" xml:space="preserve"><value>This expense is already marked paid.</value></data>
   <data name="Library.Added" xml:space="preserve"><value>{0} added to the library.</value></data>
   <data name="Library.NotFound" xml:space="preserve"><value>Library document not found.</value></data>
+  <data name="Validation.InvalidUrl" xml:space="preserve"><value>Enter a full https URL, including the domain.</value></data>
+  <data name="Validation.SessionMinutes" xml:space="preserve"><value>Session length must be between {0} and {1} minutes.</value></data>
+  <data name="Settings.Updated" xml:space="preserve"><value>Settings saved.</value></data>
 </root>

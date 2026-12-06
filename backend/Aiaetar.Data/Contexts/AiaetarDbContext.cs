@@ -51,6 +51,7 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+    public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<ExpenseSerialCounter> ExpenseSerialCounters => Set<ExpenseSerialCounter>();
     public DbSet<LibraryItem> LibraryItems => Set<LibraryItem>();

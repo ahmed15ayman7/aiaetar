@@ -17,6 +17,7 @@ using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.AuthService.Dtos;
 using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.PermissionService;
+using Aiaetar.Services.Services.SettingsService;
 using Aiaetar.Services.Services.TokenService;
 using Aiaetar.Services.Settings;
 
@@ -31,6 +32,7 @@ public class AuthService(
     LinkTokens linkTokens,
     IDistributedCache cache,
     IOptions<SessionSettings> sessionOptions,
+    ISystemSettingsService systemSettings,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<AuthService> logger) : IAuthService
@@ -463,7 +465,10 @@ public class AuthService(
             CreatedAt = now,
             UpdatedAt = now,
             LastUsedAt = now,
-            ExpiresAt = now.AddHours(rememberMe ? _sessions.RememberMeHours : _sessions.SessionHours),
+            // Remember-me keeps its configured hours; an ordinary session lasts what the settings screen says.
+            ExpiresAt = rememberMe
+                ? now.AddHours(_sessions.RememberMeHours)
+                : now.AddMinutes((await systemSettings.GetEffectiveAsync()).SessionMinutes),
         };
         var (refreshToken, hash) = tokenService.CreateRefreshToken();
         session.RefreshTokens.Add(new RefreshToken { TokenHash = hash, CreatedAt = now, UpdatedAt = now });

@@ -78,7 +78,7 @@ public static partial class CertificateHtmlBuilder
               <div class="watermark"><img src="{{CertificateAssets.Seal.Value}}" alt=""></div>
               <div class="content">
                 <img class="seal" src="{{CertificateAssets.Seal.Value}}" alt="">
-                <div class="institute">{{InstituteNameAr}}</div>
+                <div class="institute">{{m.InstituteNameAr}}</div>
                 <div class="institute-en">AIAETAR</div>
                 <h1>{{E(m.TemplateNameAr)}}</h1>
                 <div class="title-en">{{E(m.TemplateName)}}</div>

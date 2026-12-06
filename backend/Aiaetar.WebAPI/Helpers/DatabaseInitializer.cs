@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Aiaetar.Data.Contexts;
 using Aiaetar.Services.Services.FileService;
+using Aiaetar.Services.Services.SettingsService;
 
 namespace Aiaetar.WebAPI.Helpers;
 
@@ -23,6 +24,17 @@ public class DatabaseInitializer(IServiceScopeFactory scopeFactory, IHostEnviron
         await IdentitySeeder.SeedAsync(scope.ServiceProvider, configuration, logger);
         await CertificateTemplateSeeder.SeedAsync(context, logger);
         await EmailTemplateSeeder.SeedAsync(context, logger);
+
+        // The settings row is seeded from this deployment's environment values, so day one changes nothing. A
+        // deployment that lands before its migration must still start: the API falls back to the same values.
+        try
+        {
+            await scope.ServiceProvider.GetRequiredService<ISystemSettingsService>().EnsureSeededAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "System settings were not seeded; the environment values stay in force");
+        }
 
         if (environment.IsDevelopment())
             await MockDataSeeder.SeedAsync(context, scope.ServiceProvider.GetRequiredService<Aiaetar.Data.Security.IFieldEncryptor>(),

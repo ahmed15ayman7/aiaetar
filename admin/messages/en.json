@@ -970,9 +970,31 @@
     "contactEmail": "Official email",
     "defaults": "Defaults",
     "verifyBase": "Verification page address",
+    "verifyBaseHint": "The address every QR code and email links to. Changing it breaks certificates already printed, so set it once.",
     "sessionMinutes": "Session length (minutes)",
+    "sessionHint": "How long an ordinary sign-in lasts. Remember-me keeps its own length.",
     "save": "Save",
-    "savePending": "Saving needs the settings endpoint, which does not exist yet - these fields are for display."
+    "saving": "Saving…",
+    "saved": "Settings saved.",
+    "defaultsInUse": "Nothing has been saved yet, so these are the deployment's own values. Saving stores them as the institute's settings.",
+    "loadFailed": "The settings could not be read. Reload the page.",
+    "templates": {
+      "title": "Email templates",
+      "subtitle": "The emails the system sends. Edit the wording; the placeholders and the button link stay fixed.",
+      "open": "Open",
+      "arabic": "Arabic",
+      "english": "English",
+      "subject": "Subject",
+      "body": "Body",
+      "button": "Button wording",
+      "customized": "Edited",
+      "standard": "Standard text",
+      "reset": "Back to standard text",
+      "preview": "Preview",
+      "previewTitle": "Preview with sample values",
+      "placeholders": "Placeholders like '{name}' are filled by the system. Keep them as they are: a removed one leaves a gap in the email.",
+      "editorSubtitle": "Arabic and English wording, with a preview before saving."
+    }
   },
   "register": {
     "all": "All",

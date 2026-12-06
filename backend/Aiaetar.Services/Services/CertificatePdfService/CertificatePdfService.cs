@@ -14,6 +14,7 @@ using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.CertificateService;
 using Aiaetar.Services.Services.FileService;
+using Aiaetar.Services.Services.SettingsService;
 using Aiaetar.Services.Services.FileService.Dtos;
 using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.VerificationService;
@@ -30,6 +31,7 @@ public class CertificatePdfService(
     INotificationService notifications,
     IOptions<PdfSettings> settings,
     IOptions<UrlSettings> urls,
+    ISystemSettingsService systemSettings,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<CertificatePdfService> logger) : ICertificatePdfService
@@ -112,7 +114,7 @@ public class CertificatePdfService(
         var certificate = version.Certificate;
         try
         {
-            var model = BuildModel(certificate, version);
+            var model = BuildModel(certificate, version, await systemSettings.GetEffectiveAsync());
             var pdf = await signer.SignAsync(await renderer.RenderAsync(CertificateHtmlBuilder.Build(model), cancellationToken));
             var png = await renderer.RenderPreviewAsync(CertificateHtmlBuilder.Build(model, preview: true), cancellationToken);
 
@@ -167,7 +169,7 @@ public class CertificatePdfService(
         await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
-    private CertificatePdfModel BuildModel(Certificate certificate, CertificateVersion version)
+    private CertificatePdfModel BuildModel(Certificate certificate, CertificateVersion version, EffectiveSettings system)
     {
         var template = certificate.Template!;
         var values = new Dictionary<string, string>();
@@ -198,7 +200,8 @@ public class CertificatePdfService(
             IssuedAt: certificate.IssuedAt ?? version.DecidedAt ?? Now,
             ExpiresAt: certificate.ExpiresAt,
             Version: version.Number,
-            VerifyUrl: urls.Value.SiteLink($"verify/{certificate.VerifyCode}"),
+            VerifyUrl: system.VerifyUrl(certificate.VerifyCode!),
+            InstituteNameAr: system.InstituteNameAr,
             SignatoryTitle: pdf.SignatoryTitle,
             SignatoryName: pdf.SignatoryName);
     }

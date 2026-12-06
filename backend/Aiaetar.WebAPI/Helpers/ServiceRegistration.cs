@@ -17,6 +17,7 @@ using Aiaetar.Services.Services.BadgeService;
 using Aiaetar.Services.Services.DocumentService;
 using Aiaetar.Services.Services.MagazineService;
 using Aiaetar.Services.Services.FacilityService;
+using Aiaetar.Services.Services.SettingsService;
 using Aiaetar.Services.Services.PeopleService;
 using Aiaetar.Services.Services.PermissionService;
 using Aiaetar.Services.Services.ProgramService;
@@ -65,6 +66,9 @@ public static class ServiceRegistration
         services.AddScoped<IDelegationService, DelegationService>();
         services.AddScoped<IBulkIssueService, BulkIssueService>();
         services.AddHostedService<BulkIssueProcessingJob>();
+
+        // The institute's own settings (one row) and the environment values it falls back to
+        services.AddScoped<ISystemSettingsService, SystemSettingsService>();
 
         // Expenses and the library (R1b): new tables, merged behind the demo flag until the migration is applied
         services.AddScoped<IExpenseService, ExpenseService>();
