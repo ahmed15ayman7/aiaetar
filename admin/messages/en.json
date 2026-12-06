@@ -61,7 +61,10 @@
     "enable": "Turn on",
     "recoveryTitle": "Recovery codes",
     "recoveryHint": "Keep them somewhere safe. Each works once if you don't have your phone. They won't be shown again.",
-    "done": "Done, to the dashboard"
+    "done": "Done, to the dashboard",
+    "samePhone": "On the same phone: open your authenticator app, choose \"enter a setup key\", and paste this key instead of scanning the code.",
+    "copy": "Copy the key",
+    "copied": "Copied"
   },
   "nav": {
     "home": "Home",
