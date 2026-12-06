@@ -13,6 +13,8 @@ using Aiaetar.Repository.Specifications.MagazineSpecifications;
 using Aiaetar.Repository.Specifications.Paginated;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
+using Aiaetar.Services.Services.FileService;
+using Aiaetar.Services.Services.FileService.Dtos;
 using Aiaetar.Services.Services.MagazineService.Dtos;
 using Aiaetar.Services.Settings;
 
@@ -42,6 +44,9 @@ public interface IMagazineService
     Task<ServiceResult<PaginatedResultDto<MagazineIssueProfileDto>>> GetPublicIssuesAsync(int? year, int pageIndex, int pageSize);
     Task<ServiceResult<PublicMagazineIssueDto>> GetPublicIssueAsync(int year, int month);
     Task<ServiceResult<PublicMagazineArticleDto>> GetPublicArticleAsync(string slug);
+
+    // The bytes behind a public magazine URL: only for a file that belongs to published content.
+    Task<FileDownload?> OpenPublicAssetAsync(Guid fileId);
 }
 
 // The magazine: issues designed outside and uploaded as a PDF, their page renditions, the articles that get their own
@@ -51,6 +56,7 @@ public partial class MagazineService(
     TimeProvider timeProvider,
     IOptions<UrlSettings> urls,
     IStringLocalizer<SharedResource> localizer,
+    IFileService files,
     ILogger<MagazineService> logger) : IMagazineService
 {
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
@@ -548,7 +554,28 @@ public partial class MagazineService(
             .OrderBy(a => a.PageNumber).Select(ToArticleProfileDto).ToList(),
     };
 
-    private string? FileUrl(Guid? fileId) => fileId is null ? null : urls.Value.SiteLink($"api/v1/files/{fileId}");
+    // Public magazine files are read through the API's own public asset endpoint: the dashboard's file route needs a
+    // signed-in user, and a reader has none.
+    private string? FileUrl(Guid? fileId) =>
+        fileId is null ? null : $"{urls.Value.Api.TrimEnd('/')}/api/v1/public/magazine/assets/{fileId}";
+
+    public async Task<FileDownload?> OpenPublicAssetAsync(Guid fileId)
+    {
+        var issue = await unitOfWork.Repository<MagazineIssue, Guid>()
+            .GetByIdWithSpecAsync(new PublishedMagazineAssetSpecs(fileId));
+        if (issue is null)
+        {
+            var article = await unitOfWork.Repository<MagazineArticle, Guid>()
+                .GetByIdWithSpecAsync(new PublishedArticleAssetSpecs(fileId));
+            if (article is null)
+            {
+                logger.LogWarning("Refused a public read of file {FileId}: it belongs to no published magazine content", fileId);
+                return null;
+            }
+        }
+
+        return await files.OpenTrustedAsync(fileId);
+    }
 
     // The dashboard sends Cairo wall-clock time; everything stored is UTC.
     private static DateTime ToUtc(DateTime localCairo)
