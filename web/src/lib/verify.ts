@@ -1,6 +1,4 @@
-import { headers } from "next/headers";
-
-import { backend } from "./backend";
+import { backend, callerHeaders } from "./backend";
 
 // What the system's public verification endpoint returns. It never carries an ID number, a phone or a photo.
 export type VerifiedCertificate = {
@@ -34,19 +32,6 @@ export type VerificationStatus =
 export type VerifiedRecord = { status: VerificationStatus; certificate: VerifiedCertificate };
 
 type ResultDto = { status: string; certificate: VerifiedCertificate | null };
-
-// This app calls the system from its own server, so the visitor's address has to be carried across by hand. Without
-// it every visitor arrives as the web container and they all share one rate-limit bucket and one failure counter.
-// The system trusts these headers from inside the network, the same way the admin's server routes send them.
-async function callerHeaders(): Promise<Record<string, string>> {
-  const incoming = await headers();
-  const out: Record<string, string> = {};
-  for (const name of ["x-forwarded-for", "x-real-ip", "user-agent"]) {
-    const value = incoming.get(name);
-    if (value) out[name] = value;
-  }
-  return out;
-}
 
 // The QR path: /verify/{code} on this site calls it. 428 means the system wants a human check first.
 export async function verifyByCode(code: string): Promise<{ status: VerificationStatus; records: VerifiedRecord[] }> {

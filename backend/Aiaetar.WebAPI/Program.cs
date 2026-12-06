@@ -63,14 +63,21 @@ builder.Services.AddCors(options => options.AddPolicy(CorsSettings.PolicyName, p
 
 // Behind Coolify's reverse proxy the client IP arrives in X-Forwarded-For; rate limiting depends on it.
 // Only private networks (the proxy's docker network) are trusted to set it.
+var trustedProxies = builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [];
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
     options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
-    foreach (var network in builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [])
+    foreach (var network in trustedProxies)
         options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+
+    // One hop is trusted: Coolify's proxy. Anything a client puts in X-Forwarded-For before it is ignored, because
+    // the address taken is the one the proxy appended. The site's own server-to-server calls are handled by
+    // ClientAddress, which trusts a header only from inside these networks.
+    options.ForwardLimit = 1;
 });
+ClientAddress.Initialize(trustedProxies);
 
 builder.Services.AddFieldEncryption(builder.Configuration);
 var connectionString = ConnectionStringResolver.Resolve(builder.Configuration);

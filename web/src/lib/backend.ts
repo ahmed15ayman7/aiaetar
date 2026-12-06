@@ -1,3 +1,5 @@
+import { headers } from "next/headers";
+
 // The public site reads from the AIAETAR system's API: the same store the admin writes to. It keeps no database of
 // its own for anything the system owns, so a certificate issued in the dashboard verifies here the moment it is
 // issued. Override the base with BACKEND_URL; the default is the public API.
@@ -47,6 +49,24 @@ async function call<T>(path: string, init: RequestInit): Promise<BackendResult<T
 // Extra headers let a server-side caller pass on who it is acting for. The system rate-limits per client IP and asks
 // for a human check after repeated failures, so a request that arrives without them is counted against this
 // container's single address, shared by every visitor.
+// What this app's server routes tell the system about the visitor. This app calls the API from its own container, so
+// without these every visitor would arrive as this container: one rate-limit bucket, one failure counter, one address
+// in the audit trail. The system believes X-Client-IP only from inside its own network, which is where this comes from.
+export async function callerHeaders(): Promise<Record<string, string>> {
+  const incoming = await headers();
+  const out: Record<string, string> = {};
+
+  // The last entry of x-forwarded-for is the one our own proxy appended, so it is the visitor's real address; a
+  // browser can put anything in front of it.
+  const chain = incoming.get("x-forwarded-for")?.split(",").map((part) => part.trim()).filter(Boolean) ?? [];
+  const visitor = chain.length > 0 ? chain[chain.length - 1] : incoming.get("x-real-ip")?.trim();
+  if (visitor) out["x-client-ip"] = visitor;
+
+  const agent = incoming.get("user-agent");
+  if (agent) out["user-agent"] = agent;
+  return out;
+}
+
 export const backend = {
   get: <T>(path: string, extraHeaders?: Record<string, string>) =>
     call<T>(path, { method: "GET", headers: { Accept: "application/json", ...extraHeaders } }),
