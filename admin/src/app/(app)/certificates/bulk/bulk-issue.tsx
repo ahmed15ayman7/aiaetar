@@ -4,10 +4,14 @@ import { HttpTransportType, HubConnectionBuilder, LogLevel } from "@microsoft/si
 import { Download, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 
+import { useAction, useForm, type Values } from "@/components/form";
 import { Alert, Button, Card, Field } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
+import { focusFirst } from "@/lib/form-errors";
+import * as rules from "@/lib/rules";
 
 export type CohortOption = { id: string; code: string; programTitle: string };
 export type TemplateOption = { code: string; typeCode: string; name: string; fields: { key: string; label: string }[] };
@@ -28,13 +32,18 @@ const badge: Record<string, string> = {
 export function BulkIssue({ cohorts, templates }: { cohorts: CohortOption[]; templates: TemplateOption[] }) {
   const t = useTranslations("bulkIssue");
   const common = useTranslations("common");
+  const v = useTranslations("validation");
+  const toast = useToast();
   const [templateCode, setTemplateCode] = useState(templates[0]?.typeCode ?? "");
   const [job, setJob] = useState<Job | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [eligible, setEligible] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Set once the confirm has been accepted. The job is the server's own notion of running; this only stops the same
+  // confirm being sent twice while the answer is in flight or if the server's job has not moved yet.
+  const [issuing, setIssuing] = useState(false);
+  const confirming = useAction();
 
+  // The server's status is what says a job is running. Nothing local competes with it.
   const running = job !== null && (job.status === "Queued" || job.status === "Running");
   const template = templates.find((x) => x.typeCode === templateCode);
 
@@ -69,33 +78,32 @@ export function BulkIssue({ cohorts, templates }: { cohorts: CohortOption[]; tem
     };
   }, [running, job?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- reconnect per upload, not per update
 
-  async function upload(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    const result = await api.upload<Job>(BASE, new FormData(event.currentTarget));
-    setBusy(false);
-    if (result.data) setJob(result.data);
-    else setError(Object.values(result.errors ?? {}).flat()[0] ?? result.message ?? common("error"));
-  }
-
-  async function confirm() {
-    if (!job) return;
-    setBusy(true);
-    setError(null);
-    const result = await api.post<Job>(`${BASE}/${job.id}/confirm`, { eligibilityConfirmed: eligible });
-    setBusy(false);
-    if (result.data) {
-      setProgress(null);
-      setJob(result.data);
-    } else setError(result.message ?? common("error"));
-  }
+  // The file's own rules: every template field is required and capped at 500, the cohort and the template have to be
+  // chosen. The API refuses the template fields as one dictionary, so that answer is reported in the footer rather
+  // than pinned on a field that did not cause it.
+  const form = useForm<Job>({
+    fields: ["cohortId", "templateCode", "file"],
+    check: (entered: Values) => {
+      const found: Record<string, rules.RuleError> = {
+        cohortId: rules.required(entered.cohortId),
+        templateCode: rules.required(entered.templateCode),
+      };
+      for (const f of template?.fields ?? []) {
+        const key = `Fields[${f.key}]`;
+        found[key] = rules.first(rules.required(entered[key]), rules.maxLength(entered[key], 500));
+      }
+      return found;
+    },
+    success: t("checked"),
+  });
 
   function reset() {
     setJob(null);
     setProgress(null);
     setEligible(false);
-    setError(null);
+    setIssuing(false);
+    confirming.reset();
+    form.reset();
   }
 
   const step = !job ? 0 : job.status === "Validated" ? 1 : job.status === "Completed" ? 3 : 2;
@@ -117,47 +125,100 @@ export function BulkIssue({ cohorts, templates }: { cohorts: CohortOption[]; tem
         ))}
       </ol>
 
-      {error ? <Alert>{error}</Alert> : null}
-
       {!job ? (
         <Card title={t("uploadTitle")}>
-          <form onSubmit={upload} className="flex flex-col gap-4">
+          <form
+            onSubmit={form.handle(async (values, data) => {
+              const file = data.get("file");
+              // A file is not a text value, so it is the one field the shared checks cannot see: refused here, in the
+              // same place and the same words as every other required field.
+              if (!(file instanceof File) || file.size === 0) {
+                const message = v("required");
+                form.setErrors({ file: message });
+                focusFirst({ file: message });
+                toast(v("checkFields"), "error");
+                return null;
+              }
+              return api.upload<Job>(BASE, data);
+            }, (created) => { if (created) setJob(created); })}
+            className="flex flex-col gap-4"
+            noValidate
+          >
             <label className="flex flex-col gap-1.5">
               <span className="text-sm font-semibold text-ink">{t("cohort")}</span>
-              <select name="cohortId" required className="h-11 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-ink">
+              <select
+                name="cohortId"
+                id="f-cohortId"
+                defaultValue={cohorts[0]?.id ?? ""}
+                onBlur={form.field("cohortId").onBlur}
+                aria-invalid={form.errors.cohortId ? true : undefined}
+                aria-describedby={form.errors.cohortId ? "f-cohortId-error" : "f-cohortId-hint"}
+                className={`h-11 rounded-md border bg-surface px-3 text-[15px] text-ink ${form.errors.cohortId ? "border-revoked" : "border-line-strong"}`}
+              >
                 {cohorts.map((c) => (
                   <option key={c.id} value={c.id}>{`${c.programTitle} · ${c.code}`}</option>
                 ))}
               </select>
+              {form.errors.cohortId ? (
+                <span id="f-cohortId-error" className="text-[13px] text-revoked">{form.errors.cohortId}</span>
+              ) : (
+                <span id="f-cohortId-hint" className="text-[13px] text-ink-muted">{t("cohortHint")}</span>
+              )}
             </label>
             <label className="flex flex-col gap-1.5">
               <span className="text-sm font-semibold text-ink">{t("template")}</span>
               <select
                 name="templateCode"
-                required
+                id="f-templateCode"
                 value={templateCode}
                 onChange={(e) => setTemplateCode(e.target.value)}
-                className="h-11 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-ink"
+                onBlur={form.field("templateCode").onBlur}
+                aria-invalid={form.errors.templateCode ? true : undefined}
+                aria-describedby={form.errors.templateCode ? "f-templateCode-error" : "f-templateCode-hint"}
+                className={`h-11 rounded-md border bg-surface px-3 text-[15px] text-ink ${form.errors.templateCode ? "border-revoked" : "border-line-strong"}`}
               >
                 {templates.map((x) => (
                   <option key={x.typeCode} value={x.typeCode}>{x.name}</option>
                 ))}
               </select>
+              {form.errors.templateCode ? (
+                <span id="f-templateCode-error" className="text-[13px] text-revoked">{form.errors.templateCode}</span>
+              ) : (
+                <span id="f-templateCode-hint" className="text-[13px] text-ink-muted">{t("templateHint")}</span>
+              )}
             </label>
-            {template?.fields.map((f) => <Field key={f.key} name={`Fields[${f.key}]`} label={f.label} required maxLength={500} />)}
+            {template?.fields.map((f) => (
+              <Field key={f.key} label={f.label} hint={t("fieldHint")} required maxLength={500} {...form.field(`Fields[${f.key}]`)} />
+            ))}
             <label className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-line-strong bg-surface-sunken p-8 text-center">
               <Upload aria-hidden className="text-accent-ink" />
               <span className="font-semibold text-ink">{t("chooseFile")}</span>
-              <span className="text-[13px] text-ink-muted">{t("columns")}</span>
-              <input type="file" name="file" required accept=".xlsx" className="text-sm" />
+              <input
+                type="file"
+                id="f-file"
+                name="file"
+                accept=".xlsx"
+                aria-invalid={form.errors.file ? true : undefined}
+                aria-describedby={form.errors.file ? "f-file-error" : "f-file-hint"}
+                className="text-sm"
+              />
+              {form.errors.file ? (
+                <span id="f-file-error" className="text-[13px] text-revoked">{form.errors.file}</span>
+              ) : (
+                <span id="f-file-hint" className="text-[13px] text-ink-muted">{t("columns")}</span>
+              )}
             </label>
+            {form.failure ? <Alert>{form.failure}</Alert> : null}
+            {Object.keys(form.errors).length ? (
+              <p role="status" className="text-[13px] font-semibold text-revoked">{v("checkFields")}</p>
+            ) : null}
             <div className="flex flex-wrap justify-end gap-3">
               <a href={`/api/backend/${BASE}/template`} download className="inline-flex h-11 items-center gap-2 rounded-lg border border-line-strong px-5 text-sm font-semibold text-ink hover:bg-surface-sunken">
                 <Download size={16} aria-hidden />
                 {t("downloadTemplate")}
               </a>
-              <Button type="submit" disabled={busy || cohorts.length === 0 || templates.length === 0}>
-                {busy ? common("loading") : t("checkFile")}
+              <Button type="submit" disabled={form.busy || cohorts.length === 0 || templates.length === 0}>
+                {form.busy ? common("loading") : t("checkFile")}
               </Button>
             </div>
           </form>
@@ -210,6 +271,8 @@ export function BulkIssue({ cohorts, templates }: { cohorts: CohortOption[]; tem
               </table>
             </div>
 
+            {confirming.failure ? <Alert>{confirming.failure}</Alert> : null}
+
             {job.status === "Validated" ? (
               <>
                 {job.issuableRows > 0 ? (
@@ -220,8 +283,17 @@ export function BulkIssue({ cohorts, templates }: { cohorts: CohortOption[]; tem
                 ) : null}
                 <div className="flex flex-wrap justify-end gap-3">
                   <Button variant="outline" onClick={reset}>{t("another")}</Button>
-                  {job.issuableRows > 0 ? (
-                    <Button onClick={confirm} disabled={busy || !eligible}>{t("issue", { count: job.issuableRows })}</Button>
+                  {job.issuableRows > 0 && !issuing ? (
+                    <Button
+                      disabled={confirming.busy || !eligible}
+                      onClick={() => void confirming.run(
+                        () => api.post<Job>(`${BASE}/${job.id}/confirm`, { eligibilityConfirmed: eligible }),
+                        t("started"),
+                        (next) => { setIssuing(true); setProgress(null); if (next) setJob(next); },
+                      )}
+                    >
+                      {confirming.busy ? common("loading") : t("issue", { count: job.issuableRows })}
+                    </Button>
                   ) : null}
                 </div>
               </>

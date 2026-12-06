@@ -142,7 +142,12 @@
       "Queued": "Queued",
       "Running": "Running",
       "Completed": "Completed"
-    }
+    },
+    "cohortHint": "The cohort these certificates belong to. Every row in the file must be enrolled in it.",
+    "templateHint": "The document type issued to every row in the file.",
+    "fieldHint": "Appears on every certificate in this file.",
+    "checked": "The file was checked. Review the rows below.",
+    "started": "Issuing started. Progress is live below."
   },
   "certificates": {
     "subtitle": "The qualification documents issue register (F09). Click any document to open it.",
