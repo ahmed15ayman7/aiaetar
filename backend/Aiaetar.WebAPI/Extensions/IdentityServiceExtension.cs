@@ -56,8 +56,9 @@ public static class IdentityServiceExtension
             .AddDefaultTokenProviders()
             .AddTokenProvider<SingleUseAuthenticatorTokenProvider>(TokenOptions.DefaultAuthenticatorProvider);
 
-        // Invitation and password-reset links (scope: valid one hour, single use; the security stamp changes once used).
-        services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(1));
+        // Invitation and password-reset links (single use; the security stamp changes once used). 48 hours, not the
+        // framework's one: an admin invited on a Friday evening still activates over the weekend.
+        services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(48));
 
         services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

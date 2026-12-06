@@ -994,6 +994,11 @@
       "previewTitle": "Preview with sample values",
       "placeholders": "Placeholders like '{name}' are filled by the system. Keep them as they are: a removed one leaves a gap in the email.",
       "editorSubtitle": "Arabic and English wording, with a preview before saving."
+    },
+    "emails": {
+      "title": "Send log",
+      "subtitle": "Every email the system sent, and every one that failed and why.",
+      "open": "Open the log"
     }
   },
   "register": {
@@ -1058,7 +1063,24 @@
     "on": "On",
     "off": "Off",
     "lastLogin": "Last sign-in",
-    "stateCol": "State"
+    "stateCol": "State",
+    "invite": "Invite a staff member",
+    "cancel": "Cancel",
+    "inviteTitle": "Invite a new staff member",
+    "inviteHint": "The account is created without a password; the person gets an email with a link to choose one. The link is valid 48 hours and works once.",
+    "inviteSent": "The invitation went to {email}. The link is valid 48 hours.",
+    "fullName": "Name in English",
+    "fullNameAr": "Name in Arabic",
+    "language": "Email language",
+    "arabic": "Arabic",
+    "english": "English",
+    "sending": "Sending…",
+    "sendInvite": "Send the invitation",
+    "pending": "Awaiting activation",
+    "invitation": "Invitation",
+    "resend": "Send it again",
+    "resent": "Sent",
+    "resendFailed": "Couldn't send"
   },
   "auditPage": {
     "subtitle": "Every change and sign-in, newest first. The log cannot be edited. Sensitive values are masked.",
@@ -1102,5 +1124,27 @@
     "noMatchOnPage": "No row on this page matches the column filters.",
     "pageOnly": "Column filters apply to the rows on this page. Use the search box to search every page.",
     "pageOnlyNoSearch": "Column filters apply to the rows on this page."
+  },
+  "emails": {
+    "title": "Send log",
+    "subtitle": "Every email the system sent or tried to send, its state, and why it failed.",
+    "search": "Search",
+    "statusFilter": "State",
+    "failed": "Failed",
+    "pending": "Waiting",
+    "sent": "Sent",
+    "skipped": "Skipped",
+    "empty": "No emails match this filter.",
+    "template": "Template",
+    "to": "Recipient",
+    "subject": "Subject",
+    "status": "State",
+    "attempts": "Attempts",
+    "when": "Date",
+    "error": "Error",
+    "action": "Action",
+    "retry": "Try again",
+    "queued": "Queued",
+    "retryFailed": "Couldn't"
   }
 }

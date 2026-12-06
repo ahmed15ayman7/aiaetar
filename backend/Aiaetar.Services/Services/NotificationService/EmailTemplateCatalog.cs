@@ -319,12 +319,12 @@ public static class EmailTemplateCatalog
             BodyAr: """
                 {name}،
 
-                تم إنشاء حساب لك في نظام المعهد. اضغط الزر أدناه لاختيار كلمة المرور. الرابط صالح لمدة ساعة ويُستخدم مرة واحدة.
+                تم إنشاء حساب لك في نظام المعهد. اضغط الزر أدناه لاختيار كلمة المرور. الرابط صالح لمدة ٤٨ ساعة ويُستخدم مرة واحدة.
                 """,
             BodyEn: """
                 {name},
 
-                An account has been created for you in the institute's system. Press the button below to choose your password. The link is valid for one hour and works once.
+                An account has been created for you in the institute's system. Press the button below to choose your password. The link is valid for 48 hours and works once.
                 """,
             ButtonAr: "اختر كلمة المرور",
             ButtonEn: "Choose your password"),
@@ -337,14 +337,14 @@ public static class EmailTemplateCatalog
             BodyAr: """
                 {name}،
 
-                طلبت استعادة كلمة المرور. اضغط الزر أدناه لاختيار كلمة مرور جديدة. الرابط صالح لمدة ساعة ويُستخدم مرة واحدة.
+                طلبت استعادة كلمة المرور. اضغط الزر أدناه لاختيار كلمة مرور جديدة. الرابط صالح لمدة ٤٨ ساعة ويُستخدم مرة واحدة.
 
                 إذا لم تطلب ذلك، تجاهل هذه الرسالة؛ كلمة مرورك الحالية لم تتغير.
                 """,
             BodyEn: """
                 {name},
 
-                You asked to reset your password. Press the button below to choose a new one. The link is valid for one hour and works once.
+                You asked to reset your password. Press the button below to choose a new one. The link is valid for 48 hours and works once.
 
                 If you didn't ask for this, ignore this email; your password hasn't changed.
                 """,

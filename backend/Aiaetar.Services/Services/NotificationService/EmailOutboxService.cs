@@ -103,7 +103,7 @@ public class EmailOutboxService(
         try
         {
             var attachment = await LoadAttachmentAsync(message, cancellationToken);
-            await sender.SendAsync(new OutgoingEmail(message.Id, message.ToAddress, message.ToName, message.Subject,
+            await sender.SendAsync(new OutgoingEmail(message.Id, message.TemplateKey, message.ToAddress, message.ToName, message.Subject,
                 message.HtmlBody ?? string.Empty, message.TextBody ?? string.Empty, attachment, message.UnsubscribeUrl), cancellationToken);
 
             message.Status = EmailStatus.Sent;
