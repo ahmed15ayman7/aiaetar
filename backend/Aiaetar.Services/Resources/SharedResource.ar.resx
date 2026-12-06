@@ -520,4 +520,7 @@
   <data name="Expenses.AlreadyPaid" xml:space="preserve"><value>المصروف ده مسجل مسدد بالفعل.</value></data>
   <data name="Library.Added" xml:space="preserve"><value>تمت إضافة {0} للمكتبة.</value></data>
   <data name="Library.NotFound" xml:space="preserve"><value>المستند غير موجود في المكتبة.</value></data>
+  <data name="Validation.InvalidUrl" xml:space="preserve"><value>أدخل رابطًا كاملًا يبدأ بـ https ويشمل النطاق.</value></data>
+  <data name="Validation.SessionMinutes" xml:space="preserve"><value>مدة الجلسة يجب أن تكون بين {0} و{1} دقيقة.</value></data>
+  <data name="Settings.Updated" xml:space="preserve"><value>تم حفظ الإعدادات.</value></data>
 </root>

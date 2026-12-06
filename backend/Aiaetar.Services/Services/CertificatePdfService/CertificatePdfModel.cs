@@ -16,5 +16,6 @@ public sealed record CertificatePdfModel(
     DateTime? ExpiresAt,
     int Version,
     string VerifyUrl,
+    string InstituteNameAr,
     string SignatoryTitle,
     string SignatoryName);

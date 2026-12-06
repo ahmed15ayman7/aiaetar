@@ -48,13 +48,13 @@ public static class EmailTemplateCatalog
         ["pendingCertificates"] = new("Certificates waiting", "شهادات مستنية", "3", "3"),
         ["pendingReceipts"] = new("Receipts waiting", "تحويلات مستنية", "5", "5"),
         ["oldestSince"] = new("Oldest waiting since", "أقدم واحدة من", "28 نوفمبر 2026", "28 November 2026"),
-        ["dashboardUrl"] = new("Dashboard link", "لينك اللوحة", "https://app.aiaetar.com", "https://app.aiaetar.com"),
+        ["dashboardUrl"] = new("Dashboard link", "لينك اللوحة", "https://admin.aiaetar.com", "https://admin.aiaetar.com"),
         ["event"] = new("What happened", "إيه اللي حصل", "تسجيل دخول من جهاز جديد", "A sign-in from a new device"),
         ["at"] = new("When", "امتى", "30 نوفمبر 2026، 10:15 ص (القاهرة)", "30 November 2026, 10:15 (Cairo)"),
         ["device"] = new("Device", "الجهاز", "Chrome على Windows · 41.33.12.0", "Chrome on Windows · 41.33.12.0"),
         ["actor"] = new("Done by", "بواسطة", "م. خالد", "Eng. Khaled"),
-        ["notMeUrl"] = new("\"Not me\" link", "لينك «مش أنا»", "https://app.aiaetar.com/not-me?token=…", "https://app.aiaetar.com/not-me?token=…"),
-        ["actionUrl"] = new("Link", "اللينك", "https://app.aiaetar.com/set-password?…", "https://app.aiaetar.com/set-password?…"),
+        ["notMeUrl"] = new("\"Not me\" link", "لينك «مش أنا»", "https://admin.aiaetar.com/not-me?token=…", "https://admin.aiaetar.com/not-me?token=…"),
+        ["actionUrl"] = new("Link", "اللينك", "https://admin.aiaetar.com/set-password?…", "https://admin.aiaetar.com/set-password?…"),
     };
 
     public static readonly IReadOnlyList<EmailTemplateDefinition> All =

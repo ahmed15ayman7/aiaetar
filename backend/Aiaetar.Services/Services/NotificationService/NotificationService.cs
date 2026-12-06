@@ -11,6 +11,7 @@ using Aiaetar.Repository.Specifications.NotificationSpecifications;
 using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Services.CertificateService;
+using Aiaetar.Services.Services.SettingsService;
 using Aiaetar.Services.Settings;
 
 namespace Aiaetar.Services.Services.NotificationService;
@@ -20,6 +21,7 @@ public class NotificationService(
     LinkTokens linkTokens,
     IOptions<EmailSettings> emailOptions,
     IOptions<UrlSettings> urlOptions,
+    ISystemSettingsService systemSettings,
     IOptions<PaymentSettings> paymentOptions,
     TimeProvider timeProvider,
     ILogger<NotificationService> logger) : INotificationService
@@ -86,16 +88,16 @@ public class NotificationService(
         return QueueForPersonAsync(EmailTemplateCatalog.CohortReminder, enrollment.Person!, values, enrollment.Id);
     }
 
-    public Task QueueCertificateReadyAsync(Certificate certificate, CertificateVersion version, StoredFile pdf)
+    public async Task QueueCertificateReadyAsync(Certificate certificate, CertificateVersion version, StoredFile pdf)
     {
         var values = TraineeValues(certificate.Person!, version.HolderName, version.HolderNameAr)
             .Set("program", TitleAr(certificate, version), TitleEn(certificate, version))
             .Set("serial", certificate.Serial)
-            .Set("verifyUrl", VerifyUrl(certificate));
+            .Set("verifyUrl", (await systemSettings.GetEffectiveAsync()).VerifyUrl(certificate.VerifyCode!));
         var key = version.Number > 1 ? EmailTemplateCatalog.CertificateCorrected : EmailTemplateCatalog.CertificateReady;
 
         // Related to the version, so a re-rendered PDF (a retry) doesn't send the email twice.
-        return QueueForPersonAsync(key, certificate.Person!, values, version.Id,
+        await QueueForPersonAsync(key, certificate.Person!, values, version.Id,
             attachment: (pdf.Id, $"{certificate.Serial}{(version.Number > 1 ? $"-v{version.Number}" : string.Empty)}.pdf"));
     }
 
@@ -261,7 +263,6 @@ public class NotificationService(
 
     private static string? TitleEn(Certificate c, CertificateVersion v) => v.ProgramTitle ?? c.Template?.Name;
 
-    private string VerifyUrl(Certificate c) => Urls.SiteLink($"verify/{c.VerifyCode}");
 
     private static string Money(decimal amount) => amount.ToString("#,0.##", CultureInfo.InvariantCulture);
 

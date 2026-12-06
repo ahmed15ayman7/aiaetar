@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Aiaetar.Data.Contexts;
 using Aiaetar.Services.Services.FileService;
+using Aiaetar.Services.Services.SettingsService;
 
 namespace Aiaetar.WebAPI.Helpers;
 
@@ -23,6 +24,9 @@ public class DatabaseInitializer(IServiceScopeFactory scopeFactory, IHostEnviron
         await IdentitySeeder.SeedAsync(scope.ServiceProvider, configuration, logger);
         await CertificateTemplateSeeder.SeedAsync(context, logger);
         await EmailTemplateSeeder.SeedAsync(context, logger);
+
+        // The settings row is seeded from this deployment's environment values, so day one changes nothing.
+        await scope.ServiceProvider.GetRequiredService<ISystemSettingsService>().EnsureSeededAsync(cancellationToken);
 
         if (environment.IsDevelopment())
             await MockDataSeeder.SeedAsync(context, scope.ServiceProvider.GetRequiredService<Aiaetar.Data.Security.IFieldEncryptor>(),

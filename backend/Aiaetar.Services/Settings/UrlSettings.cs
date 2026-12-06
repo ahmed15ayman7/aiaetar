@@ -15,7 +15,7 @@ public class UrlSettings
 
     // The admin app: password links, "this wasn't me", the dashboard.
     [Required, Url]
-    public string Admin { get; set; } = "https://app.aiaetar.com";
+    public string Admin { get; set; } = "https://admin.aiaetar.com";
 
     // This API, for links a mail app calls directly (one-click unsubscribe).
     [Required, Url]
