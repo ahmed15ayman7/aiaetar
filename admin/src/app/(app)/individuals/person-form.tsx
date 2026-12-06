@@ -2,11 +2,13 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
-import { Alert, Button, Field, Select } from "@/components/ui";
+import { FormFooter, useForm, type Values } from "@/components/form";
+import { Field, Select } from "@/components/ui";
 import { api } from "@/lib/api";
-import { idDocumentTypes, personRoles, validatePerson, type PersonDraft } from "@/lib/person-rules";
+import { idDocumentTypes, personRoles } from "@/lib/person-rules";
+import * as rules from "@/lib/rules";
 
 // Register a person: a trainee, a trainer or a member of staff. The certificate screen can only pick a person who
 // already exists, so this is where one comes from when they did not arrive through the public trainee enrolment.
@@ -17,82 +19,100 @@ export function PersonForm() {
   const router = useRouter();
   const [role, setRole] = useState<string>("Staff");
   const [documentType, setDocumentType] = useState<string>("NationalId");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const text = (name: string) => String(form.get(name) ?? "").trim();
-    const draft: PersonDraft = {
-      fullName: text("fullName"),
-      fullNameAr: text("fullNameAr"),
-      idDocumentType: documentType,
-      idNumber: text("idNumber"),
-      nationality: text("nationality"),
-      phone: text("phone"),
-      email: text("email"),
-      role,
+  const trainee = role === "Trainee";
+  const national = documentType === "NationalId";
+
+  // PersonFieldsValidator, field by field: a trainee needs both names, a mobile and an email; the national ID has to
+  // be a real one (14 digits, a real birth date, a governorate in the list) and its holder's nationality is EG.
+  function check(values: Values): Record<string, rules.RuleError> {
+    const name = values.fullName ?? "";
+    const nameAr = values.fullNameAr ?? "";
+    const id = values.idNumber ?? "";
+    const phone = values.phone ?? "";
+    const email = values.email ?? "";
+    const nationality = values.nationality ?? "";
+    return {
+      fullName: rules.first(
+        rules.required(name),
+        rules.maxLength(name, 200),
+        rules.latinName.test(name) ? null : { key: "latinName" },
+      ),
+      fullNameAr: rules.first(
+        trainee && !nameAr ? { key: "required" } : null,
+        rules.maxLength(nameAr, 200),
+        nameAr && !rules.arabicName.test(nameAr) ? { key: "arabicName" } : null,
+      ),
+      idNumber: rules.first(
+        rules.required(id),
+        rules.maxLength(id, 40),
+        national ? rules.nationalId(id) : rules.passport(id),
+      ),
+      nationality: rules.first(
+        /^[A-Za-z]{2}$/.test(nationality) ? null : { key: "invalidNationality" },
+        national && nationality.toUpperCase() !== "EG" ? { key: "nationalIdRequiresEgypt" } : null,
+      ),
+      phone: trainee ? rules.first(rules.required(phone), phone ? rules.phone(phone) : null) : phone ? rules.phone(phone) : null,
+      email: trainee ? rules.first(rules.required(email), rules.email(email)) : rules.email(email),
     };
-    const invalid = validatePerson(draft);
-    if (invalid) return setError(t(invalid));
-
-    setBusy(true);
-    setError(null);
-    const result = await api.post<{ id: string }>("people", {
-      fullName: draft.fullName,
-      fullNameAr: draft.fullNameAr || null,
-      idDocumentType: draft.idDocumentType,
-      idNumber: draft.idNumber,
-      nationality: draft.nationality.toUpperCase(),
-      phone: draft.phone || null,
-      email: draft.email || null,
-      roles: [{ role: draft.role }],
-    });
-    setBusy(false);
-    if (!result.success) {
-      // The API's own message first (a duplicate ID names the existing person), then the first field error.
-      return setError(result.message ?? Object.values(result.errors ?? {}).flat()[0] ?? common("error"));
-    }
-    // Back to the register, filtered to the person just added, so it is visibly there.
-    router.push(`/individuals?q=${encodeURIComponent(draft.fullName)}`);
-    router.refresh();
   }
 
+  const form = useForm<{ id: string }>({
+    fields: ["fullName", "fullNameAr", "idNumber", "nationality", "phone", "email"],
+    check,
+    success: t("created"),
+  });
+
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5">
+    <form
+      className="flex flex-col gap-5"
+      noValidate
+      onSubmit={form.handle(async (values) => {
+        const result = await api.post<{ id: string }>("people", {
+          fullName: (values.fullName ?? "").trim(),
+          fullNameAr: (values.fullNameAr ?? "").trim() || null,
+          idDocumentType: documentType,
+          idNumber: (values.idNumber ?? "").trim(),
+          nationality: (values.nationality ?? "").toUpperCase(),
+          phone: (values.phone ?? "").trim() || null,
+          email: (values.email ?? "").trim() || null,
+          roles: [{ role }],
+        });
+        // Back to the register, filtered to the person just added, so it is visibly there.
+        if (result.success) router.push(`/individuals?q=${encodeURIComponent((values.fullName ?? "").trim())}`);
+        return result;
+      })}
+    >
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field name="fullName" label={t("fullName")} hint={t("fullNameHint")} required maxLength={200} dir="ltr" autoComplete="off" />
-        <Field name="fullNameAr" label={t("fullNameAr")} hint={t("fullNameArHint")} maxLength={200} dir="rtl" autoComplete="off" />
-        <Select name="idDocumentType" label={t("idDocumentType")} value={documentType} onChange={(e) => setDocumentType(e.target.value)}>
+        <Field label={t("fullName")} hint={t("fullNameHint")} required maxLength={200} dir="ltr" autoComplete="off" {...form.field("fullName")} />
+        <Field label={t("fullNameAr")} hint={t("fullNameArHint")} maxLength={200} dir="rtl" autoComplete="off" {...form.field("fullNameAr")} />
+        <Select name="idDocumentType" label={t("idDocumentType")} hint={t("idDocumentTypeHint")} value={documentType}
+          onChange={(event) => { setDocumentType(event.target.value); form.reset(); }}>
           {idDocumentTypes.map((type) => (
             <option key={type} value={type}>{t(type === "NationalId" ? "nationalId" : "passport")}</option>
           ))}
         </Select>
         <Field
-          name="idNumber"
-          label={documentType === "NationalId" ? t("nationalId") : t("passport")}
-          hint={documentType === "NationalId" ? t("idNumberHint") : t("passportHint")}
+          label={national ? t("nationalId") : t("passport")}
+          hint={national ? t("idNumberHint") : t("passportHint")}
           required
           maxLength={40}
           dir="ltr"
-          inputMode={documentType === "NationalId" ? "numeric" : "text"}
+          inputMode={national ? "numeric" : "text"}
           autoComplete="off"
+          {...form.field("idNumber")}
         />
-        <Field name="nationality" label={t("nationality")} hint={t("nationalityHint")} required maxLength={2} defaultValue="EG" dir="ltr" autoComplete="off" />
-        <Select name="role" label={t("role")} value={role} onChange={(e) => setRole(e.target.value)}>
+        <Field label={t("nationality")} hint={t("nationalityHint")} required maxLength={2} defaultValue="EG" dir="ltr" autoComplete="off" {...form.field("nationality")} />
+        <Select name="role" label={t("role")} hint={t("roleHint")} value={role}
+          onChange={(event) => { setRole(event.target.value); form.reset(); }}>
           {personRoles.map((name) => (
             <option key={name} value={name}>{t(`role${name}`)}</option>
           ))}
         </Select>
-        <Field name="phone" label={t("phone")} hint={t("phoneHint")} maxLength={20} dir="ltr" autoComplete="off" />
-        <Field name="email" label={t("email")} type="email" maxLength={256} dir="ltr" autoComplete="off" />
+        <Field label={t("phone")} hint={t("phoneHint")} maxLength={20} dir="ltr" autoComplete="off" {...form.field("phone")} />
+        <Field label={t("email")} type="email" hint={t("emailHint")} maxLength={256} dir="ltr" autoComplete="off" {...form.field("email")} />
       </div>
-      {error ? <Alert>{error}</Alert> : null}
-      <div className="flex flex-wrap justify-end gap-3">
-        <Button type="button" variant="outline" onClick={() => router.back()}>{common("cancel")}</Button>
-        <Button type="submit" disabled={busy}>{busy ? common("loading") : t("create")}</Button>
-      </div>
+      <FormFooter form={form} submit={t("create")} cancel={{ label: common("cancel"), onClick: () => router.back() }} className="flex flex-wrap justify-end gap-3" />
     </form>
   );
 }

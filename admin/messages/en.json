@@ -473,7 +473,16 @@
     "retireConfirm": "Confirm retirement",
     "createdAt": "Registered",
     "updatedAt": "Last updated",
-    "editTitle": "Edit the facility"
+    "editTitle": "Edit the facility",
+    "created": "Facility added.",
+    "saved": "Facility saved.",
+    "nameHint": "The English name, as it appears on the commercial register.",
+    "nameArHint": "Shown in the Arabic interface and on the certificate.",
+    "emailHint": "Optional. One address for the facility.",
+    "phoneHint": "Optional. Any format; the number is stored as typed.",
+    "activityHint": "What the facility does, in a few words.",
+    "addressHint": "Street and city.",
+    "stateHint": "A retired facility keeps its history and takes no new cohorts."
   },
   "badges": {
     "subtitle": "Qualification badges for facilities: one badge per facility and field, valid for 12 months, each with a public verification page.",
@@ -1090,7 +1099,7 @@
     "idDocumentType": "Document type",
     "nationalId": "National ID",
     "passport": "Passport",
-    "idNumberHint": "14 digits; the birth date and gender are read from it",
+    "idNumberHint": "14 digits: the century digit, a real birth date, a governorate from the official list, then the serial. The birth date and gender are read from it.",
     "passportHint": "6 to 20 letters or digits",
     "nationalityHint": "Two-letter country code; a national ID needs EG",
     "role": "Role",
@@ -1107,7 +1116,11 @@
     "errNationality": "Nationality must be a two-letter code, and EG for a national ID.",
     "errPhone": "That phone is not valid. Type it as 01xxxxxxxxx or with the country code.",
     "errEmail": "That email is not valid.",
-    "errRole": "Choose a role for the person."
+    "errRole": "Choose a role for the person.",
+    "created": "Person added.",
+    "idDocumentTypeHint": "A national ID is checked against the 14-digit rule; a passport against its own shape.",
+    "roleHint": "A trainee needs the full set: both names, ID, mobile and email.",
+    "emailHint": "Optional for trainers and staff, required for a trainee."
   },
   "programs": {
     "subtitle": "Training programs with their hours, validity and fee.",
