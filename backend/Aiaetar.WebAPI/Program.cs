@@ -152,6 +152,16 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous().
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous().DisableRateLimiting();
 app.MapHealthChecks("/health/ready").AllowAnonymous().DisableRateLimiting();
 
+// A production instance on the Pickup provider writes .eml files to disk instead of sending them: the outbox looks
+// healthy and nobody receives the email. That is how a security alert failed, so say it at startup.
+if (app.Environment.IsProduction()
+    && !string.Equals(app.Configuration[$"{EmailSettings.SectionName}:{nameof(EmailSettings.Provider)}"], "Smtp", StringComparison.OrdinalIgnoreCase))
+{
+    app.Logger.LogWarning(
+        "Email provider is not Smtp in Production: messages are written as .eml files under {PickupDirectory} and are never delivered. Set Email__Provider=Smtp.",
+        app.Configuration[$"{EmailSettings.SectionName}:{nameof(EmailSettings.PickupDirectory)}"]);
+}
+
 await app.RunAsync();
 
 public partial class Program;

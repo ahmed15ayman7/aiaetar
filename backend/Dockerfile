@@ -50,6 +50,7 @@ ENV ASPNETCORE_URLS=http://+:8080 \
     ASPNETCORE_ENVIRONMENT=Production \
     Pdf__ChromiumPath=/opt/chrome/chrome-headless-shell \
     Storage__RootPath=/data/storage \
+    Email__PickupDirectory=/data/storage/mail \
     DOTNET_gcServer=0 DOTNET_GCConserveMemory=5
 EXPOSE 8080
 USER $APP_UID
