@@ -202,7 +202,7 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
               {eligible ? <Alert tone="success">{t("check.ok")}</Alert> : <Alert>{t("check.blocked")}</Alert>}
               <label className="flex items-start gap-2 text-sm text-ink">
                 <input type="checkbox" name="eligible" required className="mt-1" />
-                {t("eligibility")}
+                {t(template?.requiresEnrollment ? "eligibility" : "eligibilityHolder")}
               </label>
             </div>
 
