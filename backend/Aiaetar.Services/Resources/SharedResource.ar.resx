@@ -10,6 +10,9 @@
   <data name="Auth.Unauthorized" xml:space="preserve"><value>يجب تسجيل الدخول أولاً.</value></data>
   <data name="Auth.Forbidden" xml:space="preserve"><value>ليس لديك صلاحية لتنفيذ هذا الإجراء.</value></data>
   <data name="RateLimit.Exceeded" xml:space="preserve"><value>طلبات كثيرة جداً. انتظر قليلاً ثم حاول مرة أخرى.</value></data>
+  <data name="Contact.Sent" xml:space="preserve"><value>شكراً لك، رسالتك وصلت للمعهد وهيرد عليك حد من الفريق.</value></data>
+  <data name="Contact.NotFound" xml:space="preserve"><value>الرسالة دي مش موجودة.</value></data>
+  <data name="Contact.Handled" xml:space="preserve"><value>اتعلم عليها إنها اتعالجت.</value></data>
   <data name="Validation.Required" xml:space="preserve"><value>هذا الحقل مطلوب.</value></data>
   <data name="Validation.InvalidEmail" xml:space="preserve"><value>أدخل بريداً إلكترونياً صحيحاً.</value></data>
   <data name="Validation.MaxLength" xml:space="preserve"><value>يجب ألا يزيد عن {0} حرفاً.</value></data>

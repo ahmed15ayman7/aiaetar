@@ -1086,6 +1086,11 @@
     "unavailable": "Figures unavailable"
   },
   "settings": {
+    "messages": {
+      "title": "Website messages",
+      "subtitle": "What visitors send through the contact form on the public site.",
+      "open": "Open the inbox"
+    },
     "title": "Settings",
     "subtitle": "The institute's details and the defaults the platform runs on.",
     "identity": "Institute identity",
@@ -1399,5 +1404,31 @@
     "review": "Close the report",
     "reviewAgain": "Update the note",
     "reviewed": "The report was closed and the note recorded."
+  },
+  "contactMessages": {
+    "title": "Website messages",
+    "subtitle": "What visitors send through the contact form on the public site. A message stays here until someone reads it and marks it handled.",
+    "search": "Search name, email, phone or text",
+    "statusFilter": "Status",
+    "status": {
+      "New": "New",
+      "Handled": "Handled"
+    },
+    "empty": "No messages yet.",
+    "received": "Received",
+    "sender": "Sender",
+    "contact": "Contact",
+    "message": "Message",
+    "stateCol": "State",
+    "body": "The message",
+    "email": "Email",
+    "phone": "Phone",
+    "handledAt": "Handled at",
+    "markHandled": "Mark as handled",
+    "markHandledHint": "Marking it handled takes it off the waiting list. It keeps the time and the person who dealt with it.",
+    "handled": "Marked as handled.",
+    "markFailed": "The message could not be marked as handled.",
+    "loadFailed": "The message could not be read. Reload the page.",
+    "back": "All messages"
   }
 }

@@ -19,6 +19,9 @@ public static class RateLimitingExtension
     // The public certificate/badge verification endpoint.
     public const string VerifyPolicy = "verify";
 
+    // The public contact form.
+    public const string ContactPolicy = "contact";
+
     public static IServiceCollection AddRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         var settings = configuration.GetSection(RateLimitingSettings.SectionName).Get<RateLimitingSettings>()
@@ -40,6 +43,10 @@ public static class RateLimitingExtension
             options.AddPolicy(VerifyPolicy, context =>
                 RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => Window(
                     settings.VerifyPermitLimit, settings.VerifyWindowSeconds)));
+
+            options.AddPolicy(ContactPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => Window(
+                    settings.ContactPermitLimit, settings.ContactWindowSeconds)));
 
             options.OnRejected = async (context, cancellationToken) =>
             {

@@ -10,6 +10,9 @@
   <data name="Auth.Unauthorized" xml:space="preserve"><value>You need to sign in to continue.</value></data>
   <data name="Auth.Forbidden" xml:space="preserve"><value>You don&#x27;t have permission to do this.</value></data>
   <data name="RateLimit.Exceeded" xml:space="preserve"><value>Too many requests. Please wait a moment and try again.</value></data>
+  <data name="Contact.Sent" xml:space="preserve"><value>Thank you, your message has reached the institute and someone will answer it.</value></data>
+  <data name="Contact.NotFound" xml:space="preserve"><value>That message no longer exists.</value></data>
+  <data name="Contact.Handled" xml:space="preserve"><value>Marked as handled.</value></data>
   <data name="Validation.Required" xml:space="preserve"><value>This field is required.</value></data>
   <data name="Validation.InvalidEmail" xml:space="preserve"><value>Enter a valid email address.</value></data>
   <data name="Validation.MaxLength" xml:space="preserve"><value>Must be {0} characters or fewer.</value></data>
