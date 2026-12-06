@@ -2,12 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
-import { useToast } from "@/components/ui/toast";
-import { Alert, Button, Field } from "@/components/ui";
+import { FormFooter, useAction, useForm, type Values } from "@/components/form";
+import { Alert, Button, Field, FieldError } from "@/components/ui";
 import { api } from "@/lib/api";
-import { errorsFor, firstError, focusFirst } from "@/lib/form-errors";
 import * as rules from "@/lib/rules";
 
 type Mode = "approve" | "return" | "suspend" | "reinstate" | "revoke";
@@ -18,7 +17,9 @@ const REASONS: Partial<Record<Mode, string[]>> = {
 };
 
 // The buttons a document's state and the reader's permissions allow, and the one form each opens. The backend
-// re-checks every rule (state, permission, 2FA, preparer ≠ approver); this only hides what can't succeed.
+// re-checks every rule (state, permission, 2FA, preparer ≠ approver); this only hides what can't succeed. Every
+// action runs through the shared form foundation, so the code, the reason and the note are refused in the same
+// words and in the same place whichever side refuses them.
 export function CertificateActions({ id, status, pendingVersion, can }: {
   id: string;
   status: string;
@@ -27,77 +28,36 @@ export function CertificateActions({ id, status, pendingVersion, can }: {
 }) {
   const t = useTranslations("certificate");
   const common = useTranslations("common");
-  const v = useTranslations("validation");
-  const toast = useToast();
   const router = useRouter();
   const [mode, setMode] = useState<Mode | null>(null);
+  // The reason type that is filled in, so the choice is visible as a chip before the form is sent.
   const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  // Sending a draft for approval asks for nothing, so it is a button rather than a form.
+  const action = useAction();
 
-  async function send(path: string, body?: unknown) {
-    setBusy(true);
-    setError(null);
-    const result = await api.post(`certificates/${id}/${path}`, body);
-    setBusy(false);
-    if (!result.success) {
-      // The API keys its refusals by the field it refused; each one lands under that field, and anything the form
-      // cannot place is reported in the toast rather than swallowed.
-      const mapped = errorsFor(result, ["twoFactorCode", "reason", "note"]);
-      const placed: Record<string, string> = {};
-      if (mapped.twoFactorCode) placed.code = mapped.twoFactorCode;
-      if (mapped.reason) placed.reason = mapped.reason;
-      if (mapped.note) placed.note = mapped.note;
-      setErrors(placed);
-      if (Object.keys(placed).length) focusFirst(placed);
-      else setError(firstError(result, common("error")));
-      toast(firstError(result, common("error")), "error");
-      return;
-    }
-    setMode(null);
-    toast(t(`action.done.${path === "submit" ? "submit" : path}`));
-    router.refresh();
+  // The API's rules for each action: a six-digit code wherever one is asked for, a reason of up to 500 characters
+  // on return, a chosen reason type plus a note of up to 1000 on suspend, revoke and reinstate.
+  //
+  // The acknowledgement box is the one guard here that is deliberately NOT a mirror of the API. The API does not
+  // check it, because a script that suspends or revokes a document has nothing to confirm; this is a confirmation
+  // for the person on this screen, on the two actions that cannot be taken back. It is worded as a prompt rather
+  // than as a validation error so it does not read like a server rule, and it lives here rather than in the rules
+  // module for the same reason.
+  function check(values: Values): Record<string, rules.RuleError> {
+    const note = () => rules.first(rules.required(values.note), rules.maxLength(values.note, 1000));
+    const ack: rules.RuleError = values.ack ? null : { key: "confirmNotice" };
+    if (mode === "return") return { reason: rules.first(rules.required(values.reason), rules.maxLength(values.reason, 500)) };
+    if (mode === "suspend" || mode === "revoke") return { reason: rules.required(values.reason), note: note(), ack, code: rules.twoFactorCode(values.code) };
+    if (mode === "reinstate") return { note: note(), code: rules.twoFactorCode(values.code) };
+    return { code: rules.twoFactorCode(values.code) };
   }
 
-  function open(next: Mode) {
-    setMode(next);
-    setReason("");
-    setError(null);
-    setErrors({});
-  }
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
-    // The API's rules for each action: a six-digit code where one is asked for, a reason of up to 500 characters on
-    // return, a chosen reason type plus a note of up to 1000 on suspend, revoke and reinstate.
-    const found: Record<string, string> = {};
-    const put = (field: string, rule: rules.RuleError) => {
-      if (rule) found[field] = v(rule.key, rule.values);
-    };
-    if (mode === "return") {
-      put("reason", rules.first(rules.required(form.reason), rules.maxLength(form.reason, 500)));
-    }
-    if (mode === "suspend" || mode === "revoke") {
-      if (!reason) found.reason = v("required");
-      put("note", rules.first(rules.required(form.note), rules.maxLength(form.note, 1000)));
-    }
-    if (mode === "reinstate") {
-      put("note", rules.first(rules.required(form.note), rules.maxLength(form.note, 1000)));
-    }
-    if (mode !== "return") put("code", rules.twoFactorCode(form.code));
-    setErrors(found);
-    if (Object.keys(found).length) {
-      focusFirst(found);
-      toast(v("checkFields"), "error");
-      return;
-    }
-    if (mode === "approve") void send("approve", { twoFactorCode: form.code });
-    else if (mode === "return") void send("return", { reason: form.reason });
-    else if (mode === "reinstate") void send("reinstate", { note: form.note, twoFactorCode: form.code });
-    else if (mode) void send(mode, { reason, note: form.note, twoFactorCode: form.code });
-  }
+  const form = useForm<unknown>({
+    fields: ["twoFactorCode", "reason", "note"],
+    toField: { twoFactorCode: "code" },
+    check,
+    success: () => t(`action.done.${mode}`),
+  });
 
   const awaiting = status === "PendingApproval" || pendingVersion !== null;
   const buttons: (readonly [Mode | "submit", string, "primary" | "outline" | "danger"])[] = [
@@ -110,59 +70,112 @@ export function CertificateActions({ id, status, pendingVersion, can }: {
   if (buttons.length === 0) return null;
 
   const reasons = mode ? REASONS[mode] : undefined;
-  const code = <Field name="code" label={t("action.code")} required inputMode="numeric" autoComplete="one-time-code"
-    hint={t("action.codeHint")} error={errors.code} />;
 
   return (
     <div className="flex w-full flex-col items-end gap-3 sm:w-auto">
       <div className="flex flex-wrap justify-end gap-3">
-        {buttons.map(([key, label, variant]) => (
-          <Button
-            key={key}
-            variant={variant}
-            disabled={busy}
-            aria-expanded={key === "submit" ? undefined : mode === key}
-            onClick={() => (key === "submit" ? void send("submit") : open(key))}
-          >
-            {label}
-          </Button>
-        ))}
+        {buttons.map(([key, label, variant]) =>
+          key === "submit" ? (
+            <Button
+              key={key}
+              variant={variant}
+              disabled={action.busy}
+              onClick={() => void action.run(() => api.post(`certificates/${id}/submit`), t("action.done.submit"), () => router.refresh())}
+            >
+              {action.busy ? common("loading") : label}
+            </Button>
+          ) : (
+            <Button
+              key={key}
+              variant={variant}
+              disabled={form.busy}
+              aria-expanded={mode === key}
+              onClick={() => { setMode(key); setReason(""); form.reset(); }}
+            >
+              {label}
+            </Button>
+          ),
+        )}
       </div>
-      {error && !mode ? <Alert>{error}</Alert> : null}
+      {action.failure && !mode ? <Alert>{action.failure}</Alert> : null}
 
       {mode ? (
-        <form onSubmit={submit} className="flex w-full max-w-xl flex-col gap-4 rounded-lg border border-line bg-surface p-5 shadow-card" noValidate>
+        <form
+          onSubmit={form.handle(async (values) => {
+            if (mode === "approve") return api.post(`certificates/${id}/approve`, { twoFactorCode: values.code });
+            if (mode === "return") return api.post(`certificates/${id}/return`, { reason: values.reason });
+            if (mode === "reinstate") return api.post(`certificates/${id}/reinstate`, { note: values.note, twoFactorCode: values.code });
+            return api.post(`certificates/${id}/${mode}`, { reason: values.reason, note: values.note, twoFactorCode: values.code });
+          }, () => { setMode(null); router.refresh(); })}
+          className="flex w-full max-w-xl flex-col gap-4 rounded-lg border border-line bg-surface p-5 shadow-card"
+          noValidate
+        >
           <h2 className="text-lg font-bold text-heading">{buttons.find(([k]) => k === mode)?.[1]}</h2>
           {mode === "revoke" ? <Alert>{t("action.revokeNotice")}</Alert> : mode === "suspend" ? <Alert tone="warning">{t("action.suspendNotice")}</Alert> : null}
-          {mode === "return" ? <Field name="reason" label={t("action.returnReason")} hint={t("action.returnHint")} required error={errors.reason} /> : null}
+          {mode === "return" ? (
+            <Field label={t("action.returnReason")} hint={t("action.returnHint")} required {...form.field("reason")} />
+          ) : null}
           {reasons ? (
-            <fieldset className="flex flex-col gap-2">
+            <fieldset
+              id="f-reason"
+              tabIndex={-1}
+              aria-invalid={form.errors.reason ? true : undefined}
+              aria-describedby={form.errors.reason ? "f-reason-error" : "f-reason-hint"}
+              className="flex flex-col gap-2"
+            >
               <legend className="mb-1 text-sm font-semibold text-ink">{t("action.reasonType")}</legend>
               <div className="flex flex-wrap gap-2">
                 {reasons.map((r) => (
                   <label key={r} className={`cursor-pointer rounded-full border px-3 py-1 text-sm ${reason === r ? "border-navy bg-navy text-on-navy" : "border-line-strong text-ink"}`}>
-                    <input type="radio" name="reasonType" value={r} checked={reason === r} onChange={() => setReason(r)} className="sr-only" />
+                    <input
+                      type="radio"
+                      name="reason"
+                      value={r}
+                      checked={reason === r}
+                      onChange={() => setReason(r)}
+                      onBlur={form.field("reason").onBlur}
+                      className="sr-only"
+                    />
                     {t(`reason.${r}`)}
                   </label>
                 ))}
               </div>
-              {errors.reason ? <span className="text-[13px] text-revoked">{errors.reason}</span> : <span className="text-[13px] text-ink-muted">{t("action.chooseReason")}</span>}
+              {form.errors.reason ? (
+                <span id="f-reason-error" className="text-[13px] text-revoked">{form.errors.reason}</span>
+              ) : (
+                <span id="f-reason-hint" className="text-[13px] text-ink-muted">{t("action.chooseReason")}</span>
+              )}
             </fieldset>
           ) : null}
-          {reasons || mode === "reinstate" ? <Field name="note" label={t(mode === "reinstate" ? "action.decision" : "action.note")} required
-            hint={t("action.noteHint")} error={errors.note} /> : null}
-          {reasons ? (
-            <label className="flex items-start gap-2 text-sm text-ink">
-              <input type="checkbox" required className="mt-1" />
-              {t(mode === "revoke" ? "action.revokeAck" : "action.suspendAck")}
-            </label>
+          {reasons || mode === "reinstate" ? (
+            <Field label={t(mode === "reinstate" ? "action.decision" : "action.note")} hint={t("action.noteHint")} required {...form.field("note")} />
           ) : null}
-          {mode === "return" ? null : code}
-          {error ? <Alert>{error}</Alert> : null}
-          <div className="flex justify-end gap-3">
-            <Button type="button" variant="outline" onClick={() => setMode(null)}>{common("cancel")}</Button>
-            <Button type="submit" variant={mode === "revoke" ? "danger" : "primary"} disabled={busy}>{busy ? common("loading") : buttons.find(([k]) => k === mode)?.[1]}</Button>
-          </div>
+          {reasons ? (
+            <div className="flex flex-col gap-1.5">
+              <label className="flex items-start gap-2 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  id="f-ack"
+                  name="ack"
+                  className="mt-1"
+                  onBlur={form.field("ack").onBlur}
+                  aria-invalid={form.errors.ack ? true : undefined}
+                  aria-describedby={form.errors.ack ? "f-ack-error" : undefined}
+                />
+                {t(mode === "revoke" ? "action.revokeAck" : "action.suspendAck")}
+              </label>
+              <FieldError name="ack" error={form.errors.ack} />
+            </div>
+          ) : null}
+          {mode === "return" ? null : (
+            <Field label={t("action.code")} required inputMode="numeric" autoComplete="one-time-code" hint={t("action.codeHint")} {...form.field("code")} />
+          )}
+          <FormFooter
+            form={form}
+            submit={buttons.find(([k]) => k === mode)?.[1]}
+            variant={mode === "revoke" ? "danger" : "primary"}
+            cancel={{ label: common("cancel"), onClick: () => setMode(null) }}
+          />
         </form>
       ) : null}
     </div>

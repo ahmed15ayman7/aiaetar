@@ -26,8 +26,9 @@ export type FormOptions<T> = {
   toField?: Record<string, string>;
   // The API's rules, mirrored. Run on blur (one field) and again before the request (all of them).
   check?: Checks;
-  // What a successful save says: one wording per action, in the form's own words.
-  success: string | ((data: T | null | undefined) => string);
+  // What a successful save says: one wording per action, in the form's own words. Null for the form whose success
+  // is not a save the person needs telling about: signing in, which leaves the page.
+  success: string | ((data: T | null | undefined) => string) | null;
 };
 
 export type Form<T> = ReturnType<typeof useForm<T>>;
@@ -73,7 +74,9 @@ export function useForm<T>({ fields, toField = {}, check, success }: FormOptions
 
   // Wraps a submit: mirror the rules, refuse before the request, then place the API's own refusals under the same
   // fields, and confirm the save in the toast. Everything a form used to do by hand, done the same way every time.
-  function handle(submit: (values: Values, data: FormData) => Promise<ApiResult<T>>, onSuccess?: (data: T | null | undefined) => void) {
+  // A submit that returns null took the values and sent nothing (a form that asks once more before it acts), so
+  // there is nothing to confirm and nothing to report.
+  function handle(submit: (values: Values, data: FormData) => Promise<ApiResult<T> | null>, onSuccess?: (data: T | null | undefined) => void) {
     return async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
@@ -93,6 +96,7 @@ export function useForm<T>({ fields, toField = {}, check, success }: FormOptions
       setBusy(true);
       const result = await submit(entered, data);
       setBusy(false);
+      if (result === null) return;
       if (!result.success) {
         const mapped = errorsFor(result, fields);
         const placed: Record<string, string> = {};
@@ -110,7 +114,7 @@ export function useForm<T>({ fields, toField = {}, check, success }: FormOptions
       }
       setErrors({});
       setFailure(null);
-      toast(typeof success === "function" ? success(result.data) : success);
+      if (success !== null) toast(typeof success === "function" ? success(result.data) : success);
       onSuccess?.(result.data);
     };
   }
@@ -164,4 +168,40 @@ export function FormFooter({
       </div>
     </>
   );
+}
+
+// A button that acts without a form: sending a draft on, retrying a PDF, publishing an issue, signing out. It has
+// no field to place a refusal under, so the reason goes to the toast and to the alert beside the button, and the
+// button owns its own busy state instead of every one of them keeping a flag and a copy of the same three lines.
+export function useAction() {
+  const v = useTranslations("validation");
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  // Success is null for a call that only reads: it fills the page rather than saving anything, so there is nothing
+  // to confirm.
+  async function run<T>(
+    call: () => Promise<ApiResult<T>>,
+    success: string | null,
+    onSuccess?: (data: T | null | undefined) => void,
+    // What to say when the API gives no reason of its own. A read that fails is not a save that failed, so the
+    // caller can word it for what it was doing.
+    fallback?: string,
+  ) {
+    setBusy(true);
+    setFailure(null);
+    const result = await call();
+    setBusy(false);
+    if (!result.success) {
+      const message = firstError(result, fallback ?? v("failed"));
+      setFailure(message);
+      toast(message, "error");
+      return;
+    }
+    if (success !== null) toast(success);
+    onSuccess?.(result.data);
+  }
+
+  return { busy, failure, run, reset: () => setFailure(null) };
 }

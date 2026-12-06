@@ -1306,7 +1306,8 @@
     "delegationTooLong": "التفويض يصل إلى {days} يوماً كحد أقصى.",
     "checkFields": "راجع الحقول المعلّمة",
     "failed": "الطلب اترفض. ما اتحفظش حاجة.",
-    "passwordsDiffer": "كلمتا المرور مش زي بعض."
+    "passwordsDiffer": "كلمتا المرور مش زي بعض.",
+    "confirmNotice": "لازم تأكد إنك فاهم التنبيه قبل ما تكمّل."
   },
   "quality": {
     "title": "الجودة",

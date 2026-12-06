@@ -1306,7 +1306,8 @@
     "delegationTooLong": "A delegation can last up to {days} days.",
     "checkFields": "Check the highlighted fields",
     "failed": "The request was refused. Nothing was saved.",
-    "passwordsDiffer": "The two passwords are not the same."
+    "passwordsDiffer": "The two passwords are not the same.",
+    "confirmNotice": "Confirm that you have read the notice before you continue."
   },
   "quality": {
     "title": "Quality",
