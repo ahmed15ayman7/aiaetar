@@ -163,11 +163,7 @@
     "applyNow": "Apply Now",
     "count": "{count} programs found",
     "activeFilters": "Active filters",
-    "clearFilters": "Clear",
-    "categoryWorkshop": "Workshops",
-    "hoursSuffix": "training hours",
-    "emptyPublished": "No programs are published on the site yet. They appear here as soon as they are approved and published from the dashboard.",
-    "unavailable": "The programs could not be loaded right now. Please try again shortly."
+    "clearFilters": "Clear"
   },
   "certifications": {
     "pageBadge": "Our Credentials",

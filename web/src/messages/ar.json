@@ -163,11 +163,7 @@
     "applyNow": "تقدّم الآن",
     "count": "{count} برنامج",
     "activeFilters": "الفلاتر النشطة",
-    "clearFilters": "مسح",
-    "categoryWorkshop": "ورش عمل",
-    "hoursSuffix": "ساعة تدريبية",
-    "emptyPublished": "مفيش برامج منشورة على الموقع دلوقتي. البرامج بتظهر هنا أول ما تتاعتمد وتتنشر من لوحة التحكم.",
-    "unavailable": "مش قادرين نجيب البرامج دلوقتي. جرّب تاني بعد شوية."
+    "clearFilters": "مسح"
   },
   "certifications": {
     "pageBadge": "اعتماداتنا",
