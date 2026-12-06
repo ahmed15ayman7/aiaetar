@@ -14,7 +14,8 @@
     "contact": "Contact",
     "enroll": "Enroll Now",
     "verify": "Verify Certificate",
-    "gallery": "Gallery"
+    "gallery": "Gallery",
+    "magazine": "Magazine"
   },
   "language": {
     "label": "Language",
@@ -234,12 +235,84 @@
     "readNow": "Read Now",
     "downloadCount": "downloads",
     "items": [
-      { "id": "r1", "type": "pdf", "en": { "title": "Tourism & Hospitality Competency Framework 2026", "excerpt": "A practical framework mapping 32 core competencies for hospitality, tourism, engineering, and quality professionals — aligned with international standards." }, "ar": { "title": "إطار كفاءات السياحة والضيافة 2026", "excerpt": "إطار عملي يحدد 32 كفاءة جوهرية للمهنيين في الضيافة والسياحة والهندسة والجودة — متوافق مع المعايير الدولية." }, "downloads": 1284 },
-      { "id": "r2", "type": "article", "en": { "title": "Applied Diploma vs Short Course: Which Path is Right for You?", "excerpt": "A practical guide comparing Applied Diplomas and Short Courses — helping professionals choose the right programme for their career stage and goals." }, "ar": { "title": "الدبلوم التطبيقي أم الدورة القصيرة: أيهما يناسبك؟", "excerpt": "دليل عملي يقارن بين الدبلومات التطبيقية والدورات القصيرة — لمساعدة المهنيين على اختيار البرنامج المناسب لمرحلتهم المهنية." }, "downloads": 876 },
-      { "id": "r3", "type": "video", "en": { "title": "Masterclass: Hotel Engineering & Maintenance Management", "excerpt": "A 90-minute masterclass covering MEP systems, BMS, low current infrastructure, and preventive maintenance strategy for hotel engineering teams." }, "ar": { "title": "ماستركلاس: هندسة الفنادق وإدارة الصيانة", "excerpt": "ماستركلاس 90 دقيقة يغطي أنظمة MEP والBMS والبنية التحتية للتيار الخفيف واستراتيجية الصيانة الوقائية لفرق هندسة الفنادق." }, "downloads": 2107 },
-      { "id": "r4", "type": "pdf", "en": { "title": "ISO 9001 Internal Audit Checklist — Tourism & Training Edition", "excerpt": "A ready-to-use 72-point audit checklist aligned with ISO 9001:2015 requirements for tourism institutes and training organisations." }, "ar": { "title": "قائمة تدقيق داخلي ISO 9001 — نسخة السياحة والتدريب", "excerpt": "قائمة تدقيق جاهزة من 72 نقطة متوافقة مع متطلبات ISO 9001:2015 للمعاهد السياحية ومنظمات التدريب." }, "downloads": 3041 },
-      { "id": "r5", "type": "article", "en": { "title": "Low Current Systems in Hotels: A Technical Overview", "excerpt": "Comprehensive overview of fire alarm, CCTV, access control, and network infrastructure design and management in modern hotel buildings." }, "ar": { "title": "أنظمة التيار الخفيف في الفنادق: نظرة تقنية شاملة", "excerpt": "نظرة شاملة على تصميم وإدارة أنظمة الإنذار من الحريق والمراقبة والتحكم في الوصول والشبكات في المباني الفندقية الحديثة." }, "downloads": 590 },
-      { "id": "r6", "type": "video", "en": { "title": "Webinar: Leadership Excellence in Tourism & Hospitality", "excerpt": "Expert panel on strategic leadership, change management, and building high-performance teams in tourism and hospitality organisations." }, "ar": { "title": "ندوة إلكترونية: التميز القيادي في السياحة والضيافة", "excerpt": "نقاش مع خبراء حول القيادة الاستراتيجية وإدارة التغيير وبناء فرق عالية الأداء في منظمات السياحة والضيافة." }, "downloads": 1452 }
+      {
+        "id": "r1",
+        "type": "pdf",
+        "en": {
+          "title": "Tourism & Hospitality Competency Framework 2026",
+          "excerpt": "A practical framework mapping 32 core competencies for hospitality, tourism, engineering, and quality professionals — aligned with international standards."
+        },
+        "ar": {
+          "title": "إطار كفاءات السياحة والضيافة 2026",
+          "excerpt": "إطار عملي يحدد 32 كفاءة جوهرية للمهنيين في الضيافة والسياحة والهندسة والجودة — متوافق مع المعايير الدولية."
+        },
+        "downloads": 1284
+      },
+      {
+        "id": "r2",
+        "type": "article",
+        "en": {
+          "title": "Applied Diploma vs Short Course: Which Path is Right for You?",
+          "excerpt": "A practical guide comparing Applied Diplomas and Short Courses — helping professionals choose the right programme for their career stage and goals."
+        },
+        "ar": {
+          "title": "الدبلوم التطبيقي أم الدورة القصيرة: أيهما يناسبك؟",
+          "excerpt": "دليل عملي يقارن بين الدبلومات التطبيقية والدورات القصيرة — لمساعدة المهنيين على اختيار البرنامج المناسب لمرحلتهم المهنية."
+        },
+        "downloads": 876
+      },
+      {
+        "id": "r3",
+        "type": "video",
+        "en": {
+          "title": "Masterclass: Hotel Engineering & Maintenance Management",
+          "excerpt": "A 90-minute masterclass covering MEP systems, BMS, low current infrastructure, and preventive maintenance strategy for hotel engineering teams."
+        },
+        "ar": {
+          "title": "ماستركلاس: هندسة الفنادق وإدارة الصيانة",
+          "excerpt": "ماستركلاس 90 دقيقة يغطي أنظمة MEP والBMS والبنية التحتية للتيار الخفيف واستراتيجية الصيانة الوقائية لفرق هندسة الفنادق."
+        },
+        "downloads": 2107
+      },
+      {
+        "id": "r4",
+        "type": "pdf",
+        "en": {
+          "title": "ISO 9001 Internal Audit Checklist — Tourism & Training Edition",
+          "excerpt": "A ready-to-use 72-point audit checklist aligned with ISO 9001:2015 requirements for tourism institutes and training organisations."
+        },
+        "ar": {
+          "title": "قائمة تدقيق داخلي ISO 9001 — نسخة السياحة والتدريب",
+          "excerpt": "قائمة تدقيق جاهزة من 72 نقطة متوافقة مع متطلبات ISO 9001:2015 للمعاهد السياحية ومنظمات التدريب."
+        },
+        "downloads": 3041
+      },
+      {
+        "id": "r5",
+        "type": "article",
+        "en": {
+          "title": "Low Current Systems in Hotels: A Technical Overview",
+          "excerpt": "Comprehensive overview of fire alarm, CCTV, access control, and network infrastructure design and management in modern hotel buildings."
+        },
+        "ar": {
+          "title": "أنظمة التيار الخفيف في الفنادق: نظرة تقنية شاملة",
+          "excerpt": "نظرة شاملة على تصميم وإدارة أنظمة الإنذار من الحريق والمراقبة والتحكم في الوصول والشبكات في المباني الفندقية الحديثة."
+        },
+        "downloads": 590
+      },
+      {
+        "id": "r6",
+        "type": "video",
+        "en": {
+          "title": "Webinar: Leadership Excellence in Tourism & Hospitality",
+          "excerpt": "Expert panel on strategic leadership, change management, and building high-performance teams in tourism and hospitality organisations."
+        },
+        "ar": {
+          "title": "ندوة إلكترونية: التميز القيادي في السياحة والضيافة",
+          "excerpt": "نقاش مع خبراء حول القيادة الاستراتيجية وإدارة التغيير وبناء فرق عالية الأداء في منظمات السياحة والضيافة."
+        },
+        "downloads": 1452
+      }
     ]
   },
   "contact": {

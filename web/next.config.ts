@@ -5,7 +5,7 @@ const csp = [
   // Pages are rendered ahead of time, so they cannot carry a per-request nonce; inline scripts stay allowed, but nothing from another origin runs.
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://picsum.photos https://fastly.picsum.photos https://images.unsplash.com https://res.cloudinary.com",
+  "img-src 'self' data: blob: https://picsum.photos https://fastly.picsum.photos https://images.unsplash.com https://res.cloudinary.com https://api.aiaetar.com",
   "font-src 'self' data:",
   "connect-src 'self'",
   "frame-src https://www.google.com",

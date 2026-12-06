@@ -17,6 +17,7 @@ const quickLinks = [
   { href: "/certifications", key: "certifications" },
   { href: "/trainers",       key: "trainers" },
   { href: "/resources",      key: "resources" },
+  { href: "/magazine",       key: "magazine" },
   { href: "/verify",         key: "verify" },
   { href: "/gallery",        key: "gallery" },
   { href: "/contact",        key: "contact" },
