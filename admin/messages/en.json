@@ -909,14 +909,24 @@
     "category": "Category",
     "description": "Description",
     "amount": "Amount",
+    "dueAt": "Due",
     "paidAt": "Paid",
+    "statusLabel": "Status",
+    "empty": "No expense matches these filters.",
     "status": {
       "Paid": "Paid",
       "Scheduled": "Scheduled",
       "Overdue": "Overdue"
     },
-    "paidTotal": "Paid: EGP {total}",
-    "statusLabel": "Status"
+    "categories": {
+      "Venue": "Venue and training",
+      "Printing": "Printing",
+      "Marketing": "Marketing",
+      "Hosting": "Hosting",
+      "Salaries": "Salaries",
+      "Equipment": "Equipment",
+      "Other": "Other"
+    }
   },
   "library": {
     "title": "Library",
@@ -926,11 +936,15 @@
     "pages": "{count} pages",
     "readerEmpty": "Pick a document from the grid and it opens here in the reader.",
     "kinds": {
-      "دليل": "Guide",
-      "نموذج": "Form",
-      "سياسة": "Policy",
-      "تقرير": "Report"
-    }
+      "Guide": "Guide",
+      "Policy": "Policy",
+      "Form": "Form",
+      "Report": "Report"
+    },
+    "count": "{count} documents",
+    "empty": "Nothing in the library yet.",
+    "loadFailed": "The library could not be read just now.",
+    "openInTab": "Open in a new tab"
   },
   "reports": {
     "title": "Reports",
