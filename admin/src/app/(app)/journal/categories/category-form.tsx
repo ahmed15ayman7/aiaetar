@@ -14,7 +14,6 @@ export type Category = { id?: string; slug?: string; name?: string; nameAr?: str
 // once the category exists, because published links carry it.
 export function CategoryForm({ category }: { category?: Category }) {
   const t = useTranslations("journal.categoryForm");
-  const common = useTranslations("common");
   const router = useRouter();
   const editing = Boolean(category?.id);
 

@@ -1280,5 +1280,45 @@
     "delegationTooLong": "A delegation can last up to {days} days.",
     "checkFields": "Check the highlighted fields",
     "failed": "The request was refused. Nothing was saved."
+  },
+  "quality": {
+    "title": "Quality",
+    "subtitle": "Reports sent from the public verification page, and the log of every check on a certificate.",
+    "reports": "Reports from the public page",
+    "openCount": "{count} waiting",
+    "reportsEmpty": "No reports have been sent.",
+    "loadFailed": "This could not be read just now. Nothing shown here is a count of zero.",
+    "log": "Verification log (CERT-F09)",
+    "logEmpty": "No checks have been made yet.",
+    "open": "Open",
+    "reportDetail": "The report",
+    "col": {
+      "name": "Name",
+      "organization": "Organization",
+      "tried": "What they tried",
+      "status": "Status",
+      "at": "When",
+      "open": "",
+      "email": "Email",
+      "note": "What they wrote"
+    },
+    "status": {
+      "New": "Waiting",
+      "Reviewed": "Reviewed"
+    },
+    "result": {
+      "Valid": "Valid",
+      "Expired": "Expired",
+      "Suspended": "Suspended",
+      "Revoked": "Revoked",
+      "OlderVersion": "Older version",
+      "NotFound": "Not found"
+    },
+    "nameMismatch": "Name did not match",
+    "reviewNote": "What you found",
+    "reviewNoteHint": "Recorded against your name; up to 1000 characters.",
+    "review": "Close the report",
+    "reviewAgain": "Update the note",
+    "reviewed": "The report was closed and the note recorded."
   }
 }
