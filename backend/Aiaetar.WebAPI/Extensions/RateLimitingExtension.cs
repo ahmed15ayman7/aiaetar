@@ -58,9 +58,9 @@ public static class RateLimitingExtension
         return services;
     }
 
-    // RemoteIpAddress is the real client only because UseForwardedHeaders runs first (behind Coolify's proxy).
+    // The visitor, not the container: ClientAddress explains why those are different for the site's own calls.
     private static string ClientKey(HttpContext context) =>
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        ClientAddress.Resolve(context) ?? "unknown";
 
     private static FixedWindowRateLimiterOptions Window(int permitLimit, int windowSeconds) => new()
     {

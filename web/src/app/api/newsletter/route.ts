@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { callerHeaders } from "@/lib/backend";
+
 // The newsletter, wired to the system's own double opt-in: this only records the request, and nothing is sent to the
 // address until the link in the confirmation email is opened. The site keeps no list of its own.
 //
@@ -16,7 +18,8 @@ export async function POST(request: Request) {
   try {
     response = await fetch(`${BASE}/api/v1/public/magazine/subscriptions`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      // The subscribe endpoint is rate limited per address, and this app calls it from its own container.
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...(await callerHeaders()) },
       body: JSON.stringify({ email }),
       cache: "no-store",
     });
