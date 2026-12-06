@@ -16,15 +16,11 @@ public static class RoleTemplates
 
     public static readonly IReadOnlyList<RoleTemplate> All =
     [
-        // Approves and confirms payments but never prepares drafts, so preparing and approving stay separate.
-        new(Ceo, "Chief Executive Officer", "المدير التنفيذي",
-        [
-            PeopleView, PeopleViewSensitive, PeopleManage, ProgramsManage, FacilitiesView, FacilitiesManage, BadgesView, BadgesApprove, DocumentsView, DocumentsApprove, PaymentsConfirm,
-            CertificatesView, CertificatesApprove, CertificatesRevoke, CertificatesDelegate,
-            QualityView, ReportsView, ReportsExport, AuditView,
-            UsersManage, UsersGrantSensitive, SettingsManage,
-            MagazineEdit, MagazinePublish, ContentManage, InboxView,
-        ]),
+        // The executive director runs the institute and is closed out of nothing: the top role holds the whole catalog,
+        // computed from it rather than listed, so a permission added later is in this role without anyone remembering.
+        // Every other role keeps its separation, and the tests hold that line: only this role may both prepare and
+        // approve the same record.
+        new(Ceo, "Chief Executive Officer", "المدير التنفيذي", Permissions.All.Select(p => p.Code).ToHashSet()),
         new(EducationManager, "Head of Education and Qualification", "مدير قطاع التعليم والتأهيل",
             [PeopleView, PeopleManage, ProgramsManage, FacilitiesView, FacilitiesManage, BadgesView, DocumentsView, CertificatesView, QualityView, ReportsView, InboxView]),
         new(CertificatesOfficer, "Certificates Officer", "مسؤول الشهادات",

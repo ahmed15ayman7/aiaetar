@@ -37,13 +37,34 @@ public class PermissionCalculatorTests
         result.Should().BeEmpty();
     }
 
+    // The top role runs the institute and is closed out of nothing. It is computed from the catalog, so a permission
+    // added later is in it without anyone editing this list.
     [Fact]
-    public void Ceo_cannot_prepare_drafts_so_preparing_and_approving_stay_separate()
+    public void The_top_role_holds_the_whole_permission_catalog()
     {
-        var ceo = RoleTemplates.PermissionsOf(RoleTemplates.Ceo);
+        RoleTemplates.PermissionsOf(RoleTemplates.Ceo)
+            .Should().BeEquivalentTo(Permissions.All.Select(p => p.Code));
+    }
 
-        ceo.Should().Contain(Permissions.CertificatesApprove);
-        ceo.Should().NotContain(Permissions.CertificatesDraft);
+    // Separation of duties still holds everywhere else: the role that prepares a record is never the role that
+    // approves it, except at the top. This is the rule the CEO's exemption must not erode.
+    [Fact]
+    public void Only_the_top_role_may_both_prepare_and_approve()
+    {
+        (string Draft, string Approve)[] pairs =
+        [
+            (Permissions.CertificatesDraft, Permissions.CertificatesApprove),
+            (Permissions.DocumentsDraft, Permissions.DocumentsApprove),
+            (Permissions.BadgesDraft, Permissions.BadgesApprove),
+        ];
+
+        foreach (var role in RoleTemplates.All.Where(r => r.Name != RoleTemplates.Ceo))
+        foreach (var (draft, approve) in pairs)
+        {
+            var permissions = RoleTemplates.PermissionsOf(role.Name);
+            (permissions.Contains(draft) && permissions.Contains(approve))
+                .Should().BeFalse($"{role.Name} must not both prepare and approve");
+        }
     }
 
     [Theory]

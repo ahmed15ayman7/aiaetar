@@ -115,11 +115,12 @@ public class RoleMatrixTests
         using (var anonFile = await client.GetRawAsync($"{Api}/files/{fileId}", null))
             Expect("anonymous", "downloads a file by id without a token", HttpStatusCode.Unauthorized, anonFile.StatusCode);
 
-        // Approvers: a preparer never approves; the CEO (approver) holds no drafting right, so cannot prepare then approve.
+        // Separation of duties: a preparer never approves. The top role is the one exception, by the owner's decision:
+        // the executive director is closed out of nothing, so it may prepare and approve the same record.
         var (preparerApprove, _) = await client.SendAsync(HttpMethod.Post, $"{Api}/documents/{docId}/approve", new { twoFactorCode = CertificateLifecycleTests.CeoCode() }, officer);
         Expect(RoleTemplates.CertificatesOfficer, "approves the document it prepared", HttpStatusCode.Forbidden, preparerApprove);
         var (ceoDraft, _) = await client.SendAsync(HttpMethod.Post, $"{Api}/documents", new { kind = "InternalAudit", facilityId, sourceFileId = fileId }, tokens[RoleTemplates.Ceo]);
-        Expect(RoleTemplates.Ceo, "prepares a document (so could approve its own)", HttpStatusCode.Forbidden, ceoDraft);
+        Expect(RoleTemplates.Ceo, "prepares a document (the top role may prepare and approve)", HttpStatusCode.OK, ceoDraft);
 
         // 3. National ID: only roles holding people.view_sensitive can reveal it; the plain person record never carries it.
         var (_, people) = await client.SendAsync(HttpMethod.Get, $"{Api}/people?pageSize=1", token: tokens[RoleTemplates.EducationManager]);
