@@ -329,7 +329,9 @@ public class AuthService(
         var account = Uri.EscapeDataString(user.Email ?? user.Id.ToString());
         return ServiceResult<TwoFactorSetupDto>.Ok(new TwoFactorSetupDto
         {
-            SharedKey = string.Join(' ', key!.Chunk(4).Select(c => new string(c))).ToLowerInvariant(),
+            // The same characters the URI carries, grouped in fours for reading aloud: the printed key and the QR must
+            // never look like two different secrets.
+            SharedKey = string.Join(' ', key!.Chunk(4).Select(c => new string(c))),
             AuthenticatorUri = $"otpauth://totp/{issuer}:{account}?secret={key}&issuer={issuer}&digits=6",
         });
     }

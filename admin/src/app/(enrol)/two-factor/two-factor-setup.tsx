@@ -10,6 +10,11 @@ import { api } from "@/lib/api";
 
 type Setup = { sharedKey: string; authenticatorUri: string };
 
+// A page cannot tell whether an authenticator app is installed, so there is no automatic redirect to fake: the store
+// listing for the platform is offered next to the handoff, and the key stays readable for anyone who won't install one.
+const PLAY_STORE = "https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2";
+const APP_STORE = "https://apps.apple.com/app/google-authenticator/id388497605";
+
 export function TwoFactorSetup() {
   const t = useTranslations("twoFactor");
   const auth = useTranslations("auth");
@@ -20,6 +25,14 @@ export function TwoFactorSetup() {
   const [codes, setCodes] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [storeUrl, setStoreUrl] = useState<string | null>(null);
+
+  // Read after mount, not during render: the server has no user agent to branch on and would hydrate a mismatch.
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    const isIos = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    setStoreUrl(isIos ? APP_STORE : PLAY_STORE);
+  }, []);
 
   useEffect(() => {
     api.get<Setup>("auth/2fa/setup").then(async (result) => {
@@ -69,6 +82,11 @@ export function TwoFactorSetup() {
           {/* One device only: hand the account straight to the authenticator app instead of asking for a scan. */}
           <a href={setup.authenticatorUri} className={`${buttonClass("primary")} self-center`}>{t("addToApp")}</a>
           <p className="text-center text-xs text-ink-muted">{t("handoffCaveat")}</p>
+          {storeUrl ? (
+            <a href={storeUrl} target="_blank" rel="noopener noreferrer" className="self-center text-sm text-navy underline">
+              {t("getApp")}
+            </a>
+          ) : null}
           {/* A data URI made in the browser: next/image has nothing to optimise here. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {qr ? <img src={qr} alt="" width={200} height={200} className="self-center rounded-md" /> : null}
