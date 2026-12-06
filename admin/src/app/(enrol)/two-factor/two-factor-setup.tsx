@@ -80,11 +80,11 @@ export function TwoFactorSetup() {
         <>
           <p className="text-sm text-ink-muted">{t("scan")}</p>
           {/* One device only: hand the account straight to the authenticator app instead of asking for a scan. */}
-          <a href={setup.authenticatorUri} className={`${buttonClass("primary")} self-center`}>{t("addToApp")}</a>
+          <a href={setup.authenticatorUri} className={`${buttonClass("outline")} self-center`}>{t("addToApp")}</a>
           <p className="text-center text-xs text-ink-muted">{t("handoffCaveat")}</p>
           {storeUrl ? (
             <a href={storeUrl} target="_blank" rel="noopener noreferrer" className="self-center text-sm text-navy underline">
-              {t("getApp")}
+              {t("getApp")} <bdi className="whitespace-nowrap">Google Authenticator</bdi>
             </a>
           ) : null}
           {/* A data URI made in the browser: next/image has nothing to optimise here. */}
