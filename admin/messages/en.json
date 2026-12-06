@@ -56,7 +56,10 @@
     "emailHint": "The address your account was created with.",
     "passwordHint": "The password you set for this account.",
     "codeHint": "6 digits from your authenticator app. Spaces are allowed, the way the app shows them.",
-    "recoveryHint": "One of the recovery codes you saved when you turned two-factor on."
+    "recoveryHint": "One of the recovery codes you saved when you turned two-factor on.",
+    "confirmHint": "Type the same password again.",
+    "passwordSaved": "Your password was saved.",
+    "requestFailed": "The request could not be sent. Try again."
   },
   "twoFactor": {
     "title": "Set up two-step verification",
@@ -865,7 +868,15 @@
       "filesNote": "The cover, the PDF and the page images are files, and uploading them needs an upload endpoint the API does not have yet; an issue cannot be scheduled or published without its PDF.",
       "save": "Save",
       "create": "Create the issue",
-      "monthLabel": "Month"
+      "monthLabel": "Month",
+      "saved": "Issue saved.",
+      "created": "Issue created.",
+      "numberHint": "The printed issue number; one issue per number.",
+      "yearHint": "Between 2000 and 2100.",
+      "monthHint": "One issue per month.",
+      "titleHint": "Shown on the cover and in the issue list.",
+      "titleArHint": "Shown to readers using the Arabic interface.",
+      "coverTopicHint": "The line on the cover; up to 300 characters."
     },
     "issueAction": {
       "schedule": "Schedule",
@@ -926,7 +937,11 @@
       "decide": "Record the decision",
       "issue": "Issue",
       "chooseIssue": "Choose the issue",
-      "schedule": "Schedule into an issue"
+      "schedule": "Schedule into an issue",
+      "decided": "The decision was recorded and the writer can see it.",
+      "scheduled": "The piece was put in the issue and the article created.",
+      "decisionHint": "The writer sees this stage behind their private link.",
+      "issueHint": "The issue the article will be created in."
     },
     "categoryForm": {
       "slug": "Slug",
@@ -1186,7 +1201,12 @@
     "invitation": "Invitation",
     "resend": "Send it again",
     "resent": "Sent",
-    "resendFailed": "Couldn't send"
+    "resendFailed": "Couldn't send",
+    "fullNameHint": "The name as it appears in the staff list.",
+    "fullNameArHint": "Optional; shown in the Arabic interface.",
+    "emailHint": "The invitation link goes here, so check it before sending.",
+    "roleHint": "The role decides what the account can open.",
+    "languageHint": "The language the interface opens in for them."
   },
   "auditPage": {
     "subtitle": "Every change and sign-in, newest first. The log cannot be edited. Sensitive values are masked.",
@@ -1279,7 +1299,8 @@
     "endInPast": "The end can't be in the past.",
     "delegationTooLong": "A delegation can last up to {days} days.",
     "checkFields": "Check the highlighted fields",
-    "failed": "The request was refused. Nothing was saved."
+    "failed": "The request was refused. Nothing was saved.",
+    "passwordsDiffer": "The two passwords are not the same."
   },
   "quality": {
     "title": "Quality",
