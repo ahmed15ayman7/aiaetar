@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 
 using Aiaetar.WebAPI.Tests.Common;
 
@@ -49,6 +50,28 @@ public class UsersControllerTests
 
         status.Should().Be(HttpStatusCode.OK);
         body["data"]!["effectivePermissions"]!.AsArray().Select(p => p!.GetValue<string>()).Should().Contain("reports.export");
+    }
+
+    [Fact]
+    public async Task A_role_change_takes_effect_on_the_next_read_without_a_cache_delete()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        var (editor, _) = await client.LoginAsync("editor@dev.aiaetar.local");
+
+        // This read caches the editor's permission set, the way a deploy finds it.
+        var (_, before) = await client.SendAsync(HttpMethod.Get, "/api/v1/auth/me", token: editor);
+        var id = before["data"]!["id"]!.GetValue<string>();
+        Permissions(before).Should().NotContain("users.manage");
+
+        var (updated, _) = await client.SendAsync(HttpMethod.Put, $"{Users}/{id}",
+            new { fullName = "Editor One", fullNameAr = "محرر أول", role = "it_admin", preferredLanguage = "ar", isActive = true }, ceo);
+        updated.Should().Be(HttpStatusCode.OK);
+
+        // The next read is the new role's, with nothing deleted by hand.
+        var (_, after) = await client.SendAsync(HttpMethod.Get, "/api/v1/auth/me", token: editor);
+        Permissions(after).Should().Contain("users.manage");
     }
 
     [Fact]
@@ -104,6 +127,9 @@ public class UsersControllerTests
         refresh.Should().Be(HttpStatusCode.Unauthorized);
         me.Should().Be(HttpStatusCode.Unauthorized);
     }
+
+    private static IEnumerable<string> Permissions(JsonNode body) =>
+        body["data"]!["permissions"]!.AsArray().Select(p => p!.GetValue<string>());
 
     private static async Task<string> IdOfAsync(HttpClient client, string access, string role)
     {

@@ -81,6 +81,8 @@ builder.Services.AddScoped<IAuditContext, HttpAuditContext>();
 builder.Services.AddDbContext<AiaetarDbContext>(options => options.UseNpgsql(connectionString));
 
 builder.Services.AddCaching(builder.Configuration, out var redis);
+// Permission sets are cached per user in Redis; a deploy can change the role templates, so they are cleared on boot.
+builder.Services.AddHostedService<PermissionCachePurger>();
 builder.Services.AddDataProtection()
     .SetApplicationName("Aiaetar")
     .PersistKeysToStackExchangeRedis(redis, "aiaetar-dataprotection-keys");
