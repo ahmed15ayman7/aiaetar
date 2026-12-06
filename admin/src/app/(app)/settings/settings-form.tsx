@@ -92,7 +92,7 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
       {settings.isStored ? null : <Alert tone="info">{t("defaultsInUse")}</Alert>}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title={t("identity")}>
@@ -112,7 +112,7 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
       {failure ? <Alert>{failure}</Alert> : null}
       {saved ? <Alert tone="success">{t("saved")}</Alert> : null}
       <div className="flex justify-end">
-        <Button type="submit" disabled={busy}>{busy ? common("saving") : t("save")}</Button>
+        <Button type="submit" disabled={busy}>{busy ? t("saving") : t("save")}</Button>
       </div>
     </form>
   );
