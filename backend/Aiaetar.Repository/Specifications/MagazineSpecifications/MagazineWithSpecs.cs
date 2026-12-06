@@ -101,6 +101,9 @@ public class MagazineArticleWithSpecs : BaseSpecification<MagazineArticle>
             && (f.Status == null || x.Status == f.Status)
             && (!f.PublishedOnly || x.Status == MagazineArticleStatus.Published)
             && (f.Search == null || x.Title.Contains(f.Search) || x.Author.Contains(f.Search) || x.Summary!.Contains(f.Search));
+
+    // Is this slug already taken by an article? No includes: the caller only needs to know whether a row matches.
+    public static MagazineArticleWithSpecs SlugTaken(string slug) => new(x => x.Slug.ToLower() == slug.ToLower(), withIssue: false);
 }
 
 public sealed record MagazineArticleListFilter(Guid? IssueId, Guid? CategoryId, MagazineArticleStatus? Status, bool PublishedOnly, string? Search);
@@ -121,4 +124,32 @@ public class PublishedArticleAssetSpecs : BaseSpecification<MagazineArticle>
     public PublishedArticleAssetSpecs(Guid fileId)
         : base(x => x.Status == MagazineArticleStatus.Published && x.ImageFileId == fileId)
     { }
+}
+
+// Subscribers are looked up by one of their three hashed tokens. Each lookup is a filtered query on an indexed
+// column; loading the subscriber table into memory to find one row got slower with every subscriber.
+public class MagazineSubscriberWithSpecs : BaseSpecification<MagazineSubscriber>
+{
+    private MagazineSubscriberWithSpecs(System.Linq.Expressions.Expression<Func<MagazineSubscriber, bool>> criteria)
+        : base(criteria)
+    {
+    }
+
+    public static MagazineSubscriberWithSpecs ByEmailHash(string emailHash) => new(x => x.EmailHash == emailHash);
+
+    public static MagazineSubscriberWithSpecs ByConfirmToken(string tokenHash) => new(x => x.ConfirmTokenHash == tokenHash);
+
+    public static MagazineSubscriberWithSpecs ByUnsubscribeToken(string tokenHash) => new(x => x.UnsubscribeTokenHash == tokenHash);
+}
+
+// A slug has to be free before a category or an article can take it. One question per candidate, answered by the
+// database, instead of every category and every article loaded to answer it here.
+public class MagazineCategoryWithSpecs : BaseSpecification<MagazineCategory>
+{
+    private MagazineCategoryWithSpecs(System.Linq.Expressions.Expression<Func<MagazineCategory, bool>> criteria)
+        : base(criteria)
+    {
+    }
+
+    public static MagazineCategoryWithSpecs BySlug(string slug) => new(x => x.Slug.ToLower() == slug.ToLower());
 }

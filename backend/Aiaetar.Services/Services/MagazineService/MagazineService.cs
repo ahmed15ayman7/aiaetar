@@ -585,30 +585,29 @@ public partial class MagazineService(
         return TimeZoneInfo.ConvertTimeToUtc(unspecified, zone);
     }
 
+    // Asking the database whether one slug is taken, rather than loading every category and every article on each
+    // save. Usually one question; a second only when the first answer is yes.
     private async Task<string> UniqueCategorySlugAsync(string candidate)
     {
         var baseSlug = Slugify(candidate) ?? "category";
-        var existing = await unitOfWork.Repository<MagazineCategory, Guid>().ListAllAsync();
-        return Unique(baseSlug, existing.Select(c => c.Slug));
+        var repo = unitOfWork.Repository<MagazineCategory, Guid>();
+        for (var i = 1; ; i++)
+        {
+            var slug = i == 1 ? baseSlug : $"{baseSlug}-{i}";
+            if (await repo.CountWithSpecAsync(MagazineCategoryWithSpecs.BySlug(slug)) == 0)
+                return slug;
+        }
     }
 
     private async Task<string> UniqueArticleSlugAsync(string candidate)
     {
         var baseSlug = Slugify(candidate) ?? "article";
-        var existing = await unitOfWork.Repository<MagazineArticle, Guid>().ListAllAsync();
-        return Unique(baseSlug, existing.Select(a => a.Slug));
-    }
-
-    private static string Unique(string baseSlug, IEnumerable<string> taken)
-    {
-        var used = taken.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (!used.Contains(baseSlug))
-            return baseSlug;
-        for (var i = 2; ; i++)
+        var repo = unitOfWork.Repository<MagazineArticle, Guid>();
+        for (var i = 1; ; i++)
         {
-            var candidate = $"{baseSlug}-{i}";
-            if (!used.Contains(candidate))
-                return candidate;
+            var slug = i == 1 ? baseSlug : $"{baseSlug}-{i}";
+            if (await repo.CountWithSpecAsync(MagazineArticleWithSpecs.SlugTaken(slug)) == 0)
+                return slug;
         }
     }
 
