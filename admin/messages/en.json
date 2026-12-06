@@ -1280,7 +1280,21 @@
     "none": "Nothing is waiting for you.",
     "certificates": "Certificates awaiting your approval",
     "documents": "Documents awaiting approval",
-    "emails": "Emails that failed to send"
+    "emails": "Emails that failed to send",
+    "types": {
+      "certificate.submitted": "A draft is waiting for your approval: {name} ({serial}).",
+      "certificate.returned": "A draft came back to you: {name} ({serial}). {reason}",
+      "document.submitted": "A document is waiting for your approval: {title} ({name}).",
+      "badge.submitted": "A badge is waiting for your approval: {name}.",
+      "payment.receipt-submitted": "A transfer receipt needs confirming: {name} ({cohort}), {amount}.",
+      "magazine.submission-received": "A new article arrived: {title} ({tracking}) from {name}.",
+      "magazine.submission-revised": "A new version of {tracking} arrived: {title}.",
+      "verification.report-received": "A certificate was reported as not verifying: {name} tried {tried}.",
+      "certificate.bulk-issue-finished": "Your bulk issue finished: {count} issued, {failed} failed.",
+      "notification.email-gave-up": "An email gave up sending: {template}."
+    },
+    "markAll": "Mark all read",
+    "registers": "Also waiting in the registers"
   },
   "table": {
     "columns": "Columns",
