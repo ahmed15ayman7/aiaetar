@@ -190,7 +190,7 @@ public class CertificateService(
             : Snapshot(person!, enrollment, dto.Fields, dto.EligibilityConfirmed, callerId, now);
         version.Number = 1;
         certificate.Versions.Add(version);
-        certificate.Events.Add(Event(CertificateEventType.Drafted, callerId, now, 1));
+        certificate.Events.Add(Event(CertificateEventType.Drafted, callerId, now, 1, note: AttestationNote(template, dto.Fields)));
 
         await unitOfWork.Repository<Certificate, Guid>().AddAsync(certificate);
         await unitOfWork.SaveChangesAsync();
@@ -238,7 +238,7 @@ public class CertificateService(
         version.PreparedById = callerId;
         version.PreparedAt = now;
         version.UpdatedAt = now;
-        certificate.Events.Add(Event(CertificateEventType.Edited, callerId, now, version.Number));
+        certificate.Events.Add(Event(CertificateEventType.Edited, callerId, now, version.Number, note: AttestationNote(certificate.Template!, dto.Fields)));
         return await SaveAsync(certificate, localizer["Certificates.Updated"]);
     }
 
@@ -771,6 +771,19 @@ public class CertificateService(
 
     private Task ForgetVerificationAsync(Certificate certificate) =>
         certificate.VerifyCode is null ? Task.CompletedTask : cache.RemoveAsync(VerificationCacheKeys.Code(certificate.VerifyCode));
+
+    // What the issuer actually confirmed, in words, recorded on the certificate's own history so the audit log tells
+    // a program template apart from one that is not tied to a program. The two must never read the same: the first is
+    // an attendance and assessment claim (CERT-F02), the second is only an entitlement to the document.
+    private static string AttestationNote(CertificateTemplate template, IReadOnlyDictionary<string, string> fields)
+    {
+        if (template.RequiresEnrollment)
+            return "Eligibility: the holder attended, was assessed and earned this document (CERT-F02).";
+
+        var details = string.Join("; ", fields.Where(f => !string.IsNullOrWhiteSpace(f.Value)).Select(f => $"{f.Key}={f.Value}"));
+        return $"Eligibility: the holder is entitled to this document; {template.TypeCode} is not tied to a program or an assessment."
+            + (details.Length > 0 ? $" Stated on the document: {details}." : "");
+    }
 
     private static CertificateEvent Event(CertificateEventType type, Guid actorId, DateTime at, int? version, string? reason = null, string? note = null) =>
         new() { Type = type, ActorId = actorId, At = at, VersionNumber = version, Reason = reason, Note = note, CreatedAt = at, UpdatedAt = at };
