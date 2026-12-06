@@ -69,7 +69,7 @@ export function NotificationsBell({
 
   useEffect(() => {
     const connection = new HubConnectionBuilder()
-      .withUrl("/api/backend/notifications/in-app/hub", {
+      .withUrl("/api/backend/notifications/hub", {
         transport: HttpTransportType.ServerSentEvents | HttpTransportType.LongPolling,
       })
       .configureLogging(LogLevel.None)
@@ -91,7 +91,11 @@ export function NotificationsBell({
     };
   }, [t, toast]);
 
-  const total = unread + registers.reduce((sum, x) => sum + x.n, 0);
+  // The badge is the unread notifications, nothing else. The register rows below are the work still waiting (a
+  // certificate to approve, a document to approve, mail that gave up) and each of those now also raises a
+  // notification, so adding them would count the same item twice - one certificate awaiting approval showed as 2.
+  // The registers stay in the panel as links with their own counts; the badge answers "what has arrived".
+  const total = unread;
 
   async function open(item: BellItem) {
     if (!item.isRead) {

@@ -70,7 +70,7 @@ six hours by `InAppNotificationRetentionJob`.
 the bearer token, so the browser never holds one, and the JwtBearer events the API already configures check that the
 session is still open. A connection joins `user:{id}` and nothing else.
 
-The admin reaches it through the BFF (`/api/backend/notifications/in-app/hub`) with **server-sent events or long
+The admin reaches it through the BFF (`/api/backend/notifications/hub`) with **server-sent events or long
 polling**: the admin's CSP is `connect-src 'self'`, and a web socket cannot pass a Next.js route handler. This is the
 same choice `bulk-issue.tsx` already made, and it is why there is no token in the browser and no CSP change here.
 

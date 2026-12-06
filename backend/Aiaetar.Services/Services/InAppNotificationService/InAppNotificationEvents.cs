@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using Aiaetar.Data.Entities;
 using Aiaetar.Services.Authorization;
 
@@ -135,8 +137,31 @@ public static class InAppNotificationEvents
             ? $"{kind}:{id}:{moment.Ticks}"
             : $"{kind}:{id}";
 
-    private static IReadOnlyDictionary<string, string> Payload(params (string Key, string? Value)[] values) =>
-        values
+    // PayloadJson is varchar(2000) and some of these values are text a stranger typed (a reporter's name, the value
+    // they tried, the organization they named), so a long one could fail the save that raised the notification - and
+    // SQLite, which the tests run on, does not enforce the column, so no test would have caught it. 200 characters is
+    // more than a toast or a link needs.
+    private const int MaxPayloadValueLength = 200;
+
+    // And the whole thing has to fit even when every value is Arabic: serialized, non-Latin text becomes \uXXXX, six
+    // characters per character. So the values are shortened until the JSON itself fits, not only each value.
+    private const int MaxPayloadJsonLength = 1800;
+
+    private static IReadOnlyDictionary<string, string> Payload(params (string Key, string? Value)[] values)
+    {
+        var payload = values
             .Where(x => !string.IsNullOrWhiteSpace(x.Value))
-            .ToDictionary(x => x.Key, x => x.Value!);
+            .ToDictionary(x => x.Key, x => Truncate(x.Value!, MaxPayloadValueLength));
+
+        for (var cap = MaxPayloadValueLength; cap > 8; cap /= 2)
+        {
+            if (JsonSerializer.Serialize(payload).Length <= MaxPayloadJsonLength)
+                return payload;
+            payload = payload.ToDictionary(x => x.Key, x => Truncate(x.Value, cap));
+        }
+        return payload;
+    }
+
+    private static string Truncate(string value, int length) =>
+        value.Length <= length ? value : value[..length];
 }

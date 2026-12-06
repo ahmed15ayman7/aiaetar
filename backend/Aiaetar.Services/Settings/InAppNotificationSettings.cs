@@ -14,8 +14,4 @@ public class InAppNotificationSettings
     // An unread one is kept longer: nobody should open the bell after a fortnight away and find it empty.
     [Range(1, 3650)]
     public int UnreadRetentionDays { get; set; } = 90;
-
-    // What the bell shows at once, and the largest page the API accepts.
-    [Range(5, 100)]
-    public int PageSize { get; set; } = 20;
 }

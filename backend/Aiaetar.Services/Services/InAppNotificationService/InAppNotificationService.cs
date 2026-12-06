@@ -33,33 +33,44 @@ public class InAppNotificationService(
     private InAppNotificationSettings Settings => settings.Value;
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 
+    // A notification is a courtesy, never a precondition: nothing it does may fail the certificate, the payment, the
+    // return or the submission that raised it. The rows go into the caller's own SaveChanges, so this whole body is
+    // guarded, not only the push in PublishAsync - a long payload, a permission lookup or a dedupe read that throws
+    // here would otherwise take the business write down with it.
     public async Task QueueAsync(InAppNotificationRequest request, CancellationToken cancellationToken = default)
     {
-        var recipients = await ResolveAsync(request.Audience, cancellationToken);
-        if (recipients.Count == 0)
-            return;
-
-        // "Already told them?": a retried action looks here first and adds nothing.
-        var already = (await unitOfWork.Repository<InAppNotification, Guid>()
-                .ListAllWithSpecAsync(InAppNotificationWithSpecs.ByDedupeKey(request.DedupeKey, recipients)))
-            .Select(x => x.UserId)
-            .ToHashSet();
-
-        var payload = request.Payload is { Count: > 0 } values ? JsonSerializer.Serialize(values, Json) : null;
-        var now = Now;
-        foreach (var userId in recipients.Where(x => !already.Contains(x)))
+        try
         {
-            var notification = new InAppNotification
+            var recipients = await ResolveAsync(request.Audience, cancellationToken);
+            if (recipients.Count == 0)
+                return;
+
+            // "Already told them?": a retried action looks here first and adds nothing.
+            var already = (await unitOfWork.Repository<InAppNotification, Guid>()
+                    .ListAllWithSpecAsync(InAppNotificationWithSpecs.ByDedupeKey(request.DedupeKey, recipients)))
+                .Select(x => x.UserId)
+                .ToHashSet();
+
+            var payload = request.Payload is { Count: > 0 } values ? JsonSerializer.Serialize(values, Json) : null;
+            var now = Now;
+            foreach (var userId in recipients.Where(x => !already.Contains(x)))
             {
-                UserId = userId,
-                Type = request.Type,
-                PayloadJson = payload,
-                DedupeKey = request.DedupeKey,
-                RelatedId = request.RelatedId,
-                CreatedAt = now,
-            };
-            await unitOfWork.Repository<InAppNotification, Guid>().AddAsync(notification);
-            _queued.Add((userId, notification));
+                var notification = new InAppNotification
+                {
+                    UserId = userId,
+                    Type = request.Type,
+                    PayloadJson = payload,
+                    DedupeKey = request.DedupeKey,
+                    RelatedId = request.RelatedId,
+                    CreatedAt = now,
+                };
+                await unitOfWork.Repository<InAppNotification, Guid>().AddAsync(notification);
+                _queued.Add((userId, notification));
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Could not queue a {Type} notification; the action that raised it goes ahead", request.Type);
         }
     }
 
