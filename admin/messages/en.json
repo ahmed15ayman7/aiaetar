@@ -737,7 +737,13 @@
     },
     "leaveWarning": "You have unsaved changes. Leave and lose them?",
     "copied": "Copied",
-    "copyFailed": "Could not copy. Select the link and copy it by hand."
+    "copyFailed": "Could not copy. Select the link and copy it by hand.",
+    "created": "Draft created. It is not verifiable until it is approved.",
+    "fileNotPdf": "Choose a PDF file.",
+    "fileTooBig": "The file is over 10 MB. Compress it and try again.",
+    "fileUploaded": "{name} was uploaded.",
+    "titleArHint": "Shown on the document when the reader uses Arabic.",
+    "summaryHint": "Up to 4000 characters."
   },
   "bulkIssues": {
     "title": "Bulk issue batches",

@@ -6,8 +6,15 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Alert, Button, Field, Select, Textarea } from "@/components/ui";
 import { Check } from "lucide-react";
+import { FormFooter, useForm, type Values } from "@/components/form";
+import { useToast } from "@/components/toast";
 import { api } from "@/lib/api";
+import * as rules from "@/lib/rules";
 import { documentKinds, isUploaded, type DocumentKind } from "./document-kinds";
+
+// The API's own limit for a document upload (UploadLimits.DocumentRequestBytes, 10 MB plus the multipart overhead),
+// checked here so a 12 MB file is refused at the point of choosing it rather than by a 413 with no field to blame.
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 type Enrollment = { id: string; personName: string; cohortCode: string; programTitle: string };
 type Facility = { id: string; name: string };
@@ -28,8 +35,20 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
   const [step, setStep] = useState(0);
   const [v, setV] = useState({ enrollmentId: "", facilityId: "", summary: "", summaryAr: "", title: "", titleAr: "" });
   const set = (name: keyof typeof v) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [name]: e.target.value }));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // A step gate ("choose an enrollment first") is not a field error: it belongs to the step, not to a value.
+  const [gate, setGate] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const toast = useToast();
+
+  // CreateDocumentDraftDtoValidator: a title of up to 200 in each language and a summary of up to 4000.
+  const check = (values: Values): Record<string, rules.RuleError> => ({
+    title: rules.maxLength(values.title, 200),
+    titleAr: rules.maxLength(values.titleAr, 200),
+    summary: rules.maxLength(values.summary, 4000),
+    summaryAr: rules.maxLength(values.summaryAr, 4000),
+  });
+  const form = useForm<{ id: string }>({ fields: ["title", "titleAr", "summary", "summaryAr"], check, success: t("created") });
+  const busy = form.busy || uploading;
 
   async function search(text: string) {
     setSearching(true);
@@ -39,15 +58,28 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
   }
 
   async function upload(file: File) {
-    setBusy(true);
-    setError(null);
-    const form = new FormData();
-    form.append("file", file);
-    const stored = await api.upload<{ id: string }>("documents/files", form);
-    setBusy(false);
-    if (!stored.success || !stored.data) return setError(stored.message ?? common("error"));
+    // The type the picker offers and the size the API accepts, checked before the bytes are sent.
+    if (file.type !== "application/pdf") {
+      toast(t("fileNotPdf"), "error");
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      toast(t("fileTooBig"), "error");
+      return;
+    }
+    setUploading(true);
+    setGate(null);
+    const data = new FormData();
+    data.append("file", file);
+    const stored = await api.upload<{ id: string }>("documents/files", data);
+    setUploading(false);
+    if (!stored.success || !stored.data) {
+      toast(stored.message ?? common("error"), "error");
+      return;
+    }
     setFileId(stored.data.id);
     setFileName(file.name);
+    toast(t("fileUploaded", { name: file.name }));
   }
 
   // What the step you are leaving still needs.
@@ -61,38 +93,52 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
     return null;
   }
   function go(to: number) {
-    const gate = to > step ? missing(step) : null;
-    if (gate) return setError(gate);
-    setError(null);
+    const blocked = to > step ? missing(step) : null;
+    if (blocked) {
+      setGate(blocked);
+      toast(blocked, "error");
+      return;
+    }
+    setGate(null);
     setStep(to);
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  // The steps before the last one only move forward; the last one posts the draft through the shared submit, so the
+  // rules, the field errors, the toast and the focus all behave the way they do on every other form.
+  function advance(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (step < 3) return go(step + 1);
+    go(step + 1);
+  }
+
+  const finalSubmit = form.handle(async () => {
     const text = (name: keyof typeof v) => v[name].trim();
     const body: Record<string, unknown> = { kind, title: text("title") || null, titleAr: text("titleAr") || null };
     if (kind === "ResultsTranscript") body.enrollmentId = text("enrollmentId");
     if (kind === "ProfessionalAssessment") {
-      if (!person) return setError(t("choosePerson"));
+      if (!person) {
+        setGate(t("choosePerson"));
+        return { success: false, statusCode: 0, message: t("choosePerson") };
+      }
       body.personId = person.id;
       body.summary = text("summary") || null;
       body.summaryAr = text("summaryAr") || null;
     }
     if (isUploaded(kind)) {
-      if (!text("facilityId")) return setError(t("chooseFacility"));
-      if (!fileId) return setError(t("chooseFile"));
+      if (!text("facilityId") || !fileId) {
+        const message = text("facilityId") ? t("chooseFile") : t("chooseFacility");
+        setGate(message);
+        return { success: false, statusCode: 0, message };
+      }
       body.facilityId = text("facilityId");
       body.sourceFileId = fileId;
     }
-    setBusy(true);
-    setError(null);
     const result = await api.post<{ id: string }>("documents", body);
-    setBusy(false);
-    if (!result.success) return setError(Object.values(result.errors ?? {}).flat()[0] ?? result.message ?? common("error"));
-    router.push(`/documents/${result.data?.id}`);
-    router.refresh();
-  }
+    if (result.success) {
+      router.push(`/documents/${result.data?.id}`);
+      router.refresh();
+    }
+    return result;
+  });
 
   // Anything entered counts as unsaved until the draft is created.
   const dirty = !busy && (step > 0 || fileId !== null || person !== null || Object.values(v).some(Boolean));
@@ -107,7 +153,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
   const holderLabel = person?.fullName ?? enrollments.find((x) => x.id === v.enrollmentId)?.personName ?? facilities.find((x) => x.id === v.facilityId)?.name ?? "—";
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6">
+    <form noValidate onSubmit={step < 3 ? advance : finalSubmit} className="flex flex-col gap-6">
       <ol className="flex items-center gap-2" aria-label={t("stepsLabel")}>
         {steps.map((name, i) => (
           <li key={name} aria-current={i === step ? "step" : undefined} className="flex flex-1 items-center gap-2">
@@ -127,7 +173,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
               key={k}
               type="button"
               aria-pressed={kind === k}
-              onClick={() => { setKind(k); setError(null); setFileId(null); setFileName(null); }}
+              onClick={() => { setKind(k); setGate(null); form.reset(); setFileId(null); setFileName(null); }}
               className={`rounded-lg border px-4 py-3 text-start ${kind === k ? "border-accent bg-surface-sunken text-heading" : "border-line text-ink hover:bg-surface-sunken"}`}
             >
               <span className="block font-semibold">{t(`kindNames.${k}`)}</span>
@@ -198,8 +244,8 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
         <>
           {kind === "ProfessionalAssessment" ? (
             <>
-              <Textarea name="summary" label={t("summary")} maxLength={4000} value={v.summary} onChange={set("summary")} />
-              <Textarea name="summaryAr" label={t("summaryAr")} dir="rtl" maxLength={4000} value={v.summaryAr} onChange={set("summaryAr")} />
+              <Textarea label={t("summary")} hint={t("summaryHint")} maxLength={4000} value={v.summary} onChange={set("summary")} {...form.field("summary")} />
+              <Textarea label={t("summaryAr")} hint={t("summaryHint")} dir="rtl" maxLength={4000} value={v.summaryAr} onChange={set("summaryAr")} {...form.field("summaryAr")} />
             </>
           ) : null}
           {isUploaded(kind) ? (
@@ -220,8 +266,8 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
           ) : null}
           {kind === "ResultsTranscript" ? <p className="rounded-lg bg-surface-sunken px-4 py-3 text-sm text-ink-muted">{t("transcriptNote")}</p> : null}
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field name="title" label={t("title")} hint={t("titleHint")} maxLength={200} value={v.title} onChange={set("title")} />
-            <Field name="titleAr" label={t("titleAr")} dir="rtl" maxLength={200} value={v.titleAr} onChange={set("titleAr")} />
+            <Field label={t("title")} hint={t("titleHint")} maxLength={200} value={v.title} onChange={set("title")} {...form.field("title")} />
+            <Field label={t("titleAr")} hint={t("titleArHint")} dir="rtl" maxLength={200} value={v.titleAr} onChange={set("titleAr")} {...form.field("titleAr")} />
           </div>
         </>
       ) : null}
@@ -249,11 +295,14 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
         </div>
       ) : null}
 
-      {error ? <Alert>{error}</Alert> : null}
-      <div className="flex flex-wrap justify-between gap-3 border-t border-line pt-4">
+      {gate ? <Alert>{gate}</Alert> : null}
+      <FormFooter
+        form={form}
+        submit={step < 3 ? common("submit") : t("create")}
+        className="flex flex-wrap justify-between gap-3 border-t border-line pt-4"
+      >
         <Button type="button" variant="outline" onClick={() => (step === 0 ? (!dirty || window.confirm(t("leaveWarning"))) && router.push("/documents") : go(step - 1))}>{step === 0 ? common("cancel") : common("back")}</Button>
-        <Button type="submit" disabled={busy}>{busy ? common("loading") : step < 3 ? common("submit") : t("create")}</Button>
-      </div>
+      </FormFooter>
     </form>
   );
 }
