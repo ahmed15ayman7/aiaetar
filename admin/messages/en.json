@@ -339,7 +339,17 @@
     "documentRef": "Memo or letter reference (optional)",
     "ack": "I understand the correction goes to the Chief Executive for approval, and the reason is recorded under my name.",
     "send": "Send correction for approval",
-    "open": "Correct (v{version})"
+    "open": "Correct (v{version})",
+    "holderNameHint": "As it should read on the certificate, in English.",
+    "holderNameArHint": "As it should read on the certificate, in Arabic.",
+    "programTitleHint": "The program name in English, if that is what is being corrected.",
+    "programTitleArHint": "The program name in Arabic, if that is what is being corrected.",
+    "hoursHint": "Total training hours, from 1 to 2000.",
+    "startDateHint": "The day the program started.",
+    "endDateHint": "The day it ended. It can't be before the start date.",
+    "reasonDetailsHint": "What was wrong and what it should say. Recorded under your name.",
+    "documentRefHint": "The reference printed on the document, if it has one.",
+    "sent": "The correction was sent for approval. The current version stays valid until then."
   },
   "approvals": {
     "subtitle": "Everything waiting for your decision in one place: documents, corrections and InstaPay transfers, oldest first. Approving asks for a 2FA code.",
@@ -485,7 +495,8 @@
     "phoneHint": "Optional. Any format; the number is stored as typed.",
     "activityHint": "What the facility does, in a few words.",
     "addressHint": "Street and city.",
-    "stateHint": "A retired facility keeps its history and takes no new cohorts."
+    "stateHint": "A retired facility keeps its history and takes no new cohorts.",
+    "retired": "Facility retired. It takes no new certificate or badge."
   },
   "badges": {
     "subtitle": "Qualification badges for facilities: one badge per facility and field, valid for 12 months, each with a public verification page.",
@@ -594,13 +605,18 @@
       "upload": "Upload the evidence for condition {position}",
       "attach": "Attach evidence",
       "replace": "Replace evidence",
-      "note": "Every condition carries its evidence. The badge cannot go for approval before all eight are met."
+      "note": "Every condition carries its evidence. The badge cannot go for approval before all eight are met.",
+      "saved": "Evidence saved.",
+      "failed": "The evidence could not be saved."
     },
     "facilityAr": "Facility (Arabic)",
     "version": "Version",
     "issuedAt": "Issued",
     "expiresAt": "Valid to",
-    "number": "Number"
+    "number": "Number",
+    "facilityHint": "The facility the badge is issued to. A retired facility is not listed.",
+    "typeHint": "The field the badge covers.",
+    "draftSaved": "Draft saved. Complete the eight conditions next."
   },
   "documents": {
     "subtitle": "The documents that are neither a certificate nor a badge: the results transcript, the professional assessment, and the reports the institute prepares outside the system and uploads as PDF.",
@@ -889,7 +905,9 @@
       "publish": "Publish",
       "needPdf": "The issue needs its PDF before it can be scheduled or published.",
       "scheduleHint": "Cairo wall-clock time; the system stores it in UTC. A time in the past is refused.",
-      "scheduledAt": "Publish at"
+      "scheduledAt": "Publish at",
+      "published": "The issue is published.",
+      "scheduled": "The issue is scheduled for the time you chose."
     },
     "articleForm": {
       "newTitle": "New article",
@@ -923,7 +941,8 @@
       "summaryHint": "A short standfirst under the title; up to 1000 characters."
     },
     "articleAction": {
-      "publish": "Publish the article"
+      "publish": "Publish the article",
+      "published": "The article is published and public."
     },
     "submission": {
       "writer": "Writer",

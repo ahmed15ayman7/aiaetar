@@ -2,10 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
 
-import { Alert, Button, Field, Select, Textarea } from "@/components/ui";
+import { FormFooter, useForm, type Values } from "@/components/form";
+import { Field, Select, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
+import * as rules from "@/lib/rules";
 import { badgeTypes } from "./badge-type";
 
 export type FacilityOption = { id: string; name: string };
@@ -16,44 +17,45 @@ export function BadgeForm({ facilities }: { facilities: FacilityOption[] }) {
   const t = useTranslations("badge");
   const common = useTranslations("common");
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const text = (name: string) => String(form.get(name) ?? "").trim();
-    setBusy(true);
-    setError(null);
-    const result = await api.post<{ id: string }>("badges", {
-      facilityId: text("facilityId"),
-      type: text("type"),
-      scope: text("scope") || null,
-      scopeAr: text("scopeAr") || null,
-    });
-    setBusy(false);
-    if (!result.success) return setError(Object.values(result.errors ?? {}).flat()[0] ?? result.message ?? common("error"));
-    router.push(`/badges/${result.data?.id}`);
-    router.refresh();
-  }
+  const form = useForm<{ id: string }>({
+    fields: ["facilityId", "type", "scope", "scopeAr"],
+    check: (values: Values) => ({
+      facilityId: rules.required(values.facilityId),
+      type: rules.required(values.type),
+      scope: rules.maxLength(values.scope, 500),
+      scopeAr: rules.maxLength(values.scopeAr, 500),
+    }),
+    success: t("draftSaved"),
+  });
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5">
-      <Select name="facilityId" label={t("facility")} required defaultValue="">
+    <form
+      onSubmit={form.handle(async (values) => api.post<{ id: string }>("badges", {
+        facilityId: values.facilityId,
+        type: values.type,
+        scope: (values.scope ?? "").trim() || null,
+        scopeAr: (values.scopeAr ?? "").trim() || null,
+      }), (data) => {
+        // The badge is drafted: the conditions live on its own page, so that is where the officer goes next.
+        if (!data?.id) return;
+        router.push(`/badges/${data.id}`);
+        router.refresh();
+      })}
+      className="flex flex-col gap-5"
+      noValidate
+    >
+      <Select label={t("facility")} required defaultValue="" hint={t("facilityHint")} {...form.field("facilityId")}>
         <option value="" disabled>{t("chooseFacility")}</option>
         {facilities.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
       </Select>
-      <Select name="type" label={t("field")} required defaultValue="Ims">
+      <Select label={t("field")} required defaultValue="Ims" hint={t("typeHint")} {...form.field("type")}>
         {badgeTypes.map((x) => <option key={x} value={x}>{t(`type.${x}`)}</option>)}
       </Select>
-      <Field name="scope" label={t("scope")} hint={t("scopeHint")} maxLength={500} />
-      <Textarea name="scopeAr" label={t("scopeAr")} hint={t("scopeHint")} dir="rtl" maxLength={500} />
+      <Field label={t("scope")} hint={t("scopeHint")} maxLength={500} {...form.field("scope")} />
+      <Textarea label={t("scopeAr")} hint={t("scopeHint")} dir="rtl" maxLength={500} {...form.field("scopeAr")} />
       <p className="rounded-lg bg-surface-sunken px-4 py-3 text-sm text-ink-muted">{t("afterSave")}</p>
-      {error ? <Alert>{error}</Alert> : null}
-      <div className="flex flex-wrap justify-end gap-3">
-        <Button type="button" variant="outline" onClick={() => router.push("/badges")}>{common("cancel")}</Button>
-        <Button type="submit" disabled={busy}>{busy ? common("loading") : t("saveDraft")}</Button>
-      </div>
+      <FormFooter form={form} submit={t("saveDraft")} cancel={{ label: common("cancel"), onClick: () => router.push("/badges") }} />
     </form>
   );
 }
