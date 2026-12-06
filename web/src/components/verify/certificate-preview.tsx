@@ -182,7 +182,7 @@ function Viewer({ src, alt, onClose }: { src: string; alt: string; onClose: () =
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={alt} className="fixed inset-0 z-[100] flex flex-col bg-black/95">
+    <div role="dialog" aria-modal="true" aria-label={alt} className="fixed inset-0 z-[100] flex flex-col bg-black">
       <div className="flex items-center justify-between gap-2 px-3 py-2 text-white" style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}>
         <p className="min-w-0 truncate text-xs text-slate-300">Double-tap or pinch to zoom | انقر مرتين أو قرّب بإصبعين للتكبير</p>
         <div className="flex shrink-0 items-center gap-1">
@@ -212,7 +212,7 @@ function Viewer({ src, alt, onClose }: { src: string; alt: string; onClose: () =
           alt={alt}
           draggable={false}
           className="absolute inset-0 m-auto max-h-full max-w-full rounded-sm bg-white"
-          style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, transformOrigin: "center", willChange: "transform" }}
+          style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, transformOrigin: "center" }}
         />
       </div>
     </div>
