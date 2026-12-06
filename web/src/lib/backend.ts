@@ -44,12 +44,16 @@ async function call<T>(path: string, init: RequestInit): Promise<BackendResult<T
   return { ok: true, data: body.data };
 }
 
+// Extra headers let a server-side caller pass on who it is acting for. The system rate-limits per client IP and asks
+// for a human check after repeated failures, so a request that arrives without them is counted against this
+// container's single address, shared by every visitor.
 export const backend = {
-  get: <T>(path: string) => call<T>(path, { method: "GET", headers: { Accept: "application/json" } }),
-  post: <T>(path: string, body: unknown) =>
+  get: <T>(path: string, extraHeaders?: Record<string, string>) =>
+    call<T>(path, { method: "GET", headers: { Accept: "application/json", ...extraHeaders } }),
+  post: <T>(path: string, body: unknown, extraHeaders?: Record<string, string>) =>
     call<T>(path, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...extraHeaders },
       body: JSON.stringify(body),
     }),
 };

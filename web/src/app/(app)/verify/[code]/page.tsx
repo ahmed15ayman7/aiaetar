@@ -16,8 +16,15 @@ export const metadata: Metadata = {
 
 export default async function VerifyCodePage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  const decoded = decodeURIComponent(code);
-  const { status, records } = await verifyByCode(decoded);
+  // A QR reader or a person can send anything in this segment, including "%FF", which decodeURIComponent throws on.
+  // A malformed code is simply not a code we hold, so it is not found rather than a server error.
+  let decoded = "";
+  try {
+    decoded = decodeURIComponent(code);
+  } catch {
+    decoded = "";
+  }
+  const { status, records } = decoded.length > 0 ? await verifyByCode(decoded) : { status: "NotFound" as const, records: [] };
   const record = records[0] ?? null;
 
   return (
