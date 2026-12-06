@@ -228,3 +228,24 @@ html[lang="en"] :is(h1, h2, h3) { font-family: var(--font-heading); }
     background: var(--color-surface-sunken);
   }
 }
+
+/* The toast (prototype "toast"): one message at a time, bottom centre, navy with a gold icon. On the navy theme it
+   steps one shade up and takes a hairline, because navy on navy would not read as something that just appeared. */
+.toast {
+  background: var(--color-navy);
+  color: var(--color-on-navy);
+  border: 1px solid transparent;
+  animation: toast-up 0.2s ease both;
+}
+:root[data-theme="dark"] .toast,
+:root[data-theme="auto"] .toast {
+  background: var(--color-navy-light);
+  border-color: var(--color-line-strong);
+}
+@keyframes toast-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+}

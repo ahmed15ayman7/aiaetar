@@ -52,7 +52,14 @@
     "notMeConfirm": "End all sessions",
     "signOutTitle": "Sign out",
     "signOutHint": "You'll need to sign in again to continue.",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "emailHint": "The address your account was created with.",
+    "passwordHint": "The password you set for this account.",
+    "codeHint": "6 digits from your authenticator app. Spaces are allowed, the way the app shows them.",
+    "recoveryHint": "One of the recovery codes you saved when you turned two-factor on.",
+    "confirmHint": "Type the same password again.",
+    "passwordSaved": "Your password was saved.",
+    "requestFailed": "The request could not be sent. Try again."
   },
   "twoFactor": {
     "title": "Set up two-step verification",
@@ -67,7 +74,9 @@
     "copied": "Copied",
     "addToApp": "Add to authenticator app",
     "handoffCaveat": "If this page is open inside another app's browser (Facebook, WhatsApp), the handoff may be blocked. Open the link in the phone's own browser.",
-    "getApp": "No authenticator app yet? Get"
+    "getApp": "No authenticator app yet? Get",
+    "codeHint": "6 digits from your authenticator app. Spaces are allowed, the way the app shows them.",
+    "enabled": "Two-factor is on. Save the recovery codes."
   },
   "nav": {
     "home": "Home",
@@ -133,7 +142,12 @@
       "Queued": "Queued",
       "Running": "Running",
       "Completed": "Completed"
-    }
+    },
+    "cohortHint": "The cohort these certificates belong to. Every row in the file must be enrolled in it.",
+    "templateHint": "The document type issued to every row in the file.",
+    "fieldHint": "Appears on every certificate in this file.",
+    "checked": "The file was checked. Review the rows below.",
+    "started": "Issuing started. Progress is live below."
   },
   "certificates": {
     "subtitle": "The qualification documents issue register (F09). Click any document to open it.",
@@ -166,7 +180,9 @@
     "export": {
       "open": "Export to Excel",
       "note": "Exports the register with the filters applied; the export is recorded in the audit log.",
-      "run": "Export"
+      "run": "Export",
+      "codeHint": "6 digits from your authenticator app.",
+      "done": "The register was exported with the filters on screen."
     }
   },
   "certificate": {
@@ -236,7 +252,18 @@
       "suspendNotice": "The document shows as Suspended on the verification page, and can be reinstated by a documented decision.",
       "revokeAck": "I understand the document will show as revoked to anyone who checks it, and the reason is recorded under my name.",
       "suspendAck": "I understand the document shows as suspended until reinstated, and the reason is recorded under my name.",
-      "chooseReason": "Choose a reason type"
+      "chooseReason": "Choose a reason type",
+      "codeHint": "6 digits from your authenticator app.",
+      "noteHint": "Recorded in the document's history under your name.",
+      "done": {
+        "submit": "Sent for approval.",
+        "approve": "Approved. The document is now verifiable.",
+        "approveCorrection": "Correction approved and the version replaced.",
+        "return": "Returned to the preparer with the reason.",
+        "suspend": "Suspended. It no longer verifies as valid.",
+        "reinstate": "Reinstated. The document verifies again.",
+        "revoke": "Revoked. It now shows as revoked on the verification page."
+      }
     },
     "pdfRetry": "Render the PDF again"
   },
@@ -291,7 +318,13 @@
     "previewDraft": "Draft",
     "previewAwarded": "Awarded to",
     "previewNote": "An approximate preview. The official A4 file with signature and QR is made after approval.",
-    "eligibilityHolder": "I confirm the holder is entitled to this document; this template is not tied to a program or an assessment."
+    "eligibilityHolder": "I confirm the holder is entitled to this document; this template is not tied to a program or an assessment.",
+    "sent": "Sent to the Chief Executive for approval.",
+    "draftSaved": "Draft saved. It stays with you until you send it.",
+    "templateHint": "The type of document. Each one carries its own fields and its own rules.",
+    "searchHint": "Search by name, national ID or mobile, then choose the person from the results.",
+    "enrollmentHint": "The registration the document is issued against. Its fees have to be confirmed.",
+    "choosePerson": "Choose the trainee before continuing."
   },
   "correction": {
     "title": "Correct the document (v{version})",
@@ -317,7 +350,17 @@
     "documentRef": "Memo or letter reference (optional)",
     "ack": "I understand the correction goes to the Chief Executive for approval, and the reason is recorded under my name.",
     "send": "Send correction for approval",
-    "open": "Correct (v{version})"
+    "open": "Correct (v{version})",
+    "holderNameHint": "As it should read on the certificate, in English.",
+    "holderNameArHint": "As it should read on the certificate, in Arabic.",
+    "programTitleHint": "The program name in English, if that is what is being corrected.",
+    "programTitleArHint": "The program name in Arabic, if that is what is being corrected.",
+    "hoursHint": "Total training hours, from 1 to 2000.",
+    "startDateHint": "The day the program started.",
+    "endDateHint": "The day it ended. It can't be before the start date.",
+    "reasonDetailsHint": "What was wrong and what it should say. Recorded under your name.",
+    "documentRefHint": "The reference printed on the document, if it has one.",
+    "sent": "The correction was sent for approval. The current version stays valid until then."
   },
   "approvals": {
     "subtitle": "Everything waiting for your decision in one place: documents, corrections and InstaPay transfers, oldest first. Approving asks for a 2FA code.",
@@ -393,8 +436,16 @@
       "end": "End delegation",
       "active": "Active",
       "scheduled": "Scheduled",
-      "noDelegates": "No user with 2FA on can be delegated."
-    }
+      "noDelegates": "No user with 2FA on can be delegated.",
+      "delegateHint": "Only users with two-factor on can be delegated.",
+      "fromHint": "The delegation starts at 00:00 on this day.",
+      "untilHint": "It ends at 23:59 on this day, and a delegation runs up to 30 days.",
+      "started": "Delegation started.",
+      "ended": "Delegation ended."
+    },
+    "reasonHint": "The reason is recorded and sent to the person who prepared the document.",
+    "codeHint": "6 digits from your authenticator app.",
+    "reviewFailed": "The selection could not be reviewed. Nothing was approved."
   },
   "facilities": {
     "subtitle": "The organisations the institute works with: hotels, resorts, healthcare facilities and companies, with each one's qualification scope. A retired facility stays in the register.",
@@ -446,7 +497,17 @@
     "retireConfirm": "Confirm retirement",
     "createdAt": "Registered",
     "updatedAt": "Last updated",
-    "editTitle": "Edit the facility"
+    "editTitle": "Edit the facility",
+    "created": "Facility added.",
+    "saved": "Facility saved.",
+    "nameHint": "The English name, as it appears on the commercial register.",
+    "nameArHint": "Shown in the Arabic interface and on the certificate.",
+    "emailHint": "Optional. One address for the facility.",
+    "phoneHint": "Optional. Any format; the number is stored as typed.",
+    "activityHint": "What the facility does, in a few words.",
+    "addressHint": "Street and city.",
+    "stateHint": "A retired facility keeps its history and takes no new cohorts.",
+    "retired": "Facility retired. It takes no new certificate or badge."
   },
   "badges": {
     "subtitle": "Qualification badges for facilities: one badge per facility and field, valid for 12 months, each with a public verification page.",
@@ -537,7 +598,17 @@
       "withdrawNotice": "Withdrawal is final, and the badge shows as withdrawn on the verification page.",
       "suspendNotice": "The facility is told to take the badge down within 14 days; the verification page shows it as suspended.",
       "renewNotice": "Renewal starts where the current validity ends, so the number and the QR stay as they are.",
-      "needConditions": "All eight conditions need their evidence before this can be sent for approval."
+      "needConditions": "All eight conditions need their evidence before this can be sent for approval.",
+      "codeHint": "6 digits from your authenticator app.",
+      "done": {
+        "submit": "Sent for approval.",
+        "approve": "Badge approved and valid for 12 months.",
+        "renew": "Badge renewed for 12 months.",
+        "suspend": "Badge suspended.",
+        "reinstate": "Badge reinstated.",
+        "withdraw": "Badge withdrawn.",
+        "removal-confirmed": "Removal confirmed and recorded."
+      }
     },
     "conditions": {
       "evidence": "Evidence · {date}",
@@ -545,13 +616,18 @@
       "upload": "Upload the evidence for condition {position}",
       "attach": "Attach evidence",
       "replace": "Replace evidence",
-      "note": "Every condition carries its evidence. The badge cannot go for approval before all eight are met."
+      "note": "Every condition carries its evidence. The badge cannot go for approval before all eight are met.",
+      "saved": "Evidence saved.",
+      "failed": "The evidence could not be saved."
     },
     "facilityAr": "Facility (Arabic)",
     "version": "Version",
     "issuedAt": "Issued",
     "expiresAt": "Valid to",
-    "number": "Number"
+    "number": "Number",
+    "facilityHint": "The facility the badge is issued to. A retired facility is not listed.",
+    "typeHint": "The field the badge covers.",
+    "draftSaved": "Draft saved. Complete the eight conditions next."
   },
   "documents": {
     "subtitle": "The documents that are neither a certificate nor a badge: the results transcript, the professional assessment, and the reports the institute prepares outside the system and uploads as PDF.",
@@ -636,7 +712,14 @@
       "withdrawNotice": "Withdrawal is final, and the verification page shows the document as withdrawn.",
       "confirmTitle": "Withdraw this document?",
       "confirmBody": "The document stops verifying publicly. This cannot be undone. The reason is kept in the audit log:",
-      "confirmWithdraw": "Yes, withdraw it"
+      "confirmWithdraw": "Yes, withdraw it",
+      "codeHint": "6 digits from your authenticator app.",
+      "reasonHint": "Recorded in the document's history and shown to whoever asks about it.",
+      "done": {
+        "submit": "Sent for approval.",
+        "approve": "Approved. The document is now verifiable.",
+        "withdraw": "Withdrawn. It no longer verifies."
+      }
     },
     "kindNames": {
       "ResultsTranscript": "Results transcript (TRN)",
@@ -681,7 +764,13 @@
     },
     "leaveWarning": "You have unsaved changes. Leave and lose them?",
     "copied": "Copied",
-    "copyFailed": "Could not copy. Select the link and copy it by hand."
+    "copyFailed": "Could not copy. Select the link and copy it by hand.",
+    "created": "Draft created. It is not verifiable until it is approved.",
+    "fileNotPdf": "Choose a PDF file.",
+    "fileTooBig": "The file is over 10 MB. Compress it and try again.",
+    "fileUploaded": "{name} was uploaded.",
+    "titleArHint": "Shown on the document when the reader uses Arabic.",
+    "summaryHint": "Up to 4000 characters."
   },
   "bulkIssues": {
     "title": "Bulk issue batches",
@@ -812,14 +901,24 @@
       "filesNote": "The cover, the PDF and the page images are files, and uploading them needs an upload endpoint the API does not have yet; an issue cannot be scheduled or published without its PDF.",
       "save": "Save",
       "create": "Create the issue",
-      "monthLabel": "Month"
+      "monthLabel": "Month",
+      "saved": "Issue saved.",
+      "created": "Issue created.",
+      "numberHint": "The printed issue number; one issue per number.",
+      "yearHint": "Between 2000 and 2100.",
+      "monthHint": "One issue per month.",
+      "titleHint": "Shown on the cover and in the issue list.",
+      "titleArHint": "Shown to readers using the Arabic interface.",
+      "coverTopicHint": "The line on the cover; up to 300 characters."
     },
     "issueAction": {
       "schedule": "Schedule",
       "publish": "Publish",
       "needPdf": "The issue needs its PDF before it can be scheduled or published.",
       "scheduleHint": "Cairo wall-clock time; the system stores it in UTC. A time in the past is refused.",
-      "scheduledAt": "Publish at"
+      "scheduledAt": "Publish at",
+      "published": "The issue is published.",
+      "scheduled": "The issue is scheduled for the time you chose."
     },
     "articleForm": {
       "newTitle": "New article",
@@ -842,10 +941,19 @@
       "bodyHint": "Simple HTML: paragraphs, headings, lists.",
       "save": "Save",
       "create": "Create the article",
-      "editTitle": "Edit the article"
+      "editTitle": "Edit the article",
+      "saved": "Article saved.",
+      "created": "Article created.",
+      "categoryHint": "Optional. The reader groups articles by category.",
+      "titleHint": "Shown on the article page and in the issue contents.",
+      "titleArHint": "Shown to readers using the Arabic interface.",
+      "authorHint": "The byline on the article.",
+      "pageNumberHint": "The page in the issue the reader opens.",
+      "summaryHint": "A short standfirst under the title; up to 1000 characters."
     },
     "articleAction": {
-      "publish": "Publish the article"
+      "publish": "Publish the article",
+      "published": "The article is published and public."
     },
     "submission": {
       "writer": "Writer",
@@ -865,7 +973,11 @@
       "decide": "Record the decision",
       "issue": "Issue",
       "chooseIssue": "Choose the issue",
-      "schedule": "Schedule into an issue"
+      "schedule": "Schedule into an issue",
+      "decided": "The decision was recorded and the writer can see it.",
+      "scheduled": "The piece was put in the issue and the article created.",
+      "decisionHint": "The writer sees this stage behind their private link.",
+      "issueHint": "The issue the article will be created in."
     },
     "categoryForm": {
       "slug": "Slug",
@@ -875,7 +987,12 @@
       "order": "Order",
       "active": "Active",
       "save": "Save",
-      "create": "Add"
+      "create": "Add",
+      "saved": "Category saved.",
+      "created": "Category added.",
+      "nameHint": "Shown in the reader's category list.",
+      "nameArHint": "Shown to readers using the Arabic interface.",
+      "orderHint": "Lower numbers come first in the reader."
     },
     "articlesLabel": "Articles",
     "submissionsLabel": "Submissions",
@@ -1000,13 +1117,20 @@
       "preview": "Preview",
       "previewTitle": "Preview with sample values",
       "placeholders": "Placeholders like '{name}' are filled by the system. Keep them as they are: a removed one leaves a gap in the email.",
-      "editorSubtitle": "Arabic and English wording, with a preview before saving."
+      "editorSubtitle": "Arabic and English wording, with a preview before saving.",
+      "subjectHint": "The line the recipient sees before opening the message.",
+      "bodyHint": "The message itself. The placeholders above are filled in when it is sent.",
+      "buttonHint": "The wording on the button. Its link is set by the system.",
+      "resetDone": "The standard text is back."
     },
     "emails": {
       "title": "Send log",
       "subtitle": "Every email the system sent, and every one that failed and why.",
       "open": "Open the log"
-    }
+    },
+    "orgNameHint": "The institute's name in Arabic, as it appears on documents.",
+    "orgNameEnHint": "The same name in English, as it appears on documents.",
+    "contactEmailHint": "Where replies to the institute's emails go. One address."
   },
   "register": {
     "all": "All",
@@ -1046,7 +1170,7 @@
     "idDocumentType": "Document type",
     "nationalId": "National ID",
     "passport": "Passport",
-    "idNumberHint": "14 digits; the birth date and gender are read from it",
+    "idNumberHint": "14 digits: the century digit, a real birth date, a governorate from the official list, then the serial. The birth date and gender are read from it.",
     "passportHint": "6 to 20 letters or digits",
     "nationalityHint": "Two-letter country code; a national ID needs EG",
     "role": "Role",
@@ -1063,7 +1187,11 @@
     "errNationality": "Nationality must be a two-letter code, and EG for a national ID.",
     "errPhone": "That phone is not valid. Type it as 01xxxxxxxxx or with the country code.",
     "errEmail": "That email is not valid.",
-    "errRole": "Choose a role for the person."
+    "errRole": "Choose a role for the person.",
+    "created": "Person added.",
+    "idDocumentTypeHint": "A national ID is checked against the 14-digit rule; a passport against its own shape.",
+    "roleHint": "A trainee needs the full set: both names, ID, mobile and email.",
+    "emailHint": "Optional for trainers and staff, required for a trainee."
   },
   "programs": {
     "subtitle": "Training programs with their hours, validity and fee.",
@@ -1116,7 +1244,12 @@
     "invitation": "Invitation",
     "resend": "Send it again",
     "resent": "Sent",
-    "resendFailed": "Couldn't send"
+    "resendFailed": "Couldn't send",
+    "fullNameHint": "The name as it appears in the staff list.",
+    "fullNameArHint": "Optional; shown in the Arabic interface.",
+    "emailHint": "The invitation link goes here, so check it before sending.",
+    "roleHint": "The role decides what the account can open.",
+    "languageHint": "The language the interface opens in for them."
   },
   "auditPage": {
     "subtitle": "Every change and sign-in, newest first. The log cannot be edited. Sensitive values are masked.",
@@ -1186,5 +1319,71 @@
     "reasonCredentialsRejected": "The mail server rejected the username or password.",
     "reasonMailServerUnreachable": "No connection to the mail server: wrong host or port, or it is down.",
     "reasonNotAccepted": "The mail server refused the message. The raw text is below."
+  },
+  "validation": {
+    "required": "This field is required.",
+    "invalidEmail": "Enter a valid email address.",
+    "maxLength": "Must be {max} characters or fewer.",
+    "passwordTooShort": "The password must be at least {min} characters.",
+    "twoFactorCodeFormat": "Enter the 6-digit code from your authenticator app.",
+    "twoFactorOneOf": "Send either the authenticator code or a recovery code, not both.",
+    "latinName": "Use English letters only, as on the ID document.",
+    "arabicName": "Use Arabic letters only.",
+    "invalidNationalId": "Enter a valid 14-digit national ID.",
+    "invalidPassport": "A passport number is 6 to 20 letters and digits.",
+    "invalidNationality": "Nationality is a two-letter country code, e.g. EG.",
+    "nationalIdRequiresEgypt": "A national ID holder's nationality is EG.",
+    "invalidPhone": "Enter a mobile number like 01001234567, or with its country code like +971501234567.",
+    "programCode": "Use 3 to 32 letters, digits and dashes, e.g. PRG-DIP-001.",
+    "invalidUrl": "Enter a full https URL, including the domain.",
+    "range": "Must be between {min} and {max}.",
+    "sessionMinutes": "Session length must be between {min} and {max} minutes.",
+    "endBeforeStart": "The end date can't be before the start date.",
+    "endInPast": "The end can't be in the past.",
+    "delegationTooLong": "A delegation can last up to {days} days.",
+    "checkFields": "Check the highlighted fields",
+    "failed": "The request was refused. Nothing was saved.",
+    "passwordsDiffer": "The two passwords are not the same.",
+    "confirmNotice": "Confirm that you have read the notice before you continue."
+  },
+  "quality": {
+    "title": "Quality",
+    "subtitle": "Reports sent from the public verification page, and the log of every check on a certificate.",
+    "reports": "Reports from the public page",
+    "openCount": "{count} waiting",
+    "reportsEmpty": "No reports have been sent.",
+    "loadFailed": "This could not be read just now. Nothing shown here is a count of zero.",
+    "log": "Verification log (CERT-F09)",
+    "logEmpty": "No checks have been made yet.",
+    "open": "Open",
+    "reportDetail": "The report",
+    "col": {
+      "name": "Name",
+      "organization": "Organization",
+      "tried": "What they tried",
+      "status": "Status",
+      "at": "When",
+      "open": "",
+      "email": "Email",
+      "note": "What they wrote"
+    },
+    "status": {
+      "New": "Waiting",
+      "Reviewed": "Reviewed"
+    },
+    "result": {
+      "Valid": "Valid",
+      "Expired": "Expired",
+      "Suspended": "Suspended",
+      "Revoked": "Revoked",
+      "OlderVersion": "Older version",
+      "NotFound": "Not found"
+    },
+    "nameMismatch": "Name did not match",
+    "reviewNote": "What you found",
+    "reviewNoteHint": "Recorded against your name; up to 1000 characters.",
+    "review": "Close the report",
+    "reviewAgain": "Update the note",
+    "reviewed": "The report was closed and the note recorded."
   }
 }

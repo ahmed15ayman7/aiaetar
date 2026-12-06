@@ -62,40 +62,96 @@ export function StatusBadge({ status, label }: { status: string; label: string }
   return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${statusTone[status] ?? "bg-draft-bg text-draft"}`}>{label}</span>;
 }
 
-export function Field({ label, hint, className = "", ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
+// What an input points at with aria-describedby: the error when there is one, otherwise the hint. The id comes
+// from the field's name, so the message and the input are bound even before anyone touches the form.
+export const describedBy = (id: string | undefined, hasError: boolean, hasHint: boolean) =>
+  !id ? undefined : hasError ? `${id}-error` : hasHint ? `${id}-hint` : undefined;
+
+// The message for an input that is not one of the three below (a bare checkbox, a file input, a select written by
+// hand): same wording, same place under the field, same wiring.
+export function FieldError({ name, error }: { name: string; error?: string }) {
+  return error ? (
+    <span id={`f-${name}-error`} className="text-[13px] text-revoked">
+      {error}
+    </span>
+  ) : null;
+}
+
+// Every input says what it needs before anyone types (hint) and shows what the API refused (error) under the field
+// itself, so the two never appear at once and nothing is left to a single message at the bottom of the form.
+export function Field({ label, hint, error, className = "", id, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; error?: string }) {
+  const fieldId = id ?? (props.name ? `f-${props.name}` : undefined);
   return (
-    <label className="flex flex-col gap-1.5">
+    <label htmlFor={fieldId} className="flex flex-col gap-1.5">
       <span className="text-sm font-semibold text-ink">{label}</span>
       <input
         {...props}
-        className={`h-11 rounded-md border border-line-strong bg-field px-3 text-[15px] text-ink placeholder:text-ink-muted ${className}`}
+        id={fieldId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(fieldId, Boolean(error), Boolean(hint))}
+        className={`h-11 rounded-md border bg-field px-3 text-[15px] text-ink placeholder:text-ink-muted ${error ? "border-revoked" : "border-line-strong"} ${className}`}
       />
-      {hint ? <span className="text-[13px] text-ink-muted">{hint}</span> : null}
+      {error ? (
+        <span id={`${fieldId}-error`} className="text-[13px] text-revoked">
+          {error}
+        </span>
+      ) : hint ? (
+        <span id={`${fieldId}-hint`} className="text-[13px] text-ink-muted">
+          {hint}
+        </span>
+      ) : null}
     </label>
   );
 }
 
-export function Select({ label, hint, children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: string }) {
+export function Select({ label, hint, error, id, children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: string; error?: string }) {
+  const fieldId = id ?? (props.name ? `f-${props.name}` : undefined);
   return (
-    <label className="flex flex-col gap-1.5">
+    <label htmlFor={fieldId} className="flex flex-col gap-1.5">
       <span className="text-sm font-semibold text-ink">{label}</span>
-      <select {...props} className="h-11 rounded-md border border-line-strong bg-field px-3 text-[15px] text-ink">
+      <select
+        {...props}
+        id={fieldId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(fieldId, Boolean(error), Boolean(hint))}
+        className={`h-11 rounded-md border bg-field px-3 text-[15px] text-ink ${error ? "border-revoked" : "border-line-strong"}`}
+      >
         {children}
       </select>
-      {hint ? <span className="text-[13px] text-ink-muted">{hint}</span> : null}
+      {error ? (
+        <span id={`${fieldId}-error`} className="text-[13px] text-revoked">
+          {error}
+        </span>
+      ) : hint ? (
+        <span id={`${fieldId}-hint`} className="text-[13px] text-ink-muted">
+          {hint}
+        </span>
+      ) : null}
     </label>
   );
 }
 
-export function Textarea({ label, hint, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: string }) {
+export function Textarea({ label, hint, error, id, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: string; error?: string }) {
+  const fieldId = id ?? (props.name ? `f-${props.name}` : undefined);
   return (
-    <label className="flex flex-col gap-1.5">
+    <label htmlFor={fieldId} className="flex flex-col gap-1.5">
       <span className="text-sm font-semibold text-ink">{label}</span>
       <textarea
         {...props}
-        className="min-h-24 rounded-md border border-line-strong bg-field px-3 py-2 text-[15px] leading-6 text-ink placeholder:text-ink-muted"
+        id={fieldId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(fieldId, Boolean(error), Boolean(hint))}
+        className={`min-h-24 rounded-md border bg-field px-3 py-2 text-[15px] leading-6 text-ink placeholder:text-ink-muted ${error ? "border-revoked" : "border-line-strong"}`}
       />
-      {hint ? <span className="text-[13px] text-ink-muted">{hint}</span> : null}
+      {error ? (
+        <span id={`${fieldId}-error`} className="text-[13px] text-revoked">
+          {error}
+        </span>
+      ) : hint ? (
+        <span id={`${fieldId}-hint`} className="text-[13px] text-ink-muted">
+          {hint}
+        </span>
+      ) : null}
     </label>
   );
 }

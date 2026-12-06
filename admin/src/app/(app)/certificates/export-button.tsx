@@ -2,9 +2,12 @@
 
 import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
-import { Alert, Button, Field } from "@/components/ui";
+import { FormFooter, useForm, type Values } from "@/components/form";
+import { Button, Field } from "@/components/ui";
+import { firstError } from "@/lib/form-errors";
+import * as rules from "@/lib/rules";
 
 // The register as Excel with the filters on screen. Exporting asks for a fresh 2FA code and lands in the audit log.
 export function ExportButton({ filters }: { filters: { status?: string; templateCode?: string; search?: string } }) {
@@ -12,43 +15,50 @@ export function ExportButton({ filters }: { filters: { status?: string; template
   const code = useTranslations("certificate.action");
   const common = useTranslations("common");
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  async function run(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    const response = await fetch("/api/backend/certificates/export", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...filters, twoFactorCode: new FormData(event.currentTarget).get("code") }),
-    }).catch(() => null);
-    setBusy(false);
-    if (!response?.ok || !response.headers.get("content-type")?.includes("spreadsheet")) {
-      const body = await response?.json().catch(() => null);
-      return setError(Object.values((body?.errors ?? {}) as Record<string, string[]>).flat()[0] ?? body?.message ?? common("error"));
-    }
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(await response.blob());
-    link.download = /filename="?([^";]+)/.exec(response.headers.get("content-disposition") ?? "")?.[1] ?? "certificates.xlsx";
-    link.click();
-    URL.revokeObjectURL(link.href);
-    setOpen(false);
-  }
+  // ExportCertificatesDtoValidator wants the six-digit code, so the form asks for that shape before the file is
+  // requested. The response is a file, not JSON, so the failure path is written out here.
+  const check = (values: Values): Record<string, rules.RuleError> => ({ code: rules.twoFactorCode(values.code) });
+  const form = useForm<unknown>({ fields: ["twoFactorCode"], toField: { twoFactorCode: "code" }, check, success: t("done") });
 
   return (
     <div className="flex flex-col items-end gap-3">
-      <Button variant="outline" aria-expanded={open} onClick={() => { setOpen(!open); setError(null); }}>
+      <Button variant="outline" aria-expanded={open} onClick={() => { setOpen(!open); form.reset(); }}>
         <Download size={16} aria-hidden />
         {t("open")}
       </Button>
       {open ? (
-        <form onSubmit={run} className="flex w-full max-w-sm flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-card">
+        <form
+          noValidate
+          className="flex w-full max-w-sm flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-card"
+          onSubmit={form.handle(async (values) => {
+            const response = await fetch("/api/backend/certificates/export", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ...filters, twoFactorCode: values.code }),
+            }).catch(() => null);
+            if (!response?.ok || !response.headers.get("content-type")?.includes("spreadsheet")) {
+              const body = await response?.json().catch(() => null);
+              return {
+                success: false,
+                statusCode: response?.status ?? 0,
+                message: firstError({ success: false, statusCode: 0, ...body }, common("error")),
+                errors: (body?.errors ?? null) as Record<string, string[]> | null,
+              };
+            }
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(await response.blob());
+            link.download = /filename="?([^";]+)/.exec(response.headers.get("content-disposition") ?? "")?.[1] ?? "certificates.xlsx";
+            link.click();
+            URL.revokeObjectURL(link.href);
+            setOpen(false);
+            return { success: true, statusCode: response.status };
+          })}
+        >
           <p className="text-sm text-ink-muted">{t("note")}</p>
-          <Field name="code" label={code("code")} required inputMode="numeric" autoComplete="one-time-code" maxLength={8} autoFocus />
-          {error ? <Alert>{error}</Alert> : null}
-          <Button type="submit" disabled={busy}>{busy ? common("loading") : t("run")}</Button>
+          <Field label={code("code")} required inputMode="numeric" autoComplete="one-time-code" autoFocus
+            hint={t("codeHint")} {...form.field("code")} />
+          <FormFooter form={form} submit={t("run")} className="flex justify-end gap-3" />
         </form>
       ) : null}
     </div>

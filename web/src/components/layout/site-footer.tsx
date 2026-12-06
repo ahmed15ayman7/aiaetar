@@ -1,14 +1,11 @@
 "use client";
 
-import { ExternalLink, Mail, MapPin, Phone, Send } from "lucide-react";
+import { ExternalLink, Mail, MapPin, Phone } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 
-import { Input } from "@/components/ui/input";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { NewsletterForm } from "@/components/layout/newsletter-form";
 
 const quickLinks = [
   { href: "/",               key: "home" },
@@ -37,8 +34,6 @@ export function SiteFooter() {
   const tNav = useTranslations("nav");
   const tMeta = useTranslations("meta");
   const tContact = useTranslations("contact");
-  const [email, setEmail] = useState("");
-  const [submitted, setSubmitted] = useState(false);
 
   return (
     <footer className="relative border-t border-[#c4854a]/20 bg-[#0a2248]">
@@ -129,35 +124,7 @@ export function SiteFooter() {
               {t("newsletter")}
             </h3>
             <p className="text-xs leading-relaxed text-slate-500">{t("newsletterDesc")}</p>
-            {submitted ? (
-              <p className="rounded-lg border border-[#c4854a]/30 bg-[#c4854a]/10 px-4 py-3 text-sm text-[#ebd190]">
-                ✓ {t("newsletterCta")}
-              </p>
-            ) : (
-              <form
-                className="flex gap-2"
-                onSubmit={(e) => { e.preventDefault(); setSubmitted(true); }}
-              >
-                <Input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t("newsletterPlaceholder")}
-                  className="border-[#c4854a]/30 bg-white/5 text-white placeholder:text-slate-500"
-                />
-                <button
-                  type="submit"
-                  className={cn(
-                    buttonVariants({ size: "icon" }),
-                    "gold-shimmer shrink-0 bg-gold-gradient text-[#0c1a33]"
-                  )}
-                  aria-label={t("newsletterCta")}
-                >
-                  <Send className="size-4" />
-                </button>
-              </form>
-            )}
+            <NewsletterForm />
 
             <div className="overflow-hidden rounded-xl border border-white/10">
               <iframe

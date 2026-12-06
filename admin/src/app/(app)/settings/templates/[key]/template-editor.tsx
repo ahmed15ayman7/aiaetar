@@ -2,9 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 
-import { Alert, Button, Card } from "@/components/ui";
+import { useAction, useForm, type Values } from "@/components/form";
+import { Alert, Button, Card, Field, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
 
 export type EmailTemplate = {
@@ -22,103 +23,80 @@ export type EmailTemplate = {
 
 type Preview = { subject: string; html: string; text: string };
 
-const input = "h-11 w-full rounded-md border border-line-strong bg-field px-3 text-[15px] text-ink";
-const area = "min-h-40 w-full rounded-md border border-line-strong bg-field px-3 py-2 text-[15px] leading-6 text-ink";
-
 // Edit one email: the Arabic and English subject, body and button wording, a preview rendered with sample values, and
 // a reset back to the standard text. The system owns the placeholders and the button's link.
+//
+// The API's own template rules are not mirrored here yet: they are being written now, and a mirror invented before
+// they land would refuse values the API takes. Every field still carries a note, and whatever the API refuses lands
+// under the field it named.
 export function TemplateEditor({ template }: { template: EmailTemplate }) {
   const t = useTranslations("settings");
   const common = useTranslations("common");
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const formEl = useRef<HTMLFormElement>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const previewing = useAction();
+  const resetting = useAction();
 
-  function draft(form: HTMLFormElement) {
-    const data = new FormData(form);
-    const text = (name: string) => String(data.get(name) ?? "");
-    return {
-      subjectAr: text("subjectAr"),
-      subjectEn: text("subjectEn"),
-      bodyAr: text("bodyAr"),
-      bodyEn: text("bodyEn"),
-      ...(template.hasButton ? { buttonAr: text("buttonAr"), buttonEn: text("buttonEn") } : {}),
-    };
-  }
+  const path = `notifications/templates/${encodeURIComponent(template.key)}`;
 
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    setBusy(true);
-    setError(null);
-    setSaved(false);
-    const result = await api.put<EmailTemplate>(`notifications/templates/${encodeURIComponent(template.key)}`, draft(form));
-    setBusy(false);
-    if (!result.success) return setError(Object.values(result.errors ?? {}).flat()[0] ?? result.message ?? common("error"));
-    setSaved(true);
-    router.refresh();
-  }
+  const form = useForm<EmailTemplate>({
+    // The API names its fields in PascalCase, the form in camelCase: both are listed so a refusal lands on the field
+    // whichever way it comes back.
+    fields: ["subjectAr", "subjectEn", "bodyAr", "bodyEn", "buttonAr", "buttonEn",
+      "SubjectAr", "SubjectEn", "BodyAr", "BodyEn", "ButtonAr", "ButtonEn"],
+    toField: {
+      SubjectAr: "subjectAr", SubjectEn: "subjectEn", BodyAr: "bodyAr", BodyEn: "bodyEn",
+      ButtonAr: "buttonAr", ButtonEn: "buttonEn",
+    },
+    success: t("saved"),
+  });
 
-  async function showPreview(event: React.MouseEvent<HTMLButtonElement>) {
-    const form = event.currentTarget.form;
-    if (!form) return;
-    setBusy(true);
-    setError(null);
-    const result = await api.post<Preview>(`notifications/templates/${encodeURIComponent(template.key)}/preview`, draft(form));
-    setBusy(false);
-    if (!result.success || !result.data) return setError(result.message ?? common("error"));
-    setPreview(result.data);
-  }
+  // The preview reads what is on screen, not what was last saved.
+  const draft = (values: Values) => ({
+    subjectAr: values.subjectAr ?? "",
+    subjectEn: values.subjectEn ?? "",
+    bodyAr: values.bodyAr ?? "",
+    bodyEn: values.bodyEn ?? "",
+    ...(template.hasButton ? { buttonAr: values.buttonAr ?? "", buttonEn: values.buttonEn ?? "" } : {}),
+  });
 
-  async function reset() {
-    setBusy(true);
-    setError(null);
-    setSaved(false);
-    const result = await api.post<EmailTemplate>(`notifications/templates/${encodeURIComponent(template.key)}/reset`);
-    setBusy(false);
-    if (!result.success) return setError(result.message ?? common("error"));
-    setPreview(null);
-    router.refresh();
-  }
+  const onScreen = (): Values => {
+    const out: Values = {};
+    if (!formEl.current) return out;
+    for (const [key, value] of new FormData(formEl.current).entries()) out[key] = typeof value === "string" ? value : "";
+    return out;
+  };
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-6">
+    <form
+      ref={formEl}
+      onSubmit={form.handle(async (values) => api.put<EmailTemplate>(path, draft(values)), () => router.refresh())}
+      noValidate
+      className="flex flex-col gap-6"
+    >
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title={t("templates.arabic")}>
           <div className="grid gap-4">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold text-ink">{t("templates.subject")}</span>
-              <input name="subjectAr" defaultValue={template.subjectAr} dir="rtl" className={input} />
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold text-ink">{t("templates.body")}</span>
-              <textarea name="bodyAr" defaultValue={template.bodyAr} dir="rtl" rows={10} className={area} />
-            </label>
+            <Field label={t("templates.subject")} defaultValue={template.subjectAr} dir="rtl" hint={t("templates.subjectHint")}
+              {...form.field("subjectAr")} />
+            <Textarea label={t("templates.body")} defaultValue={template.bodyAr} dir="rtl" rows={10} hint={t("templates.bodyHint")}
+              {...form.field("bodyAr")} />
             {template.hasButton ? (
-              <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-semibold text-ink">{t("templates.button")}</span>
-                <input name="buttonAr" defaultValue={template.buttonAr ?? ""} dir="rtl" className={input} />
-              </label>
+              <Field label={t("templates.button")} defaultValue={template.buttonAr ?? ""} dir="rtl" hint={t("templates.buttonHint")}
+                {...form.field("buttonAr")} />
             ) : null}
           </div>
         </Card>
         <Card title={t("templates.english")}>
           <div className="grid gap-4">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold text-ink">{t("templates.subject")}</span>
-              <input name="subjectEn" defaultValue={template.subjectEn} dir="ltr" className={input} />
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold text-ink">{t("templates.body")}</span>
-              <textarea name="bodyEn" defaultValue={template.bodyEn} dir="ltr" rows={10} className={area} />
-            </label>
+            <Field label={t("templates.subject")} defaultValue={template.subjectEn} dir="ltr" hint={t("templates.subjectHint")}
+              {...form.field("subjectEn")} />
+            <Textarea label={t("templates.body")} defaultValue={template.bodyEn} dir="ltr" rows={10} hint={t("templates.bodyHint")}
+              {...form.field("bodyEn")} />
             {template.hasButton ? (
-              <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-semibold text-ink">{t("templates.button")}</span>
-                <input name="buttonEn" defaultValue={template.buttonEn ?? ""} dir="ltr" className={input} />
-              </label>
+              <Field label={t("templates.button")} defaultValue={template.buttonEn ?? ""} dir="ltr" hint={t("templates.buttonHint")}
+                {...form.field("buttonEn")} />
             ) : null}
           </div>
         </Card>
@@ -126,13 +104,33 @@ export function TemplateEditor({ template }: { template: EmailTemplate }) {
 
       <p className="text-[13px] text-ink-muted">{t("templates.placeholders")}</p>
 
-      {error ? <Alert>{error}</Alert> : null}
-      {saved ? <Alert tone="success">{t("saved")}</Alert> : null}
+      {form.failure ? <Alert>{form.failure}</Alert> : null}
+      {previewing.failure ? <Alert>{previewing.failure}</Alert> : null}
+      {resetting.failure ? <Alert>{resetting.failure}</Alert> : null}
 
       <div className="flex flex-wrap justify-end gap-3">
-        <Button type="button" variant="outline" onClick={reset} disabled={busy}>{t("templates.reset")}</Button>
-        <Button type="button" variant="outline" onClick={showPreview} disabled={busy}>{t("templates.preview")}</Button>
-        <Button type="submit" disabled={busy}>{busy ? t("saving") : t("save")}</Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={resetting.busy || form.busy}
+          onClick={() => void resetting.run(() => api.post<EmailTemplate>(`${path}/reset`), t("templates.resetDone"), () => {
+            setPreview(null);
+            router.refresh();
+          })}
+        >
+          {resetting.busy ? common("loading") : t("templates.reset")}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={previewing.busy || form.busy}
+          onClick={() => void previewing.run(() => api.post<Preview>(`${path}/preview`, draft(onScreen())), null, (data) => {
+            if (data) setPreview(data);
+          })}
+        >
+          {previewing.busy ? common("loading") : t("templates.preview")}
+        </Button>
+        <Button type="submit" disabled={form.busy}>{form.busy ? common("loading") : t("save")}</Button>
       </div>
 
       {preview ? (

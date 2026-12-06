@@ -2,8 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 
+import { useAction } from "@/components/form";
 import { Alert, Button } from "@/components/ui";
 import { api } from "@/lib/api";
 
@@ -12,21 +12,18 @@ export function RetryPdf({ id }: { id: string }) {
   const t = useTranslations("certificate");
   const common = useTranslations("common");
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function retry() {
-    setBusy(true);
-    const result = await api.post(`certificates/${id}/pdf/retry`);
-    setBusy(false);
-    if (!result.success) return setError(result.message ?? common("error"));
-    router.refresh();
-  }
+  const action = useAction();
 
   return (
     <div className="flex flex-col items-start gap-2">
-      <Button variant="outline" disabled={busy} onClick={() => void retry()}>{busy ? common("loading") : t("pdfRetry")}</Button>
-      {error ? <Alert>{error}</Alert> : null}
+      <Button
+        variant="outline"
+        disabled={action.busy}
+        onClick={() => void action.run(() => api.post(`certificates/${id}/pdf/retry`), t("pdfPending"), () => router.refresh())}
+      >
+        {action.busy ? common("loading") : t("pdfRetry")}
+      </Button>
+      {action.failure ? <Alert>{action.failure}</Alert> : null}
     </div>
   );
 }

@@ -4,10 +4,14 @@ import { CircleCheck, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 
-import { Alert, Button, Card, Field, StatusBadge, buttonClass } from "@/components/ui";
-import { api, type ApiResult } from "@/lib/api";
+import { useForm, type Values } from "@/components/form";
+import { Alert, Button, Card, Field, FieldError, StatusBadge, buttonClass } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
+import { api } from "@/lib/api";
+import { firstError, focusFirst } from "@/lib/form-errors";
+import * as rules from "@/lib/rules";
 
 export type IssueTemplate = { code: string; typeCode: string; name: string; requiresEnrollment: boolean; fields: { key: string; label: string }[] };
 type Person = { id: string; fullName: string; idNumberMasked: string };
@@ -18,20 +22,22 @@ const STEPS = ["data", "review", "send"] as const;
 
 // The prototype's issue journey, cut to what the backend does: numbers, QR and the signed PDF come at approval,
 // so the steps are enter the data, check the record, then save or send. One form underneath, so nothing is lost
-// moving between steps.
+// moving between steps, and one set of rules underneath that, so a step refuses exactly what the API would.
 export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
   const t = useTranslations("issue");
   const common = useTranslations("common");
+  const v = useTranslations("validation");
+  const toast = useToast();
   const router = useRouter();
-  const steps = useRef<(HTMLDivElement | null)[]>([]);
+  const formEl = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
   const [typeCode, setTypeCode] = useState(templates[0]?.typeCode ?? "");
   const [people, setPeople] = useState<Person[] | null>(null);
   const [person, setPerson] = useState<Person | null>(null);
+  const [personError, setPersonError] = useState<string | null>(null);
   const [enrollments, setEnrollments] = useState<Enrollment[] | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [intent, setIntent] = useState<"draft" | "send">("draft");
   const [savedDraft, setSavedDraft] = useState<string | null>(null);
   const template = templates.find((x) => x.typeCode === typeCode);
   const enrollment = enrollments?.find((e) => e.id === values.enrollmentId) ?? enrollments?.[0];
@@ -47,6 +53,34 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
     : [];
   const eligible = checks.every((c) => c.ok || !c.blocks);
 
+  // The rules this form mirrors: every template field is required and capped at 500, an enrolment is required when
+  // the template is issued for a program, and the eligibility confirmation has to be given. The API's refusal of the
+  // whole fields dictionary has no single input to land under, so it is reported in the footer rather than swallowed.
+  const check = (entered: Values): Record<string, rules.RuleError> => {
+    const found: Record<string, rules.RuleError> = {};
+    for (const f of template?.fields ?? []) {
+      const key = `field.${f.key}`;
+      found[key] = rules.first(rules.required(entered[key]), rules.maxLength(entered[key], 500));
+    }
+    if (template?.requiresEnrollment) found.enrollmentId = rules.required(entered.enrollmentId);
+    found.eligible = entered.eligible ? null : { key: "required" };
+    return found;
+  };
+
+  const form = useForm<{ id: string }>({
+    fields: ["enrollmentId", "eligibilityConfirmed"],
+    toField: { eligibilityConfirmed: "eligible" },
+    check,
+    success: () => (intent === "send" ? t("sent") : t("draftSaved")),
+  });
+
+  const entered = (): Values => {
+    const out: Values = {};
+    if (!formEl.current) return out;
+    for (const [key, value] of new FormData(formEl.current).entries()) out[key] = typeof value === "string" ? value : "";
+    return out;
+  };
+
   async function find(query: string) {
     if (!query.trim()) return;
     const result = await api.get<{ items: Person[] }>(`people?search=${encodeURIComponent(query.trim())}&pageSize=8`);
@@ -55,48 +89,33 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
 
   async function pick(p: Person) {
     setPerson(p);
+    setPersonError(null);
     setPeople(null);
     const result = await api.get<{ items: Enrollment[] }>(`enrollments?personId=${p.id}&pageSize=50`);
     setEnrollments(result.data?.items ?? []);
   }
 
+  // Each step refuses its own inputs before moving on, in the app's words rather than the browser's, and puts the
+  // caret on the first one that is wrong.
   function next() {
-    // Each step checks its own inputs before moving on; the browser shows the message on the first invalid one.
-    const invalid = steps.current[step]?.querySelector<HTMLInputElement>(":invalid");
-    if (invalid) return invalid.reportValidity();
-    if (step === 0 && !person) return document.getElementById("person-search")?.focus();
+    const all = check(entered());
+    const mine = Object.fromEntries(Object.entries(all).filter(([, error]) => error));
+    const placed: Record<string, string> = {};
+    for (const [field, error] of Object.entries(mine)) placed[field] = v(error!.key, error!.values);
+    form.setErrors(placed);
+    if (Object.keys(placed).length) {
+      focusFirst(placed);
+      toast(v("checkFields"), "error");
+      return;
+    }
+    if (step === 0 && !person) {
+      setPersonError(t("choosePerson"));
+      document.getElementById("person-search")?.focus();
+      toast(v("checkFields"), "error");
+      return;
+    }
+    setPersonError(null);
     setStep(step + 1);
-  }
-
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!person || !template) return;
-    const form = new FormData(event.currentTarget);
-    const send = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "send";
-    setBusy(true);
-    setError(null);
-    const created = await api.post<{ id: string }>("certificates", {
-      templateCode: template.typeCode,
-      personId: person.id,
-      enrollmentId: form.get("enrollmentId") || null,
-      fields: Object.fromEntries(template.fields.map((f) => [f.key, String(form.get(`field.${f.key}`) ?? "")])),
-      eligibilityConfirmed: form.get("eligible") === "on",
-    });
-    const message = (r: ApiResult<unknown>) => Object.values(r.errors ?? {}).flat()[0] ?? r.message ?? common("error");
-    if (!created.data) {
-      setBusy(false);
-      return setError(message(created));
-    }
-    if (send) {
-      const submitted = await api.post(`certificates/${created.data.id}/submit`);
-      if (!submitted.success) {
-        // The draft is saved; saving again would make a second one, so the form stops here and links to it.
-        setBusy(false);
-        setSavedDraft(created.data.id);
-        return setError(t("sendFailed", { message: message(submitted) }));
-      }
-    }
-    router.push(`/certificates/${created.data.id}`);
   }
 
   return (
@@ -115,19 +134,44 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Card title={t(`step.${STEPS[step]}`)}>
           <form
-            onSubmit={save}
+            ref={formEl}
+            onSubmit={form.handle(async (submitted) => {
+              if (!person || !template) return null;
+              const created = await api.post<{ id: string }>("certificates", {
+                templateCode: template.typeCode,
+                personId: person.id,
+                enrollmentId: submitted.enrollmentId || null,
+                fields: Object.fromEntries(template.fields.map((f) => [f.key, String(submitted[`field.${f.key}`] ?? "")])),
+                eligibilityConfirmed: submitted.eligible === "on",
+              });
+              if (!created.data) return created;
+              if (intent === "send") {
+                const sent = await api.post(`certificates/${created.data.id}/submit`);
+                if (!sent.success) {
+                  // The draft is saved; saving again would make a second one, so the form stops here and links to it.
+                  const message = t("sendFailed", { message: firstError(sent, common("error")) });
+                  setSavedDraft(created.data.id);
+                  form.setFailure(message);
+                  toast(message, "error");
+                  return null;
+                }
+              }
+              return created;
+            }, (data) => { if (data?.id) router.push(`/certificates/${data.id}`); })}
             onChange={(e) => {
               const el = e.target as unknown as HTMLInputElement;
-              if (el.name) setValues((v) => ({ ...v, [el.name]: el.type === "checkbox" ? String(el.checked) : el.value }));
+              if (el.name) setValues((current) => ({ ...current, [el.name]: el.type === "checkbox" ? String(el.checked) : el.value }));
             }}
             className="flex flex-col gap-5"
+            noValidate
           >
-            <div ref={(el) => { steps.current[0] = el; }} hidden={step !== 0} className="flex flex-col gap-5">
+            <div hidden={step !== 0} className="flex flex-col gap-5">
               <label className="flex flex-col gap-1.5">
                 <span className="text-sm font-semibold text-ink">{t("template")}</span>
                 <select value={typeCode} onChange={(e) => setTypeCode(e.target.value)} className={selectClass}>
                   {templates.map((x) => <option key={x.typeCode} value={x.typeCode}>{`${x.code} · ${x.name}`}</option>)}
                 </select>
+                <span className="text-[13px] text-ink-muted">{t("templateHint")}</span>
               </label>
 
               <fieldset className="flex flex-col gap-2">
@@ -145,11 +189,18 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
                         type="search"
                         placeholder={t("search")}
                         aria-label={t("search")}
+                        aria-invalid={personError ? true : undefined}
+                        aria-describedby={personError ? "person-search-error" : "person-search-hint"}
                         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void find(e.currentTarget.value); } }}
                         className="h-11 flex-1 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-ink placeholder:text-ink-muted"
                       />
                       <Button type="button" variant="navy" onClick={() => void find((document.getElementById("person-search") as HTMLInputElement).value)}>{t("find")}</Button>
                     </div>
+                    {personError ? (
+                      <span id="person-search-error" className="text-[13px] text-revoked">{personError}</span>
+                    ) : (
+                      <span id="person-search-hint" className="text-[13px] text-ink-muted">{t("searchHint")}</span>
+                    )}
                     {people?.length === 0 ? <p className="text-sm text-ink-muted">{t("noPeople")}</p> : null}
                     {people?.length ? (
                       <ul className="flex flex-col divide-y divide-line rounded-md border border-line">
@@ -175,19 +226,23 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
                     <legend className="mb-1.5 text-sm font-semibold text-ink">{t("enrollment")}</legend>
                     {enrollments.map((e, i) => (
                       <label key={e.id} className="flex items-center gap-3 rounded-md border border-line px-3 py-2">
-                        <input type="radio" name="enrollmentId" value={e.id} defaultChecked={i === 0} required={template?.requiresEnrollment} />
+                        <input type="radio" id={i === 0 ? "f-enrollmentId" : undefined} name="enrollmentId" value={e.id} defaultChecked={i === 0} onBlur={form.field("enrollmentId").onBlur} />
                         <span className="flex-1">{e.programTitle} · <bdi className="font-mono text-[13px]">{e.cohortCode}</bdi></span>
                         <StatusBadge status={e.paymentStatus === "Confirmed" ? "Issued" : e.paymentStatus === "Rejected" ? "Revoked" : "PendingApproval"} label={t(`payment.${e.paymentStatus}`)} />
                       </label>
                     ))}
+                    <span className="text-[13px] text-ink-muted">{t("enrollmentHint")}</span>
+                    <FieldError name="enrollmentId" error={form.errors.enrollmentId} />
                   </fieldset>
                 )
               ) : null}
 
-              {template?.fields.map((f) => <Field key={`${typeCode}.${f.key}`} name={`field.${f.key}`} label={f.label} hint={t("fieldHint")} required maxLength={500} />)}
+              {template?.fields.map((f) => (
+                <Field key={`${typeCode}.${f.key}`} label={f.label} hint={t("fieldHint")} required maxLength={500} {...form.field(`field.${f.key}`)} />
+              ))}
             </div>
 
-            <div ref={(el) => { steps.current[1] = el; }} hidden={step !== 1} className="flex flex-col gap-4">
+            <div hidden={step !== 1} className="flex flex-col gap-4">
               {checks.length ? (
                 <ul className="flex flex-col divide-y divide-line">
                   {checks.map((c) => (
@@ -200,17 +255,31 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
                 </ul>
               ) : <p className="text-ink-muted">{t("check.noProgram")}</p>}
               {eligible ? <Alert tone="success">{t("check.ok")}</Alert> : <Alert>{t("check.blocked")}</Alert>}
-              <label className="flex items-start gap-2 text-sm text-ink">
-                <input type="checkbox" name="eligible" required className="mt-1" />
-                {t(template?.requiresEnrollment ? "eligibility" : "eligibilityHolder")}
-              </label>
+              <div className="flex flex-col gap-1.5">
+                <label className="flex items-start gap-2 text-sm text-ink">
+                  <input
+                    type="checkbox"
+                    id="f-eligible"
+                    name="eligible"
+                    className="mt-1"
+                    onBlur={form.field("eligible").onBlur}
+                    aria-invalid={form.errors.eligible ? true : undefined}
+                    aria-describedby={form.errors.eligible ? "f-eligible-error" : undefined}
+                  />
+                  {t(template?.requiresEnrollment ? "eligibility" : "eligibilityHolder")}
+                </label>
+                <FieldError name="eligible" error={form.errors.eligible} />
+              </div>
             </div>
 
             <div hidden={step !== 2} className="flex flex-col gap-3 text-sm text-ink">
               <p>{t("sendNote")}</p>
             </div>
 
-            {error ? <Alert>{error}</Alert> : null}
+            {form.failure ? <Alert>{form.failure}</Alert> : null}
+            {Object.keys(form.errors).length ? (
+              <p role="status" className="text-[13px] font-semibold text-revoked">{v("checkFields")}</p>
+            ) : null}
             <div className="flex flex-wrap justify-end gap-3">
               {step > 0 && !savedDraft ? <Button type="button" variant="outline" onClick={() => setStep(step - 1)}>{common("back")}</Button> : null}
               {savedDraft ? (
@@ -219,8 +288,8 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
                 <Button type="button" onClick={next} disabled={step === 1 && !eligible}>{t(`next.${STEPS[step + 1]}`)}</Button>
               ) : (
                 <>
-                  <Button type="submit" name="action" value="draft" variant="outline" disabled={busy}>{t("saveDraft")}</Button>
-                  <Button type="submit" name="action" value="send" disabled={busy}>{busy ? common("loading") : t("saveAndSend")}</Button>
+                  <Button type="submit" variant="outline" disabled={form.busy} onClick={() => setIntent("draft")}>{t("saveDraft")}</Button>
+                  <Button type="submit" disabled={form.busy} onClick={() => setIntent("send")}>{form.busy ? common("loading") : t("saveAndSend")}</Button>
                 </>
               )}
             </div>

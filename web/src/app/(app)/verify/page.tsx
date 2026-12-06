@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { Search, ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 
 import { CertificateCard } from "@/components/verify/certificate-card";
+import { VerifySearch } from "@/components/verify/verify-search";
 import { searchCertificates } from "@/lib/verify";
 
 // Checks run against the system's register on every request, never against a copy of it.
@@ -40,37 +41,7 @@ export default async function VerifyPage({
       </div>
 
       <div className="mx-auto max-w-2xl px-4 sm:px-6">
-        <form method="get" className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-[#c4854a]" aria-hidden />
-            <input
-              type="text"
-              name="serial"
-              required
-              defaultValue={serial}
-              placeholder="Certificate No. | رقم الشهادة"
-              aria-label="Certificate number"
-              className="w-full rounded-2xl border border-white/15 bg-white/5 py-4 ps-12 pe-5 text-base text-white placeholder:text-slate-500 focus:border-[#c4854a]/60 focus:outline-none"
-            />
-          </div>
-          <div className="relative flex-1">
-            <input
-              type="text"
-              name="firstName"
-              required
-              defaultValue={firstName}
-              placeholder="First name | الاسم الأول"
-              aria-label="Holder first name"
-              className="w-full rounded-2xl border border-white/15 bg-white/5 px-5 py-4 text-base text-white placeholder:text-slate-500 focus:border-[#c4854a]/60 focus:outline-none"
-            />
-          </div>
-          <button
-            type="submit"
-            className="rounded-2xl bg-gradient-to-r from-[#9a6c3a] via-[#c4854a] to-[#ebd190] px-6 py-4 text-base font-bold text-[#0c1a33] transition hover:opacity-90"
-          >
-            Verify | تحقق
-          </button>
-        </form>
+        <VerifySearch serial={serial} firstName={firstName} />
 
         {outcome && outcome.records.length > 0
           ? outcome.records.map((r) => <CertificateCard key={r.certificate.verifyCode} record={r} />)

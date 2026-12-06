@@ -3,10 +3,12 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
+import { FormFooter, useAction, useForm, type Values } from "@/components/form";
 import { Alert, Button, Card, Field } from "@/components/ui";
-import { api, type ApiResult } from "@/lib/api";
+import { api } from "@/lib/api";
+import * as rules from "@/lib/rules";
 
 export type QueueKind = "docs" | "pay";
 export type QueueItem = { id: string; label: string; href?: string; cells: ReactNode[] };
@@ -32,55 +34,35 @@ export function ApprovalQueue({ kind, title, headers, rows }: { kind: QueueKind;
   const [selected, setSelected] = useState<string[]>([]);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [returning, setReturning] = useState<QueueItem | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const failure = (r: ApiResult<unknown>) => Object.values(r.errors ?? {}).flat()[0] ?? r.message ?? common("error");
-  const passing = preview ? (preview.approvedCount ?? preview.confirmedCount ?? 0) : 0;
+  // The preview only reads what would happen, so it confirms nothing; the panel it fills is the answer.
+  const reviewing = useAction();
+
+  const passed = (data: Preview | null | undefined) => data?.approvedCount ?? data?.confirmedCount ?? 0;
+  const ranSummary = (data: Preview | null | undefined) => t(`${kind}.done`, { passed: passed(data), skipped: data?.skippedCount ?? 0 });
+  const backSummary = () => t(`${kind}.sentBack`, { name: returning?.label ?? "" });
+
+  // Both bulk endpoints want a six-digit code and nothing else (BulkApproveDtoValidator,
+  // BulkConfirmPaymentsDtoValidator), so the form asks for that shape before the request goes out.
+  const runForm = useForm<Preview>({
+    fields: ["twoFactorCode"],
+    toField: { twoFactorCode: "code" },
+    check: (values: Values) => ({ code: rules.twoFactorCode(values.code) }),
+    success: ranSummary,
+  });
+
+  // RejectPaymentDtoValidator, shared by both queues: a reason is required and up to 500 characters.
+  const backForm = useForm<unknown>({
+    fields: ["reason"],
+    check: (values: Values) => ({ reason: rules.first(rules.required(values.reason), rules.maxLength(values.reason, 500)) }),
+    success: backSummary,
+  });
+
+  const passing = preview ? passed(preview) : 0;
 
   function toggle(id: string, on: boolean) {
     setSelected((s) => (on ? [...s, id] : s.filter((x) => x !== id)));
     setPreview(null);
-  }
-
-  async function review() {
-    setBusy(true);
-    setError(null);
-    setDone(null);
-    setReturning(null);
-    const result = await api.post<Preview>(e.preview, { [e.ids]: selected });
-    setBusy(false);
-    if (result.data) setPreview(result.data);
-    else setError(failure(result));
-  }
-
-  async function run(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const code = String(new FormData(event.currentTarget).get("code"));
-    setBusy(true);
-    setError(null);
-    const result = await api.post<Preview>(e.run, { [e.ids]: selected, twoFactorCode: code });
-    setBusy(false);
-    if (!result.data) return setError(failure(result));
-    setDone(t(`${kind}.done`, { passed: result.data.approvedCount ?? result.data.confirmedCount ?? 0, skipped: result.data.skippedCount }));
-    setSelected([]);
-    setPreview(null);
-    router.refresh();
-  }
-
-  async function sendBack(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!returning) return;
-    const reason = String(new FormData(event.currentTarget).get("reason"));
-    setBusy(true);
-    setError(null);
-    const result = await api.post(e.back(returning.id), { reason });
-    setBusy(false);
-    if (!result.success) return setError(failure(result));
-    setDone(t(`${kind}.sentBack`, { name: returning.label }));
-    setSelected((s) => s.filter((x) => x !== returning.id));
-    setReturning(null);
-    router.refresh();
   }
 
   if (rows.length === 0) return <Card>{done ? <Alert tone="success">{done}</Alert> : <p className="text-ink-muted">{t(`${kind}.empty`)}</p>}</Card>;
@@ -114,7 +96,11 @@ export function ApprovalQueue({ kind, title, headers, rows }: { kind: QueueKind;
                   </td>
                   {r.cells.map((c, i) => <td key={i} className="px-2 py-2">{c}</td>)}
                   <td className="px-2 py-2 text-end">
-                    <button type="button" onClick={() => { setReturning(r); setPreview(null); setError(null); }} className="whitespace-nowrap text-sm font-semibold text-revoked hover:underline">
+                    <button
+                      type="button"
+                      onClick={() => { setReturning(r); setPreview(null); backForm.reset(); }}
+                      className="whitespace-nowrap text-sm font-semibold text-revoked hover:underline"
+                    >
                       {t(`${kind}.back`)}
                     </button>
                   </td>
@@ -124,19 +110,40 @@ export function ApprovalQueue({ kind, title, headers, rows }: { kind: QueueKind;
           </table>
         </div>
 
-        {error ? <Alert>{error}</Alert> : null}
+        {reviewing.failure ? <Alert>{reviewing.failure}</Alert> : null}
+
         {returning ? (
-          <form onSubmit={sendBack} className="flex w-full max-w-xl flex-col gap-3 self-end rounded-lg border border-line p-5">
+          <form
+            onSubmit={backForm.handle(async (values) => api.post(e.back(returning.id), { reason: values.reason }), () => {
+              setDone(backSummary());
+              setSelected((s) => s.filter((x) => x !== returning.id));
+              setReturning(null);
+              router.refresh();
+            })}
+            className="flex w-full max-w-xl flex-col gap-3 self-end rounded-lg border border-line p-5"
+            noValidate
+          >
             <h2 className="text-lg font-bold text-heading">{t(`${kind}.backTitle`, { name: returning.label })}</h2>
             <p className="text-sm text-ink-muted">{t(`${kind}.backNote`)}</p>
-            <Field name="reason" label={t("reason")} required maxLength={500} autoFocus />
-            <div className="flex justify-end gap-3">
-              <Button type="button" variant="outline" onClick={() => setReturning(null)}>{common("cancel")}</Button>
-              <Button type="submit" variant="danger" disabled={busy}>{busy ? common("loading") : t(`${kind}.back`)}</Button>
-            </div>
+            <Field label={t("reason")} required autoFocus hint={t("reasonHint")} {...backForm.field("reason")} />
+            <FormFooter
+              form={backForm}
+              submit={t(`${kind}.back`)}
+              variant="danger"
+              cancel={{ label: common("cancel"), onClick: () => { setReturning(null); backForm.reset(); } }}
+            />
           </form>
         ) : preview ? (
-          <form onSubmit={run} className="flex w-full max-w-xl flex-col gap-3 self-end rounded-lg border border-line p-5">
+          <form
+            onSubmit={runForm.handle(async (values) => api.post<Preview>(e.run, { [e.ids]: selected, twoFactorCode: values.code }), (data) => {
+              setDone(ranSummary(data));
+              setSelected([]);
+              setPreview(null);
+              router.refresh();
+            })}
+            className="flex w-full max-w-xl flex-col gap-3 self-end rounded-lg border border-line p-5"
+            noValidate
+          >
             <h2 className="text-lg font-bold text-heading">{t("review")}</h2>
             <Alert tone="info">
               {kind === "docs"
@@ -153,17 +160,28 @@ export function ApprovalQueue({ kind, title, headers, rows }: { kind: QueueKind;
             ) : null}
             {passing > 0 ? (
               <>
-                <Field name="code" label={action("code")} required inputMode="numeric" autoComplete="one-time-code" maxLength={8} />
-                <div className="flex justify-end gap-3">
-                  <Button type="button" variant="outline" onClick={() => setPreview(null)}>{common("cancel")}</Button>
-                  <Button type="submit" disabled={busy}>{busy ? common("loading") : t(`${kind}.run`, { count: passing })}</Button>
-                </div>
+                <Field label={action("code")} required inputMode="numeric" autoComplete="one-time-code" hint={t("codeHint")} {...runForm.field("code")} />
+                <FormFooter
+                  form={runForm}
+                  submit={t(`${kind}.run`, { count: passing })}
+                  cancel={{ label: common("cancel"), onClick: () => { setPreview(null); runForm.reset(); } }}
+                />
               </>
             ) : null}
           </form>
         ) : (
           <div className="flex justify-end">
-            <Button onClick={review} disabled={busy || selected.length === 0}>{t(`${kind}.runSelected`, { count: selected.length })}</Button>
+            <Button
+              disabled={reviewing.busy || selected.length === 0}
+              onClick={() => void reviewing.run(
+                () => api.post<Preview>(e.preview, { [e.ids]: selected }),
+                null,
+                (data) => setPreview(data ?? null),
+                t("reviewFailed"),
+              )}
+            >
+              {reviewing.busy ? common("loading") : t(`${kind}.runSelected`, { count: selected.length })}
+            </Button>
           </div>
         )}
       </div>

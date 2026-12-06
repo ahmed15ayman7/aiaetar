@@ -1,6 +1,8 @@
 // The rules the API enforces for a person (Aiaetar.Services PeopleService/Rules), repeated here so the form
 // refuses what the backend would refuse and says which field is wrong, instead of showing a 422 for a field the
 // person cannot see. Anything else the API checks (a duplicate ID, the encrypted columns) stays the API's.
+import { email as emailRule } from "./rules";
+
 export type PersonDraft = {
   fullName: string;
   fullNameAr: string;
@@ -17,7 +19,6 @@ export const personRoles = ["Trainee", "Trainer", "Staff"] as const;
 
 const latinName = /^[A-Za-z][A-Za-z .'\-]*$/;
 const arabicName = /^[\u0600-\u06FF ]+$/;
-const emailShape = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // The governorate codes an Egyptian national ID may carry (the same list the API holds).
 const governorates = new Set([
@@ -73,7 +74,9 @@ export function validatePerson(draft: PersonDraft): string | null {
   if (trainee && !draft.phone) return "errPhone";
   if (draft.phone && !normalizePhone(draft.phone)) return "errPhone";
   if (trainee && !draft.email) return "errEmail";
-  if (draft.email && (!emailShape.test(draft.email) || draft.email.length > 256)) return "errEmail";
+  // rules.ts holds the API's own email rule (.NET's EmailAddressAttribute, which needs no dot in the domain); the
+  // stricter shape that used to sit here refused addresses the API accepts.
+  if (draft.email && emailRule(draft.email)) return "errEmail";
 
   if (!draft.role) return "errRole";
   return null;

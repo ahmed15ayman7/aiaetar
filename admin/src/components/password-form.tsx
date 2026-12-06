@@ -2,31 +2,35 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
-import { Alert, Button, Field } from "./ui";
+import { FormFooter, useForm, type Values } from "@/components/form";
+import { Alert, Field } from "./ui";
 import { api } from "@/lib/api";
+import * as rules from "@/lib/rules";
 
 // Choosing a password from an emailed link (invitation or reset). The backend checks the token and the rules.
 export function PasswordForm({ userId, token }: { userId?: string; token?: string }) {
   const t = useTranslations("auth");
-  const common = useTranslations("common");
-  const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+
+  // ResetPasswordDtoValidator: at least 12 characters and at most 128. The confirm field never reaches the API; it is
+  // there so a mistyped password is caught before the link is spent.
+  function check(values: Values): Record<string, rules.RuleError> {
+    const password = values.newPassword ?? "";
+    return {
+      newPassword: rules.first(
+        rules.required(password),
+        password && password.length < 12 ? { key: "passwordTooShort", values: { min: 12 } } : null,
+        rules.maxLength(password, 128),
+      ),
+      confirm: values.confirm === password ? null : { key: "passwordsDiffer" },
+    };
+  }
+
+  const form = useForm<unknown>({ fields: ["newPassword"], check, success: t("passwordSaved") });
 
   if (!userId || !token) return <Alert>{t("invalidLink")}</Alert>;
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    if (form.get("newPassword") !== form.get("confirm")) return setError(t("passwordsDiffer"));
-    setBusy(true);
-    const result = await api.post("auth/reset-password", { userId, token, newPassword: form.get("newPassword") });
-    setBusy(false);
-    if (result.success) setDone(result.message ?? "");
-    else setError(Object.values(result.errors ?? {}).flat().join(" ") || result.message || common("error"));
-  }
 
   if (done !== null)
     return (
@@ -37,11 +41,18 @@ export function PasswordForm({ userId, token }: { userId?: string; token?: strin
     );
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      {error ? <Alert>{error}</Alert> : null}
-      <Field name="newPassword" type="password" label={t("newPassword")} hint={t("passwordRule")} required minLength={12} autoComplete="new-password" dir="ltr" />
-      <Field name="confirm" type="password" label={t("confirmPassword")} required minLength={12} autoComplete="new-password" dir="ltr" />
-      <Button type="submit" disabled={busy}>{t("savePassword")}</Button>
+    <form
+      className="flex flex-col gap-4"
+      noValidate
+      onSubmit={form.handle(async (values) => {
+        const result = await api.post("auth/reset-password", { userId, token, newPassword: values.newPassword });
+        if (result.success) setDone(result.message ?? t("passwordSaved"));
+        return result;
+      })}
+    >
+      <Field type="password" label={t("newPassword")} hint={t("passwordRule")} required autoComplete="new-password" dir="ltr" {...form.field("newPassword")} />
+      <Field type="password" label={t("confirmPassword")} hint={t("confirmHint")} required autoComplete="new-password" dir="ltr" {...form.field("confirm")} />
+      <FormFooter form={form} submit={t("savePassword")} className="flex justify-end gap-3" />
     </form>
   );
 }

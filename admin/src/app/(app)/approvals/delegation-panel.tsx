@@ -2,10 +2,12 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
-import { Alert, Button, Card, Field, StatusBadge } from "@/components/ui";
+import { FormFooter, useAction, useForm, type Values } from "@/components/form";
+import { Alert, Button, Card, Field, Select, StatusBadge } from "@/components/ui";
 import { api } from "@/lib/api";
+import * as rules from "@/lib/rules";
 
 export type Delegation = { id: string; delegateName: string; startsAt: string; endsAt: string; isActive: boolean };
 export type Delegate = { id: string; fullName: string; roleDisplayName?: string | null };
@@ -19,34 +21,31 @@ export function DelegationPanel({ delegations, delegates }: { delegations: Deleg
   const common = useTranslations("common");
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const today = new Date().toISOString().slice(0, 10);
+  const ending = useAction();
 
-  async function start(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
-    setBusy(true);
-    setError(null);
-    // From the start of the first day to the end of the last one.
-    const result = await api.post("certificates/delegations", {
-      delegateUserId: form.delegate,
-      startsAt: new Date(`${form.from}T00:00:00`).toISOString(),
-      endsAt: new Date(`${form.until}T23:59:59`).toISOString(),
-    });
-    setBusy(false);
-    if (!result.success) return setError(Object.values(result.errors ?? {}).flat()[0] ?? result.message ?? common("error"));
-    setOpen(false);
-    router.refresh();
+  // CreateDelegationDtoValidator plus DelegationService.MaxDays: the delegate is required, the end has to be after
+  // the start, the end cannot be in the past, and the whole span is at most 30 days.
+  function check(values: Values): Record<string, rules.RuleError> {
+    return {
+      delegate: rules.required(values.delegate),
+      from: rules.required(values.from),
+      until: rules.first(
+        rules.required(values.until),
+        rules.endBeforeStart(values.from, values.until),
+        rules.endInPast(values.until),
+        rules.delegationSpan(values.from, values.until),
+      ),
+    };
   }
 
-  async function end(id: string) {
-    setBusy(true);
-    const result = await api.del(`certificates/delegations/${id}`);
-    setBusy(false);
-    if (!result.success) return setError(result.message ?? common("error"));
-    router.refresh();
-  }
+  const form = useForm<unknown>({
+    // The API names the three fields itself; each refusal lands under the field the person typed in.
+    fields: ["delegateUserId", "startsAt", "endsAt"],
+    toField: { delegateUserId: "delegate", startsAt: "from", endsAt: "until" },
+    check,
+    success: t("started"),
+  });
 
   return (
     <Card title={t("title")}>
@@ -61,32 +60,40 @@ export function DelegationPanel({ delegations, delegates }: { delegations: Deleg
                   <bdi className="font-mono text-[13px] text-ink-muted">{`${day(d.startsAt)} → ${day(d.endsAt)}`}</bdi>
                   <StatusBadge status={d.isActive ? "Issued" : "PendingApproval"} label={t(d.isActive ? "active" : "scheduled")} />
                 </span>
-                <Button variant="outline" disabled={busy} onClick={() => void end(d.id)}>{t("end")}</Button>
+                <Button
+                  variant="outline"
+                  disabled={ending.busy}
+                  onClick={() => void ending.run(() => api.del(`certificates/delegations/${d.id}`), t("ended"), () => router.refresh())}
+                >
+                  {ending.busy ? common("loading") : t("end")}
+                </Button>
               </li>
             ))}
           </ul>
         ) : null}
-        {error && !open ? <Alert>{error}</Alert> : null}
+        {ending.failure && !open ? <Alert>{ending.failure}</Alert> : null}
         {open ? (
-          <form onSubmit={start} className="flex flex-col gap-4">
+          <form
+            onSubmit={form.handle(async (values) => api.post("certificates/delegations", {
+              delegateUserId: values.delegate,
+              // From the start of the first day to the end of the last one.
+              startsAt: new Date(`${values.from}T00:00:00`).toISOString(),
+              endsAt: new Date(`${values.until}T23:59:59`).toISOString(),
+            }), () => { setOpen(false); router.refresh(); })}
+            className="flex flex-col gap-4"
+            noValidate
+          >
             <div className="grid gap-4 sm:grid-cols-3">
-              <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-semibold text-ink">{t("delegate")}</span>
-                <select name="delegate" required className="h-11 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-ink">
-                  {delegates.map((u) => <option key={u.id} value={u.id}>{u.roleDisplayName ? `${u.fullName} · ${u.roleDisplayName}` : u.fullName}</option>)}
-                </select>
-              </label>
-              <Field name="from" type="date" label={t("from")} required defaultValue={today} min={today} />
-              <Field name="until" type="date" label={t("until")} required min={today} />
+              <Select label={t("delegate")} required hint={t("delegateHint")} {...form.field("delegate")}>
+                {delegates.map((u) => <option key={u.id} value={u.id}>{u.roleDisplayName ? `${u.fullName} · ${u.roleDisplayName}` : u.fullName}</option>)}
+              </Select>
+              <Field type="date" label={t("from")} required defaultValue={today} min={today} hint={t("fromHint")} {...form.field("from")} />
+              <Field type="date" label={t("until")} required min={today} hint={t("untilHint")} {...form.field("until")} />
             </div>
-            {error ? <Alert>{error}</Alert> : null}
-            <div className="flex justify-end gap-3">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>{common("cancel")}</Button>
-              <Button type="submit" disabled={busy}>{busy ? common("loading") : t("start")}</Button>
-            </div>
+            <FormFooter form={form} submit={t("start")} cancel={{ label: common("cancel"), onClick: () => { setOpen(false); form.reset(); } }} />
           </form>
         ) : delegates.length ? (
-          <Button variant="outline" className="self-end" onClick={() => setOpen(true)}>{t("open")}</Button>
+          <Button variant="outline" className="self-end" onClick={() => { setOpen(true); form.reset(); }}>{t("open")}</Button>
         ) : (
           <p className="text-sm text-ink-muted">{t("noDelegates")}</p>
         )}

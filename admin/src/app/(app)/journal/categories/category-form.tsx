@@ -2,10 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
 
-import { Alert, Button, Field } from "@/components/ui";
+import { FormFooter, useForm, type Values } from "@/components/form";
+import { Field } from "@/components/ui";
 import { api } from "@/lib/api";
+import * as rules from "@/lib/rules";
 
 export type Category = { id?: string; slug?: string; name?: string; nameAr?: string | null; order?: number; isActive?: boolean };
 
@@ -13,43 +14,53 @@ export type Category = { id?: string; slug?: string; name?: string; nameAr?: str
 // once the category exists, because published links carry it.
 export function CategoryForm({ category }: { category?: Category }) {
   const t = useTranslations("journal.categoryForm");
-  const common = useTranslations("common");
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const editing = Boolean(category?.id);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const text = (name: string) => String(form.get(name) ?? "").trim();
-    const body = {
-      ...(editing ? {} : { slug: text("slug") || null }),
-      name: text("name"),
-      nameAr: text("nameAr") || null,
-      order: Number(text("order") || 0),
-      isActive: form.get("isActive") !== null,
+  // UpsertMagazineCategoryDtoValidator: the English name is required, both names are 120 characters at most, and the
+  // slug is 64, which is what the column holds. The input used to allow 80, so a 70-character slug passed the form
+  // and came back refused.
+  function check(values: Values): Record<string, rules.RuleError> {
+    return {
+      name: rules.first(rules.required(values.name), rules.maxLength(values.name, 120)),
+      nameAr: rules.maxLength(values.nameAr, 120),
+      slug: rules.maxLength(values.slug, 64),
     };
-    setBusy(true);
-    setError(null);
-    const result = editing ? await api.put(`magazine/categories/${category?.id}`, body) : await api.post("magazine/categories", body);
-    setBusy(false);
-    if (!result.success) return setError(Object.values(result.errors ?? {}).flat()[0] ?? result.message ?? common("error"));
-    router.refresh();
   }
 
+  const form = useForm<unknown>({
+    fields: ["name", "nameAr", "slug", "order"],
+    check,
+    success: editing ? t("saved") : t("created"),
+  });
+
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-end gap-4">
-      {editing ? null : <Field name="slug" label={t("slug")} hint={t("slugHint")} dir="ltr" maxLength={80} className="w-56" />}
-      <Field name="name" label={t("name")} required maxLength={120} defaultValue={category?.name} className="w-64" />
-      <Field name="nameAr" label={t("nameAr")} dir="rtl" maxLength={120} defaultValue={category?.nameAr ?? ""} className="w-64" />
-      <Field name="order" label={t("order")} type="number" min={0} defaultValue={category?.order ?? 0} className="w-24" />
+    <form
+      className="flex flex-wrap items-end gap-4"
+      noValidate
+      onSubmit={form.handle(async (values, data) => {
+        const text = (name: string) => (values[name] ?? "").trim();
+        const body = {
+          ...(editing ? {} : { slug: text("slug") || null }),
+          name: text("name"),
+          nameAr: text("nameAr") || null,
+          order: Number(text("order") || 0),
+          isActive: data.get("isActive") !== null,
+        };
+        const result = editing ? await api.put(`magazine/categories/${category?.id}`, body) : await api.post("magazine/categories", body);
+        if (result.success) router.refresh();
+        return result;
+      })}
+    >
+      {editing ? null : <Field label={t("slug")} hint={t("slugHint")} dir="ltr" maxLength={64} className="w-56" {...form.field("slug")} />}
+      <Field label={t("name")} hint={t("nameHint")} required maxLength={120} defaultValue={category?.name} className="w-64" {...form.field("name")} />
+      <Field label={t("nameAr")} hint={t("nameArHint")} dir="rtl" maxLength={120} defaultValue={category?.nameAr ?? ""} className="w-64" {...form.field("nameAr")} />
+      <Field label={t("order")} hint={t("orderHint")} type="number" min={0} defaultValue={category?.order ?? 0} className="w-24" {...form.field("order")} />
       <label className="flex h-11 items-center gap-2 text-sm text-ink">
         <input type="checkbox" name="isActive" defaultChecked={category?.isActive ?? true} />
         {t("active")}
       </label>
-      <Button type="submit" disabled={busy}>{busy ? common("loading") : editing ? t("save") : t("create")}</Button>
-      {error ? <Alert>{error}</Alert> : null}
+      <FormFooter form={form} submit={editing ? t("save") : t("create")} className="flex items-end gap-3" />
     </form>
   );
 }

@@ -17,13 +17,13 @@ export const sections: Section[] = [
   { id: "approvals", href: "/approvals", icon: Stamp, anyOf: ["certificates.approve", "payments.confirm"] },
   { id: "quality", href: "/quality", icon: ShieldCheck, anyOf: ["quality.view"] },
   { id: "journal", href: "/journal", icon: Newspaper, anyOf: ["magazine.edit"] },
-  { id: "reports", href: "/reports", icon: ChartColumn, anyOf: ["audit.view", "certificates.view"] },
-  { id: "payments", href: "/payments", icon: Wallet, anyOf: ["payments.confirm", "certificates.view"] },
-  { id: "expenses", href: "/expenses", icon: Receipt, anyOf: ["payments.confirm", "audit.view"] },
-  { id: "library", href: "/library", icon: FolderOpen, anyOf: ["quality.view", "audit.view"] },
+  { id: "reports", href: "/reports", icon: ChartColumn, anyOf: ["reports.view"] },
+  { id: "payments", href: "/payments", icon: Wallet, anyOf: ["people.view"] },
+  { id: "expenses", href: "/expenses", icon: Receipt, anyOf: ["payments.confirm"] },
+  { id: "library", href: "/library", icon: FolderOpen, anyOf: ["quality.view"] },
   { id: "audit", href: "/audit", icon: ScrollText, anyOf: ["audit.view"] },
   { id: "users", href: "/users", icon: UserCog, anyOf: ["users.manage"] },
-  { id: "settings", href: "/settings", icon: Settings, anyOf: ["users.manage"] },
+  { id: "settings", href: "/settings", icon: Settings, anyOf: ["settings.manage"] },
 ];
 
 export const visibleSections = (permissions: readonly string[]) =>
