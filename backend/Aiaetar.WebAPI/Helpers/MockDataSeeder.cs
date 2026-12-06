@@ -7,6 +7,7 @@ using Aiaetar.Data.Contexts;
 using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
 using Aiaetar.Data.Security;
+using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Services.BulkIssueService;
@@ -39,6 +40,7 @@ public static class MockDataSeeder
         await SeedBulkIssuesAsync(context, storage);
         await SeedVerificationAsync(context, storage);
         await SeedEmailsAsync(context);
+        await SeedInAppNotificationsAsync(context);
         await SeedAuditAsync(context);
     }
 
@@ -62,6 +64,40 @@ public static class MockDataSeeder
             Event("SignInFailed", nameof(User), locked.Id, null, "41.33.12.160", now.AddHours(-1), new() { ["reason"] = [null, "wrong password"] }),
             Event("SignInFailed", nameof(User), locked.Id, null, "41.33.12.160", now.AddMinutes(-59), new() { ["reason"] = [null, "locked out"] }),
             Event("SensitiveDataRevealed", nameof(Person), person.Id, ceo.Id, "41.33.12.157", now.AddMinutes(-30)));
+        await context.SaveChangesAsync();
+    }
+
+    // The bell with every state: unread and waiting, read and done, one that came back to its preparer, and one old
+    // read row past its retention (the sweep removes it on the next cycle, which is the point of seeding it).
+    public static async Task SeedInAppNotificationsAsync(AiaetarDbContext context)
+    {
+        if (await context.InAppNotifications.AnyAsync())
+            return;
+
+        var now = DateTime.UtcNow;
+        var ceo = await context.Users.FirstAsync(u => u.Email == "ceo@dev.aiaetar.local");
+        var officer = await context.Users.FirstAsync(u => u.Email == "certificates@dev.aiaetar.local");
+        var it = await context.Users.FirstAsync(u => u.Email == "it@dev.aiaetar.local");
+
+        InAppNotification Row(User user, string type, string payload, DateTime createdAt, DateTime? readAt = null, Guid? relatedId = null) => new()
+        {
+            UserId = user.Id,
+            Type = type,
+            PayloadJson = payload,
+            DedupeKey = $"seed:{type}:{user.Id}:{createdAt.Ticks}",
+            RelatedId = relatedId,
+            CreatedAt = createdAt,
+            ReadAt = readAt,
+        };
+
+        context.InAppNotifications.AddRange(
+            Row(ceo, InAppNotificationTypes.CertificateSubmitted, """{"name":"Salma Nabil Ezzat","nameAr":"سلمى نبيل عزت","serial":"AIA-2026-00031","program":"Training of Trainers"}""", now.AddHours(-2)),
+            Row(ceo, InAppNotificationTypes.ReceiptSubmitted, """{"name":"Tarek Hosny Amin","cohort":"TRN-2026-04","amount":"8500"}""", now.AddHours(-5)),
+            Row(ceo, InAppNotificationTypes.VerificationReportReceived, """{"name":"Mostafa Adel","tried":"AIA-2025-00012","title":"Cairo University"}""", now.AddDays(-1), now.AddHours(-20)),
+            Row(ceo, InAppNotificationTypes.CertificateSubmitted, """{"name":"Old holder"}""", now.AddDays(-120), now.AddDays(-118)),
+            Row(officer, InAppNotificationTypes.CertificateReturned, """{"name":"Salma Nabil Ezzat","serial":"AIA-2026-00031","reason":"The program title does not match the cohort."}""", now.AddHours(-1)),
+            Row(officer, InAppNotificationTypes.BulkIssueFinished, """{"count":"48","failed":"2"}""", now.AddDays(-2), now.AddDays(-2)),
+            Row(it, InAppNotificationTypes.EmailGaveUp, """{"template":"CertificateReady","name":"Salma Nabil Ezzat"}""", now.AddHours(-3)));
         await context.SaveChangesAsync();
     }
 

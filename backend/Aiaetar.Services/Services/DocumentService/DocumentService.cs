@@ -14,6 +14,7 @@ using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.DocumentService.Dtos;
 using Aiaetar.Services.Services.StepUpService;
+using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.Services.Settings;
 
 namespace Aiaetar.Services.Services.DocumentService;
@@ -24,6 +25,7 @@ namespace Aiaetar.Services.Services.DocumentService;
 public class DocumentService(
     IUnitOfWork unitOfWork,
     IStepUpService stepUp,
+    IInAppNotificationService inApp,
     TimeProvider timeProvider,
     IOptions<UrlSettings> urls,
     IStringLocalizer<SharedResource> localizer,
@@ -123,7 +125,9 @@ public class DocumentService(
 
         document.Status = DocumentStatus.PendingApproval;
         document.UpdatedAt = Now;
+        await inApp.QueueAsync(InAppNotificationEvents.DocumentSubmitted(document));
         await unitOfWork.SaveChangesAsync();
+        await inApp.PublishAsync();
         return ServiceResult<DocumentDetailsDto>.Ok(ToDetailsDto(document), localizer["Documents.Submitted"]);
     }
 

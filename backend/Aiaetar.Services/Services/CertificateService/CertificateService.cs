@@ -27,6 +27,7 @@ using Aiaetar.Services.Services.PermissionService;
 using Aiaetar.Services.Services.ProgramService;
 using Aiaetar.Services.Services.StepUpService;
 using Aiaetar.Services.Services.VerificationService;
+using Aiaetar.Services.Services.InAppNotificationService;
 
 namespace Aiaetar.Services.Services.CertificateService;
 
@@ -35,6 +36,7 @@ public class CertificateService(
     IStepUpService stepUp,
     IDistributedCache cache,
     INotificationService notifications,
+    IInAppNotificationService inApp,
     TimeProvider timeProvider,
     IOptions<UrlSettings> urls,
     IStringLocalizer<SharedResource> localizer,
@@ -262,6 +264,9 @@ public class CertificateService(
         version.ReturnReason = null;
         version.UpdatedAt = now;
         certificate.Events.Add(Event(CertificateEventType.Submitted, callerId, now, version.Number));
+
+        // The approvers hear about it inside the system (scope); the preparer is not told about their own action.
+        await inApp.QueueAsync(InAppNotificationEvents.CertificateSubmitted(certificate, version, callerId));
         return await SaveAsync(certificate, localizer["Certificates.Submitted"]);
     }
 
@@ -327,7 +332,8 @@ public class CertificateService(
         pending.UpdatedAt = now;
         certificate.Events.Add(Event(CertificateEventType.Returned, callerId, now, pending.Number, note: pending.ReturnReason));
 
-        // The preparer sees it as "مرتجعة" in their list; the live bell arrives with SignalR in R2.
+        // The preparer sees it as "مرتجعة" in their list, and the bell tells them now (scope: in-system only, no email).
+        await inApp.QueueAsync(InAppNotificationEvents.CertificateReturned(certificate, pending));
         return await SaveAsync(certificate, localizer["Certificates.Returned"]);
     }
 
@@ -781,6 +787,9 @@ public class CertificateService(
             logger.LogWarning("Certificate {CertificateId} changed concurrently", certificate.Id);
             return Fail(localizer["Common.ChangedConcurrently"], "Common.ChangedConcurrently", 409);
         }
+
+        // After the commit: whoever the change concerns hears about it in the bell (a failed push never fails this).
+        await inApp.PublishAsync();
 
         // Suspension, revocation and corrections must show on the public page at once, not after the cache expires.
         await ForgetVerificationAsync(certificate);

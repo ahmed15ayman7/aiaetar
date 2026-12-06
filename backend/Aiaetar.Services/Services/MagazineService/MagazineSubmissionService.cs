@@ -14,6 +14,7 @@ using Aiaetar.Repository.Specifications.Paginated;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.MagazineService.Dtos;
+using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.Services.Settings;
 
 namespace Aiaetar.Services.Services.MagazineService;
@@ -43,6 +44,7 @@ public class MagazineSubmissionService(
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
     IOptions<UrlSettings> urls,
+    IInAppNotificationService inApp,
     IStringLocalizer<SharedResource> localizer,
     ILogger<MagazineSubmissionService> logger) : IMagazineSubmissionService
 {
@@ -100,7 +102,10 @@ public class MagazineSubmissionService(
         });
 
         await unitOfWork.Repository<MagazineSubmission, Guid>().AddAsync(submission);
+        // The editors hear about it in the bell; the writer's own tracking link is on the page.
+        await inApp.QueueAsync(InAppNotificationEvents.MagazineSubmissionReceived(submission));
         await unitOfWork.SaveChangesAsync();
+        await inApp.PublishAsync();
         logger.LogInformation("Magazine submission {TrackingNumber} received", submission.TrackingNumber);
 
         return ServiceResult<SubmitMagazineArticleResultDto>.Ok(new SubmitMagazineArticleResultDto
@@ -143,7 +148,9 @@ public class MagazineSubmissionService(
         });
         submission.FileId = dto.FileId;
         submission.UpdatedAt = now;
+        await inApp.QueueAsync(InAppNotificationEvents.MagazineSubmissionRevised(submission, nextVersion));
         await unitOfWork.SaveChangesAsync();
+        await inApp.PublishAsync();
         logger.LogInformation("Magazine submission {TrackingNumber} received version {Version}", submission.TrackingNumber, nextVersion);
         return ServiceResult<PublicMagazineSubmissionDto>.Ok(ToPublicDto(submission), localizer["Magazine.RevisionReceived", nextVersion]);
     }

@@ -527,4 +527,5 @@
   <data name="Validation.InvalidUrl" xml:space="preserve"><value>Enter a full https URL, including the domain.</value></data>
   <data name="Validation.SessionMinutes" xml:space="preserve"><value>Session length must be between {0} and {1} minutes.</value></data>
   <data name="Settings.Updated" xml:space="preserve"><value>Settings saved.</value></data>
+  <data name="Notifications.InAppNotFound" xml:space="preserve"><value>That notification no longer exists.</value></data>
 </root>

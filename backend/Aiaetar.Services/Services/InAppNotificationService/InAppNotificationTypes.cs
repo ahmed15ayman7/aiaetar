@@ -1,0 +1,49 @@
+namespace Aiaetar.Services.Services.InAppNotificationService;
+
+// Every kind of in-app notification the system raises, as module.event. The type is the only thing stored: the admin
+// app turns it into a sentence in its own two languages (messages/*.json, "notifications.types"), so rewording never
+// needs a migration and the two languages cannot drift apart in the database.
+//
+// What earns a push: a person has to act, or something they started has finished or broken. Everything that is a
+// register to browse (counts, lists, the audit log, verification attempts) stays a page you open.
+public static class InAppNotificationTypes
+{
+    // Certificates: a draft waits for an approver, and a draft came back to the person who prepared it.
+    public const string CertificateSubmitted = "certificate.submitted";
+    public const string CertificateReturned = "certificate.returned";
+
+    // The other registers that go through the same two-step approval.
+    public const string DocumentSubmitted = "document.submitted";
+    public const string BadgeSubmitted = "badge.submitted";
+
+    // A trainee sent a transfer receipt: someone has to confirm the payment.
+    public const string ReceiptSubmitted = "payment.receipt-submitted";
+
+    // The public site: a writer sent an article or a new version of one; a visitor reported a certificate that did
+    // not verify.
+    public const string MagazineSubmissionReceived = "magazine.submission-received";
+    public const string MagazineSubmissionRevised = "magazine.submission-revised";
+    public const string VerificationReportReceived = "verification.report-received";
+
+    // Something the person started, finished without them watching.
+    public const string BulkIssueFinished = "certificate.bulk-issue-finished";
+
+    // The outbox gave up: nobody is told today, and the mail server quietly stops being used.
+    public const string EmailGaveUp = "notification.email-gave-up";
+
+    public static readonly IReadOnlyList<string> All =
+    [
+        CertificateSubmitted,
+        CertificateReturned,
+        DocumentSubmitted,
+        BadgeSubmitted,
+        ReceiptSubmitted,
+        MagazineSubmissionReceived,
+        MagazineSubmissionRevised,
+        VerificationReportReceived,
+        BulkIssueFinished,
+        EmailGaveUp,
+    ];
+
+    public static bool Exists(string type) => All.Contains(type);
+}

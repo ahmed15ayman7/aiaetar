@@ -181,6 +181,16 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
 
     public Task<bool> CanConnectAsync(CancellationToken cancellationToken = default) => context.Database.CanConnectAsync(cancellationToken);
 
+    public Task<int> MarkInAppNotificationsReadAsync(Guid userId, DateTime now, CancellationToken cancellationToken = default) =>
+        context.InAppNotifications
+            .Where(x => x.UserId == userId && x.ReadAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.ReadAt, now), cancellationToken);
+
+    public Task<int> DeleteInAppNotificationsAsync(DateTime readBefore, DateTime unreadBefore, CancellationToken cancellationToken = default) =>
+        context.InAppNotifications
+            .Where(x => (x.ReadAt != null && x.CreatedAt < readBefore) || (x.ReadAt == null && x.CreatedAt < unreadBefore))
+            .ExecuteDeleteAsync(cancellationToken);
+
     public Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default) =>
         context.UserSessions
             .Where(x => x.UserId == userId && x.RevokedAt == null && x.ExpiresAt > now

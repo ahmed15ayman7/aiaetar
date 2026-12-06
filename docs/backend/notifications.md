@@ -1,6 +1,6 @@
 # Notifications and email (Notifications feature, R1: email)
 
-Status: **done** in `backend/`. Covered by integration tests (14) and unit tests for the renderer, the catalogue and signed links. Run end to end through a real SMTP server (a local one), with the message checked for structure and looked at rendered. In-app notifications and WhatsApp are R2.
+Status: **done** in `backend/`. Covered by integration tests (14) and unit tests for the renderer, the catalogue and signed links. Run end to end through a real SMTP server (a local one), with the message checked for structure and looked at rendered. In-app notifications (the bell and SignalR) are built on `feat/realtime` - see `realtime-notifications.md`. WhatsApp is R2.
 
 ## How it works
 
@@ -131,6 +131,6 @@ The migration makes these changes:
 | What | Where it lands |
 |---|---|
 | Delivered / opened status (needs the mail provider's webhooks or a tracking pixel; plain SMTP only knows "accepted") | When the institute moves to a provider with webhooks, or R2 |
-| In-app notifications (bell, SignalR) and WhatsApp templates | R2 |
+| WhatsApp templates | R2 |
 | The pages behind the links: `/receipt/{token}`, `/verify/holder/{token}`, `/unsubscribe/{token}` on the site; `/set-password`, `/reset-password`, `/not-me` in the admin app | `web/`, `admin/` |
 | Several API instances could each send the 8 AM digest or a reminder once in the same few minutes (the "already sent?" check isn't a lock) | When the API runs on more than one instance |

@@ -16,12 +16,14 @@ using Aiaetar.Services.Settings;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.BadgeService.Dtos;
 using Aiaetar.Services.Services.StepUpService;
+using Aiaetar.Services.Services.InAppNotificationService;
 
 namespace Aiaetar.Services.Services.BadgeService;
 
 public class BadgeService(
     IUnitOfWork unitOfWork,
     IStepUpService stepUp,
+    IInAppNotificationService inApp,
     TimeProvider timeProvider,
     IOptions<UrlSettings> urls,
     IStringLocalizer<SharedResource> localizer,
@@ -152,7 +154,9 @@ public class BadgeService(
 
         badge.Status = BadgeStatus.PendingApproval;
         badge.UpdatedAt = Now;
+        await inApp.QueueAsync(InAppNotificationEvents.BadgeSubmitted(badge));
         await unitOfWork.SaveChangesAsync();
+        await inApp.PublishAsync();
         return ServiceResult<BadgeDetailsDto>.Ok(badge.ToDetailsDto(urls.Value), localizer["Badges.Submitted"]);
     }
 

@@ -1,4 +1,5 @@
 using Aiaetar.Services.BackgroundJobs;
+using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Settings;
 
@@ -31,6 +32,13 @@ public static class NotificationServiceExtension
         services.AddScoped<INotificationScheduler, NotificationScheduler>();
         services.AddHostedService<EmailDispatchJob>();
         services.AddHostedService<NotificationSchedulerJob>();
+
+        // In-app notifications (the bell): rows plus the SignalR push. Retention is a setting, not a constant.
+        services.AddOptions<InAppNotificationSettings>().Bind(configuration.GetSection(InAppNotificationSettings.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<IInAppNotificationService, InAppNotificationService>();
+        services.AddHostedService<InAppNotificationRetentionJob>();
         return services;
     }
 }

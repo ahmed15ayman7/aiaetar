@@ -27,6 +27,7 @@ using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.SettingsService;
 using Aiaetar.Services.Services.PeopleService.Rules;
 using Aiaetar.Services.Services.VerificationService.Dtos;
+using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.Services.Settings;
 
 namespace Aiaetar.Services.Services.VerificationService;
@@ -37,6 +38,7 @@ public class VerificationService(
     IFieldEncryptor encryptor,
     ITurnstileVerifier turnstile,
     INotificationService notifications,
+    IInAppNotificationService inApp,
     LinkTokens linkTokens,
     IDistributedCache cache,
     IOptions<VerificationSettings> settings,
@@ -175,7 +177,9 @@ public class VerificationService(
             UpdatedAt = now,
         };
         await unitOfWork.Repository<VerificationReport, Guid>().AddAsync(report);
+        await inApp.QueueAsync(InAppNotificationEvents.VerificationReportReceived(report));
         await unitOfWork.SaveChangesAsync();
+        await inApp.PublishAsync();
 
         // The CEO's and quality manager's dashboards list it (scope). No email: the scope doesn't ask for one.
         logger.LogInformation("Verification report {ReportId} received (file attached: {HasFile})", report.Id, fileId is not null);
