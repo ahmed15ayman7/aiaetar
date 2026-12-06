@@ -1,4 +1,9 @@
 // Prisma v7 schema – connection URL is configured in prisma.config.ts (not here)
+//
+// This schema is the site's own data only: contact messages and gallery media. Certificates and admin accounts belong
+// to the system (backend/Aiaetar.*) and are reached through its API; they used to be modelled here as a stale parallel
+// domain, which meant `prisma db push` could create or alter those tables. They are gone on purpose - do not add them
+// back.
 // Run: npx prisma generate   → generates client
 // Run: npx prisma db push     → pushes schema to Supabase
 
@@ -9,34 +14,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-}
-
-model Certificate {
-  id                String   @id @default(cuid())
-  traineeId         String   @unique
-  certificateNo     String   @unique
-  fullName          String
-  accreditationBody String
-  certificateType   String
-  trainingProgram   String
-  jobTitle          String
-  workplace         String
-  trainingDate      DateTime
-  trainingHours     Int
-  issuedAt          DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-
-  @@index([certificateNo])
-  @@index([traineeId])
-  @@index([fullName])
-}
-
-model AdminUser {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  password  String
-  name      String   @default("Admin")
-  createdAt DateTime @default(now())
 }
 
 model ContactRequest {
