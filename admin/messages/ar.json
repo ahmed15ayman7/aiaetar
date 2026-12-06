@@ -1243,7 +1243,21 @@
     "none": "مفيش حاجة مستنياك.",
     "certificates": "شهادات مستنية اعتمادك",
     "documents": "وثائق مستنية الاعتماد",
-    "emails": "إيميلات فشل إرسالها"
+    "emails": "إيميلات فشل إرسالها",
+    "types": {
+      "certificate.submitted": "مسودة مستنية اعتمادك: {name} ({serial}).",
+      "certificate.returned": "مسودة رجعتلك: {name} ({serial}). {reason}",
+      "document.submitted": "وثيقة مستنية اعتمادك: {title} ({name}).",
+      "badge.submitted": "بادج مستني اعتمادك: {name}.",
+      "payment.receipt-submitted": "إيصال تحويل مستني تأكيدك: {name} ({cohort})، {amount}.",
+      "magazine.submission-received": "مقال جديد وصل: {title} ({tracking}) من {name}.",
+      "magazine.submission-revised": "نسخة جديدة من {tracking} وصلت: {title}.",
+      "verification.report-received": "بلاغ إن شهادة مش بتتحقق: {name} جرّب {tried}.",
+      "certificate.bulk-issue-finished": "الإصدار الجماعي خلص: {count} صدرت، {failed} فشلت.",
+      "notification.email-gave-up": "إيميل فشل في الإرسال نهائيًا: {template}."
+    },
+    "markAll": "علّم الكل كمقروء",
+    "registers": "ومستني كمان في السجلات"
   },
   "table": {
     "columns": "الأعمدة",
