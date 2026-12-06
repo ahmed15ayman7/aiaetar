@@ -1400,6 +1400,47 @@ namespace Aiaetar.Data.Migrations
                     b.ToTable("Facilities");
                 });
 
+            modelBuilder.Entity("Aiaetar.Data.Entities.InAppNotification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DedupeKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("PayloadJson")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RelatedId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.HasIndex("UserId", "DedupeKey");
+
+                    b.HasIndex("UserId", "ReadAt");
+
+                    b.ToTable("InAppNotifications");
+                });
+
             modelBuilder.Entity("Aiaetar.Data.Entities.LibraryItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2914,6 +2955,15 @@ namespace Aiaetar.Data.Migrations
                     b.Navigation("Cohort");
 
                     b.Navigation("Person");
+                });
+
+            modelBuilder.Entity("Aiaetar.Data.Entities.InAppNotification", b =>
+                {
+                    b.HasOne("Aiaetar.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Aiaetar.Data.Entities.LibraryItem", b =>

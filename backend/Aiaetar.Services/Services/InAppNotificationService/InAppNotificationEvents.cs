@@ -1,0 +1,142 @@
+using Aiaetar.Data.Entities;
+using Aiaetar.Services.Authorization;
+
+namespace Aiaetar.Services.Services.InAppNotificationService;
+
+// The one place each event says who hears about it and what the line shows. Call sites stay one line
+// (QueueAsync(InAppNotificationEvents.X(...))) and the audience of a notification is never decided twice.
+//
+// Values only, in both languages: the admin app picks the language and writes the sentence.
+public static class InAppNotificationEvents
+{
+    // ---- Certificates -------------------------------------------------------------------------------------
+
+    // A draft went to the approvers. The person who prepared it is not told about their own action.
+    public static InAppNotificationRequest CertificateSubmitted(Certificate certificate, CertificateVersion version, Guid preparedById) =>
+        new(InAppNotificationTypes.CertificateSubmitted,
+            InAppNotificationAudience.ToPermission(Permissions.CertificatesApprove, except: preparedById),
+            Dedupe("certificate.submitted", version.Id, version.SubmittedAt),
+            certificate.Id,
+            Payload(
+                ("name", version.HolderName),
+                ("nameAr", version.HolderNameAr),
+                ("serial", certificate.Serial),
+                ("program", version.ProgramTitle),
+                ("programAr", version.ProgramTitleAr)));
+
+    // The scope: a returned draft reaches its preparer inside the system only, never by email.
+    public static InAppNotificationRequest CertificateReturned(Certificate certificate, CertificateVersion version) =>
+        new(InAppNotificationTypes.CertificateReturned,
+            InAppNotificationAudience.ToUser(version.PreparedById),
+            Dedupe("certificate.returned", version.Id, version.DecidedAt),
+            certificate.Id,
+            Payload(
+                ("name", version.HolderName),
+                ("nameAr", version.HolderNameAr),
+                ("serial", certificate.Serial),
+                ("reason", version.ReturnReason)));
+
+    // ---- The other registers with the same two-step approval ----------------------------------------------
+
+    public static InAppNotificationRequest DocumentSubmitted(Document document) =>
+        new(InAppNotificationTypes.DocumentSubmitted,
+            InAppNotificationAudience.ToPermission(Permissions.DocumentsApprove, except: document.CreatedById),
+            Dedupe("document.submitted", document.Id, document.UpdatedAt),
+            document.Id,
+            Payload(
+                ("title", document.Title),
+                ("titleAr", document.TitleAr),
+                ("name", document.HolderName),
+                ("nameAr", document.HolderNameAr)));
+
+    public static InAppNotificationRequest BadgeSubmitted(Badge badge) =>
+        new(InAppNotificationTypes.BadgeSubmitted,
+            InAppNotificationAudience.ToPermission(Permissions.BadgesApprove, except: badge.CreatedById),
+            Dedupe("badge.submitted", badge.Id, badge.UpdatedAt),
+            badge.Id,
+            Payload(
+                ("name", badge.Facility?.Name ?? badge.Number),
+                ("nameAr", badge.Facility?.NameAr),
+                ("title", badge.Scope),
+                ("serial", badge.Number)));
+
+    // ---- Payments ----------------------------------------------------------------------------------------
+
+    public static InAppNotificationRequest ReceiptSubmitted(Enrollment enrollment, Guid? recordedById) =>
+        new(InAppNotificationTypes.ReceiptSubmitted,
+            InAppNotificationAudience.ToPermission(Permissions.PaymentsConfirm, except: recordedById),
+            Dedupe("payment.receipt-submitted", enrollment.Id, enrollment.ReceiptSubmittedAt),
+            enrollment.Id,
+            Payload(
+                ("name", enrollment.Person?.FullName),
+                ("nameAr", enrollment.Person?.FullNameAr),
+                ("cohort", enrollment.Cohort?.Code),
+                ("amount", (enrollment.PaidAmount ?? enrollment.AmountDue).ToString(System.Globalization.CultureInfo.InvariantCulture))));
+
+    // ---- What the public site sends in -------------------------------------------------------------------
+
+    public static InAppNotificationRequest MagazineSubmissionReceived(MagazineSubmission submission) =>
+        new(InAppNotificationTypes.MagazineSubmissionReceived,
+            InAppNotificationAudience.ToPermission(Permissions.MagazineEdit),
+            $"magazine.submission:{submission.Id}",
+            submission.Id,
+            Payload(
+                ("tracking", submission.TrackingNumber),
+                ("title", submission.Title),
+                ("name", submission.FullName)));
+
+    public static InAppNotificationRequest MagazineSubmissionRevised(MagazineSubmission submission, int version) =>
+        new(InAppNotificationTypes.MagazineSubmissionRevised,
+            InAppNotificationAudience.ToPermission(Permissions.MagazineEdit),
+            Dedupe("magazine.revision", submission.Id, submission.UpdatedAt),
+            submission.Id,
+            Payload(
+                ("tracking", submission.TrackingNumber),
+                ("title", submission.Title),
+                ("name", submission.FullName),
+                ("version", version.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+
+    // "بلّغ المعهد": the scope says the CEO and the quality manager see these.
+    public static InAppNotificationRequest VerificationReportReceived(VerificationReport report) =>
+        new(InAppNotificationTypes.VerificationReportReceived,
+            InAppNotificationAudience.ToPermission(Permissions.QualityView),
+            $"verification.report:{report.Id}",
+            report.Id,
+            Payload(
+                ("name", report.Name),
+                ("tried", report.TriedValue),
+                ("title", report.Organization)));
+
+    // ---- Things that finish while nobody is watching ------------------------------------------------------
+
+    public static InAppNotificationRequest BulkIssueFinished(BulkIssueJob job, Guid startedById) =>
+        new(InAppNotificationTypes.BulkIssueFinished,
+            InAppNotificationAudience.ToUser(startedById),
+            $"bulk-issue:{job.Id}",
+            job.Id,
+            Payload(
+                ("count", job.SucceededRows.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                ("failed", job.FailedRows.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+
+    // The outbox gave up on a message after its last attempt: IT is the one who can fix the mail server.
+    public static InAppNotificationRequest EmailGaveUp(EmailMessage message) =>
+        new(InAppNotificationTypes.EmailGaveUp,
+            InAppNotificationAudience.ToPermission(Permissions.SettingsManage),
+            $"email.failed:{message.Id}",
+            message.Id,
+            Payload(
+                ("template", message.TemplateKey),
+                ("name", message.ToName)));
+
+    // One event, one row per person: the key names the state change, so a retried action adds nothing. It carries the
+    // moment of the change because the same record can legitimately be submitted again after it comes back.
+    private static string Dedupe(string kind, Guid id, DateTime? at) =>
+        at is { } moment
+            ? $"{kind}:{id}:{moment.Ticks}"
+            : $"{kind}:{id}";
+
+    private static IReadOnlyDictionary<string, string> Payload(params (string Key, string? Value)[] values) =>
+        values
+            .Where(x => !string.IsNullOrWhiteSpace(x.Value))
+            .ToDictionary(x => x.Key, x => x.Value!);
+}

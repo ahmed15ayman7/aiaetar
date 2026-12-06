@@ -14,6 +14,7 @@ using Aiaetar.Data.Auditing;
 using Aiaetar.Data.Contexts;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Services.BulkIssueService;
+using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.Services.Settings;
 using Aiaetar.WebAPI.Extensions;
 using Aiaetar.WebAPI.Helpers;
@@ -94,6 +95,7 @@ builder.Services.AddOptions<UrlSettings>().Bind(builder.Configuration.GetSection
 builder.Services.AddApplicationServices();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<IBulkIssueProgress, BulkIssueHubProgress>();
+builder.Services.AddSingleton<IInAppNotificationPusher, NotificationsHubPusher>();
 builder.Services.AddFilesAndPdf(builder.Configuration, builder.Environment);
 builder.Services.AddVerification(builder.Configuration);
 builder.Services.AddNotifications(builder.Configuration);
@@ -147,6 +149,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<BulkIssueHub>(BulkIssueHub.Path);
+app.MapHub<NotificationsHub>(NotificationsHub.Path);
 
 // Probes for Coolify/Docker, public on purpose: they answer only "Healthy" or "Unhealthy".
 // live: the process is up. ready: the database, Redis and file storage answer too.
