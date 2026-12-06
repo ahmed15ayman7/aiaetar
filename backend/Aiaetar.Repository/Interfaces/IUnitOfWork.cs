@@ -53,6 +53,9 @@ public interface IUnitOfWork : IAsyncDisposable
     // if no other worker claimed it first. Lets more than one API instance send mail without sending twice.
     Task<bool> TryClaimEmailAsync(Guid messageId, int expectedAttempts, DateTime leaseUntil, DateTime now, CancellationToken cancellationToken = default);
 
+    // Puts a failed message back in the outbox, only if it is still failed: two clicks cannot queue it twice.
+    Task<bool> TryRequeueFailedEmailAsync(Guid messageId, DateTime now, CancellationToken cancellationToken = default);
+
     Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default);
 
     // Moves a confirmed bulk issue (or one interrupted before staleBefore) to Running, only if no other worker took it first.
