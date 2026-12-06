@@ -30,7 +30,7 @@ public class VerificationTests
         var certificate = body["data"]!["certificate"]!;
         certificate["serial"]!.GetValue<string>().Should().StartWith("QLF-004-");
         certificate["title"]!.GetValue<string>().Should().Be("Professional Qualification Certificate");
-        certificate["pdfUrl"]!.GetValue<string>().Should().Be($"{Verify}/{code}/pdf");
+        certificate["pdfUrl"]!.GetValue<string>().Should().StartWith("http").And.EndWith($"{Verify}/{code}/pdf");
         certificate["linkedInUrl"]!.GetValue<string>().Should().Contain("startTask=CERTIFICATION_NAME").And.Contain("certId=QLF-004-");
         body.ToJsonString().Should().NotContainAny("idNumber", "phone", "nationalId");
         arabic["data"]!["certificate"]!["title"]!.GetValue<string>().Should().Be("شهادة التأهيل المهني");

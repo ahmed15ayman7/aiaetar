@@ -354,7 +354,7 @@ public class VerificationService(
     };
 
     // The scope's table: what each status shows and hides.
-    private static VerificationResultDto ToResult(VerificationResult result, VerificationSnapshot? s, EffectiveSettings system)
+    private VerificationResultDto ToResult(VerificationResult result, VerificationSnapshot? s, EffectiveSettings system)
     {
         if (s is null || result == VerificationResult.NotFound)
             return new VerificationResultDto { Status = nameof(VerificationResult.NotFound) };
@@ -376,8 +376,8 @@ public class VerificationService(
             case VerificationResult.Valid or VerificationResult.Expired:
                 certificate.IssuedAt = s.IssuedAt;
                 certificate.ExpiresAt = s.ExpiresAt;
-                certificate.PdfUrl = s.PdfFileId is null ? null : $"{ApiBase}/{s.VerifyCode}/pdf";
-                certificate.PreviewUrl = s.PreviewFileId is null ? null : $"{ApiBase}/{s.VerifyCode}/preview";
+                certificate.PdfUrl = s.PdfFileId is null ? null : $"{urls.Value.Api.TrimEnd('/')}{ApiBase}/{s.VerifyCode}/pdf";
+                certificate.PreviewUrl = s.PreviewFileId is null ? null : $"{urls.Value.Api.TrimEnd('/')}{ApiBase}/{s.VerifyCode}/preview";
                 if (result == VerificationResult.Valid)
                     certificate.LinkedInUrl = LinkedInUrl(s, verifyUrl);
                 break;
