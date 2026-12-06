@@ -54,8 +54,10 @@ export function NewsletterForm() {
           type="email"
           autoComplete="email"
           placeholder={t("newsletterPlaceholder")}
+          name="email"
+          onBlur={form.field("email").onBlur}
+          aria-invalid={form.errors.email ? true : undefined}
           className="border-[#c4854a]/30 bg-white/5 text-white placeholder:text-slate-500"
-          {...form.field("email")}
         />
         <button
           type="submit"
