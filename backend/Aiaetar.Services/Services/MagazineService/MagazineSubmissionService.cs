@@ -235,7 +235,7 @@ public class MagazineSubmissionService(
 
         var emailHash = Hash(email);
         var repo = unitOfWork.Repository<MagazineSubscriber, Guid>();
-        var existing = (await repo.ListAllAsync()).FirstOrDefault(s => s.EmailHash == emailHash);
+        var existing = await repo.GetByIdWithSpecAsync(MagazineSubscriberWithSpecs.ByEmailHash(emailHash));
         var now = Now;
 
         if (existing is { ConfirmedAt: not null })
@@ -272,8 +272,8 @@ public class MagazineSubmissionService(
     public async Task<ServiceResult> ConfirmSubscriptionAsync(string token)
     {
         var hash = Hash(token.Trim().ToUpperInvariant());
-        var subscriber = (await unitOfWork.Repository<MagazineSubscriber, Guid>().ListAllAsync())
-            .FirstOrDefault(s => s.ConfirmTokenHash == hash);
+        var subscriber = await unitOfWork.Repository<MagazineSubscriber, Guid>()
+            .GetByIdWithSpecAsync(MagazineSubscriberWithSpecs.ByConfirmToken(hash));
         if (subscriber is null)
             return ServiceResult.Fail(localizer["Magazine.SubscriptionNotFound"], "Magazine.SubscriptionNotFound", 404);
 
@@ -288,8 +288,8 @@ public class MagazineSubmissionService(
     public async Task<ServiceResult> UnsubscribeAsync(string token)
     {
         var hash = Hash(token.Trim().ToUpperInvariant());
-        var subscriber = (await unitOfWork.Repository<MagazineSubscriber, Guid>().ListAllAsync())
-            .FirstOrDefault(s => s.UnsubscribeTokenHash == hash);
+        var subscriber = await unitOfWork.Repository<MagazineSubscriber, Guid>()
+            .GetByIdWithSpecAsync(MagazineSubscriberWithSpecs.ByUnsubscribeToken(hash));
         if (subscriber is null)
             return ServiceResult.Fail(localizer["Magazine.SubscriptionNotFound"], "Magazine.SubscriptionNotFound", 404);
 
@@ -322,18 +322,28 @@ public class MagazineSubmissionService(
             .GetByIdWithSpecAsync(MagazineSubmissionWithSpecs.ByToken(hash));
     }
 
-    // MAG-{year}-{0007}: the count is per year, taken from the highest number already issued that year.
+    // MAG-{year}-{0007}. The number comes from the same atomic counter the certificate, document, expense and badge
+    // serials use, so two submissions arriving in the same second cannot be handed the same number: TrackingNumber
+    // is unique, and the loser of that race used to get a 500 instead of a tracking number.
     private async Task<string> NextTrackingNumberAsync(int year)
     {
-        var prefix = $"MAG-{year}-";
-        var existing = await unitOfWork.Repository<MagazineSubmission, Guid>().ListAllAsync();
-        var last = existing
-            .Where(s => s.TrackingNumber.StartsWith(prefix, StringComparison.Ordinal))
+        var prefix = $"{TrackingPrefix}-{year}-";
+
+        // Submissions existed before this counter did, so the first number of a year starts above whatever was
+        // already issued that year. Only that year's rows, and only the tracking number column, are read.
+        var issued = await unitOfWork.Repository<MagazineSubmission, Guid>()
+            .ListAllWithSpecAsync(MagazineSubmissionWithSpecs.TrackingPrefix(prefix));
+        var floor = issued
             .Select(s => int.TryParse(s.TrackingNumber[prefix.Length..], out var n) ? n : 0)
             .DefaultIfEmpty(0)
             .Max();
-        return $"{prefix}{last + 1:0000}";
+
+        var next = await unitOfWork.NextDocumentSerialAsync(TrackingPrefix, year, floor);
+        return $"{prefix}{next:0000}";
     }
+
+    // The counter kind for submission tracking numbers; the number itself reads MAG-{year}-{0000}.
+    private const string TrackingPrefix = "MAG";
 
     private static string NewToken() =>
         new(Enumerable.Range(0, 32).Select(_ => Crockford[RandomNumberGenerator.GetInt32(Crockford.Length)]).ToArray());

@@ -35,7 +35,9 @@ public interface IUnitOfWork : IAsyncDisposable
 
     // The next badge number for a standard and year: one atomic upsert, like the certificate counter.
     Task<int> NextBadgeSerialAsync(string standard, int year, CancellationToken cancellationToken = default);
-    Task<int> NextDocumentSerialAsync(string kind, int year, CancellationToken cancellationToken = default);
+    // floor is only used the first time a kind/year counter is created: it starts above any number already issued
+    // before the counter existed, so an old number is never handed out twice.
+    Task<int> NextDocumentSerialAsync(string kind, int year, int floor = 0, CancellationToken cancellationToken = default);
     Task IncrementMagazineMetricAsync(string subject, Guid? issueId, Guid? articleId, string kind, DateOnly day, CancellationToken cancellationToken = default);
 
     // Files a stranger uploaded through the public magazine form (no uploader) that no submission or version uses,
