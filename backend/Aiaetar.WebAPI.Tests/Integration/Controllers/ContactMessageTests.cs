@@ -1,6 +1,9 @@
 using System.Net;
 
+using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.WebAPI.Tests.Common;
+
+using static Aiaetar.WebAPI.Tests.Integration.Controllers.CertificateLifecycleTests;
 
 namespace Aiaetar.WebAPI.Tests.Integration.Controllers;
 
@@ -10,6 +13,10 @@ public class ContactMessageTests
 {
     private const string Public = "/api/v1/public/contact";
     private const string Staff = "/api/v1/contact-messages";
+    private const string Bell = "/api/v1/notifications/in-app";
+
+    private static async Task<string> BellAs(HttpClient client, string token) =>
+        (await client.SendAsync(HttpMethod.Get, Bell, token: token)).Body["data"]!["items"]!.ToJsonString();
 
     private static object Valid(string email = "mona@example.com") => new
     {
@@ -90,6 +97,40 @@ public class ContactMessageTests
 
         sent.Should().Be(HttpStatusCode.OK, "a bot learns nothing from a rejection");
         list["data"]!["totalItems"]!.GetValue<int>().Should().Be(0);
+        (await BellAs(client, ceo)).Should().NotContain(InAppNotificationTypes.ContactMessageReceived,
+            "a submission that stores nothing must not wake anyone up");
+    }
+
+    // The message has to reach a person, not only a register: whoever answers the form is told in the bell, and the
+    // row links back to the message.
+    [Fact]
+    public async Task A_stored_message_reaches_the_bell_of_whoever_answers_the_form()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        var (_, before) = await client.SendAsync(HttpMethod.Get, Bell, token: ceo);
+
+        var (sent, _) = await client.SendAsync(HttpMethod.Post, Public, Valid());
+        sent.Should().Be(HttpStatusCode.OK);
+
+        var (_, after) = await client.SendAsync(HttpMethod.Get, Bell, token: ceo);
+        var item = after["data"]!["items"]![0]!;
+        item["type"]!.GetValue<string>().Should().Be(InAppNotificationTypes.ContactMessageReceived);
+        item["isRead"]!.GetValue<bool>().Should().BeFalse();
+        item["payload"]!["name"]!.GetValue<string>().Should().Be("Mona Adel");
+        item["payload"]!["email"]!.GetValue<string>().Should().Be("mona@example.com");
+        item["payload"]!["excerpt"]!.GetValue<string>().Should().StartWith("I would like to know");
+        after["data"]!["totalItems"]!.GetValue<int>()
+            .Should().Be(before["data"]!["totalItems"]!.GetValue<int>() + 1);
+
+        // The row points at the message it is about, which is what the bell's click-through opens.
+        var (_, list) = await client.SendAsync(HttpMethod.Get, Staff, token: ceo);
+        item["relatedId"]!.GetValue<string>().Should().Be(list["data"]!["items"]![0]!["id"]!.GetValue<string>());
+
+        // A staff member without settings.manage is not told: this is the queue they cannot open.
+        var (officer, _) = await SignInWithTwoFactorAsync(client, "certificates@dev.aiaetar.local");
+        (await BellAs(client, officer)).Should().NotContain(InAppNotificationTypes.ContactMessageReceived);
     }
 
     [Fact]

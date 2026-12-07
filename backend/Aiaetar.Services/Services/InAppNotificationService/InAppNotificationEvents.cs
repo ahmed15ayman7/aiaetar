@@ -109,6 +109,18 @@ public static class InAppNotificationEvents
                 ("tried", report.TriedValue),
                 ("title", report.Organization)));
 
+    // The contact form is open to anyone, so the line carries only what the visitor typed, and only the opening of
+    // the message: enough to triage, never a wall of text in a toast.
+    public static InAppNotificationRequest ContactMessageReceived(ContactMessage message) =>
+        new(InAppNotificationTypes.ContactMessageReceived,
+            InAppNotificationAudience.ToPermission(Permissions.SettingsManage),
+            $"contact.received:{message.Id}",
+            message.Id,
+            Payload(
+                ("name", message.Name),
+                ("email", message.Email),
+                ("excerpt", Excerpt(message.Message))));
+
     // ---- Things that finish while nobody is watching ------------------------------------------------------
 
     public static InAppNotificationRequest BulkIssueFinished(BulkIssueJob job, Guid startedById) =>
@@ -164,4 +176,10 @@ public static class InAppNotificationEvents
 
     private static string Truncate(string value, int length) =>
         value.Length <= length ? value : value[..length];
+
+    // The same 140 characters the staff list shows, so the bell and the register agree about how much is shown.
+    private const int MaxExcerptLength = 140;
+
+    private static string Excerpt(string value) =>
+        value.Length <= MaxExcerptLength ? value : value[..MaxExcerptLength];
 }
