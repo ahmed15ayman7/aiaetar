@@ -8,6 +8,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The same Redis cache the API uses, so the import clears the keys the site reads. -->
+    <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Aiaetar.Data\Aiaetar.Data.csproj" />
     <ProjectReference Include="..\Aiaetar.Services\Aiaetar.Services.csproj" />
   </ItemGroup>
