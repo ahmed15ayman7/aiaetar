@@ -66,7 +66,7 @@ port_of() {
 kill_port() {
   local name=$1 port pid
   port=$(port_of "$name")
-  pid=$(ss -ltnp 2>/dev/null | grep -E ":$port[[:space:]]" | sed -E 's/.*pid=([0-9]+).*/\1/' | head -1)
+  pid=$(ss -ltnp 2>/dev/null | grep -E ":$port[[:space:]]" | sed -E 's/.*pid=([0-9]+).*/\1/' | head -1 || true)
   [[ -z $pid ]] && return 0
   kill -TERM "$pid" 2>/dev/null || true
   for _ in $(seq 1 20); do
@@ -200,7 +200,7 @@ case "${1:-start}" in
     for name in api admin web; do
       pidfile="$RUN_DIR/$name.pid"
       port=$(port_of "$name")
-      listening=$(ss -ltnp 2>/dev/null | grep -E ":$port[[:space:]]" | sed -E 's/.*pid=([0-9]+).*/\1/' | head -1)
+      listening=$(ss -ltnp 2>/dev/null | grep -E ":$port[[:space:]]" | sed -E 's/.*pid=([0-9]+).*/\1/' | head -1 || true)
       if [[ -n $listening ]]; then echo "$name up (pid $listening on $port)"; else echo "$name down"; fi
     done
     ;;
