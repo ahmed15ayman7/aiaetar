@@ -1292,17 +1292,33 @@
     "documents": "وثائق مستنية الاعتماد",
     "emails": "إيميلات فشل إرسالها",
     "types": {
-      "certificate.submitted": "مسودة مستنية اعتمادك: {name} ({serial}).",
-      "certificate.returned": "مسودة رجعتلك: {name} ({serial}). {reason}",
-      "document.submitted": "وثيقة مستنية اعتمادك: {title} ({name}).",
-      "badge.submitted": "بادج مستني اعتمادك: {name}.",
-      "payment.receipt-submitted": "إيصال تحويل مستني تأكيدك: {name} ({cohort})، {amount}.",
-      "magazine.submission-received": "مقال جديد وصل: {title} ({tracking}) من {name}.",
-      "magazine.submission-revised": "نسخة جديدة من {tracking} وصلت: {title}.",
-      "verification.report-received": "بلاغ إن شهادة مش بتتحقق: {name} جرّب {tried}.",
-    "contact.received": "وصلت رسالة من {name} ({email}): {excerpt}",
-      "certificate.bulk-issue-finished": "الإصدار الجماعي خلص: {count} صدرت، {failed} فشلت.",
-      "notification.email-gave-up": "إيميل فشل في الإرسال نهائيًا: {template}."
+      "certificate": {
+        "submitted": "مسودة مستنية اعتمادك: {name} ({serial}).",
+        "returned": "مسودة رجعتلك: {name} ({serial}). {reason}",
+        "bulk-issue-finished": "الإصدار الجماعي خلص: {count} صدرت، {failed} فشلت."
+      },
+      "document": {
+        "submitted": "وثيقة مستنية اعتمادك: {title} ({name})."
+      },
+      "badge": {
+        "submitted": "بادج مستني اعتمادك: {name}."
+      },
+      "payment": {
+        "receipt-submitted": "إيصال تحويل مستني تأكيدك: {name} ({cohort})، {amount}."
+      },
+      "magazine": {
+        "submission-received": "مقال جديد وصل: {title} ({tracking}) من {name}.",
+        "submission-revised": "نسخة جديدة من {tracking} وصلت: {title}."
+      },
+      "verification": {
+        "report-received": "بلاغ إن شهادة مش بتتحقق: {name} جرّب {tried}."
+      },
+      "contact": {
+        "received": "وصلت رسالة من {name} ({email}): {excerpt}"
+      },
+      "notification": {
+        "email-gave-up": "إيميل فشل في الإرسال نهائيًا: {template}."
+      }
     },
     "markAll": "علّم الكل كمقروء",
     "registers": "ومستني كمان في السجلات"

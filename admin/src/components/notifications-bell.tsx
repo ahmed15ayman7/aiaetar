@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
+import { notificationLabel } from "@/lib/notification-label";
 
 // One row of the bell, as the API sends it: the type and the values, never the sentence.
 export type BellItem = {
@@ -82,7 +83,7 @@ export function NotificationsBell({
     connection.on("notification", (item: BellItem) => {
       setItems((current) => [item, ...current.filter((x) => x.id !== item.id)].slice(0, 20));
       setUnread((n) => n + 1);
-      toast(t.has(`types.${item.type}`) ? t(`types.${item.type}`, item.payload) : t("title"));
+      toast(notificationLabel(t, item));
     });
 
     connection.start().catch(() => {
@@ -147,7 +148,7 @@ export function NotificationsBell({
                 >
                   {!item.isRead ? <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-accent" /> : null}
                   <span className="min-w-0 flex-1">
-                    {t.has(`types.${item.type}`) ? t(`types.${item.type}`, item.payload) : item.type}
+                    {notificationLabel(t, item)}
                     <span className="mt-0.5 block text-[11px] font-normal text-ink-muted">{item.createdAt.slice(0, 10)}</span>
                   </span>
                 </button>
