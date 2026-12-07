@@ -43,7 +43,12 @@ run() {
   fi
 }
 
-backend() { (cd "$ROOT/backend" && "$DOTNET" test Aiaetar.WebAPI.Tests/Aiaetar.WebAPI.Tests.csproj --nologo -v q); }
+# The stack is stopped before the backend's tests: on a 2 GB machine a running API, both Next servers and the test
+# host together get the test host killed (exit 137) after every test has already passed, which reads as a failure.
+backend() {
+  (cd "$ROOT" && bash scripts/e2e-stack.sh stop) >/dev/null 2>&1 || true
+  (cd "$ROOT/backend" && "$DOTNET" test Aiaetar.WebAPI.Tests/Aiaetar.WebAPI.Tests.csproj --nologo -v q)
+}
 admin() { (cd "$ROOT/admin" && npm run --silent typecheck && npm run --silent lint && npm run --silent test); }
 web() { (cd "$ROOT/web" && npm run --silent typecheck && npm run --silent lint && npm run --silent test); }
 e2e() {

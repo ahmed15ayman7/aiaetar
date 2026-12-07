@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Prisma writes its client here on every `prisma generate`; it is not our source, and linting it fails the gate
+    // on generated code nobody may edit.
+    "src/generated/**",
   ]),
 ]);
 
