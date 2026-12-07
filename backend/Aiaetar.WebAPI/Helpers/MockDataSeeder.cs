@@ -517,16 +517,17 @@ public static class MockDataSeeder
     }
 
     // The site's own catalogue, as in the prototype.
-    private static readonly (string Code, string En, string Ar, ProgramCategory Category, int Hours, decimal Fee, int? Validity)[] Catalog =
+    private static readonly (string Code, string En, string Ar, ProgramCategory Category, int Hours, decimal Fee, int? Validity,
+        ProgramDelivery Delivery, ProgramLevel Level, string? Image)[] Catalog =
     [
-        ("PRG-DIP-001", "Hotel & Hospitality Management", "إدارة الفنادق والضيافة", ProgramCategory.Diploma, 120, 9500, null),
-        ("PRG-DIP-004", "Internal Supervision & Quality Management", "الإشراف الداخلي وإدارة الجودة", ProgramCategory.Diploma, 96, 8500, null),
-        ("PRG-DIP-014", "Tourism & Hotel Quality & Accreditation", "الجودة والاعتمادية السياحية والفندقية", ProgramCategory.Diploma, 96, 8500, null),
-        ("PRG-DIP-009", "Tourism Security & Safety", "الأمن والسلامة السياحية", ProgramCategory.Diploma, 80, 7000, null),
-        ("PRG-CRS-019", "Customer Service Skills", "مهارات خدمة العملاء", ProgramCategory.Course, 24, 2500, null),
-        ("PRG-CRS-027", "Quality & Accreditation Fundamentals", "أساسيات الجودة والاعتمادية", ProgramCategory.Course, 30, 3000, null),
-        ("PRG-CRS-025", "First Aid & Occupational Safety", "الإسعافات الأولية والسلامة المهنية", ProgramCategory.Course, 16, 1800, 12),
-        ("PRG-ONL-002", "Security & Safety (Online)", "الأمن والسلامة (أونلاين)", ProgramCategory.Online, 40, 1500, null),
+        ("PRG-DIP-001", "Hotel & Hospitality Management", "إدارة الفنادق والضيافة", ProgramCategory.Diploma, 120, 9500, null, ProgramDelivery.Blended, ProgramLevel.Intermediate, "/images/hotel.png"),
+        ("PRG-DIP-004", "Internal Supervision & Quality Management", "الإشراف الداخلي وإدارة الجودة", ProgramCategory.Diploma, 96, 8500, null, ProgramDelivery.Onsite, ProgramLevel.Intermediate, "/images/quality.png"),
+        ("PRG-DIP-014", "Tourism & Hotel Quality & Accreditation", "الجودة والاعتمادية السياحية والفندقية", ProgramCategory.Diploma, 96, 8500, null, ProgramDelivery.Blended, ProgramLevel.Advanced, "/images/public.png"),
+        ("PRG-DIP-009", "Tourism Security & Safety", "الأمن والسلامة السياحية", ProgramCategory.Diploma, 80, 7000, null, ProgramDelivery.Onsite, ProgramLevel.Intermediate, "/images/events.png"),
+        ("PRG-CRS-019", "Customer Service Skills", "مهارات خدمة العملاء", ProgramCategory.Course, 24, 2500, null, ProgramDelivery.Onsite, ProgramLevel.Basic, "/images/marketing.png"),
+        ("PRG-CRS-027", "Quality & Accreditation Fundamentals", "أساسيات الجودة والاعتمادية", ProgramCategory.Course, 30, 3000, null, ProgramDelivery.Blended, ProgramLevel.Basic, "/images/hr.png"),
+        ("PRG-CRS-025", "First Aid & Occupational Safety", "الإسعافات الأولية والسلامة المهنية", ProgramCategory.Course, 16, 1800, 12, ProgramDelivery.Onsite, ProgramLevel.Basic, "/images/food.png"),
+        ("PRG-ONL-002", "Security & Safety (Online)", "الأمن والسلامة (أونلاين)", ProgramCategory.Online, 40, 1500, null, ProgramDelivery.Online, ProgramLevel.Basic, null),
     ];
 
     public static async Task SeedProgramsAsync(AiaetarDbContext context)
@@ -546,10 +547,14 @@ public static class MockDataSeeder
             Hours = c.Hours,
             Fee = c.Fee,
             ValidityMonths = c.Validity,
+            Delivery = c.Delivery,
+            Level = c.Level,
+            SiteCategory = ProgramSiteCategories.For(c.Category),
+            ImagePath = c.Image,
         }).ToList();
 
         // Edge cases: a draft the public site must not show, and an archived program.
-        programs.Add(new TrainingProgram { Code = "PRG-CRS-030", Title = "Revenue Management (draft)", TitleAr = "إدارة الإيرادات (مسودة)", Category = ProgramCategory.Course, Status = ProgramStatus.Draft, Hours = 20, Fee = 2200 });
+        programs.Add(new TrainingProgram { Code = "PRG-CRS-030", Title = "Revenue Management (draft)", TitleAr = "إدارة الإيرادات (مسودة)", Category = ProgramCategory.Course, Status = ProgramStatus.Draft, Hours = 20, Fee = 2200, Delivery = ProgramDelivery.Onsite, Level = ProgramLevel.Advanced, SiteCategory = ProgramSiteCategory.Engineering });
         programs.Add(new TrainingProgram { Code = "PRG-CRS-001", Title = "Front Office Basics (archived)", TitleAr = "أساسيات المكتب الأمامي (مؤرشف)", Category = ProgramCategory.Course, Status = ProgramStatus.Archived, Hours = 12, Fee = 0 });
 
         var hotel = programs[0];

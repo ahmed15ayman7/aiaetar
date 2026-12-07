@@ -3,5 +3,6 @@
   <Project Path="Aiaetar.Repository/Aiaetar.Repository.csproj" />
   <Project Path="Aiaetar.Services/Aiaetar.Services.csproj" />
   <Project Path="Aiaetar.WebAPI.Tests/Aiaetar.WebAPI.Tests.csproj" />
+  <Project Path="Aiaetar.Tools/Aiaetar.Tools.csproj" />
   <Project Path="Aiaetar.WebAPI/Aiaetar.WebAPI.csproj" />
 </Solution>

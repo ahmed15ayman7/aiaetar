@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- One-off data tasks that do not belong in the API: an import run by hand against a database, never at startup. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Aiaetar.Tools</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Aiaetar.Data\Aiaetar.Data.csproj" />
+    <ProjectReference Include="..\Aiaetar.Services\Aiaetar.Services.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The catalogue as it stands, shipped with the tool so the default run needs no arguments but the connection. -->
+    <None Update="data\programs-58.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

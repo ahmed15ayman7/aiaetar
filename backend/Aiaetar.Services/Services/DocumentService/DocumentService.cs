@@ -241,12 +241,15 @@ public class DocumentService(
         var modules = await unitOfWork.Repository<ProgramModule, Guid>().ListAllWithSpecAsync(new ProgramModulesSpec(program.Id));
 
         var hours = modules.Count > 0 ? modules.Sum(m => m.Hours) : program.Hours;
+        // No figure recorded and no modules to add up: the transcript says nothing about hours rather than inventing one.
+        var hoursText = hours is { } total ? $" ({total} hours)" : string.Empty;
+        var hoursTextAr = hours is { } totalAr ? $" ({totalAr} ساعة)" : string.Empty;
         var ordered = modules.OrderBy(m => m.Order).ToList();
         var summary = new StringBuilder()
-            .Append("Programme: ").Append(program.Title).Append(" (").Append(hours).Append(" hours). Cohort ")
+            .Append("Programme: ").Append(program.Title).Append(hoursText).Append(". Cohort ")
             .Append(cohort.Code).Append(". Completed ").Append(enrollment.CompletedAt.Value.ToString("yyyy-MM-dd")).Append('.');
         var summaryAr = new StringBuilder()
-            .Append("البرنامج: ").Append(program.TitleAr ?? program.Title).Append(" (").Append(hours).Append(" ساعة). الدفعة ")
+            .Append("البرنامج: ").Append(program.TitleAr ?? program.Title).Append(hoursTextAr).Append(". الدفعة ")
             .Append(cohort.Code).Append('.');
         if (ordered.Count > 0)
         {

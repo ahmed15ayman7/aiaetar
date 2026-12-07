@@ -5,7 +5,8 @@ import { Register } from "@/components/register";
 import { StatusBadge } from "@/components/ui";
 import { currentUser } from "@/lib/server/current-user";
 
-type Row = { id: string; code: string; title: string; category: string; status: string; hours: number; validityMonths?: number | null; fee: number };
+// Hours is null when the catalogue has no figure for the program: the site shows no duration, and so does this list.
+type Row = { id: string; code: string; title: string; category: string; status: string; hours: number | null; validityMonths?: number | null; fee: number };
 
 export default async function ProgramsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await currentUser();
@@ -27,7 +28,7 @@ export default async function ProgramsPage({ searchParams }: { searchParams: Pro
         { label: t("code"), cell: (r) => <span className="font-mono" dir="ltr">{r.code}</span> },
         { label: t("title"), cell: (r) => <span className="font-semibold text-ink">{r.title}</span> },
         { label: t("category"), cell: (r) => r.category },
-        { label: t("hours"), cell: (r) => r.hours },
+        { label: t("hours"), cell: (r) => (r.hours ?? "—") },
         { label: t("validity"), cell: (r) => (r.validityMonths ? t("months", { n: r.validityMonths }) : "—") },
         { label: t("fee"), cell: (r) => <bdi>{r.fee.toLocaleString("en-US")}</bdi> },
         { label: t("statusCol"), cell: (r) => <StatusBadge status={r.status === "Published" ? "Active" : r.status} label={t.has(`status.${r.status}`) ? t(`status.${r.status}`) : r.status} /> },
