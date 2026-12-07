@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { FilterBar } from "@/components/filters";
 import { Card, FilterChips, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
 import { day, filterHref, pageHref, pageNumber } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
@@ -63,14 +64,15 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
             ...STATUSES.map((s) => ({ label: t(`status.${s}`), href: filterHref(PATH, f, { status: s }), current: f.status === s })),
           ]}
         />
-        <form action={PATH} className="flex flex-wrap gap-2">
-          {f.status ? <input type="hidden" name="status" value={f.status} /> : null}
-          <select name="year" defaultValue={f.year ?? ""} aria-label={t("year")} className="h-11 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink">
-            <option value="">{t("allYears")}</option>
-            {years.map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
-          <button type="submit" className={buttonClass("navy")}>{t("filter")}</button>
-        </form>
+        <FilterBar
+          path={PATH}
+          initial={{ ...f }}
+          carry={["status"]}
+          submit={t("filter")}
+          fields={[
+            { kind: "select", name: "year", label: t("year"), allLabel: t("allYears"), options: years.map((y) => ({ value: String(y), label: String(y) })) },
+          ]}
+        />
       </div>
 
       <section className="rounded-lg bg-surface p-6 shadow-card" aria-labelledby="issues">

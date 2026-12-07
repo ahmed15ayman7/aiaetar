@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { FilterBar } from "@/components/filters";
 import { FilterChips, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
 import { dateTime, filterHref, pageHref, pageNumber } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
@@ -44,12 +45,13 @@ export default async function SubmissionsPage({ searchParams }: { searchParams: 
             ...STATUSES.map((s) => ({ label: journal(`status.${s}`), href: filterHref(PATH, f, { status: s }), current: f.status === s })),
           ]}
         />
-        <form action={PATH} className="flex flex-wrap gap-2">
-          {f.status ? <input type="hidden" name="status" value={f.status} /> : null}
-          <input name="q" type="search" defaultValue={f.q} placeholder={t("search")} aria-label={t("search")}
-            className="h-11 w-72 max-w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-muted" />
-          <button type="submit" className={buttonClass("navy")}>{journal("filter")}</button>
-        </form>
+        <FilterBar
+          path={PATH}
+          initial={{ ...f }}
+          carry={["status"]}
+          submit={journal("filter")}
+          fields={[{ kind: "search", name: "q", label: t("search"), placeholder: t("search"), width: "w-72" }]}
+        />
       </div>
 
       <section className="rounded-lg bg-surface p-6 shadow-card" aria-labelledby="register">
