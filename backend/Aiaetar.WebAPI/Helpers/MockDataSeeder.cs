@@ -38,6 +38,9 @@ public static class MockDataSeeder
         await SeedCertificatesAsync(context);
         await SeedFilesAsync(context, storage);
         await SeedBulkIssuesAsync(context, storage);
+        await SeedDocumentsAsync(context);
+        await SeedMagazineAsync(context);
+        await SeedExpensesAsync(context);
         await SeedVerificationAsync(context, storage);
         await SeedEmailsAsync(context);
         await SeedInAppNotificationsAsync(context);
@@ -368,6 +371,240 @@ public static class MockDataSeeder
                         "الاسم في الملف مختلف عن الاسم المسجل، وتم استخدام الاسم المسجل.")),
             ],
         });
+        await context.SaveChangesAsync();
+    }
+
+    // The document register in every state: a transcript waiting for a second person's approval, a draft report on a
+    // facility, an issued assessment with its number and verify code, and a withdrawn follow-up with its reason.
+    // Without these the register was empty, so the approvals screen had nothing to approve and the public verify page
+    // had nothing to resolve.
+    public static async Task SeedDocumentsAsync(AiaetarDbContext context)
+    {
+        if (await context.Documents.AnyAsync())
+            return;
+
+        var now = DateTime.UtcNow;
+        var ceoId = await context.Users.Where(u => u.Email == "ceo@dev.aiaetar.local").Select(u => u.Id).FirstAsync();
+        var officerId = await context.Users.Where(u => u.Email == "certificates@dev.aiaetar.local").Select(u => u.Id).FirstAsync();
+        var people = await context.People.Where(p => p.DeletedAt == null && p.FullNameAr != null)
+            .OrderBy(p => p.FullName).Take(2).ToListAsync();
+        var facility = await context.Facilities.OrderBy(f => f.Name).FirstAsync();
+        if (people.Count < 2)
+            return;
+
+        var assessment = new Document
+        {
+            Kind = DocumentKind.ProfessionalAssessment,
+            HolderPersonId = people[1].Id,
+            HolderName = people[1].FullName,
+            HolderNameAr = people[1].FullNameAr,
+            Title = "Professional assessment — qualification level",
+            TitleAr = "التقييم المهني — مستوى التأهيل",
+            Summary = "Assessment of the candidate's training delivery, planning and evaluation skills. Level: advanced.",
+            SummaryAr = "تقييم مهارات تقديم التدريب والتخطيط والتقويم للمتقدّم. المستوى: متقدم.",
+            Number = "DOC-PAR-2026-00001",
+            VerifyCode = "7Q2M4X8B1K",
+            Status = DocumentStatus.Issued,
+            IssuedAt = now.AddDays(-20),
+            CreatedById = officerId,
+            CreatedAt = now.AddDays(-24),
+            UpdatedAt = now.AddDays(-20),
+        };
+
+        context.Documents.AddRange(
+            assessment,
+            new Document
+            {
+                Kind = DocumentKind.ResultsTranscript,
+                HolderPersonId = people[0].Id,
+                HolderName = people[0].FullName,
+                HolderNameAr = people[0].FullNameAr,
+                Title = "Results transcript — Training of Trainers",
+                TitleAr = "بيان درجات — إعداد المدربين",
+                Summary = "Modules: training design (A), delivery (A-), evaluation (B+). Attendance 100%.",
+                SummaryAr = "الوحدات: تصميم التدريب (أ)، التقديم (أ-)، التقويم (ب+). الحضور ١٠٠٪.",
+                Status = DocumentStatus.PendingApproval,
+                CreatedById = officerId,
+                CreatedAt = now.AddDays(-2),
+                UpdatedAt = now.AddDays(-2),
+            },
+            new Document
+            {
+                Kind = DocumentKind.InternalAudit,
+                HolderFacilityId = facility.Id,
+                HolderName = facility.Name,
+                HolderNameAr = facility.NameAr,
+                Title = "Internal audit report 2026",
+                TitleAr = "تقرير المراجعة الداخلية ٢٠٢٦",
+                Summary = "Prepared outside the system and uploaded as a PDF: findings and the corrective actions agreed.",
+                SummaryAr = "أُعدّ خارج النظام ورُفع كملف PDF: الملاحظات والإجراءات التصحيحية المتفق عليها.",
+                Status = DocumentStatus.Draft,
+                CreatedById = officerId,
+                CreatedAt = now.AddDays(-1),
+                UpdatedAt = now.AddDays(-1),
+            },
+            new Document
+            {
+                Kind = DocumentKind.FollowUp,
+                HolderFacilityId = facility.Id,
+                HolderName = facility.Name,
+                HolderNameAr = facility.NameAr,
+                Title = "Follow-up and improvement report",
+                TitleAr = "تقرير المتابعة والتحسين",
+                Summary = "Six-month follow-up after the implementation support visit.",
+                SummaryAr = "متابعة بعد ستة أشهر من زيارة دعم التطبيق.",
+                Status = DocumentStatus.Withdrawn,
+                WithdrawalReason = "Superseded by the report of the second visit.",
+                WithdrawnAt = now.AddDays(-40),
+                CreatedById = ceoId,
+                CreatedAt = now.AddDays(-60),
+                UpdatedAt = now.AddDays(-40),
+            });
+
+        // The next approval continues after the seeded number, so it never collides with it.
+        context.DocumentSerialCounters.Add(new DocumentSerialCounter
+        {
+            Kind = DocumentKind.ProfessionalAssessment.Code(),
+            Year = 2026,
+            LastValue = 1,
+        });
+
+        await context.SaveChangesAsync();
+    }
+
+    // The journal in both states the screens separate: one issue published with an article live on the public site,
+    // and one issue still in draft with an article nobody outside can read yet. The categories are the ones the
+    // articles are filed under.
+    public static async Task SeedMagazineAsync(AiaetarDbContext context)
+    {
+        if (await context.MagazineIssues.AnyAsync() || await context.MagazineArticles.AnyAsync())
+            return;
+
+        var now = DateTime.UtcNow;
+        var editorId = await context.Users.Where(u => u.Email == "editor@dev.aiaetar.local").Select(u => u.Id).FirstAsync();
+
+        var categories = new (string Slug, string Name, string NameAr, int Order)[]
+        {
+            ("training", "Training", "التدريب", 1),
+            ("quality", "Quality", "الجودة", 2),
+            ("certificates", "Certificates", "الشهادات", 3),
+            ("interviews", "Interviews", "حوارات", 4),
+            ("reports", "Reports", "تقارير", 5),
+            ("events", "Events", "فعاليات", 6),
+            ("research", "Research", "أبحاث", 7),
+            ("opinion", "Opinion", "رأي", 8),
+        }.Select(c => new MagazineCategory
+        {
+            Slug = c.Slug,
+            Name = c.Name,
+            NameAr = c.NameAr,
+            Order = c.Order,
+            CreatedAt = now,
+            UpdatedAt = now,
+        }).ToList();
+        context.MagazineCategories.AddRange(categories);
+
+        var published = new MagazineIssue
+        {
+            Number = 1,
+            Year = 2026,
+            Month = 11,
+            Title = "Issue 1 — Training that outlives the course",
+            TitleAr = "العدد الأول — تدريب يبقى بعد انتهاء الدورة",
+            CoverTopic = "What the institute learned from a year of cohorts.",
+            CoverTopicAr = "ما تعلّمه المعهد من عام كامل من الدفعات.",
+            Status = MagazineIssueStatus.Published,
+            PublishedAt = now.AddDays(-10),
+            CreatedById = editorId,
+            CreatedAt = now.AddDays(-30),
+            UpdatedAt = now.AddDays(-10),
+        };
+        var draft = new MagazineIssue
+        {
+            Number = 2,
+            Year = 2026,
+            Month = 12,
+            Title = "Issue 2 — The quality file",
+            TitleAr = "العدد الثاني — ملف الجودة",
+            CoverTopic = "In preparation.",
+            CoverTopicAr = "قيد الإعداد.",
+            Status = MagazineIssueStatus.Draft,
+            CreatedById = editorId,
+            CreatedAt = now.AddDays(-4),
+            UpdatedAt = now.AddDays(-4),
+        };
+        context.MagazineIssues.AddRange(published, draft);
+
+        context.MagazineArticles.AddRange(
+            new MagazineArticle
+            {
+                IssueId = published.Id,
+                CategoryId = categories[1].Id,
+                Slug = "quality-file-in-training",
+                Title = "Why the quality file starts with the trainer",
+                TitleAr = "لماذا يبدأ ملف الجودة بالمدرب",
+                Author = "Dr. Heba Kamal",
+                Summary = "A quality file that lives only on paper tells the auditor nothing about the room.",
+                SummaryAr = "ملف الجودة الذي يعيش على الورق فقط لا يقول للمراجع شيئًا عن القاعة.",
+                BodyHtml = "<p>The quality file is read in two minutes and it says who prepared the session, who reviewed it, and what changed after the review.</p><p>None of that survives if the trainer is the only person who knows it.</p>",
+                BodyHtmlAr = "<p>يُقرأ ملف الجودة في دقيقتين ويقول من أعدّ الجلسة، ومن راجعها، وما تغيّر بعد المراجعة.</p><p>ولا يبقى من ذلك شيء إذا كان المدرب هو الشخص الوحيد الذي يعرفه.</p>",
+                PageNumber = 4,
+                Status = MagazineArticleStatus.Published,
+                PublishedAt = now.AddDays(-10),
+                CreatedById = editorId,
+                CreatedAt = now.AddDays(-20),
+                UpdatedAt = now.AddDays(-10),
+            },
+            new MagazineArticle
+            {
+                IssueId = draft.Id,
+                CategoryId = categories[7].Id,
+                Slug = "draft-the-cost-of-a-repeated-course",
+                Title = "The cost of a course run twice",
+                TitleAr = "تكلفة دورة تُنفَّذ مرتين",
+                Author = "Mr. Youssef Adel",
+                Summary = "Draft: an argument about repetition, and the numbers behind it.",
+                SummaryAr = "مسودة: رأي في تكرار الدورة، والأرقام التي تسنده.",
+                BodyHtml = "<p>Draft — not for publication yet.</p>",
+                BodyHtmlAr = "<p>مسودة — غير منشورة بعد.</p>",
+                Status = MagazineArticleStatus.Draft,
+                CreatedById = editorId,
+                CreatedAt = now.AddDays(-3),
+                UpdatedAt = now.AddDays(-3),
+            });
+
+        await context.SaveChangesAsync();
+    }
+
+    // The expenses register in every state the screen works out for itself: paid, overdue (unpaid and past its date),
+    // and scheduled (unpaid, not due yet). The overdue one is the invoice a clerk has to chase.
+    public static async Task SeedExpensesAsync(AiaetarDbContext context)
+    {
+        if (await context.Expenses.AnyAsync())
+            return;
+
+        var now = DateTime.UtcNow;
+        var ceoId = await context.Users.Where(u => u.Email == "ceo@dev.aiaetar.local").Select(u => u.Id).FirstAsync();
+
+        Expense Row(string reference, ExpenseCategory category, string description, decimal amount, DateTime dueAt, DateTime? paidAt) => new()
+        {
+            Reference = reference,
+            Category = category,
+            Description = description,
+            Amount = amount,
+            DueAt = dueAt,
+            PaidAt = paidAt,
+            CreatedById = ceoId,
+            CreatedAt = dueAt.AddDays(-14),
+            UpdatedAt = paidAt ?? dueAt.AddDays(-14),
+        };
+
+        context.Expenses.AddRange(
+            Row("EXP-2026-00116", ExpenseCategory.Venue, "قاعة التدريب — دفعة نوفمبر", 18500m, now.AddDays(-21), now.AddDays(-20)),
+            Row("EXP-2026-00117", ExpenseCategory.Printing, "طباعة الشهادات — دفعة ديسمبر", 6400m, now.AddDays(-6), null),
+            Row("EXP-2026-00118", ExpenseCategory.Hosting, "استضافة الخدمات — الربع الأول", 3200m, now.AddDays(9), null));
+        context.ExpenseSerialCounters.Add(new ExpenseSerialCounter { Year = now.Year, LastValue = 118 });
+
         await context.SaveChangesAsync();
     }
 
@@ -762,7 +999,7 @@ public static class MockDataSeeder
 
         var roles = await context.Roles.ToDictionaryAsync(r => r.Name!, r => r.Id);
         var hasher = new PasswordHasher<User>();
-        var users = new List<(User User, string Role)>
+        var users = new List<(User User, string? Role)>
         {
             // One account per role template, named as in the prototype.
             (Make("ceo@dev.aiaetar.local", "Dr. Farhat", "د. فرحات", PreferredLanguage.Ar), RoleTemplates.Ceo),
@@ -778,6 +1015,12 @@ public static class MockDataSeeder
             (Make("locked@dev.aiaetar.local", "Locked Out User", "مستخدم مقفول", PreferredLanguage.Ar, lockedOut: true), RoleTemplates.Editor),
             (Make("english-only@dev.aiaetar.local", "English Name Only", null, PreferredLanguage.En), RoleTemplates.Editor),
             (Make("long-name@dev.aiaetar.local", new string('L', 200), new string('ل', 200), PreferredLanguage.Ar), RoleTemplates.Editor),
+
+            // Two states the users screen needs and nothing else produces: an invitation nobody has accepted yet (the
+            // row offers "resend the invitation" instead of a password), and an account that holds nothing at all, so
+            // the sidebar has no section to draw and every register is closed to it.
+            (Make("invited@dev.aiaetar.local", "Invited Officer", "موظف مدعو", PreferredLanguage.Ar), RoleTemplates.Editor),
+            (Make("empty@dev.aiaetar.local", "Empty Account", "حساب فارغ", PreferredLanguage.Ar), null),
         };
 
         // Enough extra accounts to page through the users list (page size 10).
@@ -791,9 +1034,12 @@ public static class MockDataSeeder
 
         foreach (var (user, role) in users)
         {
-            user.PasswordHash = hasher.HashPassword(user, DevPassword);
+            // The invited account has no password yet: that is what "pending invitation" is in this system.
+            if (user.Email != "invited@dev.aiaetar.local")
+                user.PasswordHash = hasher.HashPassword(user, DevPassword);
             context.Users.Add(user);
-            context.UserRoles.Add(new UserRole { UserId = user.Id, RoleId = roles[role] });
+            if (role is not null)
+                context.UserRoles.Add(new UserRole { UserId = user.Id, RoleId = roles[role] });
         }
 
         // The CEO has 2FA on, with a known key; the certificates officer holds a per-user grant and a denial.
