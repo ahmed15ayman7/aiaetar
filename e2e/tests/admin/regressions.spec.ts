@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { EDITOR, pickEligibleTrainee, signIn, signInAsCeo, signInAsOfficer } from "../../support/session";
+import { EDITOR, eligibleTrainee, pickEligibleTrainee, signIn, signInAsCeo, signInAsOfficer } from "../../support/session";
 
 // The admin's regressions: each one is a bug a staff member hit, written to fail on the code before its fix.
 const WEB = process.env.WEB_URL ?? "http://127.0.0.1:3000";
@@ -86,32 +86,50 @@ test("a second qualification for a holder is refused, and the officer is told wh
   // The API refuses a second certificate for the same enrollment and template with 409 Certificates.AlreadyExists, and
   // attaches the existing one to the answer. The screen only looked at whether data came back, so it took the 409 for
   // a create, submitted the already-issued certificate, and told the officer "the draft was saved, but sending was
-  // refused" - when nothing had been saved. The test issues one itself, then asks for the same one again.
+  // refused" - when nothing had been saved.
   await signInAsOfficer(page, browser);
-  const holder = await pickEligibleTrainee(page, "QLF");
+  const holder = await eligibleTrainee(page, "QLF");
 
-  async function issueOnce() {
-    await page.goto("/certificates");
-    await page.getByRole("link", { name: "إصدار وثيقة" }).click();
-    await page.waitForLoadState("networkidle");
-    await page.getByRole("searchbox").fill(holder.fullName);
-    await page.getByRole("button", { name: "بحث", exact: true }).click();
-    await page.getByRole("button", { name: new RegExp(holder.fullName) }).first().click();
-    await page.getByRole("combobox", { name: "نوع الوثيقة" }).selectOption("QLF");
-    for (const field of await page.locator("input[name^='field.']").all()) await field.fill("Hotel Operations");
-    await page.getByRole("button", { name: "التالي: مراجعة السجل" }).click();
-    await page.getByRole("checkbox", { name: /أؤكد/ }).check();
-    await page.getByRole("button", { name: "التالي: الحفظ والإرسال" }).click();
-    await page.getByRole("button", { name: "حفظ وإرسال للاعتماد" }).click();
-  }
+  // The first qualification exists already, put there the way the screen puts it there (same endpoint, same body).
+  const before = await page.evaluate(async (fullName: string) => {
+    const people = await (await fetch(`/api/backend/people?search=${encodeURIComponent(fullName)}&pageSize=8`)).json();
+    const person = people.data.items[0];
+    const enrollments = await (await fetch(`/api/backend/enrollments?personId=${person.id}&pageSize=50`)).json();
+    const enrollment = enrollments.data.items.find((e: { paymentStatus: string; status: string }) => e.paymentStatus === "Confirmed" && e.status === "Completed");
+    const created = await fetch("/api/backend/certificates", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ templateCode: "QLF", personId: person.id, enrollmentId: enrollment.id, fields: { field: "Hotel Operations" }, eligibilityConfirmed: true }),
+    });
+    const list = await (await fetch(`/api/backend/certificates?search=${encodeURIComponent(fullName)}&pageSize=50`)).json();
+    const qlf = (list.data?.items ?? []).filter((c: { templateCode: string }) => c.templateCode === "QLF");
+    return { created: created.status, count: qlf.length };
+  }, holder.fullName);
+  // 409 means the qualification was already there, which is the same collision the test needs.
+  expect([200, 201, 409], "the first qualification exists for the test to collide with").toContain(before.created);
 
-  await issueOnce();
-  await expect(page).toHaveURL(/\/certificates\/[0-9a-f-]{36}$/);
+  // The same qualification again, through the screen an officer uses.
+  await page.goto("/certificates");
+  await page.getByRole("link", { name: "إصدار وثيقة" }).click();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("searchbox").fill(holder.fullName);
+  await page.getByRole("button", { name: "بحث", exact: true }).click();
+  await page.getByRole("button", { name: new RegExp(holder.fullName) }).first().click();
+  await page.getByRole("combobox", { name: "نوع الوثيقة" }).selectOption("QLF");
+  for (const field of await page.locator("input[name^='field.']").all()) await field.fill("Hotel Operations");
+  await page.getByRole("button", { name: "التالي: مراجعة السجل" }).click();
+  await page.getByRole("checkbox", { name: /أؤكد/ }).check();
+  await page.getByRole("button", { name: "التالي: الحفظ والإرسال" }).click();
+  await page.getByRole("button", { name: "حفظ وإرسال للاعتماد" }).click();
 
-  // The same qualification again: the system refuses it, and the officer is told that, not told a draft was saved.
-  await issueOnce();
-  await expect(page.getByText(/توجد شهادة من هذا القالب لهذا التسجيل بالفعل/)).toBeVisible();
+  // The system's own refusal, in its own words, and no second record.
+  await expect(page.getByText(/توجد شهادة من هذا القالب لهذا التسجيل بالفعل/).first()).toBeVisible();
   await expect(page).toHaveURL(/\/certificates\/new$/);
+  const after = await page.evaluate(async (fullName: string) => {
+    const list = await (await fetch(`/api/backend/certificates?search=${encodeURIComponent(fullName)}&pageSize=50`)).json();
+    return (list.data?.items ?? []).filter((c: { templateCode: string }) => c.templateCode === "QLF").length;
+  }, holder.fullName);
+  expect(after).toBe(before.count);
 });
 
 test("the certificate's PDF downloads from the site's own route", async ({ page }) => {

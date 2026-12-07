@@ -90,7 +90,7 @@ export async function submitDocumentForApproval(page: Page) {
 
 // A qualification can only be issued to someone whose enrollment is paid and finished: the screen refuses anyone else,
 // so the test picks a person the seed actually made eligible instead of the first name in a list.
-export async function pickEligibleTrainee(page: Page, typeCode = "QLF") {
+export async function eligibleTrainee(page: Page, typeCode = "QLF") {
   const person: { fullName: string } = await page.evaluate(async (typeCode: string) => {
     for (const role of ["Trainee", "Staff"]) {
       const people = await (await fetch(`/api/backend/people?role=${role}&pageSize=50`)).json();
@@ -115,6 +115,12 @@ export async function pickEligibleTrainee(page: Page, typeCode = "QLF") {
     }
     throw new Error(`the seed has no person with a completed, paid enrollment and no live ${typeCode}`);
   }, typeCode);
+  return person;
+}
+
+// The same person, picked on the issue screen: the search box only exists once that screen is open.
+export async function pickEligibleTrainee(page: Page, typeCode = "QLF") {
+  const person = await eligibleTrainee(page, typeCode);
   await page.getByRole("searchbox").fill(person.fullName);
   await page.getByRole("button", { name: "بحث", exact: true }).click();
   await page.getByRole("button", { name: new RegExp(person.fullName) }).first().click();

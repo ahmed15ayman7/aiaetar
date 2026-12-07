@@ -52,6 +52,31 @@ wait_for_http() {
   return 1
 }
 
+# The pid file holds the wrapper that was started, not the process that ends up holding the port: next forks its own
+# server, and killing the wrapper leaves that server listening on the old build. A stop therefore frees the port too,
+# which is the only thing that decides which build answers.
+port_of() {
+  case $1 in
+    api) echo "$API_PORT" ;;
+    admin) echo "$ADMIN_PORT" ;;
+    web) echo "$WEB_PORT" ;;
+  esac
+}
+
+kill_port() {
+  local name=$1 port pid
+  port=$(port_of "$name")
+  pid=$(ss -ltnp 2>/dev/null | grep -E ":$port[[:space:]]" | sed -E 's/.*pid=([0-9]+).*/\1/' | head -1)
+  [[ -z $pid ]] && return 0
+  kill -TERM "$pid" 2>/dev/null || true
+  for _ in $(seq 1 20); do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.5
+  done
+  if kill -0 "$pid" 2>/dev/null; then kill -9 "$pid" 2>/dev/null || true; fi
+  log "freed port $port ($name, $pid)"
+}
+
 stop_all() {
   for name in api admin web; do
     local pidfile="$RUN_DIR/$name.pid"
@@ -64,6 +89,7 @@ stop_all() {
       fi
       rm -f "$pidfile"
     fi
+    kill_port "$name"
   done
 }
 
@@ -163,7 +189,9 @@ case "${1:-start}" in
   status)
     for name in api admin web; do
       pidfile="$RUN_DIR/$name.pid"
-      if [[ -f $pidfile ]] && kill -0 "$(cat "$pidfile")" 2>/dev/null; then echo "$name up (pid $(cat "$pidfile"))"; else echo "$name down"; fi
+      port=$(port_of "$name")
+      listening=$(ss -ltnp 2>/dev/null | grep -E ":$port[[:space:]]" | sed -E 's/.*pid=([0-9]+).*/\1/' | head -1)
+      if [[ -n $listening ]]; then echo "$name up (pid $listening on $port)"; else echo "$name down"; fi
     done
     ;;
   *)
