@@ -45,6 +45,21 @@ run() {
 
 # The stack is stopped before the backend's tests: on a 2 GB machine a running API, both Next servers and the test
 # host together get the test host killed (exit 137) after every test has already passed, which reads as a failure.
+# The stack's database. A sandbox restart stops Postgres, and the stack then dies with "connection refused" in the
+# e2e step, so the gate starts it when it is not listening rather than failing for a reason nobody asked about.
+ensure_postgres() {
+  pg_isready -h 127.0.0.1 -p 5432 >/dev/null 2>&1 && return 0
+  local ctl
+  ctl=$(command -v pg_ctl || true)
+  [[ -z $ctl ]] && ctl=$(ls "$HOME"/pg/usr/lib/postgresql/*/bin/pg_ctl 2>/dev/null | head -1)
+  [[ -z $ctl ]] && { printf '    no pg_ctl found; start Postgres yourself\n'; return 1; }
+  printf '    starting Postgres (%s)\n' "$ctl"
+  "$ctl" -D "$HOME/pgdata" -o "-p 5432 -k /tmp -c listen_addresses=127.0.0.1" -l "$HOME/pg.log" start >/dev/null 2>&1 || true
+  for _ in $(seq 1 30); do pg_isready -h 127.0.0.1 -p 5432 >/dev/null 2>&1 && return 0; sleep 1; done
+  printf '    Postgres did not answer on 127.0.0.1:5432\n'
+  return 1
+}
+
 backend() {
   (cd "$ROOT" && bash scripts/e2e-stack.sh stop) >/dev/null 2>&1 || true
   (cd "$ROOT/backend" && "$DOTNET" test Aiaetar.WebAPI.Tests/Aiaetar.WebAPI.Tests.csproj --nologo -v q)
@@ -54,6 +69,7 @@ backend() {
 admin() { (cd "$ROOT/admin" && npm run --silent typecheck && npm run --silent lint && npm run --silent test); }
 web() { (cd "$ROOT/web" && npm run --silent typecheck && npm run --silent lint && npm run --silent test); }
 e2e() {
+  ensure_postgres || return 1
   (cd "$ROOT" && E2E_MODE=prod bash scripts/e2e-stack.sh start) || return 1
   local status=0
   (cd "$ROOT/e2e" && npx playwright test) || status=1
