@@ -148,7 +148,11 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
                 fields: Object.fromEntries(template.fields.map((f) => [f.key, String(submitted[`field.${f.key}`] ?? "")])),
                 eligibilityConfirmed: submitted.eligible === "on",
               });
-              if (!created.data) return created;
+              // A duplicate is a refusal that still carries a body: the API answers 409 AlreadyExists and puts the existing
+              // certificate in data, so data alone would read that refusal as a save. The submit below would then go to the
+              // certificate that already exists, be refused again as NotEditable, and the officer would hear the second refusal
+              // instead of the real one. success decides; a refusal creates nothing and leaves the step alone.
+              if (!created.success || !created.data) return created;
               if (intent === "send") {
                 const sent = await api.post(`certificates/${created.data.id}/submit`);
                 if (!sent.success) {
