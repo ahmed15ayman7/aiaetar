@@ -9,6 +9,9 @@ export const CEO_KEY = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
 export const CEO = "ceo@dev.aiaetar.local";
 export const EDITOR = "editor@dev.aiaetar.local";
 export const CERTIFICATES_OFFICER = "certificates@dev.aiaetar.local";
+// Seeded edge states: an account nobody has accepted the invitation of yet, and one that holds no role at all.
+export const INVITED_ACCOUNT = "invited@dev.aiaetar.local";
+export const EMPTY_ACCOUNT = "empty@dev.aiaetar.local";
 
 // The sign-in form is server-rendered and only posts once React has hydrated it: without this wait a slow machine
 // submits the form natively (a GET with the fields in the query string) and nothing reaches the API.
