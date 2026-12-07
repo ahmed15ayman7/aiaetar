@@ -20,12 +20,26 @@ export async function signIn(page: Page, email: string) {
   await page.locator("button[type=submit]").click();
 }
 
-// The backend accepts each authenticator code once. A fresh code for the current 30 s step is the normal case; when
-// that one has already been spent by an earlier test, this waits for the next step, whose code nobody has used.
+// The backend accepts each authenticator code once, and remembers the spent ones for four minutes. Codes are picked
+// from the steps either side of now, skipping any this run has already used; when every code in that window is spent
+// it waits for the next 30 s step. The set lives on globalThis because Playwright loads each spec file separately.
+const usedCeoCodes: Set<string> = ((globalThis as { usedCeoCodes?: Set<string> }).usedCeoCodes ??= new Set<string>());
+
+export async function ceoCode(page: Page) {
+  for (;;) {
+    const code = [0, 1, -1, 2, -2].map((step) => totp(CEO_KEY, Date.now() + step * 30_000)).find((c) => !usedCeoCodes.has(c));
+    if (code) {
+      usedCeoCodes.add(code);
+      return code;
+    }
+    await page.waitForTimeout(5_000); // every code in the window is spent; the next 30 s step brings a new one
+  }
+}
+
 export async function signInAsCeo(page: Page) {
-  for (let attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < 4; attempt++) {
     await signIn(page, CEO);
-    await page.locator("input[name=code]").fill(totp(CEO_KEY));
+    await page.locator("input[name=code]").fill(await ceoCode(page));
     await page.locator("button[type=submit]").click();
 
     const landed = await page
@@ -33,10 +47,7 @@ export async function signInAsCeo(page: Page) {
       .then(() => true)
       .catch(() => false);
     if (landed) return;
-
-    // Still on the sign-in page: the code was refused. Wait out the step and try the next window's code.
-    const waitMs = 30_000 - (Date.now() % 30_000) + 1_500;
-    await page.waitForTimeout(waitMs);
+    await page.waitForTimeout(5_000);
   }
   throw new Error("the CEO could not sign in: every authenticator code in the window was refused");
 }
@@ -66,10 +77,7 @@ export async function submitDocumentForApproval(page: Page) {
   await page.goto("/certificates");
   await page.getByRole("link", { name: "إصدار وثيقة" }).click();
   await page.waitForLoadState("networkidle"); // the form only works once React has hydrated it
-  const staff: string = await page.evaluate(async () => (await (await fetch("/api/backend/people?role=Staff&pageSize=1")).json()).data.items[0].fullName);
-  await page.getByRole("searchbox").fill(staff);
-  await page.getByRole("button", { name: "بحث" }).click();
-  await page.getByRole("button", { name: new RegExp(staff) }).first().click();
+  await pickEligibleTrainee(page);
   await page.getByRole("combobox", { name: "نوع الوثيقة" }).selectOption("QLF");
   for (const field of await page.locator("input[name^='field.']").all()) await field.fill("Hotel Operations");
   await page.getByRole("button", { name: "التالي: مراجعة السجل" }).click();
@@ -78,4 +86,29 @@ export async function submitDocumentForApproval(page: Page) {
   await page.getByRole("button", { name: "التالي: الحفظ والإرسال" }).click();
   await page.getByRole("button", { name: "حفظ وإرسال للاعتماد" }).click();
   await expect(page).toHaveURL(/\/certificates\/[0-9a-f-]{36}$/);
+}
+
+// A qualification can only be issued to someone whose enrollment is paid and finished: the screen refuses anyone else,
+// so the test picks a person the seed actually made eligible instead of the first name in a list.
+export async function pickEligibleTrainee(page: Page) {
+  const person: { fullName: string } = await page.evaluate(async () => {
+    for (const role of ["Trainee", "Staff"]) {
+      const people = await (await fetch(`/api/backend/people?role=${role}&pageSize=50`)).json();
+      for (const p of people?.data?.items ?? []) {
+        // The screen finds the person through the same search box a person uses, so the name has to be findable there.
+        const found = await (await fetch(`/api/backend/people?search=${encodeURIComponent(p.fullName)}&pageSize=8`)).json();
+        if (!(found?.data?.items ?? []).some((x: { id: string }) => x.id === p.id)) continue;
+        const list = await (await fetch(`/api/backend/enrollments?personId=${p.id}&pageSize=50`)).json();
+        const eligible = (list?.data?.items ?? []).some(
+          (e: { paymentStatus: string; status: string }) => e.paymentStatus === "Confirmed" && e.status === "Completed",
+        );
+        if (eligible) return p;
+      }
+    }
+    throw new Error("the seed has no person with a completed, paid enrollment");
+  });
+  await page.getByRole("searchbox").fill(person.fullName);
+  await page.getByRole("button", { name: "بحث", exact: true }).click();
+  await page.getByRole("button", { name: new RegExp(person.fullName) }).first().click();
+  return person;
 }
