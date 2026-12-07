@@ -99,6 +99,10 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
   // caret on the first one that is wrong.
   function next() {
     const all = check(entered());
+    // The eligibility confirmation is asked for on the review step and that is the only step where it is on screen.
+    // Requiring it while leaving the data step meant asking the officer to tick a box they could not see, so the
+    // wizard never left its first step. It is still required to leave the review step, and to submit.
+    if (step === 0) delete all.eligible;
     const mine = Object.fromEntries(Object.entries(all).filter(([, error]) => error));
     const placed: Record<string, string> = {};
     for (const [field, error] of Object.entries(mine)) placed[field] = v(error!.key, error!.values);
