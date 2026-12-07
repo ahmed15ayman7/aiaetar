@@ -1019,7 +1019,9 @@ public static class MockDataSeeder
             // Two states the users screen needs and nothing else produces: an invitation nobody has accepted yet (the
             // row offers "resend the invitation" instead of a password), and an account that holds nothing at all, so
             // the sidebar has no section to draw and every register is closed to it.
-            (Make("invited@dev.aiaetar.local", "Invited Officer", "موظف مدعو", PreferredLanguage.Ar), RoleTemplates.Editor),
+            // Not "invited@": NotificationTests creates an account at that address itself, and the test host seeds
+            // these rows too, so the two would collide with "an account with this email already exists".
+            (Make("invitee@dev.aiaetar.local", "Invited Officer", "موظف مدعو", PreferredLanguage.Ar), RoleTemplates.Editor),
             (Make("empty@dev.aiaetar.local", "Empty Account", "حساب فارغ", PreferredLanguage.Ar), null),
         };
 
@@ -1035,7 +1037,7 @@ public static class MockDataSeeder
         foreach (var (user, role) in users)
         {
             // The invited account has no password yet: that is what "pending invitation" is in this system.
-            if (user.Email != "invited@dev.aiaetar.local")
+            if (user.Email != "invitee@dev.aiaetar.local")
                 user.PasswordHash = hasher.HashPassword(user, DevPassword);
             context.Users.Add(user);
             if (role is not null)
