@@ -84,6 +84,7 @@ test("a contact message from the public site reaches the bell, and its row opens
   // The row opens the message itself, not a list to search in.
   await expect(page).toHaveURL(/\/settings\/messages\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name })).toBeVisible();
-  await expect(page.getByText(text)).toBeVisible();
+  // Exact: the bell row above now carries the sentence, which quotes the message, so a loose match finds three nodes.
+  await expect(page.getByText(text, { exact: true })).toBeVisible();
   await page.screenshot({ path: "/downloads/e2e-contact-notification.png", fullPage: true });
 });

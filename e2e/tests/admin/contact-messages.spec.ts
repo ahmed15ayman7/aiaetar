@@ -49,7 +49,8 @@ test("a visitor's message reaches the settings inbox and is marked handled", asy
   await page.screenshot({ path: "/downloads/e2e-contact-inbox.png", fullPage: true });
 
   await row.getByRole("link", { name }).click();
-  await expect(page.getByText(body)).toBeVisible();
+  // Exact: the bell row carries the notification's sentence, which quotes the message body too.
+  await expect(page.getByText(body, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "علّم إنها اتعالجت" }).click();
   await expect(page.getByText("اتعلم عليها إنها اتعالجت")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("اتعالجت").first()).toBeVisible();
