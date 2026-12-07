@@ -82,6 +82,38 @@ test("the document wizard reaches its review step instead of refusing a field it
   await expect(page.getByRole("checkbox", { name: /أؤكد/ })).toBeVisible();
 });
 
+test("a second qualification for a holder is refused, and the officer is told why", async ({ page, browser }) => {
+  // The API refuses a second certificate for the same enrollment and template with 409 Certificates.AlreadyExists, and
+  // attaches the existing one to the answer. The screen only looked at whether data came back, so it took the 409 for
+  // a create, submitted the already-issued certificate, and told the officer "the draft was saved, but sending was
+  // refused" - when nothing had been saved. The test issues one itself, then asks for the same one again.
+  await signInAsOfficer(page, browser);
+  const holder = await pickEligibleTrainee(page, "QLF");
+
+  async function issueOnce() {
+    await page.goto("/certificates");
+    await page.getByRole("link", { name: "إصدار وثيقة" }).click();
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("searchbox").fill(holder.fullName);
+    await page.getByRole("button", { name: "بحث", exact: true }).click();
+    await page.getByRole("button", { name: new RegExp(holder.fullName) }).first().click();
+    await page.getByRole("combobox", { name: "نوع الوثيقة" }).selectOption("QLF");
+    for (const field of await page.locator("input[name^='field.']").all()) await field.fill("Hotel Operations");
+    await page.getByRole("button", { name: "التالي: مراجعة السجل" }).click();
+    await page.getByRole("checkbox", { name: /أؤكد/ }).check();
+    await page.getByRole("button", { name: "التالي: الحفظ والإرسال" }).click();
+    await page.getByRole("button", { name: "حفظ وإرسال للاعتماد" }).click();
+  }
+
+  await issueOnce();
+  await expect(page).toHaveURL(/\/certificates\/[0-9a-f-]{36}$/);
+
+  // The same qualification again: the system refuses it, and the officer is told that, not told a draft was saved.
+  await issueOnce();
+  await expect(page.getByText(/توجد شهادة من هذا القالب لهذا التسجيل بالفعل/)).toBeVisible();
+  await expect(page).toHaveURL(/\/certificates\/new$/);
+});
+
 test("the certificate's PDF downloads from the site's own route", async ({ page }) => {
   // Before 46fa8e3 the button pointed the browser straight at the API's file, which iPhone Safari shows instead of
   // saving, and the site had no route of its own. The site now serves it and hands the file over.

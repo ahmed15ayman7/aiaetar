@@ -15,14 +15,15 @@ test("the footer's subscribe box only says it worked after the system recorded t
     if (request.url().includes("/api/newsletter")) calls.push(request.postData() ?? "");
   });
 
-  await page.getByPlaceholder("بريدك الإلكتروني").fill(email);
+  // The site answers in English by default and the language is the visitor's choice, so the box is found by its shape.
+  await page.locator('footer input[type="email"]').fill(email);
   const answered = page.waitForResponse((response) => response.url().includes("/api/newsletter") && response.request().method() === "POST");
-  await page.getByRole("button", { name: "اشترك" }).click();
+  await page.locator('footer form button[type="submit"]').click();
   expect((await answered).status()).toBe(200);
 
   expect(calls).toHaveLength(1);
   expect(calls[0]).toContain(email);
-  await expect(page.getByText("افتح إيميلك وادوس على اللينك لتأكيد الاشتراك.")).toBeVisible();
+  await expect(page.locator("footer [role=status]")).toContainText(/confirm|تأكيد/i);
 });
 
 test("a refused subscribe is not shown as a success", async ({ page }) => {
@@ -34,11 +35,11 @@ test("a refused subscribe is not shown as a success", async ({ page }) => {
   });
 
   // The form's own rule refuses this before anything is sent, and the visitor is told why.
-  await page.getByPlaceholder("بريدك الإلكتروني").fill("not-an-address");
-  await page.getByRole("button", { name: "اشترك" }).click();
+  await page.locator('footer input[type="email"]').fill("not-an-address");
+  await page.locator('footer form button[type="submit"]').click();
 
-  await expect(page.getByText("أدخل بريداً إلكترونياً صحيحاً.")).toBeVisible();
-  await expect(page.getByText("افتح إيميلك وادوس على اللينك لتأكيد الاشتراك.")).toHaveCount(0);
+  await expect(page.locator("footer [role=alert]")).toBeVisible();
+  await expect(page.locator("footer [role=status]")).toHaveCount(0);
   expect(sent).toBe(0);
 });
 

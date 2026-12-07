@@ -168,12 +168,12 @@ test("the certificates officer bulk-issues from Excel and follows the issuing li
   const rows = page.locator("tbody tr");
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText("جاهز");
-  await expect(rows.nth(1)).toContainText("فيه خطأ");
+  await expect(rows.nth(1)).toContainText("غير صالح");
 
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: /^إصدار 1/ }).click();
   await expect(page.getByText("1 شهادات راحت للاعتماد")).toBeVisible({ timeout: 15_000 }); // the issuing job wakes every 5 s
-  await expect(rows.nth(0)).toContainText("راح للاعتماد");
+  await expect(rows.nth(0)).toContainText("نجح");
 });
 
 test("the CEO finds a document waiting in the register, approves it with a 2FA code, and it gets its QR", async ({ page }) => {
