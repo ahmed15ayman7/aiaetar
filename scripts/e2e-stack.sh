@@ -133,14 +133,13 @@ start_api() {
   wait_for_http "$API_URL/health/live" api 240 || { tail -40 "$RUN_DIR/logs/api.log"; return 1; }
 }
 
-start_web_prisma() {
-  log "pushing the site's own prisma schema into $WEB_DB"
-  (
-    cd "$ROOT/web"
-    DATABASE_URL="postgresql://$PGUSER:$PGPASSWORD@$PGHOST:$PGPORT/$WEB_DB" \
-      node node_modules/prisma/build/index.js db push --schema=prisma/schema.prisma >"$RUN_DIR/logs/prisma.log" 2>&1 ||
-      { tail -20 "$RUN_DIR/logs/prisma.log"; return 1; }
-  )
+# The site's own database. The web app no longer carries Prisma, so the schema it used to push is applied as SQL:
+# the same Media table, plus the three rows the gallery needs. One of those pairs shares a createdAt so the endpoint's
+# id tiebreak is exercised rather than assumed.
+start_web_db() {
+  log "creating the site's media table in $WEB_DB"
+  psql -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$WEB_DB" -v ON_ERROR_STOP=1 -q -f "$ROOT/scripts/web-media.sql" \
+    >"$RUN_DIR/logs/web-db.log" 2>&1 || { tail -20 "$RUN_DIR/logs/web-db.log"; return 1; }
 }
 
 build_frontends() {
@@ -188,7 +187,7 @@ case "${1:-start}" in
     "$DOTNET" build-server shutdown >/dev/null 2>&1 || true
     pkill -f "chrome-linux64/chrome" 2>/dev/null || true
     start_api
-    start_web_prisma
+    start_web_db
     build_frontends
     start_frontends
     log "stack ready: api $API_URL, admin $ADMIN_URL, web $WEB_URL (logs in $RUN_DIR/logs)"
