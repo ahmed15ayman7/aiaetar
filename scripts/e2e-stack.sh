@@ -159,6 +159,9 @@ start_frontends() {
   local command=dev
   [[ $MODE == prod ]] && command=start
 
+  # Both servers are capped: on a 2 GB machine two uncapped Next servers plus Chromium are more than there is, and a
+  # gate that fails for want of memory is a gate people stop reading.
+  export NODE_OPTIONS="--max-old-space-size=512"
   log "starting admin on $ADMIN_URL (next $command)"
   (
     cd "$ROOT/admin"

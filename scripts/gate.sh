@@ -31,7 +31,7 @@ PASSED=()
 # run <name> <command...>: run one step, keep its log, and record whether it passed.
 run() {
   local name=$1; shift
-  printf '\n=== %s\n' "$name"
+  printf '\n=== %s (%s MB available)\n' "$name" "$(free -m | awk '/^Mem:/ {print $7}')"
   local started=$SECONDS
   if "$@" >"$LOGS/$name.log" 2>&1; then
     PASSED+=("$name ($((SECONDS - started))s)")
@@ -48,6 +48,8 @@ run() {
 backend() {
   (cd "$ROOT" && bash scripts/e2e-stack.sh stop) >/dev/null 2>&1 || true
   (cd "$ROOT/backend" && "$DOTNET" test Aiaetar.WebAPI.Tests/Aiaetar.WebAPI.Tests.csproj --nologo -v q)
+  # The compiler servers the test run leaves behind hold a few hundred MB on a small machine.
+  "$DOTNET" build-server shutdown >/dev/null 2>&1 || true
 }
 admin() { (cd "$ROOT/admin" && npm run --silent typecheck && npm run --silent lint && npm run --silent test); }
 web() { (cd "$ROOT/web" && npm run --silent typecheck && npm run --silent lint && npm run --silent test); }
