@@ -256,7 +256,7 @@ test("the officer issues a document and corrects another, and the CEO approves b
     await reject.first().click();
     await ceo.locator("input[name=reason]").fill("The transfer number is not on the statement");
     await ceo.getByRole("button", { name: "رفض بسبب" }).last().click();
-    await expect(ceo.getByText(/^اترفض تحويل/)).toBeVisible();
+    await expect(ceo.getByRole("status").filter({ hasText: /^اترفض تحويل/ })).toBeVisible();
   } else await expect(ceo.getByText("مفيش تحويلات مستنية التأكيد.")).toBeVisible();
   await ceo.context().close();
 });

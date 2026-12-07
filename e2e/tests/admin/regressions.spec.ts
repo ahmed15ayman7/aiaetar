@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test } from "@playwright/test";
 
 import { EDITOR, eligibleTrainee, pickEligibleTrainee, signIn, signInAsCeo, signInAsOfficer } from "../../support/session";
@@ -64,6 +66,8 @@ test("every section the sidebar shows is a section the page lets that person ope
   // answered "not found".
   await signIn(page, EDITOR);
   const links = page.getByRole("navigation", { name: "الأقسام" }).getByRole("link");
+  // signIn clicks submit and returns: the sidebar only exists once the form has actually signed in.
+  await expect(links.first()).toBeVisible();
   const hrefs: string[] = [];
   for (const link of await links.all()) {
     const href = await link.getAttribute("href");
@@ -117,11 +121,14 @@ test("a second qualification for a holder is refused, and the officer is told wh
       body: JSON.stringify({ templateCode: "QLF", personId: person.id, enrollmentId: enrollment.id, fields: { field: "Hotel Operations" }, eligibilityConfirmed: true }),
     });
     const list = await (await fetch(`/api/backend/certificates?search=${encodeURIComponent(fullName)}&pageSize=50`)).json();
-    const qlf = (list.data?.items ?? []).filter((c: { templateCode: string }) => c.templateCode === "QLF");
+    const qlf = (list.data?.items ?? []).filter((c: { templateCode: string }) => (c.templateCode ?? "").split("-")[0] === "QLF");
     return { created: created.status, count: qlf.length };
   }, holder.fullName);
   // 409 means the qualification was already there, which is the same collision the test needs.
   expect([200, 201, 409], "the first qualification exists for the test to collide with").toContain(before.created);
+  // The register's templateCode is the template's own code ("QLF-004"), so a count taken with the raw type code
+  // is always 0 and the last assertion of this test would pass without proving anything.
+  expect(before.count, "the holder has a QLF to collide with").toBeGreaterThan(0);
 
   // The same qualification again, through the screen an officer uses.
   await page.goto("/certificates");
@@ -142,7 +149,7 @@ test("a second qualification for a holder is refused, and the officer is told wh
   await expect(page).toHaveURL(/\/certificates\/new$/);
   const after = await page.evaluate(async (fullName: string) => {
     const list = await (await fetch(`/api/backend/certificates?search=${encodeURIComponent(fullName)}&pageSize=50`)).json();
-    return (list.data?.items ?? []).filter((c: { templateCode: string }) => c.templateCode === "QLF").length;
+    return (list.data?.items ?? []).filter((c: { templateCode: string }) => (c.templateCode ?? "").split("-")[0] === "QLF").length;
   }, holder.fullName);
   expect(after).toBe(before.count);
 });
@@ -169,6 +176,9 @@ test("the certificate's PDF downloads from the site's own route", async ({ page 
     page.getByRole("link", { name: /Download PDF|تحميل الشهادة/ }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/\.pdf$/);
-  const bytes = await (await download.createReadStream()).read();
-  expect(bytes?.subarray(0, 4).toString("latin1")).toBe("%PDF");
+  // The file Playwright saved, read whole: read() on the download's stream returns null until a chunk is buffered,
+  // so it says nothing about what the server sent.
+  const saved = await download.path();
+  const bytes = await readFile(saved!);
+  expect(bytes.subarray(0, 4).toString("latin1")).toBe("%PDF");
 });

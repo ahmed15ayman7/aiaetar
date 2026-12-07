@@ -106,14 +106,17 @@ export async function eligibleTrainee(page: Page, typeCode = "QLF") {
           (e: { paymentStatus: string; status: string }) => e.paymentStatus === "Confirmed" && e.status === "Completed",
         );
         if (!eligible) continue;
-        // Someone who already holds this qualification (issued, waiting, or a draft) is not issued a second one: the
-        // seed and the tests before this one would otherwise collide on the same person.
+        // Someone who already holds a certificate of this template is not issued a second one: the API refuses a
+        // second certificate for the same enrollment and template with 409 Certificates.AlreadyExists whatever the
+        // existing one's status, and the seed plus the tests before this one would otherwise collide on one person.
+        // The register's templateCode is the template's own code, TypeCode plus "-" plus its number ("QLF-004"),
+        // not the type code the screen picks, so match on the prefix.
         const held = await (await fetch(`/api/backend/certificates?personId=${p.id}&pageSize=50`)).json();
-        const live = (held?.data?.items ?? []).some(
-          (c: { templateCode?: string; typeCode?: string; status: string }) =>
-            (c.templateCode ?? c.typeCode) === typeCode && ["Draft", "PendingApproval", "Issued"].includes(c.status),
+        const holdsTemplate = (held?.data?.items ?? []).some(
+          (c: { templateCode?: string; typeCode?: string }) =>
+            (c.templateCode ?? c.typeCode ?? "").split("-")[0] === typeCode,
         );
-        if (!live) return p;
+        if (!holdsTemplate) return p;
       }
     }
     throw new Error(`the seed has no person with a completed, paid enrollment and no live ${typeCode}`);
