@@ -71,11 +71,14 @@ test("a contact message from the public site reaches the bell, and its row opens
   await expect(page.locator("summary span").first()).toHaveText(String(before + 1), { timeout: 30_000 });
   await page.locator("summary").first().click();
   const panel = page.getByRole("region", { name: "الإشعارات" });
-  // The pushed row goes to the top of the feed, and a feed row is a button that routes. Its sentence is not asserted:
-  // every feed row in this build renders its raw type key instead of the sentence (reported separately), so the row is
-  // proved by what it opens rather than by its label.
+  // The pushed row goes to the top of the feed, and a feed row is a button that routes.
   const row = panel.locator("ul").first().locator("li button").first();
   await expect(row).toBeVisible();
+  // The row shows its sentence, not its type key. Every type goes through the same helper, so this one row is the
+  // render proof for all of them - the part a unit test cannot see.
+  await expect(row).toContainText(name);
+  await expect(row).not.toContainText("types.");
+  await expect(row).not.toContainText("contact.received");
   await row.click();
 
   // The row opens the message itself, not a list to search in.
