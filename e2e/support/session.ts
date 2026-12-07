@@ -90,8 +90,8 @@ export async function submitDocumentForApproval(page: Page) {
 
 // A qualification can only be issued to someone whose enrollment is paid and finished: the screen refuses anyone else,
 // so the test picks a person the seed actually made eligible instead of the first name in a list.
-export async function pickEligibleTrainee(page: Page) {
-  const person: { fullName: string } = await page.evaluate(async () => {
+export async function pickEligibleTrainee(page: Page, typeCode = "QLF") {
+  const person: { fullName: string } = await page.evaluate(async (typeCode: string) => {
     for (const role of ["Trainee", "Staff"]) {
       const people = await (await fetch(`/api/backend/people?role=${role}&pageSize=50`)).json();
       for (const p of people?.data?.items ?? []) {
@@ -102,11 +102,19 @@ export async function pickEligibleTrainee(page: Page) {
         const eligible = (list?.data?.items ?? []).some(
           (e: { paymentStatus: string; status: string }) => e.paymentStatus === "Confirmed" && e.status === "Completed",
         );
-        if (eligible) return p;
+        if (!eligible) continue;
+        // Someone who already holds this qualification (issued, waiting, or a draft) is not issued a second one: the
+        // seed and the tests before this one would otherwise collide on the same person.
+        const held = await (await fetch(`/api/backend/certificates?personId=${p.id}&pageSize=50`)).json();
+        const live = (held?.data?.items ?? []).some(
+          (c: { templateCode?: string; typeCode?: string; status: string }) =>
+            (c.templateCode ?? c.typeCode) === typeCode && ["Draft", "PendingApproval", "Issued"].includes(c.status),
+        );
+        if (!live) return p;
       }
     }
-    throw new Error("the seed has no person with a completed, paid enrollment");
-  });
+    throw new Error(`the seed has no person with a completed, paid enrollment and no live ${typeCode}`);
+  }, typeCode);
   await page.getByRole("searchbox").fill(person.fullName);
   await page.getByRole("button", { name: "بحث", exact: true }).click();
   await page.getByRole("button", { name: new RegExp(person.fullName) }).first().click();

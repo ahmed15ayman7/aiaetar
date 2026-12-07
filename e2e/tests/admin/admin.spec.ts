@@ -243,7 +243,7 @@ test("the officer issues a document and corrects another, and the CEO approves b
   await ceo.getByRole("button", { name: /اعتماد المختار/ }).click();
   await ceo.locator("input[name=code]").fill(await ceoCode(ceo));
   await ceo.getByRole("button", { name: /^اعتماد \d/ }).click();
-  await expect(ceo.getByText(/^اتعتمد \d+/)).toBeVisible();
+  await expect(ceo.getByRole("status").filter({ hasText: /^اتعتمد \d+/ })).toBeVisible();
 
   // The home page counts what is waiting, and the transfers tab sends a receipt back with a reason.
   await ceo.goto("/");
