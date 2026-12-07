@@ -1300,6 +1300,7 @@
       "magazine.submission-received": "A new article arrived: {title} ({tracking}) from {name}.",
       "magazine.submission-revised": "A new version of {tracking} arrived: {title}.",
       "verification.report-received": "A certificate was reported as not verifying: {name} tried {tried}.",
+    "contact.received": "A message came in from {name} ({email}): {excerpt}",
       "certificate.bulk-issue-finished": "Your bulk issue finished: {count} issued, {failed} failed.",
       "notification.email-gave-up": "An email gave up sending: {template}."
     },

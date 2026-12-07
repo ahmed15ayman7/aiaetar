@@ -25,6 +25,9 @@ public static class InAppNotificationTypes
     public const string MagazineSubmissionRevised = "magazine.submission-revised";
     public const string VerificationReportReceived = "verification.report-received";
 
+    // Someone used the contact form: whoever answers the messages has a person waiting for an answer.
+    public const string ContactMessageReceived = "contact.received";
+
     // Something the person started, finished without them watching.
     public const string BulkIssueFinished = "certificate.bulk-issue-finished";
 
@@ -41,6 +44,7 @@ public static class InAppNotificationTypes
         MagazineSubmissionReceived,
         MagazineSubmissionRevised,
         VerificationReportReceived,
+        ContactMessageReceived,
         BulkIssueFinished,
         EmailGaveUp,
     ];

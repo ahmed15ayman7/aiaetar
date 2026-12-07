@@ -29,6 +29,23 @@ public class InAppNotificationPayloadTests
         JsonSerializer.Serialize(request.Payload).Length.Should().BeLessThan(2000, "the column holds 2000 characters");
     }
 
+    // The contact form takes a 4000-character message from a stranger, and the bell shows only its opening.
+    [Fact]
+    public void A_contact_message_longer_than_the_column_keeps_the_payload_inside_it()
+    {
+        var request = InAppNotificationEvents.ContactMessageReceived(new ContactMessage
+        {
+            Name = "منى عادل",
+            Email = "someone@example.com",
+            Phone = "+201000000000",
+            Message = new string('م', 4000),
+        });
+
+        request.Payload!.Values.Should().OnlyContain(v => v.Length <= 200);
+        JsonSerializer.Serialize(request.Payload).Length.Should().BeLessThan(2000, "the column holds 2000 characters");
+        request.Payload!["excerpt"].Length.Should().Be(140, "the bell shows the same opening the register does");
+    }
+
     [Fact]
     public void An_ordinary_payload_keeps_what_it_was_given()
     {
