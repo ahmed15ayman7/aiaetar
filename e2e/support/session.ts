@@ -21,8 +21,10 @@ export async function signIn(page: Page, email: string) {
 }
 
 // The backend accepts each authenticator code once, and a code for up to 90 s either side of now.
-// So each CEO sign-in in a run (workers: 1) takes a neighbouring time step not used yet.
-const usedCeoCodes = new Set<string>();
+// So each CEO sign-in in a run (workers: 1) takes a neighbouring time step not used yet. The set lives on
+// globalThis because Playwright loads each spec file separately: a module-level set would forget every code the
+// previous file spent, and the backend would refuse the repeat.
+const usedCeoCodes: Set<string> = ((globalThis as { usedCeoCodes?: Set<string> }).usedCeoCodes ??= new Set<string>());
 
 async function ceoCode(page: Page) {
   for (;;) {
