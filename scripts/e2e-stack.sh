@@ -99,6 +99,9 @@ start_api() {
   psql_admin -c "DROP DATABASE IF EXISTS $DB;" -c "CREATE DATABASE $DB;" >/dev/null
   psql_admin -c "DROP DATABASE IF EXISTS $WEB_DB;" -c "CREATE DATABASE $WEB_DB;" >/dev/null
 
+  # Loopback joins the trusted networks here only because this stack runs the site and the API on one machine: in
+  # production the site's calls come from a container in the private networks, and here they come from 127.0.0.1. Without
+  # it the API cannot tell one visitor from another and every visitor shares one rate-limit bucket.
   log "starting the API on $API_URL (Development, migrating and seeding $DB)"
   (
     cd "$ROOT/backend/Aiaetar.WebAPI"
@@ -117,6 +120,10 @@ start_api() {
     Urls__Site="$WEB_URL" \
     Urls__Admin="$ADMIN_URL" \
     Urls__Api="$API_URL" \
+    ForwardedHeaders__KnownNetworks__0="10.0.0.0/8" \
+    ForwardedHeaders__KnownNetworks__1="172.16.0.0/12" \
+    ForwardedHeaders__KnownNetworks__2="192.168.0.0/16" \
+    ForwardedHeaders__KnownNetworks__3="127.0.0.1/32" \
     RateLimiting__AuthPermitLimit=1000 \
     RateLimiting__GeneralPermitLimit=1000 \
     setsid nohup "$DOTNET" run --no-launch-profile --project Aiaetar.WebAPI.csproj \
