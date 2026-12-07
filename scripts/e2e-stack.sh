@@ -21,6 +21,10 @@ PGUSER=${PGUSER:-aiaetar}
 PGPASSWORD=${PGPASSWORD:-aiaetar_local_only}
 export PGPASSWORD
 
+# "prod" builds both apps and serves them with next start: a dev server compiles each route on first hit and can be
+# killed for memory on a small machine, which is not a gate. E2E_MODE=dev runs next dev instead (faster to iterate).
+MODE=${E2E_MODE:-prod}
+
 API_PORT=${API_PORT:-5200}
 ADMIN_PORT=${ADMIN_PORT:-3001}
 WEB_PORT=${WEB_PORT:-3000}
@@ -106,19 +110,34 @@ start_web_prisma() {
   )
 }
 
+build_frontends() {
+  if [[ $MODE != prod ]]; then return 0; fi
+  # One at a time: two Next builds at once is more memory than a small machine has.
+  log "building admin"
+  (cd "$ROOT/admin" && BACKEND_URL="$API_URL" NODE_OPTIONS=--max-old-space-size=1200 npm run build >"$RUN_DIR/logs/admin-build.log" 2>&1) \
+    || { tail -30 "$RUN_DIR/logs/admin-build.log"; return 1; }
+  log "building web"
+  (cd "$ROOT/web" && BACKEND_URL="$API_URL" DATABASE_URL="postgresql://$PGUSER:$PGPASSWORD@$PGHOST:$PGPORT/$WEB_DB" \
+      DIRECT_URL="postgresql://$PGUSER:$PGPASSWORD@$PGHOST:$PGPORT/$WEB_DB" NODE_OPTIONS=--max-old-space-size=1200 npm run build >"$RUN_DIR/logs/web-build.log" 2>&1) \
+    || { tail -30 "$RUN_DIR/logs/web-build.log"; return 1; }
+}
+
 start_frontends() {
-  log "starting admin on $ADMIN_URL"
+  local command=dev
+  [[ $MODE == prod ]] && command=start
+
+  log "starting admin on $ADMIN_URL (next $command)"
   (
     cd "$ROOT/admin"
     BACKEND_URL="$API_URL" ADMIN_URL="$ADMIN_URL" PORT="$ADMIN_PORT" \
-      setsid nohup node node_modules/next/dist/bin/next dev -p "$ADMIN_PORT" >"$RUN_DIR/logs/admin.log" 2>&1 &
+      setsid nohup node node_modules/next/dist/bin/next "$command" -p "$ADMIN_PORT" >"$RUN_DIR/logs/admin.log" 2>&1 &
     echo $! >"$RUN_DIR/admin.pid"
   )
-  log "starting web on $WEB_URL"
+  log "starting web on $WEB_URL (next $command)"
   (
     cd "$ROOT/web"
     BACKEND_URL="$API_URL" DATABASE_URL="postgresql://$PGUSER:$PGPASSWORD@$PGHOST:$PGPORT/$WEB_DB" PORT="$WEB_PORT" \
-      setsid nohup node node_modules/next/dist/bin/next dev -p "$WEB_PORT" >"$RUN_DIR/logs/web.log" 2>&1 &
+      setsid nohup node node_modules/next/dist/bin/next "$command" -p "$WEB_PORT" >"$RUN_DIR/logs/web.log" 2>&1 &
     echo $! >"$RUN_DIR/web.pid"
   )
   wait_for_http "$ADMIN_URL/login" admin 240 || { tail -40 "$RUN_DIR/logs/admin.log"; return 1; }
@@ -129,8 +148,12 @@ case "${1:-start}" in
   start)
     mkdir -p "$RUN_DIR"
     stop_all
+    # Build servers and leftover browsers hold hundreds of MB on a small machine; the stack needs it.
+    "$DOTNET" build-server shutdown >/dev/null 2>&1 || true
+    pkill -f "chrome-linux64/chrome" 2>/dev/null || true
     start_api
     start_web_prisma
+    build_frontends
     start_frontends
     log "stack ready: api $API_URL, admin $ADMIN_URL, web $WEB_URL (logs in $RUN_DIR/logs)"
     ;;
