@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 
 import { ActiveFilters } from "@/components/active-filters";
 import { DataTable } from "@/components/data-table";
+import { FilterBar } from "@/components/filters";
 import { FilterChips, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
 import { day, filterHref, pageHref, pageNumber } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
@@ -61,16 +62,16 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
             ...STATUSES.map((s) => ({ label: t(`status.${s}`), href: filterHref(PATH, f, { status: s }), current: f.status === s })),
           ]}
         />
-        <form action={PATH} className="flex flex-wrap gap-2">
-          {f.status ? <input type="hidden" name="status" value={f.status} /> : null}
-          <select name="kind" defaultValue={f.kind ?? ""} aria-label={t("kindLabel")} className="h-11 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink">
-            <option value="">{t("allKinds")}</option>
-            {documentKinds.map((k) => <option key={k} value={k}>{t(`kindNames.${k}`)}</option>)}
-          </select>
-          <input name="q" type="search" defaultValue={f.q} placeholder={t("search")} aria-label={t("search")}
-            className="h-11 w-64 max-w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-muted" />
-          <button type="submit" className={buttonClass("navy")}>{t("filter")}</button>
-        </form>
+        <FilterBar
+          path={PATH}
+          initial={{ ...f }}
+          carry={["status"]}
+          submit={t("filter")}
+          fields={[
+            { kind: "select", name: "kind", label: t("kindLabel"), allLabel: t("allKinds"), options: documentKinds.map((k) => ({ value: k, label: t(`kindNames.${k}`) })) },
+            { kind: "search", name: "q", label: t("search"), placeholder: t("search") },
+          ]}
+        />
       </div>
 
       <ActiveFilters

@@ -140,7 +140,7 @@ export function FormFooter({
   form: Pick<Form<unknown>, "busy" | "failure" | "errors">;
   submit: ReactNode;
   cancel?: { label: string; onClick: () => void };
-  variant?: "primary" | "danger";
+  variant?: "primary" | "navy" | "danger";
   className?: string;
   children?: ReactNode;
 }) {

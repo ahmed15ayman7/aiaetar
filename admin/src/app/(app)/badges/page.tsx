@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { FilterBar } from "@/components/filters";
 import { FilterChips, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
 import { day, filterHref, pageHref, pageNumber, withinDays } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
@@ -64,16 +65,16 @@ export default async function BadgesPage({ searchParams }: { searchParams: Promi
             ...STATUSES.map((s) => ({ label: t(`status.${s}`), href: filterHref(PATH, f, { status: s }), current: f.status === s })),
           ]}
         />
-        <form action={PATH} className="flex flex-wrap gap-2">
-          {f.status ? <input type="hidden" name="status" value={f.status} /> : null}
-          <select name="type" defaultValue={f.type ?? ""} aria-label={t("field")} className="h-11 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink">
-            <option value="">{t("allFields")}</option>
-            {badgeTypes.map((x) => <option key={x} value={x}>{t(`type.${x}`)}</option>)}
-          </select>
-          <input name="q" type="search" defaultValue={f.q} placeholder={t("search")} aria-label={t("search")}
-            className="h-11 w-64 max-w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-muted" />
-          <button type="submit" className={buttonClass("navy")}>{t("filter")}</button>
-        </form>
+        <FilterBar
+          path={PATH}
+          initial={{ ...f }}
+          carry={["status"]}
+          submit={t("filter")}
+          fields={[
+            { kind: "select", name: "type", label: t("field"), allLabel: t("allFields"), options: badgeTypes.map((x) => ({ value: x, label: t(`type.${x}`) })) },
+            { kind: "search", name: "q", label: t("search"), placeholder: t("search") },
+          ]}
+        />
       </div>
 
       <section className="rounded-lg bg-surface p-6 shadow-card" aria-labelledby="register">
