@@ -141,7 +141,12 @@
       "Validated": "Checked",
       "Queued": "Queued",
       "Running": "Running",
-      "Completed": "Completed"
+      "Completed": "Completed",
+      "Ready": "Ready",
+      "Succeeded": "Succeeded",
+      "Warning": "Warning",
+      "Invalid": "Invalid",
+      "Failed": "Failed"
     },
     "cohortHint": "The cohort these certificates belong to. Every row in the file must be enrolled in it.",
     "templateHint": "The document type issued to every row in the file.",
