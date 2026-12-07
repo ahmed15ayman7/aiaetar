@@ -29,19 +29,34 @@ test("resending an invitation leaves the button again, in one state or the other
   await expect(page.getByText("اتبعتت").first()).toBeVisible();
 });
 
-test("the invite screen accepts the addresses the API accepts", async ({ page }) => {
-  // The API's CreateUserDtoValidator does not check the address' shape, so a one-label address is a user the system
-  // will create. Before the form foundation the screen carried its own stricter expression and refused it.
+test("the person screen accepts the addresses the API accepts", async ({ page }) => {
+  // The API validates an address with FluentValidation's EmailAddress, which accepts a domain with no dot. Before the
+  // form foundation the screen carried its own stricter expression, a local part, an @, and a dotted domain, so it
+  // refused addresses the system would have created: nothing left the page.
   await signInAsCeo(page);
-  await page.goto("/users");
-  await page.getByRole("button", { name: "دعوة موظف" }).click();
+  await page.goto("/individuals/new");
+  await page.waitForLoadState("networkidle");
 
-  const email = `e2e-${Date.now()}@localhost`;
-  await page.getByLabel("الاسم بالإنجليزي").fill("E2E Invite");
-  await page.getByLabel("الإيميل").fill(email);
-  await page.getByRole("button", { name: "ابعت الدعوة" }).click();
+  // A real Egyptian national ID: century digit, birth date, governorate, a serial that changes every run.
+  const serial = String(Date.now()).slice(-5);
+  const nationalId = `302071501${serial}`;
+  const address = `e2e-${Date.now()}@localhost`;
 
-  await expect(page.getByText(`الدعوة اتبعتت على ${email}.`)).toBeVisible({ timeout: 15_000 });
+  const created = page.waitForResponse(
+    (response) => response.url().includes("/api/backend/people") && response.request().method() === "POST",
+    { timeout: 15_000 },
+  );
+
+  await page.getByRole("textbox", { name: /الاسم بالإنجليزية/ }).fill("Ahmed Test");
+  await page.locator("#f-idNumber").fill(nationalId);
+  await page.getByRole("textbox", { name: /^الإيميل/ }).fill(address);
+  await page.getByRole("button", { name: "إضافة" }).click();
+
+  // The address is not refused here, and not refused there either: the person the API creates is one the screen
+  // would have blocked.
+  const response = await created;
+  const body = await response.text();
+  expect(response.status(), body).toBeLessThan(400);
 });
 
 test("every section the sidebar shows is a section the page lets that person open", async ({ page }) => {
