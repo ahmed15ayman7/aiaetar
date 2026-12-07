@@ -20,28 +20,25 @@ export async function signIn(page: Page, email: string) {
   await page.locator("button[type=submit]").click();
 }
 
-// The backend accepts each authenticator code once, and a code for up to 90 s either side of now.
-// So each CEO sign-in in a run (workers: 1) takes a neighbouring time step not used yet. The set lives on
-// globalThis because Playwright loads each spec file separately: a module-level set would forget every code the
-// previous file spent, and the backend would refuse the repeat.
-const usedCeoCodes: Set<string> = ((globalThis as { usedCeoCodes?: Set<string> }).usedCeoCodes ??= new Set<string>());
-
-async function ceoCode(page: Page) {
-  for (;;) {
-    const code = [0, 1, -1, 2, -2].map((step) => totp(CEO_KEY, Date.now() + step * 30_000)).find((c) => !usedCeoCodes.has(c));
-    if (code) {
-      usedCeoCodes.add(code);
-      return code;
-    }
-    await page.waitForTimeout(5_000); // every code in the window is spent; the next 30 s step brings a new one
-  }
-}
-
+// The backend accepts each authenticator code once. A fresh code for the current 30 s step is the normal case; when
+// that one has already been spent by an earlier test, this waits for the next step, whose code nobody has used.
 export async function signInAsCeo(page: Page) {
-  await signIn(page, CEO);
-  await page.locator("input[name=code]").fill(await ceoCode(page));
-  await page.locator("button[type=submit]").click();
-  await expect(page).toHaveURL("/");
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await signIn(page, CEO);
+    await page.locator("input[name=code]").fill(totp(CEO_KEY));
+    await page.locator("button[type=submit]").click();
+
+    const landed = await page
+      .waitForURL((url) => url.pathname === "/", { timeout: 8_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (landed) return;
+
+    // Still on the sign-in page: the code was refused. Wait out the step and try the next window's code.
+    const waitMs = 30_000 - (Date.now() % 30_000) + 1_500;
+    await page.waitForTimeout(waitMs);
+  }
+  throw new Error("the CEO could not sign in: every authenticator code in the window was refused");
 }
 
 // The certificates officer's permissions need 2FA: the CEO resets it (so the suite reruns), then the officer enrols.
