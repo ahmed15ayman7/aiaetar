@@ -23,10 +23,14 @@ export type BackendResult<T> =
   | { ok: true; data: T | null }
   | { ok: false; status: number; code: string | null; message: string };
 
-async function call<T>(path: string, init: RequestInit): Promise<BackendResult<T>> {
+type Init = RequestInit & { next?: { revalidate?: number } };
+
+async function call<T>(path: string, init: Init): Promise<BackendResult<T>> {
   let response: Response;
   try {
-    response = await fetch(`${BASE}${path}`, { ...init, cache: "no-store" });
+    // Every read is uncached unless the caller asks otherwise: the register behind these endpoints changes when the
+    // institute changes it, not on a schedule. A page that can wait for a catalogue asks for its own revalidation.
+    response = await fetch(`${BASE}${path}`, init.next?.revalidate ? init : { ...init, cache: "no-store" });
   } catch {
     return { ok: false, status: 0, code: "Unreachable", message: "The system is not reachable right now." };
   }
@@ -72,8 +76,12 @@ export async function callerHeaders(): Promise<Record<string, string>> {
 }
 
 export const backend = {
-  get: <T>(path: string, extraHeaders?: Record<string, string>) =>
-    call<T>(path, { method: "GET", headers: { Accept: "application/json", ...extraHeaders } }),
+  get: <T>(path: string, extraHeaders?: Record<string, string>, options?: { revalidateSeconds?: number }) =>
+    call<T>(path, {
+      method: "GET",
+      headers: { Accept: "application/json", ...extraHeaders },
+      ...(options?.revalidateSeconds ? { next: { revalidate: options.revalidateSeconds } } : {}),
+    }),
   post: <T>(path: string, body: unknown, extraHeaders?: Record<string, string>) =>
     call<T>(path, {
       method: "POST",

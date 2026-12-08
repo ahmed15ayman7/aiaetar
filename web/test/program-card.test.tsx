@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { FeaturedCard } from "@/components/programs/featured-card";
 import { ProgramCard, type CardLabels } from "@/components/programs/program-card";
 import { buildCatalogue, cardsFor, siteCategories, type ApiProgram } from "@/lib/programs";
 import ar from "@/messages/ar.json";
@@ -168,5 +169,28 @@ describe("a program card", () => {
     expect(html.match(/<article/g)).toHaveLength(58);
     expect(html.match(/<img/g)).toHaveLength(7);
     expect(textOf(html).match(/hours/g)).toHaveLength(8);
+  });
+
+  it("the home page's four follow the same rule as the catalogue", () => {
+    const withHours = cardOf(api({ code: "PRG-TST-010", hours: 120, fee: 9000 }), "en");
+    const withoutHours = cardOf(api({ code: "PRG-TST-011", hours: null, fee: 9000 }), "en");
+    const labels = (card: CardLabels) => ({
+      category: card.category,
+      delivery: card.delivery,
+      level: card.level,
+      hours: card.hours,
+      link: en.programs.learnMore,
+    });
+
+    const shown = textOf(renderToStaticMarkup(<FeaturedCard card={withHours.card} labels={labels(withHours.labels)} />));
+    const missing = textOf(renderToStaticMarkup(<FeaturedCard card={withoutHours.card} labels={labels(withoutHours.labels)} />));
+
+    expect(shown).toContain("120 hours");
+    expect(shown).not.toMatch(/weeks|أسابيع/i);
+    expect(missing).not.toMatch(duration);
+    expect(missing).not.toMatch(/\b0\b/);
+    expect(missing).toContain("Hotel & Hospitality Management");
+    expect(shown).not.toMatch(money);
+    expect(missing).not.toMatch(money);
   });
 });

@@ -97,3 +97,9 @@ export function cardsFor(catalogue: Catalogue, locale: "en" | "ar", bucket: Site
   const cards = catalogue[locale];
   return bucket === "all" ? cards : cards.filter((card) => card.category === bucket);
 }
+
+// The home page's four: the head of the same list the programs page draws, so the two pages cannot disagree about a
+// program's duration, its photograph or its bucket.
+export function featuredCards(catalogue: Catalogue, locale: "en" | "ar", count = 4): ProgramCard[] {
+  return cardsFor(catalogue, locale, "all").slice(0, count);
+}

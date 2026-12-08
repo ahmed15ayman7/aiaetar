@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildCatalogue, cardsFor, siteCategories, type ApiProgram } from "@/lib/programs";
+import { buildCatalogue, cardsFor, featuredCards, siteCategories, type ApiProgram } from "@/lib/programs";
 
 // The catalogue the page draws, apart from the page: what the API's rows become as cards, and what the filter does to
 // them. The important cases are the ones the old hardcoded list could not have: hours nobody recorded, a level nobody
@@ -110,5 +110,18 @@ describe("the public catalogue", () => {
       "PRG-CRS-001",
       "PRG-ENG-001",
     ]);
+  });
+
+  it("gives the home page the head of the same catalogue", () => {
+    const rows = Array.from({ length: 58 }, (_, i) =>
+      api({ code: `PRG-${String(i).padStart(3, "0")}`, hours: i < 8 ? 120 : null })
+    );
+    const catalogue = buildCatalogue(rows, rows);
+
+    const featured = featuredCards(catalogue, "en");
+
+    expect(featured).toHaveLength(4);
+    expect(featured.map((card) => card.code)).toEqual(cardsFor(catalogue, "en", "all").slice(0, 4).map((c) => c.code));
+    expect(featuredCards({ en: [], ar: [] }, "en")).toEqual([]);
   });
 });
