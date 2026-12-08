@@ -46,7 +46,7 @@ function HeaderNavLinks({
     <nav
       className={cn(
         "flex",
-        mobile ? "flex-col gap-1" : "items-center gap-0.5"
+        mobile ? "flex-col gap-1" : "items-center gap-0 2xl:gap-0.5"
       )}
       aria-label="Main"
     >
@@ -58,7 +58,8 @@ function HeaderNavLinks({
             href={href}
             onClick={() => onNavigate?.()}
             className={cn(
-              "relative rounded-md px-3 py-2 text-sm font-medium transition-colors",
+              "relative whitespace-nowrap rounded-md px-2 py-2 text-[13px] font-medium transition-colors",
+              "2xl:px-3 2xl:text-sm",
               "hover:text-[#ebd190]",
               active ? "text-[#ebd190]" : "text-slate-300/90"
             )}
@@ -100,7 +101,7 @@ export function SiteHeader() {
           : "border-b border-white/5 bg-[#0c2c59]/60 backdrop-blur-xl"
       )}
     >
-      <div className="mx-auto flex max-w-[95vw] items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8 2xl:gap-4">
 
         {/* Logo */}
         <Link
@@ -125,22 +126,22 @@ export function SiteHeader() {
             <span className="font-heading text-sm font-bold bg-gold-gradient-reverse text-transparent bg-clip-text">
               AIA ETAR – QMS – IMS
             </span>
-            <span className="max-w-[210px] truncate text-[10px] font-normal text-slate-400">
+            <span className="max-w-[150px] truncate text-[10px] font-normal text-slate-400 2xl:max-w-[210px]">
               {tMeta("siteName")}
             </span>
           </div>
         </Link>
 
         {/* Desktop nav */}
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden min-w-0 items-center gap-2 xl:flex 2xl:gap-3">
           <HeaderNavLinks />
-          <div className="ms-2 flex items-center gap-3">
+          <div className="ms-1 flex items-center gap-2 2xl:ms-2 2xl:gap-3">
             <LanguageSwitcher />
             <Link
               href="/contact"
               className={cn(
                 buttonVariants({ size: "default" }),
-                "gold-shimmer bg-gold-gradient border border-[#ebd190]/30 font-semibold text-[#0c1a33] shadow-lg"
+                "gold-shimmer bg-gold-gradient border border-[#ebd190]/30 text-[13px] font-semibold text-[#0c1a33] shadow-lg 2xl:text-sm"
               )}
             >
               {t("enroll")}
@@ -149,7 +150,7 @@ export function SiteHeader() {
         </div>
 
         {/* Mobile controls */}
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex items-center gap-2 xl:hidden">
           <LanguageSwitcher />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
