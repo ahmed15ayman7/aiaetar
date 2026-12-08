@@ -1,6 +1,11 @@
 using System.Net;
 using System.Text.Json.Nodes;
 
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+using Aiaetar.Data.Contexts;
+using Aiaetar.Data.Enums;
 using Aiaetar.WebAPI.Tests.Common;
 
 namespace Aiaetar.WebAPI.Tests.Integration.Controllers;
@@ -17,7 +22,13 @@ public class ProgramsAndCohortsTests
         var (draft, _) = await client.SendAsync(HttpMethod.Get, "/api/v1/public/programs/PRG-CRS-030");
 
         status.Should().Be(HttpStatusCode.OK);
-        catalog["data"]!.AsArray().Select(p => p!["code"]!.GetValue<string>()).Should().HaveCount(8).And.NotContain("PRG-CRS-030");
+        // What the catalogue shows is whatever the seeder published, read from the database so that seeding another
+        // program does not leave a count here to maintain.
+        await using var scope = factory.Services.CreateAsyncScope();
+        var published = await scope.ServiceProvider.GetRequiredService<AiaetarDbContext>()
+            .Programs.Where(p => p.Status == ProgramStatus.Published).Select(p => p.Code).ToListAsync();
+        catalog["data"]!.AsArray().Select(p => p!["code"]!.GetValue<string>()).Should().BeEquivalentTo(published)
+            .And.NotContain("PRG-CRS-030");
         catalog["data"]!.AsArray().SelectMany(p => p!["openCohorts"]!.AsArray()).Select(c => c!["code"]!.GetValue<string>())
             .Should().OnlyContain(code => code.StartsWith("PRG-DIP-001") || code.StartsWith("PRG-ONL-002"));
         draft.Should().Be(HttpStatusCode.NotFound);
