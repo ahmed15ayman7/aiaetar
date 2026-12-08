@@ -66,7 +66,7 @@ export function qrSvgMarkup({ value, logoSrc, square = false, label = "QR code t
     : "";
 
   return (
-    `<svg viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escapeXml(label)}">` +
+    `<svg class="qr" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escapeXml(label)}">` +
     `<rect width="${size}" height="${size}" rx="${square ? 0 : 2}" fill="#ffffff"/>` +
     `<path d="${d}" fill="${NAVY}" shape-rendering="crispEdges"/>` +
     eyes +
