@@ -49,6 +49,12 @@ public static class TemplateCatalog
             Intro: "يتشرف المعهد بمنح هذه الشهادة إلى", Lead: "تقديرًا للشراكة والتعاون المؤسسي في:", Subject: "{reason}", Tail: "دعم برامج التدريب والتأهيل المهني وتطوير نظم الإدارة والجودة والتميز المؤسسي."),
         new("QSA", "020", "AIAETAR Quality Star Award", "جائزة نجمة الجودة", TemplateHolderKind.Facility, RequiresEnrollment: false, ValidityMonths: null, Phase: "R1b", Fields: ["level", "from"],
             Intro: "يمنح المعهد هذه الجائزة إلى", Lead: "تقديرًا للتميز في تطبيق ممارسات الجودة والتحسين المستمر وفق برنامج:", Subject: "AIAETAR-QSA-REG-001", Tail: "مستوى الجائزة: {level} | تاريخ المنح: {from}."),
+        // His own award document (2026-12-08): the wording is his, the layout is AwardCertificateHtmlBuilder.
+        new("AWD", "021", "AIAETAR Quality Leadership & Excellence Award", "شهادة تقدير وريادة في نشر ثقافة الجودة", TemplateHolderKind.Person, RequiresEnrollment: false, ValidityMonths: null, Phase: "R1a", Fields: ["tier", "org"],
+            Intro: "تقديرًا لريادته الاستراتيجية ورؤيته الملهمة وجهوده المتميزة في دعم ونشر ثقافة الجودة في تشييد وتطوير مباني الإقامات الفاخرة والمنتجعات الصحية والمجتمعات العمرانية المتكاملة، وتعزيز مفاهيم التميز المؤسسي والتحسين المستمر، وترسيخ الممارسات الإدارية والتشغيلية المستدامة.",
+            Lead: "Presented in recognition of visionary strategic leadership and outstanding efforts in promoting Quality Culture in the construction and development of Luxury Residences, Health Resorts, and integrated communities, advancing Institutional Excellence, and encouraging Continual Improvement and Sustainable Management Practices.",
+            Subject: "{tier} — GOLD QUALITY LEADERSHIP (الريادة في نشر ثقافة الجودة)",
+            Tail: ""),
     ];
 
     // Labels for template fields, in both languages.
@@ -63,6 +69,8 @@ public static class TemplateCatalog
         ["prog"] = ("Program", "البرنامج"),
         ["hours"] = ("Hours", "الساعات"),
         ["to"] = ("To", "إلى"),
+        ["tier"] = ("Tier", "الفئة"),
+        ["org"] = ("Organisation / company", "الجهة / الشركة"),
     };
 }
 

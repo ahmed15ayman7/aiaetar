@@ -33,6 +33,11 @@ beside it.
 
 ## The end-to-end suite
 
+It does not run in the build sandbox. That box kills detached processes as soon as the command that started them
+returns, so the stack cannot outlive the call that starts it, and a call is capped at about two minutes: the two
+production builds alone are longer. In dev mode the stack does come up, but the existing admin specs stall there too,
+so it is the box and not the suite. Run the `e2e` step on the gate machine.
+
 `e2e/` holds the suite: `tests/admin` runs against the dashboard, `tests/web` against the public site. One worker,
 because the backend accepts each authenticator code once and the seeded data is shared.
 
