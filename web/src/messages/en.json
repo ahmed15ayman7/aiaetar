@@ -165,7 +165,15 @@
     "applyNow": "Apply Now",
     "count": "{count} programs found",
     "activeFilters": "Active filters",
-    "clearFilters": "Clear"
+    "clearFilters": "Clear",
+    "modeBlended": "Blended",
+    "levelBasic": "Basic",
+    "levelIntermediate": "Intermediate",
+    "levelAdvanced": "Advanced",
+    "hoursCount": "{hours} hours",
+    "empty": "No programs are published yet.",
+    "unavailableTitle": "The program catalogue is unavailable right now",
+    "unavailableBody": "The catalogue could not be loaded from the system. Please try again shortly, or contact the institute directly."
   },
   "certifications": {
     "pageBadge": "Our Credentials",

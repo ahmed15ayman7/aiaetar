@@ -165,7 +165,15 @@
     "applyNow": "تقدّم الآن",
     "count": "{count} برنامج",
     "activeFilters": "الفلاتر النشطة",
-    "clearFilters": "مسح"
+    "clearFilters": "مسح",
+    "modeBlended": "مدمج",
+    "levelBasic": "تأسيسي",
+    "levelIntermediate": "متوسط",
+    "levelAdvanced": "متقدم",
+    "hoursCount": "{hours} ساعة",
+    "empty": "لا توجد برامج منشورة بعد.",
+    "unavailableTitle": "دليل البرامج غير متاح الآن",
+    "unavailableBody": "تعذّر تحميل دليل البرامج من النظام الآن. جرّب مرة أخرى بعد قليل، أو تواصل مع المعهد مباشرة."
   },
   "certifications": {
     "pageBadge": "اعتماداتنا",
