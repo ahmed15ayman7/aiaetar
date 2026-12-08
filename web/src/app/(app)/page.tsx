@@ -15,7 +15,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero />
+      <Hero programCount={result.ok ? result.catalogue.en.length : null} />
       <WhyUs />
       <FeaturedPrograms catalogue={result.ok ? result.catalogue : null} />
       <AccreditationsBar />
