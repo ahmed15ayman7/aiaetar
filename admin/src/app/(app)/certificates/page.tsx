@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { FilterBar } from "@/components/filters";
 import { StatusBadge, buttonClass } from "@/components/ui";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
@@ -81,24 +82,22 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
             </Link>
           ))}
         </nav>
-        <form action="/certificates" className="flex flex-wrap gap-2">
-          {f.status ? <input type="hidden" name="status" value={f.status} /> : null}
-          <select name="template" defaultValue={f.template ?? ""} aria-label={t("type")} className="h-11 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink">
-            <option value="">{t("allTypes")}</option>
-            {(templates.data ?? []).map((x) => (
-              <option key={x.code} value={x.typeCode}>{`${x.code} · ${x.name}`}</option>
-            ))}
-          </select>
-          <input
-            name="q"
-            type="search"
-            defaultValue={f.q}
-            placeholder={t("search")}
-            aria-label={t("search")}
-            className="h-11 w-64 max-w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-muted"
-          />
-          <button type="submit" className={buttonClass("navy")}>{t("filter")}</button>
-        </form>
+        <FilterBar
+          path="/certificates"
+          initial={{ ...f }}
+          carry={["status"]}
+          submit={t("filter")}
+          fields={[
+            {
+              kind: "select",
+              name: "template",
+              label: t("type"),
+              allLabel: t("allTypes"),
+              options: (templates.data ?? []).map((x) => ({ value: x.typeCode, label: `${x.code} · ${x.name}` })),
+            },
+            { kind: "search", name: "q", label: t("search"), placeholder: t("search") },
+          ]}
+        />
       </div>
 
       <section className="rounded-lg bg-surface p-6 shadow-card" aria-labelledby="register">

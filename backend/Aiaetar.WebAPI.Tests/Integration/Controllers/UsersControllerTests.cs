@@ -32,7 +32,10 @@ public class UsersControllerTests
         var (_, page) = await client.SendAsync(HttpMethod.Get, $"{Users}?pageIndex=2&pageSize=10", token: access);
         var (_, filtered) = await client.SendAsync(HttpMethod.Get, $"{Users}?role=it_admin", token: access);
 
-        page["data"]!["totalItems"]!.GetValue<int>().Should().Be(29);
+        // Every account MockDataSeeder.SeedUsersAsync creates: 11 named (the role templates and the edge cases), 18
+        // to page through, and the two states the users screen needs (a pending invitation and one that holds
+        // nothing). The number is the seeded population, so it moves with the seeder.
+        page["data"]!["totalItems"]!.GetValue<int>().Should().Be(31);
         page["data"]!["items"]!.AsArray().Should().HaveCount(10);
         filtered["data"]!["totalItems"]!.GetValue<int>().Should().Be(1);
     }

@@ -88,6 +88,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         // UseSetting, not ConfigureAppConfiguration: Program.cs reads these before Build(), and only
         // host settings are visible that early under minimal hosting.
         builder.UseSetting("ConnectionStrings:AiaetarDB", "Host=unused;Database=unused;Username=unused;Password=unused");
+        // In-memory, as the comment above promises and as the end-to-end stack runs it. Setting only a connection
+        // string left every cache call trying to reach a Redis that is not there: a fast refusal was handled, a slow
+        // one surfaced as a 5 s backlog timeout and failed whichever test happened to be running.
+        builder.UseSetting("Redis:UseInMemory", "true");
         builder.UseSetting("Redis:ConnectionString", "localhost:6379,connectTimeout=100");
         builder.UseSetting("Jwt:Key", "test-signing-key-that-is-at-least-32-bytes-long");
         builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:3000");

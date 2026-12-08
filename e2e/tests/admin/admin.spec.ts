@@ -1,17 +1,10 @@
+import fs from "node:fs";
+
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { totp } from "./totp";
-import { xlsx } from "./xlsx";
-
-const PASSWORD = "Aiaetar-Dev-2026";
-const CEO_KEY = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
-
-async function signIn(page: Page, email: string) {
-  await page.goto("/login");
-  await page.locator("input[name=email]").fill(email);
-  await page.locator("input[name=password]").fill(PASSWORD);
-  await page.locator("button[type=submit]").click();
-}
+import { ceoCode, pickEligibleTrainee, signIn, signInAsCeo, signInAsOfficer } from "../../support/session";
+import { totp } from "../../support/totp";
+import { xlsx } from "../../support/xlsx";
 
 test("without a session every page goes to sign-in, in Arabic and right-to-left", async ({ page }) => {
   await page.goto("/certificates");
@@ -72,25 +65,6 @@ test("signing out ends the session", async ({ page }) => {
 // So each CEO sign-in in a run (workers: 1) takes a neighbouring time step not used yet.
 const usedCeoCodes = new Set<string>();
 
-// The backend takes each code once, from two 30 s steps either side of now; used codes are remembered for 4 minutes.
-async function ceoCode(page: Page) {
-  for (;;) {
-    const code = [0, 1, -1, 2, -2].map((step) => totp(CEO_KEY, Date.now() + step * 30_000)).find((c) => !usedCeoCodes.has(c));
-    if (code) {
-      usedCeoCodes.add(code);
-      return code;
-    }
-    await page.waitForTimeout(5_000); // every code in the window is spent; the next 30 s step brings a new one
-  }
-}
-
-async function signInAsCeo(page: Page) {
-  await signIn(page, "ceo@dev.aiaetar.local");
-  await page.locator("input[name=code]").fill(await ceoCode(page));
-  await page.locator("button[type=submit]").click();
-  await expect(page).toHaveURL("/");
-}
-
 test("an account whose permissions need 2FA must enrol first, then gets recovery codes", async ({ page, browser }) => {
   // The IT admin holds users.manage, which needs 2FA. The CEO resets it first, through this app, so the test reruns.
   const ceo = await (await browser.newContext()).newPage();
@@ -116,6 +90,7 @@ test("an account whose permissions need 2FA must enrol first, then gets recovery
 
 test("the email-link pages work without a session", async ({ page }) => {
   await page.goto("/forgot-password");
+  await page.waitForLoadState("networkidle"); // the form only posts once React has hydrated it
   await page.locator("input[name=email]").fill("editor@dev.aiaetar.local");
   await page.locator("button[type=submit]").click();
   await expect(page.getByRole("status")).toContainText("رابط");
@@ -147,25 +122,6 @@ test("an expired access token is refreshed quietly, even by requests arriving to
   expect(after).not.toBe(before);
 });
 
-// The certificates officer's permissions need 2FA: the CEO resets it (so the suite reruns), then the officer enrols.
-async function signInAsOfficer(page: Page, browser: Browser) {
-  const ceo = await (await browser.newContext()).newPage();
-  await signInAsCeo(ceo);
-  await ceo.evaluate(async () => {
-    const list = await (await fetch("/api/backend/users?search=certificates@dev.aiaetar.local")).json();
-    await fetch(`/api/backend/users/${list.data.items[0].id}/2fa/reset`, { method: "POST" });
-  });
-  await ceo.context().close();
-
-  await signIn(page, "certificates@dev.aiaetar.local");
-  await expect(page).toHaveURL("/two-factor");
-  const key = (await page.locator("code").innerText()).replace(/\s/g, "");
-  await page.locator("input[name=code]").fill(totp(key));
-  await page.locator("button[type=submit]").click();
-  await page.getByRole("button", { name: "تم، إلى لوحة التحكم" }).click();
-  await expect(page).toHaveURL("/");
-}
-
 test("the certificates officer bulk-issues from Excel and follows the issuing live", async ({ page, browser }) => {
   // The CEO marks a contract cohort paid, so its new trainees are ready.
   const ceo = await (await browser.newContext()).newPage();
@@ -185,8 +141,15 @@ test("the certificates officer bulk-issues from Excel and follows the issuing li
   await signInAsOfficer(page, browser);
 
   await page.goto("/certificates/bulk");
-  const template = await page.request.get("/api/backend/certificates/bulk-issues/template");
-  expect(template.headers()["content-type"]).toContain("spreadsheetml");
+  // The template is a real download from the screen, not a request the harness makes: the officer clicks the link.
+  const [template] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "تحميل القالب" }).click(),
+  ]);
+  expect(template.suggestedFilename()).toBe("bulk-issue-template.xlsx");
+  const bytes = fs.readFileSync((await template.path())!);
+  expect(bytes.subarray(0, 2).toString("latin1")).toBe("PK"); // an .xlsx is a zip container
+  expect(bytes.byteLength).toBeGreaterThan(1000);
 
   const header = ["Full name (English) / الاسم بالإنجليزية", "Full name (Arabic) / الاسم بالعربية", "ID type (NationalId or Passport) / نوع الهوية",
     "ID number / رقم الهوية", "Nationality (EG) / الجنسية", "Mobile / الموبايل", "Email / البريد الإلكتروني"];
@@ -205,12 +168,12 @@ test("the certificates officer bulk-issues from Excel and follows the issuing li
   const rows = page.locator("tbody tr");
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText("جاهز");
-  await expect(rows.nth(1)).toContainText("فيه خطأ");
+  await expect(rows.nth(1)).toContainText("غير صالح");
 
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: /^إصدار 1/ }).click();
   await expect(page.getByText("1 شهادات راحت للاعتماد")).toBeVisible({ timeout: 15_000 }); // the issuing job wakes every 5 s
-  await expect(rows.nth(0)).toContainText("راح للاعتماد");
+  await expect(rows.nth(0)).toContainText("نجح");
 });
 
 test("the CEO finds a document waiting in the register, approves it with a 2FA code, and it gets its QR", async ({ page }) => {
@@ -239,10 +202,7 @@ test("the officer issues a document and corrects another, and the CEO approves b
   await page.goto("/certificates");
   await page.getByRole("link", { name: "إصدار وثيقة" }).click();
   await page.waitForLoadState("networkidle"); // the form only works once React has hydrated it
-  const staff: string = await page.evaluate(async () => (await (await fetch("/api/backend/people?role=Staff&pageSize=1")).json()).data.items[0].fullName);
-  await page.getByRole("searchbox").fill(staff);
-  await page.getByRole("button", { name: "بحث" }).click();
-  await page.getByRole("button", { name: new RegExp(staff) }).first().click();
+  await pickEligibleTrainee(page);
   await page.getByRole("combobox", { name: "نوع الوثيقة" }).selectOption("QLF");
   for (const field of await page.locator("input[name^='field.']").all()) await field.fill("Hotel Operations");
   await expect(page.getByRole("complementary", { name: "معاينة حيّة" })).toContainText("Hotel Operations");
@@ -283,7 +243,7 @@ test("the officer issues a document and corrects another, and the CEO approves b
   await ceo.getByRole("button", { name: /اعتماد المختار/ }).click();
   await ceo.locator("input[name=code]").fill(await ceoCode(ceo));
   await ceo.getByRole("button", { name: /^اعتماد \d/ }).click();
-  await expect(ceo.getByText(/^اتعتمد \d+/)).toBeVisible();
+  await expect(ceo.getByRole("status").filter({ hasText: /^اتعتمد \d+/ })).toBeVisible();
 
   // The home page counts what is waiting, and the transfers tab sends a receipt back with a reason.
   await ceo.goto("/");
@@ -296,7 +256,7 @@ test("the officer issues a document and corrects another, and the CEO approves b
     await reject.first().click();
     await ceo.locator("input[name=reason]").fill("The transfer number is not on the statement");
     await ceo.getByRole("button", { name: "رفض بسبب" }).last().click();
-    await expect(ceo.getByText(/^اترفض تحويل/)).toBeVisible();
+    await expect(ceo.getByRole("status").filter({ hasText: /^اترفض تحويل/ })).toBeVisible();
   } else await expect(ceo.getByText("مفيش تحويلات مستنية التأكيد.")).toBeVisible();
   await ceo.context().close();
 });

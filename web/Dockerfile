@@ -7,8 +7,8 @@ ENV NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS=--max-old-space-size=1024
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-# `npm run build` is `prisma generate && next build`. The URL is a placeholder: nothing connects while building.
-RUN DATABASE_URL=postgres://build:build@localhost:5432/build npm run build
+# `npm run build` is `next build`. Nothing connects to a database while building.
+RUN npm run build
 
 FROM node:22-alpine
 WORKDIR /app

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { FilterBar } from "@/components/filters";
 import { FilterChips, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
 import { filterHref, pageHref, pageNumber } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
@@ -58,18 +59,13 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: P
             { label: t("state.retired"), href: filterHref(PATH, f, { state: "retired" }), current: f.state === "retired" },
           ]}
         />
-        <form action={PATH} className="flex flex-wrap gap-2">
-          {f.state ? <input type="hidden" name="state" value={f.state} /> : null}
-          <input
-            name="q"
-            type="search"
-            defaultValue={f.q}
-            placeholder={t("search")}
-            aria-label={t("search")}
-            className="h-11 w-72 max-w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-muted"
-          />
-          <button type="submit" className={buttonClass("navy")}>{t("filter")}</button>
-        </form>
+        <FilterBar
+          path={PATH}
+          initial={{ ...f }}
+          carry={["state"]}
+          submit={t("filter")}
+          fields={[{ kind: "search", name: "q", label: t("search"), placeholder: t("search"), width: "w-72" }]}
+        />
       </div>
 
       <section className="rounded-lg bg-surface p-6 shadow-card" aria-labelledby="register">
