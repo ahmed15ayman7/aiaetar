@@ -115,8 +115,8 @@ public class CertificatePdfService(
         try
         {
             var model = BuildModel(certificate, version, await systemSettings.GetEffectiveAsync());
-            var pdf = await signer.SignAsync(await renderer.RenderAsync(CertificateHtmlBuilder.Build(model), cancellationToken));
-            var png = await renderer.RenderPreviewAsync(CertificateHtmlBuilder.Build(model, preview: true), cancellationToken);
+            var pdf = await signer.SignAsync(await renderer.RenderAsync(CertificateHtml.For(model), cancellationToken));
+            var png = await renderer.RenderPreviewAsync(CertificateHtml.For(model, preview: true), cancellationToken);
 
             var stem = $"{certificate.Serial}/v{version.Number}-{Guid.CreateVersion7():N}";
             var name = $"{certificate.Serial}-v{version.Number}";
@@ -187,6 +187,7 @@ public class CertificatePdfService(
         var pdf = settings.Value;
         var hasArabicName = !string.IsNullOrWhiteSpace(version.HolderNameAr);
         return new CertificatePdfModel(
+            TemplateCode: template.TypeCode,
             TemplateNameAr: template.NameAr ?? template.Name,
             TemplateName: template.Name,
             Intro: template.Intro,
