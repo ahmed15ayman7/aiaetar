@@ -62,9 +62,13 @@ ensure_postgres() {
 
 backend() {
   (cd "$ROOT" && bash scripts/e2e-stack.sh stop) >/dev/null 2>&1 || true
-  (cd "$ROOT/backend" && "$DOTNET" test Aiaetar.WebAPI.Tests/Aiaetar.WebAPI.Tests.csproj --nologo -v q)
+  # The test run's status is the step's status. The shutdown below always succeeds, so returning it instead would
+  # report a failing suite as a passing step.
+  local status=0
+  (cd "$ROOT/backend" && "$DOTNET" test Aiaetar.WebAPI.Tests/Aiaetar.WebAPI.Tests.csproj --nologo -v q) || status=$?
   # The compiler servers the test run leaves behind hold a few hundred MB on a small machine.
   "$DOTNET" build-server shutdown >/dev/null 2>&1 || true
+  return "$status"
 }
 admin() { (cd "$ROOT/admin" && npm run --silent typecheck && npm run --silent lint && npm run --silent test); }
 web() { (cd "$ROOT/web" && npm run --silent typecheck && npm run --silent lint && npm run --silent test); }
