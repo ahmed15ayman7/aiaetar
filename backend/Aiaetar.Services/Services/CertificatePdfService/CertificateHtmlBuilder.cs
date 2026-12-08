@@ -1,8 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
 
-using QRCoder;
-
 using Aiaetar.Services.Helper;
 
 namespace Aiaetar.Services.Services.CertificatePdfService;
@@ -21,8 +19,9 @@ public static partial class CertificateHtmlBuilder
     // preview: the verification page's image, marked "نسخة عرض" so it can't pass for the signed document.
     public static string Build(CertificatePdfModel m, bool preview = false)
     {
-        var qr = Convert.ToBase64String(new PngByteQRCode(new QRCodeGenerator().CreateQrCode(m.VerifyUrl, QRCodeGenerator.ECCLevel.Q))
-            .GetGraphic(12, [12, 44, 89, 255], [255, 255, 255, 0]));
+        // The Design System's QR, drawn inline: the same code the admin screen shows, with the seal centred.
+        var qr = CertificateQrSvg.Build(m.VerifyUrl, CertificateAssets.Seal.Value);
+        var verifyCode = CertificateQrSvg.CodeOf(m.VerifyUrl);
 
         return $$"""
             <!doctype html>
@@ -61,7 +60,9 @@ public static partial class CertificateHtmlBuilder
             .stamp { width: 26mm; height: 26mm; border-radius: 50%; border: .5mm dashed var(--gold); display: flex; align-items: center; justify-content: center; }
             .stamp img { width: 22mm; opacity: .9; }
             .verify { display: flex; align-items: center; gap: 3mm; justify-content: flex-start; direction: ltr; }
-            .verify img { width: 25mm; height: 25mm; }
+            .verify .qr-wrap { display: flex; flex-direction: column; align-items: center; gap: 1mm; }
+            .verify svg.qr { display: block; width: 25mm; height: 25mm; }
+            .verify .cap { font-size: 6.5pt; color: var(--muted); direction: ltr; letter-spacing: .04em; white-space: nowrap; }
             .verify .text { text-align: left; font-size: 8pt; color: var(--muted); line-height: 1.5; }
             .verify .text b { color: var(--navy); font-size: 9pt; }
             .meta { width: 100%; display: flex; justify-content: center; gap: 8mm; font-size: 9pt; color: var(--muted); margin-top: 3mm; }
@@ -97,7 +98,7 @@ public static partial class CertificateHtmlBuilder
                   </div>
                   <div class="stamp"><img src="{{CertificateAssets.Seal.Value}}" alt="ختم المعهد"></div>
                   <div class="verify">
-                    <img src="data:image/png;base64,{{qr}}" alt="QR">
+                    <div class="qr-wrap">{{qr}}<span class="cap">{{E(verifyCode)}}</span></div>
                     <div class="text"><b>Verify · تحقق</b><br>{{E(m.VerifyUrl)}}</div>
                   </div>
                 </div>

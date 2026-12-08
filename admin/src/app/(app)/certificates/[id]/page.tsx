@@ -2,8 +2,8 @@ import { QrCode } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import QRCode from "qrcode";
 
+import { QrCode as DesignQr } from "@/components/qr-code";
 import { Alert, Card, StatusBadge, buttonClass } from "@/components/ui";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
@@ -41,7 +41,6 @@ export default async function CertificatePage({ params, searchParams }: { params
   const pending = c.versions.find((v) => v.state === "PendingApproval");
   const correcting = pending && pending.number > 1;
   const lastReturned = [...c.versions].reverse().find((v) => v.returnReason);
-  const qr = c.verifyUrl ? await QRCode.toDataURL(c.verifyUrl, { margin: 1, width: 180, color: { dark: "#0c2c59" } }) : null;
   const can = (p: string) => me.permissions.includes(p);
 
   return (
@@ -173,11 +172,10 @@ export default async function CertificatePage({ params, searchParams }: { params
             </dl>
           </Card>
 
-          {c.verifyUrl && qr ? (
+          {c.verifyUrl ? (
             <Card title={t("verifyTitle")}>
               <div className="flex flex-col items-center gap-3">
-                {/* eslint-disable-next-line @next/next/no-img-element -- a generated data URL, nothing to optimise */}
-                <img src={qr} alt={c.verifyUrl} width={180} height={180} />
+                <DesignQr value={c.verifyUrl} logoSrc="/seal.png" caption={c.verifyCode ?? c.serial} label={t("verifyTitle")} className="w-[180px]" />
                 <code className="w-full break-all rounded-md bg-surface-sunken px-3 py-2 text-[13px]" dir="ltr">{c.verifyUrl}</code>
                 <a href={c.verifyUrl} target="_blank" rel="noreferrer" className={buttonClass("navy")}>
                   <QrCode size={16} aria-hidden />
