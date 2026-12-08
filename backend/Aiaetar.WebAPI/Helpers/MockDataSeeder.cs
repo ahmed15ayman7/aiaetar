@@ -793,6 +793,9 @@ public static class MockDataSeeder
         // Edge cases: a draft the public site must not show, and an archived program.
         programs.Add(new TrainingProgram { Code = "PRG-CRS-030", Title = "Revenue Management (draft)", TitleAr = "إدارة الإيرادات (مسودة)", Category = ProgramCategory.Course, Status = ProgramStatus.Draft, Hours = 20, Fee = 2200, Delivery = ProgramDelivery.Onsite, Level = ProgramLevel.Advanced, SiteCategory = ProgramSiteCategory.Engineering });
         programs.Add(new TrainingProgram { Code = "PRG-CRS-001", Title = "Front Office Basics (archived)", TitleAr = "أساسيات المكتب الأمامي (مؤرشف)", Category = ProgramCategory.Course, Status = ProgramStatus.Archived, Hours = 12, Fee = 0 });
+        // Published, with no hours recorded: the public card must show no duration at all rather than a zero or a dash,
+        // and the end-to-end proof needs one such program the catalogue really publishes.
+        programs.Add(new TrainingProgram { Code = "PRG-CRS-032", Title = "Tourism Marketing Essentials", TitleAr = "أساسيات التسويق السياحي", Category = ProgramCategory.Course, Status = ProgramStatus.Published, Hours = null, Fee = 3200, Delivery = ProgramDelivery.Onsite, Level = ProgramLevel.Basic, SiteCategory = ProgramSiteCategories.For(ProgramCategory.Course) });
 
         var hotel = programs[0];
         string[][] modules =
