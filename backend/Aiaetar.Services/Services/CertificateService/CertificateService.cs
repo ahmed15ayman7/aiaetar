@@ -19,6 +19,7 @@ using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Settings;
+using Aiaetar.Services.Services.CertificatePdfService;
 using Aiaetar.Services.Services.CertificateService.Dtos;
 using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.Services.Services.FileService.Dtos;
@@ -533,6 +534,14 @@ public class CertificateService(
         return result;
     }
 
+    // The serial a certificate is issued under. Every template keeps the institute's own shape
+    // ({TypeCode}-{Number}-{Year}-{5 digits}); the award (QLE) prints the shape his document carries:
+    // AIAETAR-QLE-{Year}-{4 digits}. The sequence itself comes from the same atomic counter either way.
+    public static string SerialFor(CertificateTemplate template, int year, int next) =>
+        template.TypeCode == AwardCertificateHtmlBuilder.TemplateCode
+            ? $"AIAETAR-{template.TypeCode}-{year}-{next:0000}"
+            : $"{template.Code}-{year}-{next:00000}";
+
     // Applies an approval to a loaded, tracked certificate. Callers hold a transaction around it and save.
     private async Task ApproveOneAsync(Certificate certificate, Guid approverId, Guid? onBehalfOf, DateTime now)
     {
@@ -542,7 +551,7 @@ public class CertificateService(
         {
             var template = certificate.Template!;
             var next = await unitOfWork.NextCertificateSerialAsync(template.Code, now.Year);
-            certificate.Serial = $"{template.Code}-{now.Year}-{next:00000}";
+            certificate.Serial = SerialFor(template, now.Year, next);
             certificate.VerifyCode = RandomNumberGenerator.GetString(VerifyAlphabet, VerifyCodeLength);
             certificate.IssuedAt = now;
 

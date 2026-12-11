@@ -11,7 +11,8 @@ namespace Aiaetar.Services.Services.CertificatePdfService;
 // Deliberately separate from CertificateHtmlBuilder: the training certificate's page is not touched by this one.
 public static partial class AwardCertificateHtmlBuilder
 {
-    public const string TemplateCode = "AWD";
+    // The award's type code is QLE, so its serial can read AIAETAR-QLE-2026-0001 like his own document.
+    public const string TemplateCode = "QLE";
 
     public const string HeaderAr = "المعهد الأمريكي للتعليم التطبيقي للبحوث السياحية والإدارية (AIAETAR)";
     public const string HeaderEn = "American Institute for Applied Education for Tourism & Administrative Research";
