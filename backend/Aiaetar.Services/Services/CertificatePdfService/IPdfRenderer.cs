@@ -7,4 +7,7 @@ public interface IPdfRenderer
 
     // The same page as a PNG image (the verification page's preview).
     Task<byte[]> RenderPreviewAsync(string html, CancellationToken cancellationToken = default);
+
+    // A square PNG of the page, for the standalone QR image that is placed on artwork rather than printed here.
+    Task<byte[]> RenderSquareAsync(string html, int pixels, CancellationToken cancellationToken = default);
 }

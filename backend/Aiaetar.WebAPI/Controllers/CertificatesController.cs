@@ -132,6 +132,14 @@ public class CertificatesController(ICertificateService certificateService, ICer
     public async Task<IActionResult> GetPdf(Guid id, [FromQuery] int? version) =>
         new FileResultActionResult(await pdfService.GetPdfAsync(id, version), inline: true);
 
+    // The certificate's QR on its own: the same design QR the PDF draws, as SVG or PNG, named by serial.
+    [HttpGet("{id:guid}/qr")]
+    [Authorize(Policy = Permissions.CertificatesView)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetQr(Guid id, [FromQuery] string format = "svg") =>
+        new FileResultActionResult(await pdfService.GetQrAsync(id, format));
+
     [HttpPost("{id:guid}/pdf/retry")]
     [Authorize(Policy = Permissions.CertificatesApprove)]
     [ProducesResponseType(StatusCodes.Status200OK)]

@@ -176,6 +176,26 @@ export default async function CertificatePage({ params, searchParams }: { params
             <Card title={t("verifyTitle")}>
               <div className="flex flex-col items-center gap-3">
                 <DesignQr value={c.verifyUrl} logoSrc="/seal.png" caption={c.verifyCode ?? c.serial} label={t("verifyTitle")} className="w-[180px]" />
+                {/* The code and the serial in full, to copy onto artwork; the QR itself downloads beside them. */}
+                <div className="grid w-full gap-2 text-[13px]">
+                  <div className="flex items-center justify-between gap-2 rounded-md bg-surface-sunken px-3 py-2">
+                    <span className="text-ink-muted">{t("verifyCode")}</span>
+                    <code className="font-mono" dir="ltr">{c.verifyCode ?? "—"}</code>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded-md bg-surface-sunken px-3 py-2">
+                    <span className="text-ink-muted">{t("certificateNo")}</span>
+                    <code className="font-mono" dir="ltr">{c.serial ?? "—"}</code>
+                  </div>
+                </div>
+                {c.verifyCode ? (
+                  <div className="flex w-full flex-col gap-2">
+                    <p className="text-[13px] text-ink-muted">{t("qrDownload")}</p>
+                    <div className="flex gap-2">
+                      <a href={`/api/backend/certificates/${c.id}/qr?format=svg`} className={buttonClass("outline")}>{t("qrSvg")}</a>
+                      <a href={`/api/backend/certificates/${c.id}/qr?format=png`} className={buttonClass("outline")}>{t("qrPng")}</a>
+                    </div>
+                  </div>
+                ) : null}
                 <code className="w-full break-all rounded-md bg-surface-sunken px-3 py-2 text-[13px]" dir="ltr">{c.verifyUrl}</code>
                 <a href={c.verifyUrl} target="_blank" rel="noreferrer" className={buttonClass("navy")}>
                   <QrCode size={16} aria-hidden />

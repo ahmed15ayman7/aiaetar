@@ -531,4 +531,5 @@
   <data name="Validation.SessionMinutes" xml:space="preserve"><value>مدة الجلسة يجب أن تكون بين {0} و{1} دقيقة.</value></data>
   <data name="Settings.Updated" xml:space="preserve"><value>تم حفظ الإعدادات.</value></data>
   <data name="Notifications.InAppNotFound" xml:space="preserve"><value>الإشعار ده مش موجود.</value></data>
+  <data name="Certificates.QrNotIssued" xml:space="preserve"><value>لا يوجد رمز QR لهذه الشهادة بعد: يُولَّد رمز التحقق عند اعتمادها.</value></data>
 </root>

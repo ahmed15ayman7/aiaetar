@@ -270,7 +270,11 @@
         "revoke": "Revoked. It now shows as revoked on the verification page."
       }
     },
-    "pdfRetry": "Render the PDF again"
+    "pdfRetry": "Render the PDF again",
+    "certificateNo": "Certificate no.",
+    "qrDownload": "Download the QR",
+    "qrSvg": "SVG (print)",
+    "qrPng": "PNG 1200px"
   },
   "issue": {
     "title": "Issue a document",

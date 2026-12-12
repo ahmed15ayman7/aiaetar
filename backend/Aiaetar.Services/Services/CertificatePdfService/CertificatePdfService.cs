@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Localization;
@@ -36,6 +37,12 @@ public class CertificatePdfService(
     IStringLocalizer<SharedResource> localizer,
     ILogger<CertificatePdfService> logger) : ICertificatePdfService
 {
+    // The QR the PDF draws is 25.4mm square; the standalone PNG is the same drawing at 800px, which is 25.4mm at
+    // 800dpi - enough for print, and a size the decoder actually reads (see CertificateQrSvgTests: the design's rounded
+    // eyes decode at some raster sizes and not others, so the file ships at a size that is checked).
+    private const double QrPrintMillimetres = 25.4;
+    private const int QrPngPixels = 800;
+
     // After this many failed attempts a version stays Failed until someone retries it.
     public const int MaxAttempts = 5;
 
@@ -80,6 +87,33 @@ public class CertificatePdfService(
         return download is null
             ? ServiceResult<FileDownload>.NotFound(localizer["Files.NotFound"], "Files.NotFound")
             : ServiceResult<FileDownload>.Ok(download with { FileName = $"{certificate.Serial}-v{target.Number}.pdf" });
+    }
+
+    public async Task<ServiceResult<FileDownload>> GetQrAsync(Guid certificateId, string format, CancellationToken cancellationToken = default)
+    {
+        var certificate = await unitOfWork.Repository<Certificate, Guid>().GetByIdWithSpecAsync(new CertificateWithSpecs(certificateId));
+        if (certificate is null)
+            return ServiceResult<FileDownload>.NotFound(localizer["Certificates.NotFound", certificateId], "Certificates.NotFound");
+
+        // A draft has no code yet, so it has no QR: the code is minted at approval, and the QR carries it.
+        if (certificate.VerifyCode is not { } code || certificate.Serial is not { } serial)
+            return ServiceResult<FileDownload>.Conflict(localizer["Certificates.QrNotIssued"], "Certificates.QrNotIssued");
+
+        var verifyUrl = (await systemSettings.GetEffectiveAsync()).VerifyUrl(code);
+        var svg = CertificateQrSvg.Build(verifyUrl, CertificateAssets.Seal.Value, sizeMm: QrPrintMillimetres);
+        var stem = $"{serial}-qr";
+
+        if (string.Equals(format, "png", StringComparison.OrdinalIgnoreCase))
+        {
+            var html = "<!doctype html><html><head><meta charset=\"utf-8\"><style>html,body{margin:0;padding:0;background:#fff}"
+                + $"svg{{display:block;width:{QrPngPixels}px;height:{QrPngPixels}px}}</style></head><body>"
+                + svg + "</body></html>";
+            var png = await renderer.RenderSquareAsync(html, QrPngPixels, cancellationToken);
+            return ServiceResult<FileDownload>.Ok(new FileDownload(new MemoryStream(png), "image/png", $"{stem}.png"));
+        }
+
+        var bytes = Encoding.UTF8.GetBytes(svg);
+        return ServiceResult<FileDownload>.Ok(new FileDownload(new MemoryStream(bytes), "image/svg+xml", $"{stem}.svg"));
     }
 
     public async Task<ServiceResult> RetryAsync(Guid callerId, Guid certificateId, int? version)

@@ -16,7 +16,9 @@ public static class CertificateQrSvg
     private const int QuietZone = 4; // modules of white the code needs around it, as in the design
     private const int MatrixBorder = 4; // QRCoder's matrix already carries a 4-module white border; it is drawn here instead
 
-    public static string Build(string value, string? sealDataUri = null, bool square = true)
+    // sizeMm sets width/height on the element itself, for the standalone file an officer drops onto artwork; the PDF
+    // leaves it unset and sizes the SVG from CSS.
+    public static string Build(string value, string? sealDataUri = null, bool square = true, double? sizeMm = null)
     {
         using var generator = new QRCodeGenerator();
         using var code = generator.CreateQrCode(value, QRCodeGenerator.ECCLevel.H);
@@ -48,8 +50,9 @@ public static class CertificateQrSvg
 
         var size = n + QuietZone * 2;
         var svg = new StringBuilder();
+        var dimensions = sizeMm is { } mm ? FormattableString.Invariant($" width=\"{mm:0.##}mm\" height=\"{mm:0.##}mm\"") : string.Empty;
         svg.Append(FormattableString.Invariant(
-            $"<svg class=\"qr\" viewBox=\"0 0 {size} {size}\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"QR\">"));
+            $"<svg class=\"qr\" viewBox=\"0 0 {size} {size}\"{dimensions} xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"QR\">"));
         svg.Append(FormattableString.Invariant($"<rect width=\"{size}\" height=\"{size}\" rx=\"{(square ? 0 : 2)}\" fill=\"#ffffff\"/>"));
         svg.Append(FormattableString.Invariant($"<path d=\"{path}\" fill=\"{Navy}\" shape-rendering=\"crispEdges\"/>"));
 
