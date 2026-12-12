@@ -81,8 +81,8 @@ public static partial class AwardCertificateHtmlBuilder
             .approval .ar { font-size: 9pt; font-weight: 700; color: var(--navy); line-height: 1.3; }
             .approval .ar2 { font-size: 7.4pt; font-weight: 700; color: var(--navy); line-height: 1.35; }
             .approval .en { font-size: 6.9pt; color: var(--muted); direction: ltr; line-height: 1.35; margin-top: .4mm; }
-            .qr-block { position: absolute; top: 147.9mm; left: 107mm; width: 25.4mm; text-align: center; }
-            .qr-block svg.qr { display: block; width: 25.4mm; height: 25.4mm; }
+            .qr-block { position: absolute; top: 147.9mm; left: 106mm; width: 27.66mm; text-align: center; }
+            .qr-block svg.qr { display: block; width: 27.66mm; height: 27.66mm; }
             .qr-block .cap { display: block; font-size: 4.9pt; color: var(--muted); direction: ltr; letter-spacing: .04em; margin-top: 1.4mm; white-space: nowrap; }
             .marks { position: absolute; top: 146.3mm; left: 140.2mm; width: 31.2mm; height: 29.1mm; background: #fff; border: .2mm solid #e2e8f0;
                      border-radius: 2mm; display: flex; align-items: center; justify-content: center; }

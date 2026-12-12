@@ -14,7 +14,7 @@ namespace Aiaetar.WebAPI.Tests.Unit.Services;
 public partial class CertificateQrSvgTests
 {
     private const string Url = "https://www.aiaetar.com/verify/AIAETAR-QLE-2026-0001";
-    private const int QuietZone = 4;
+    private const int QuietZone = 6;
 
     [GeneratedRegex(@"M(\d+) (\d+)h1v1h-1z")]
     private static partial Regex ModuleCommand();
@@ -83,7 +83,8 @@ public partial class CertificateQrSvgTests
     {
         var svg = CertificateQrSvg.Build(Url, sealDataUri: null);
         var n = MatrixSize();
-        var corners = new[] { (4.0, 4.0), (n - 3.0, 4.0), (4.0, n - 3.0) };
+        // The eyes sit on the code's corners, which start after the quiet zone.
+        var corners = new[] { ((double)QuietZone, (double)QuietZone), ((double)(n - 7 + QuietZone), (double)QuietZone), ((double)QuietZone, (double)(n - 7 + QuietZone)) };
         foreach (var (x, y) in corners)
         {
             // One filled path per eye: the 7x7 rounded square with the 5x5 inside cut out, and the design's gold

@@ -13,7 +13,10 @@ public static class CertificateQrSvg
 {
     private const string Navy = "#0c2c59";
     private const string GoldDeep = "#9a6c3a";
-    private const int QuietZone = 4; // modules of white the code needs around it, as in the design
+    // Six modules of white, not the four the standard asks for: at four the margin was tight enough that a strict
+    // decoder read some codes and not others, and one of six certificates failed until it was padded to 8.6. The
+    // printed box grows to keep the module size the same, so nothing gets denser.
+    private const int QuietZone = 6;
     private const int MatrixBorder = 4; // QRCoder's matrix already carries a 4-module white border; it is drawn here instead
 
     // The eyes are the standard 1:1:3:1:1 with their corners only softened, and they are drawn as one filled shape

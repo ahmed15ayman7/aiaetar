@@ -61,7 +61,7 @@ public static partial class CertificateHtmlBuilder
             .stamp img { width: 22mm; opacity: .9; }
             .verify { display: flex; align-items: center; gap: 3mm; justify-content: flex-start; direction: ltr; }
             .verify .qr-wrap { display: flex; flex-direction: column; align-items: center; gap: 1mm; }
-            .verify svg.qr { display: block; width: 25mm; height: 25mm; }
+            .verify svg.qr { display: block; width: 27.22mm; height: 27.22mm; }
             .verify .cap { font-size: 6.5pt; color: var(--muted); direction: ltr; letter-spacing: .04em; white-space: nowrap; }
             .verify .text { text-align: left; font-size: 8pt; color: var(--muted); line-height: 1.5; }
             .verify .text b { color: var(--navy); font-size: 9pt; }

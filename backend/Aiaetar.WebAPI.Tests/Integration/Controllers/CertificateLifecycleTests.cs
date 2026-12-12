@@ -58,7 +58,7 @@ public class CertificateLifecycleTests
         svg.Content.Headers.ContentType!.MediaType.Should().Be("image/svg+xml");
         svg.Content.Headers.ContentDisposition!.FileName.Should().Be($"{serial}-qr.svg");
         var markup = await svg.Content.ReadAsStringAsync();
-        markup.Should().Contain("<svg").And.Contain("width=\"25.4mm\"");
+        markup.Should().Contain("<svg").And.Contain("width=\"27.66mm\"");
 
         var png = await DownloadAsync($"{Certificates}/{id}/qr?format=png");
         png.StatusCode.Should().Be(HttpStatusCode.OK);

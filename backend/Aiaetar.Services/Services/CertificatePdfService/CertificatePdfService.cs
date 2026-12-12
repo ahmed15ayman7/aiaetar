@@ -37,10 +37,11 @@ public class CertificatePdfService(
     IStringLocalizer<SharedResource> localizer,
     ILogger<CertificatePdfService> logger) : ICertificatePdfService
 {
-    // The QR the PDF draws is 25.4mm square; the standalone PNG is the same drawing at 800px, which is 25.4mm at
-    // 800dpi - enough for print, and a size the decoder actually reads (see CertificateQrSvgTests: the design's rounded
-    // eyes decode at some raster sizes and not others, so the file ships at a size that is checked).
-    private const double QrPrintMillimetres = 25.4;
+    // The QR the PDF draws is 27.66mm square (49 modules: 37 of code and six of quiet zone each side); the standalone
+    // PNG is the same drawing at 800px, which is 16.3 pixels per module - enough for print, and a size the decoder
+    // actually reads (see CertificateQrSvgTests: the drawing decodes at some raster sizes and not others, so the file
+    // ships at a size that is checked).
+    private const double QrPrintMillimetres = 27.66;
     private const int QrPngPixels = 800;
 
     // After this many failed attempts a version stays Failed until someone retries it.
