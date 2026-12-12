@@ -39,6 +39,47 @@ public class PeopleControllerTests
         stored.Should().StartWith("v1:").And.NotContain("29506152101238");
     }
 
+    private static object NewRecipient(string fullName, string role = "Staff") => new
+    {
+        fullName,
+        fullNameAr = "",
+        idDocumentType = "NationalId",
+        idNumber = "",
+        nationality = "EG",
+        phone = "",
+        email = "",
+        roles = new[] { new { role } },
+    };
+
+    [Fact]
+    public async Task A_person_without_an_id_document_can_be_registered_when_they_are_not_a_trainee()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (access, _) = await client.LoginAsync("education@dev.aiaetar.local");
+
+        // Two of them: the unique index on the ID hash must not turn the second one into a duplicate of the first.
+        var (first, firstBody) = await client.SendAsync(HttpMethod.Post, People, NewRecipient("Mansour Amer"), access);
+        var (second, secondBody) = await client.SendAsync(HttpMethod.Post, People, NewRecipient("Hoda Selim"), access);
+
+        first.Should().Be(HttpStatusCode.Created);
+        second.Should().Be(HttpStatusCode.Created);
+        secondBody["data"]!["id"]!.GetValue<string>().Should()
+            .NotBe(firstBody["data"]!["id"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task A_trainee_still_cannot_be_registered_without_an_id_document()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (access, _) = await client.LoginAsync("education@dev.aiaetar.local");
+
+        var (status, _) = await client.SendAsync(HttpMethod.Post, People, NewRecipient("Omar Khaled Farhat", "Trainee"), access);
+
+        status.Should().Be(HttpStatusCode.UnprocessableEntity);
+    }
+
     [Fact]
     public async Task A_registered_id_document_returns_the_existing_person_instead_of_a_duplicate()
     {

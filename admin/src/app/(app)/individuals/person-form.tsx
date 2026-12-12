@@ -43,10 +43,11 @@ export function PersonForm() {
         rules.maxLength(nameAr, 200),
         nameAr && !rules.arabicName.test(nameAr) ? { key: "arabicName" } : null,
       ),
+      // Required of a trainee only; when a number is given it still has to be a real one.
       idNumber: rules.first(
-        rules.required(id),
+        trainee && !id ? { key: "required" } : null,
         rules.maxLength(id, 40),
-        national ? rules.nationalId(id) : rules.passport(id),
+        id ? (national ? rules.nationalId(id) : rules.passport(id)) : null,
       ),
       nationality: rules.first(
         /^[A-Za-z]{2}$/.test(nationality) ? null : { key: "invalidNationality" },

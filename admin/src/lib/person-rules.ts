@@ -64,9 +64,10 @@ export function validatePerson(draft: PersonDraft): string | null {
   if (trainee && !draft.fullNameAr) return "errNameArRequired";
   if (draft.fullNameAr && (draft.fullNameAr.length > 200 || !arabicName.test(draft.fullNameAr))) return "errNameArChars";
 
-  if (!draft.idNumber || draft.idNumber.length > 40) return "errIdRequired";
-  if (draft.idDocumentType === "NationalId" && !isValidNationalId(draft.idNumber)) return "errNationalId";
-  if (draft.idDocumentType === "Passport" && !isValidPassport(normalizeIdNumber("Passport", draft.idNumber))) return "errPassport";
+  if (trainee && !draft.idNumber) return "errIdRequired";
+  if (draft.idNumber.length > 40) return "errIdRequired";
+  if (draft.idNumber && draft.idDocumentType === "NationalId" && !isValidNationalId(draft.idNumber)) return "errNationalId";
+  if (draft.idNumber && draft.idDocumentType === "Passport" && !isValidPassport(normalizeIdNumber("Passport", draft.idNumber))) return "errPassport";
 
   if (!/^[A-Za-z]{2}$/.test(draft.nationality)) return "errNationality";
   if (draft.idDocumentType === "NationalId" && draft.nationality.toUpperCase() !== "EG") return "errNationality";

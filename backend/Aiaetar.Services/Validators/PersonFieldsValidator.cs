@@ -31,8 +31,10 @@ public abstract class PersonFieldsValidator<T> : AbstractValidator<T>
         RuleFor(x => x.IdDocumentType)
             .Must(v => Enum.TryParse<IdDocumentType>(v, true, out _)).WithMessage(localizer["Validation.UnknownIdDocumentType"]);
 
+        // Trainees are enrolled people and are held to the full set; an award recipient is not, and the institute may
+        // not hold their ID document at all. The format checks below still apply whenever a number is given.
         RuleFor(x => x.IdNumber)
-            .NotEmpty().WithMessage(localizer["Validation.Required"])
+            .NotEmpty().WithMessage(localizer["Validation.Required"]).When(IsTrainee)
             .MaximumLength(40).WithMessage(localizer["Validation.MaxLength", 40]);
 
         RuleFor(x => x.IdNumber)
