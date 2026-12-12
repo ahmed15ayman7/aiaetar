@@ -79,15 +79,18 @@ public partial class CertificateQrSvgTests
     }
 
     [Fact]
-    public void The_three_finder_eyes_sit_on_the_corners()
+    public void The_three_finder_eyes_sit_on_the_corners_with_the_corners_only_softened()
     {
         var svg = CertificateQrSvg.Build(Url, sealDataUri: null);
         var n = MatrixSize();
-        var corners = new[] { (4.5, 4.5), (n - 2.5, 4.5), (4.5, n - 2.5) };
+        var corners = new[] { (4.0, 4.0), (n - 3.0, 4.0), (4.0, n - 3.0) };
         foreach (var (x, y) in corners)
         {
-            svg.Should().Contain($"<rect x=\"{x.ToString(CultureInfo.InvariantCulture)}\" y=\"{y.ToString(CultureInfo.InvariantCulture)}\" width=\"6\" height=\"6\" rx=\"1.7\"");
-            svg.Should().Contain($"<rect x=\"{(x + 1.5).ToString(CultureInfo.InvariantCulture)}\" y=\"{(y + 1.5).ToString(CultureInfo.InvariantCulture)}\" width=\"3\" height=\"3\" rx=\"0.9\" fill=\"#9a6c3a\"");
+            // One filled path per eye: the 7x7 rounded square with the 5x5 inside cut out, and the design's gold
+            // centre on top. The path comes from the builder itself so this pins where the eyes are, not how they bend.
+            svg.Should().Contain($"<path d=\"{CertificateQrSvg.EyePath(x, y)}\" fill=\"#0c2c59\" fill-rule=\"evenodd\"/>");
+            svg.Should().Contain($"<rect x=\"{x + 2}\" y=\"{y + 2}\" width=\"3\" height=\"3\" rx=\"0.4\" fill=\"#9a6c3a\"");
+            svg.Should().NotContain($"stroke=\"#0c2c59\"", "a stroked eye is the shape OpenCV will not read");
         }
     }
 

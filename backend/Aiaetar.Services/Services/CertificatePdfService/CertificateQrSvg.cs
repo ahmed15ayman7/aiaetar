@@ -16,6 +16,12 @@ public static class CertificateQrSvg
     private const int QuietZone = 4; // modules of white the code needs around it, as in the design
     private const int MatrixBorder = 4; // QRCoder's matrix already carries a 4-module white border; it is drawn here instead
 
+    // The eyes are the standard 1:1:3:1:1 with their corners only softened, and they are drawn as one filled shape
+    // (the 7x7 rounded square with the 5x5 inside it cut out) rather than as a stroked outline. Same page to the eye,
+    // but OpenCV's QRCodeDetector reads this one and drops the stroked version at the same radius, which matters more
+    // than the millimetre of curve: a QR that a scanner app will not read is not a QR.
+    private const double EyeRadius = 1.0;
+
     // sizeMm sets width/height on the element itself, for the standalone file an officer drops onto artwork; the PDF
     // leaves it unset and sizes the SVG from CSS.
     public static string Build(string value, string? sealDataUri = null, bool square = true, double? sizeMm = null)
@@ -60,10 +66,9 @@ public static class CertificateQrSvg
         {
             var x = c + QuietZone;
             var y = r + QuietZone;
+            svg.Append(FormattableString.Invariant($"<path d=\"{EyePath(x, y)}\" fill=\"{Navy}\" fill-rule=\"evenodd\"/>"));
             svg.Append(FormattableString.Invariant(
-                $"<rect x=\"{x + 0.5}\" y=\"{y + 0.5}\" width=\"6\" height=\"6\" rx=\"1.7\" fill=\"none\" stroke=\"{Navy}\" stroke-width=\"1\"/>"));
-            svg.Append(FormattableString.Invariant(
-                $"<rect x=\"{x + 2}\" y=\"{y + 2}\" width=\"3\" height=\"3\" rx=\"0.9\" fill=\"{GoldDeep}\"/>"));
+                $"<rect x=\"{x + 2}\" y=\"{y + 2}\" width=\"3\" height=\"3\" rx=\"{EyeRadius * 0.4}\" fill=\"{GoldDeep}\"/>"));
         }
 
         if (seal > 0)
@@ -76,6 +81,19 @@ public static class CertificateQrSvg
 
         svg.Append("</svg>");
         return svg.ToString();
+    }
+
+    /// One finder eye, as a filled path: a 7x7 rounded square with the 5x5 inside it cut out by the even-odd rule.
+    public static string EyePath(double x, double y) =>
+        $"{RoundedSquare(x, y, 7, EyeRadius)} {RoundedSquare(x + 1, y + 1, 5, EyeRadius - 0.4)}";
+
+    private static string RoundedSquare(double x, double y, double size, double radius)
+    {
+        var r = Math.Min(radius, size / 2);
+        var right = x + size;
+        var bottom = y + size;
+        return FormattableString.Invariant(
+            $"M{x + r} {y}H{right - r}A{r} {r} 0 0 1 {right} {y + r}V{bottom - r}A{r} {r} 0 0 1 {right - r} {bottom}H{x + r}A{r} {r} 0 0 1 {x} {bottom - r}V{y + r}A{r} {r} 0 0 1 {x + r} {y}Z");
     }
 
     /// The verification code printed under the code: the last segment of the verification link.
