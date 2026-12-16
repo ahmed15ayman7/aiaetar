@@ -187,6 +187,13 @@ Each follows `dotnet_feature_prompt.md` (entity, configuration, specs, service, 
 6. **Notifications (email): done 2026-11-30**, see [`notifications.md`](notifications.md).
 7. **Audit: done 2026-12-01**, see [`audit.md`](audit.md).
 
+### R1b (after R1a, per the scope's split)
+
+1. **Facilities: done**, see [`facilities.md`](facilities.md). The registry, the facility holder on a certificate, and
+   the 11 organisation templates switched on. Still to do: contact people, logo upload, and the contracts module (R2).
+2. **Badges register**, **the other documents**, **the printed CERT-F04 approval minutes**, **the journal with its public
+   pages**: not built yet.
+
 ## 7. Approval (done)
 
 1. The scope reconciliation in section 1. The rules replace the modular-monolith shape.
@@ -263,6 +270,13 @@ Verified on 2026-11-29:
 | `[ConcurrencyCheck] RowVersion` on `Cohort` and `Enrollment` | P2: payment decisions and contract confirmation are contended writes. |
 | `ExecuteUpdate` for the contract payment on `IUnitOfWork` | One statement marks a whole cohort paid (Architecture rule 3). |
 | Validators and DTOs split to one file per class; unused usings removed; using order restored (System → Microsoft → third-party → Aiaetar) | Code-quality rules. `dotnet format` sorts usings alphabetically, so after running it, the order must be restored. |
+
+### Facilities feature: differences
+
+| Change | Why |
+|---|---|
+| The holder is two nullable foreign keys (`PersonId`, `FacilityId`) instead of the scope's `HolderType` + `HolderId` | EF cannot enforce a polymorphic key, and the two real foreign keys keep referential integrity and the existing queries. The API still exposes `holderType` as a string, so clients see the scope's shape. |
+| `IsActive` instead of `DeletedAt` for retiring a facility | A retired facility keeps its register and its issued certificates; a soft delete would hide it from the very lookups that must still find it. |
 
 ### Certificates feature: differences
 

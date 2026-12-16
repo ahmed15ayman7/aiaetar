@@ -1,0 +1,157 @@
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
+
+using Aiaetar.Data.Entities;
+using Aiaetar.Repository.Interfaces;
+using Aiaetar.Repository.Specifications.FacilitySpecifications;
+using Aiaetar.Repository.Specifications.Paginated;
+using Aiaetar.Services.Helper;
+using Aiaetar.Services.Resources;
+using Aiaetar.Services.Services.FacilityService.Dtos;
+
+namespace Aiaetar.Services.Services.FacilityService;
+
+public class FacilityService(
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider,
+    IStringLocalizer<SharedResource> localizer,
+    ILogger<FacilityService> logger) : IFacilityService
+{
+    private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
+
+    public async Task<ServiceResult<PaginatedResultDto<FacilityProfileDto>>> GetAllAsync(FacilityQueryDto query)
+    {
+        var paging = new PaginationSpecification { PageIndex = query.PageIndex, PageSize = query.PageSize };
+        var filter = new FacilityListFilter(query.Search?.Trim().ToLowerInvariant(), query.IsActive);
+        var spec = new FacilityWithSpecs(filter, paging);
+        var repo = unitOfWork.Repository<Facility, Guid>();
+
+        var facilities = await repo.ListAllWithSpecAsync(spec);
+        var total = await repo.CountWithSpecAsync(spec);
+
+        return ServiceResult<PaginatedResultDto<FacilityProfileDto>>.Ok(new PaginatedResultDto<FacilityProfileDto>(
+            facilities.Select(f => f.ToProfileDto()).ToList(),
+            paging.PageIndex,
+            paging.PageSize,
+            total));
+    }
+
+    public async Task<ServiceResult<FacilityDetailsDto>> GetDetailsAsync(Guid id)
+    {
+        var facility = await unitOfWork.Repository<Facility, Guid>().GetByIdWithSpecAsync(new FacilityWithSpecs(id));
+        return facility is null
+            ? NotFound(id)
+            : ServiceResult<FacilityDetailsDto>.Ok(facility.ToDetailsDto());
+    }
+
+    public async Task<ServiceResult<FacilityDetailsDto>> CreateAsync(Guid callerId, CreateFacilityDto dto)
+    {
+        logger.LogInformation("User {CallerId} registering facility {FacilityName}", callerId, dto.Name);
+
+        var register = NormalizeRegister(dto.CommercialRegister);
+        if (register is not null && await FindByRegisterAsync(register) is not null)
+            return Duplicate();
+
+        var now = Now;
+        var facility = new Facility
+        {
+            Name = dto.Name.Trim(),
+            CreatedById = callerId,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        Apply(facility, dto, register, callerId, now);
+
+        var repo = unitOfWork.Repository<Facility, Guid>();
+        await repo.AddAsync(facility);
+        await unitOfWork.SaveChangesAsync();
+
+        logger.LogInformation("Facility {FacilityId} registered", facility.Id);
+        return ServiceResult<FacilityDetailsDto>.Created(facility.ToDetailsDto(), localizer["Facilities.Created"]);
+    }
+
+    public async Task<ServiceResult<FacilityDetailsDto>> UpdateAsync(Guid callerId, Guid id, UpdateFacilityDto dto)
+    {
+        logger.LogInformation("User {CallerId} updating facility {FacilityId}", callerId, id);
+
+        var repo = unitOfWork.Repository<Facility, Guid>();
+        var facility = await repo.GetByIdWithSpecAsync(new FacilityWithSpecs(id));
+        if (facility is null)
+            return NotFound(id);
+
+        var register = NormalizeRegister(dto.CommercialRegister);
+        if (register is not null && await FindByRegisterAsync(register) is { } other && other.Id != id)
+            return Duplicate();
+
+        Apply(facility, dto, register, callerId, Now);
+        repo.Update(facility);
+        await unitOfWork.SaveChangesAsync();
+
+        return ServiceResult<FacilityDetailsDto>.Ok(facility.ToDetailsDto(), localizer["Facilities.Updated"]);
+    }
+
+    // Retiring, not deleting: certificates issued in the facility's name keep pointing at it.
+    public async Task<ServiceResult<FacilityDetailsDto>> DeactivateAsync(Guid callerId, Guid id)
+    {
+        logger.LogInformation("User {CallerId} retiring facility {FacilityId}", callerId, id);
+
+        var repo = unitOfWork.Repository<Facility, Guid>();
+        var facility = await repo.GetByIdWithSpecAsync(new FacilityWithSpecs(id));
+        if (facility is null)
+            return NotFound(id);
+
+        if (!facility.IsActive)
+        {
+            logger.LogWarning("Facility {FacilityId} is already retired", id);
+            return ServiceResult<FacilityDetailsDto>.Conflict(localizer["Facilities.AlreadyInactive"], "Facilities.AlreadyInactive");
+        }
+
+        facility.IsActive = false;
+        facility.UpdatedById = callerId;
+        facility.UpdatedAt = Now;
+        repo.Update(facility);
+        await unitOfWork.SaveChangesAsync();
+
+        return ServiceResult<FacilityDetailsDto>.Ok(facility.ToDetailsDto(), localizer["Facilities.Deactivated"]);
+    }
+
+    private void Apply(Facility facility, CreateFacilityDto dto, string? register, Guid callerId, DateTime now)
+    {
+        facility.Name = dto.Name.Trim();
+        facility.NameAr = dto.NameAr?.Trim();
+        facility.CommercialRegister = register;
+        facility.Activity = dto.Activity?.Trim();
+        facility.ActivityAr = dto.ActivityAr?.Trim();
+        facility.Sites = dto.Sites?.Trim();
+        facility.SitesAr = dto.SitesAr?.Trim();
+        facility.Email = dto.Email?.Trim().ToLowerInvariant();
+        facility.Phone = dto.Phone?.Trim();
+        facility.Address = dto.Address?.Trim();
+        facility.AddressAr = dto.AddressAr?.Trim();
+        if (dto is UpdateFacilityDto update)
+            facility.IsActive = update.IsActive;
+        facility.SearchText = FacilityMappings.BuildSearchText(
+            facility.Name, facility.NameAr, facility.CommercialRegister, facility.Activity, facility.ActivityAr, facility.Email);
+        facility.UpdatedById = callerId;
+        facility.UpdatedAt = now;
+    }
+
+    private Task<Facility?> FindByRegisterAsync(string register) =>
+        unitOfWork.Repository<Facility, Guid>().GetByIdWithSpecAsync(FacilityWithSpecs.ByCommercialRegister(register));
+
+    private static string? NormalizeRegister(string? register) =>
+        string.IsNullOrWhiteSpace(register) ? null : register.Trim().ToUpperInvariant();
+
+    private ServiceResult<FacilityDetailsDto> NotFound(Guid id)
+    {
+        logger.LogWarning("Facility {FacilityId} not found", id);
+        return ServiceResult<FacilityDetailsDto>.NotFound(localizer["Facilities.NotFound"], "Facilities.NotFound");
+    }
+
+    private ServiceResult<FacilityDetailsDto> Duplicate()
+    {
+        logger.LogWarning("A facility already uses this commercial register");
+        return ServiceResult<FacilityDetailsDto>.Conflict(
+            localizer["Facilities.DuplicateCommercialRegister"], "Facilities.DuplicateCommercialRegister");
+    }
+}

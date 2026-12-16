@@ -36,6 +36,7 @@ public static class FilesAndPdfServiceExtension
         services.AddSingleton<SigningCertificateProvider>();
         services.AddSingleton<IPdfSigner, PadesPdfSigner>();
         services.AddScoped<ICertificatePdfService, CertificatePdfService>();
+        services.AddScoped<IBatchMinutesPdfService, BatchMinutesPdfService>();
         services.AddHostedService<CertificatePdfJob>();
 
         return services;

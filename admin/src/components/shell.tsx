@@ -9,12 +9,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { visibleSections } from "@/lib/navigation";
 import { LanguageSwitch } from "./language-switch";
+import { ThemeSwitch } from "./theme-switch";
+import type { Theme } from "@/lib/theme";
 
 type User = { name: string; email: string; role: string };
 
 // The prototype's dashboard shell (docs/design/prototype app.js "Shell", "Header"; ds "Sidebar"), class for class.
 // The UI hides what a role can't use; the backend is what enforces it (admin/CLAUDE.md).
-export function Shell({ permissions, user, children }: { permissions: string[]; user: User; children: ReactNode }) {
+export function Shell({ permissions, user, theme, children }: { permissions: string[]; user: User; theme: Theme; children: ReactNode }) {
   const t = useTranslations("nav");
   const app = useTranslations("app");
   const auth = useTranslations("auth");
@@ -73,6 +75,7 @@ export function Shell({ permissions, user, children }: { permissions: string[]; 
           </div>
           <div className="hdr-actions" ref={actions} style={{ marginInlineStart: "auto" }}>
             <LanguageSwitch />
+            <ThemeSwitch theme={theme} />
             <span className="hdr-sep" aria-hidden />
             <button type="button" className="user-chip" aria-expanded={account} aria-haspopup="menu" aria-label={t("account")} onClick={() => setAccount(!account)}>
               <span className="av">{initial}</span>

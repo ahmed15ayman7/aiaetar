@@ -1,0 +1,389 @@
+using System.Security.Cryptography;
+using System.Text;
+
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+using Aiaetar.Data.Entities;
+using Aiaetar.Data.Enums;
+using Aiaetar.Repository.Interfaces;
+using Aiaetar.Repository.Specifications.DocumentSpecifications;
+using Aiaetar.Repository.Specifications.Paginated;
+using Aiaetar.Services.Helper;
+using Aiaetar.Services.Resources;
+using Aiaetar.Services.Services.DocumentService.Dtos;
+using Aiaetar.Services.Services.StepUpService;
+using Aiaetar.Services.Settings;
+
+namespace Aiaetar.Services.Services.DocumentService;
+
+// The rest of the document register: the results transcript, the professional assessment report and the four
+// reports the institute prepares outside the system. Same lifecycle as a certificate: draft, approval by a second
+// person with their second factor, a number, a QR, and a public page that never shows more than it should.
+public class DocumentService(
+    IUnitOfWork unitOfWork,
+    IStepUpService stepUp,
+    TimeProvider timeProvider,
+    IOptions<UrlSettings> urls,
+    IStringLocalizer<SharedResource> localizer,
+    ILogger<DocumentService> logger) : IDocumentService
+{
+    private const string Crockford = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+    private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
+
+    public async Task<ServiceResult<PaginatedResultDto<DocumentProfileDto>>> GetAllAsync(DocumentQueryDto query)
+    {
+        var paging = new PaginationSpecification { PageIndex = query.PageIndex, PageSize = query.PageSize };
+        var filter = new DocumentListFilter(
+            ParseOrNull<DocumentKind>(query.Kind),
+            ParseOrNull<DocumentStatus>(query.Status),
+            query.PersonId,
+            query.FacilityId,
+            query.Search?.Trim());
+        var spec = new DocumentWithSpecs(filter, paging);
+        var repo = unitOfWork.Repository<Document, Guid>();
+
+        var documents = await repo.ListAllWithSpecAsync(spec);
+        var total = await repo.CountWithSpecAsync(spec);
+        return ServiceResult<PaginatedResultDto<DocumentProfileDto>>.Ok(new PaginatedResultDto<DocumentProfileDto>(
+            documents.Select(ToProfileDto).ToList(), paging.PageIndex, paging.PageSize, total));
+    }
+
+    public async Task<ServiceResult<DocumentDetailsDto>> GetDetailsAsync(Guid id)
+    {
+        var document = await LoadAsync(id);
+        return document is null ? NotFound(id) : ServiceResult<DocumentDetailsDto>.Ok(ToDetailsDto(document));
+    }
+
+    public async Task<ServiceResult<DocumentDetailsDto>> CreateAsync(Guid callerId, CreateDocumentDto dto)
+    {
+        if (!Enum.TryParse<DocumentKind>(dto.Kind, ignoreCase: true, out var kind))
+            return Fail(localizer["Documents.KindUnknown"], "Documents.KindUnknown", 400);
+
+        logger.LogInformation("User {CallerId} drafting a {Kind} document", callerId, kind);
+
+        Document document;
+        if (kind == DocumentKind.ResultsTranscript)
+        {
+            var generated = await TranscriptAsync(callerId, dto);
+            if (generated.Document is null)
+                return Fail(generated.Error!, generated.ErrorCode!, generated.StatusCode);
+            document = generated.Document;
+        }
+        else if (kind.IsUploaded())
+        {
+            var prepared = await UploadedAsync(callerId, kind, dto);
+            if (prepared.Document is null)
+                return Fail(prepared.Error!, prepared.ErrorCode!, prepared.StatusCode);
+            document = prepared.Document;
+        }
+        else
+        {
+            var form = await FormAsync(callerId, kind, dto);
+            if (form.Document is null)
+                return Fail(form.Error!, form.ErrorCode!, form.StatusCode);
+            document = form.Document;
+        }
+
+        var repo = unitOfWork.Repository<Document, Guid>();
+        await repo.AddAsync(document);
+        await unitOfWork.SaveChangesAsync();
+        logger.LogInformation("Document {DocumentId} drafted as {Kind}", document.Id, kind);
+        return ServiceResult<DocumentDetailsDto>.Ok(ToDetailsDto(document), localizer["Documents.Drafted"]);
+    }
+
+    public async Task<ServiceResult<DocumentDetailsDto>> UpdateAsync(Guid callerId, Guid id, UpdateDocumentDto dto)
+    {
+        var document = await LoadAsync(id);
+        if (document is null)
+            return NotFound(id);
+        if (document.Status != DocumentStatus.Draft)
+            return Fail(localizer["Documents.NotEditable"], "Documents.NotEditable", 409);
+
+        document.Title = dto.Title?.Trim() ?? document.Title;
+        document.TitleAr = dto.TitleAr?.Trim() ?? document.TitleAr;
+        document.Summary = dto.Summary?.Trim() ?? document.Summary;
+        document.SummaryAr = dto.SummaryAr?.Trim() ?? document.SummaryAr;
+        document.UpdatedAt = Now;
+        await unitOfWork.SaveChangesAsync();
+        return ServiceResult<DocumentDetailsDto>.Ok(ToDetailsDto(document), localizer["Documents.Updated"]);
+    }
+
+    public async Task<ServiceResult<DocumentDetailsDto>> SubmitAsync(Guid callerId, Guid id)
+    {
+        var document = await LoadAsync(id);
+        if (document is null)
+            return NotFound(id);
+        if (document.Status != DocumentStatus.Draft)
+            return Fail(localizer["Documents.NotDraft"], "Documents.NotDraft", 409);
+        if (document.Kind.IsUploaded() && document.SourceFileId is null)
+            return Fail(localizer["Documents.SourceMissing"], "Documents.SourceMissing", 409);
+
+        document.Status = DocumentStatus.PendingApproval;
+        document.UpdatedAt = Now;
+        await unitOfWork.SaveChangesAsync();
+        return ServiceResult<DocumentDetailsDto>.Ok(ToDetailsDto(document), localizer["Documents.Submitted"]);
+    }
+
+    public async Task<ServiceResult<DocumentDetailsDto>> ApproveAsync(Guid callerId, Guid id, ApproveDocumentDto dto)
+    {
+        var document = await LoadAsync(id);
+        if (document is null)
+            return NotFound(id);
+        if (document.Status != DocumentStatus.PendingApproval)
+            return Fail(localizer["Documents.NotPending"], "Documents.NotPending", 409);
+        if (document.CreatedById == callerId)
+            return Fail(localizer["Documents.SelfApproval"], "Documents.SelfApproval", 403);
+
+        var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
+        if (!verified.Success)
+            return verified.AsFailure<DocumentDetailsDto>();
+
+        var now = Now;
+        await using var transaction = await unitOfWork.BeginTransactionAsync();
+        try
+        {
+            var serial = await unitOfWork.NextDocumentSerialAsync(document.Kind.Code(), now.Year);
+            document.Number = $"DOC-{document.Kind.Code()}-{now.Year}-{serial:00000}";
+            document.VerifyCode = NewVerifyCode();
+            document.Status = DocumentStatus.Issued;
+            document.IssuedAt = now;
+            document.UpdatedAt = now;
+            document.RowVersion = Guid.NewGuid().ToByteArray();
+            await unitOfWork.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+
+        logger.LogInformation("Document {DocumentId} issued as {Number}", id, document.Number);
+        return ServiceResult<DocumentDetailsDto>.Ok(ToDetailsDto(document), localizer["Documents.Approved", document.Number!]);
+    }
+
+    public async Task<ServiceResult<DocumentDetailsDto>> WithdrawAsync(Guid callerId, Guid id, WithdrawDocumentDto dto)
+    {
+        var document = await LoadAsync(id);
+        if (document is null)
+            return NotFound(id);
+        if (document.Status != DocumentStatus.Issued)
+            return Fail(localizer["Documents.NotIssued"], "Documents.NotIssued", 409);
+
+        var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
+        if (!verified.Success)
+            return verified.AsFailure<DocumentDetailsDto>();
+
+        document.Status = DocumentStatus.Withdrawn;
+        document.WithdrawalReason = dto.Reason.Trim();
+        document.WithdrawnAt = Now;
+        document.UpdatedAt = Now;
+        await unitOfWork.SaveChangesAsync();
+        return ServiceResult<DocumentDetailsDto>.Ok(ToDetailsDto(document), localizer["Documents.Withdrawn"]);
+    }
+
+    public async Task<ServiceResult<PublicDocumentDto>> VerifyAsync(string code)
+    {
+        var normalized = new string(code.ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray())
+            .Replace('O', '0').Replace('I', '1').Replace('L', '1');
+
+        var document = await unitOfWork.Repository<Document, Guid>().GetByIdWithSpecAsync(DocumentWithSpecs.ByVerifyCode(normalized));
+        if (document is null || document.Status is DocumentStatus.Draft or DocumentStatus.PendingApproval)
+        {
+            logger.LogInformation("Document verification missed for {Code}", normalized);
+            return ServiceResult<PublicDocumentDto>.NotFound(localizer["Documents.VerifyNotFound"], "Documents.VerifyNotFound");
+        }
+
+        var expired = document.Status == DocumentStatus.Issued && document.ExpiresAt is { } expires && expires < Now;
+        var status = document.Status switch
+        {
+            DocumentStatus.Withdrawn => "Withdrawn",
+            _ => expired ? "Expired" : "Valid",
+        };
+
+        return ServiceResult<PublicDocumentDto>.Ok(new PublicDocumentDto
+        {
+            Status = status,
+            KindName = document.Kind.Name(),
+            Title = document.Title,
+            HolderName = document.HolderName,
+            Number = document.Number,
+            IssuedAt = document.IssuedAt,
+            ExpiresAt = document.ExpiresAt,
+            Disclaimer = localizer["Documents.Disclaimer"],
+        });
+    }
+
+    private async Task<(Document? Document, string? Error, string? ErrorCode, int StatusCode)> TranscriptAsync(Guid callerId, CreateDocumentDto dto)
+    {
+        if (dto.EnrollmentId is not { } enrollmentId)
+            return (null, localizer["Documents.EnrollmentRequired"], "Documents.EnrollmentRequired", 400);
+
+        var enrollment = await unitOfWork.Repository<Enrollment, Guid>().GetByIdAsync(enrollmentId);
+        if (enrollment is null)
+            return (null, localizer["Documents.EnrollmentNotFound"], "Documents.EnrollmentNotFound", 404);
+        if (enrollment.CompletedAt is null)
+            return (null, localizer["Documents.EnrollmentIncomplete"], "Documents.EnrollmentIncomplete", 409);
+
+        var cohort = await unitOfWork.Repository<Cohort, Guid>().GetByIdAsync(enrollment.CohortId);
+        var program = cohort is null ? null : await unitOfWork.Repository<TrainingProgram, Guid>().GetByIdAsync(cohort.ProgramId);
+        var person = await unitOfWork.Repository<Person, Guid>().GetByIdAsync(enrollment.PersonId);
+        if (cohort is null || program is null || person is null)
+            return (null, localizer["Documents.EnrollmentNotFound"], "Documents.EnrollmentNotFound", 404);
+
+        var modules = await unitOfWork.Repository<ProgramModule, Guid>().ListAllWithSpecAsync(new ProgramModulesSpec(program.Id));
+
+        var hours = modules.Count > 0 ? modules.Sum(m => m.Hours) : program.Hours;
+        var ordered = modules.OrderBy(m => m.Order).ToList();
+        var summary = new StringBuilder()
+            .Append("Programme: ").Append(program.Title).Append(" (").Append(hours).Append(" hours). Cohort ")
+            .Append(cohort.Code).Append(". Completed ").Append(enrollment.CompletedAt.Value.ToString("yyyy-MM-dd")).Append('.');
+        var summaryAr = new StringBuilder()
+            .Append("البرنامج: ").Append(program.TitleAr ?? program.Title).Append(" (").Append(hours).Append(" ساعة). الدفعة ")
+            .Append(cohort.Code).Append('.');
+        if (ordered.Count > 0)
+        {
+            summary.Append(" Modules: ").AppendJoin("; ", ordered.Select((m, i) => $"{i + 1}. {m.Title} ({m.Hours}h)")).Append('.');
+            summaryAr.Append(" الوحدات: ").AppendJoin("; ", ordered.Select((m, i) => $"{i + 1}. {m.TitleAr ?? m.Title} ({m.Hours} ساعة)")).Append('.');
+        }
+
+        var now = Now;
+        return (new Document
+        {
+            Kind = DocumentKind.ResultsTranscript,
+            HolderPersonId = person.Id,
+            EnrollmentId = enrollment.Id,
+            HolderName = person.FullName,
+            HolderNameAr = person.FullNameAr,
+            Title = dto.Title?.Trim() ?? $"Results transcript - {program.Title}",
+            TitleAr = dto.TitleAr?.Trim() ?? $"بيان النتائج والساعات - {program.TitleAr ?? program.Title}",
+            Summary = summary.ToString(),
+            SummaryAr = summaryAr.ToString(),
+            Status = DocumentStatus.Draft,
+            CreatedById = callerId,
+            CreatedAt = now,
+            UpdatedAt = now,
+        }, null, null, 200);
+    }
+
+    private async Task<(Document? Document, string? Error, string? ErrorCode, int StatusCode)> UploadedAsync(
+        Guid callerId, DocumentKind kind, CreateDocumentDto dto)
+    {
+        if (dto.FacilityId is not { } facilityId)
+            return (null, localizer["Documents.FacilityRequired"], "Documents.FacilityRequired", 400);
+        if (dto.SourceFileId is not { } fileId)
+            return (null, localizer["Documents.SourceMissing"], "Documents.SourceMissing", 400);
+
+        var facility = await unitOfWork.Repository<Facility, Guid>().GetByIdAsync(facilityId);
+        if (facility is null)
+            return (null, localizer["Facilities.NotFound"], "Facilities.NotFound", 404);
+        var file = await unitOfWork.Repository<StoredFile, Guid>().GetByIdAsync(fileId);
+        if (file is null)
+            return (null, localizer["Documents.SourceNotFound"], "Documents.SourceNotFound", 404);
+
+        var now = Now;
+        return (new Document
+        {
+            Kind = kind,
+            HolderFacilityId = facility.Id,
+            HolderName = facility.Name,
+            HolderNameAr = facility.NameAr,
+            Title = dto.Title?.Trim() ?? kind.Name(),
+            TitleAr = dto.TitleAr?.Trim() ?? kind.NameAr(),
+            Summary = dto.Summary?.Trim(),
+            SummaryAr = dto.SummaryAr?.Trim(),
+            SourceFileId = file.Id,
+            Status = DocumentStatus.Draft,
+            CreatedById = callerId,
+            CreatedAt = now,
+            UpdatedAt = now,
+        }, null, null, 200);
+    }
+
+    private async Task<(Document? Document, string? Error, string? ErrorCode, int StatusCode)> FormAsync(
+        Guid callerId, DocumentKind kind, CreateDocumentDto dto)
+    {
+        if (dto.PersonId is not { } personId)
+            return (null, localizer["Documents.PersonRequired"], "Documents.PersonRequired", 400);
+
+        var person = await unitOfWork.Repository<Person, Guid>().GetByIdAsync(personId);
+        if (person is null)
+            return (null, localizer["People.NotFound"], "People.NotFound", 404);
+
+        var now = Now;
+        return (new Document
+        {
+            Kind = kind,
+            HolderPersonId = person.Id,
+            HolderName = person.FullName,
+            HolderNameAr = person.FullNameAr,
+            Title = dto.Title?.Trim() ?? kind.Name(),
+            TitleAr = dto.TitleAr?.Trim() ?? kind.NameAr(),
+            Summary = dto.Summary?.Trim(),
+            SummaryAr = dto.SummaryAr?.Trim(),
+            Status = DocumentStatus.Draft,
+            CreatedById = callerId,
+            CreatedAt = now,
+            UpdatedAt = now,
+        }, null, null, 200);
+    }
+
+    private static DocumentProfileDto ToProfileDto(Document document) => new()
+    {
+        Id = document.Id,
+        Kind = document.Kind.ToString(),
+        KindName = document.Kind.Name(),
+        Title = document.Title,
+        HolderName = document.HolderName,
+        Number = document.Number,
+        Status = document.Status.ToString(),
+        IssuedAt = document.IssuedAt,
+    };
+
+    private DocumentDetailsDto ToDetailsDto(Document document) => new()
+    {
+        Id = document.Id,
+        Kind = document.Kind.ToString(),
+        KindName = document.Kind.Name(),
+        KindNameAr = document.Kind.NameAr(),
+        Title = document.Title,
+        TitleAr = document.TitleAr,
+        PersonId = document.HolderPersonId,
+        FacilityId = document.HolderFacilityId,
+        EnrollmentId = document.EnrollmentId,
+        HolderName = document.HolderName,
+        HolderNameAr = document.HolderNameAr,
+        Summary = document.Summary,
+        SummaryAr = document.SummaryAr,
+        SourceFileId = document.SourceFileId,
+        Number = document.Number,
+        VerifyCode = document.VerifyCode,
+        VerifyUrl = document.VerifyCode is null ? null : urls.Value.SiteLink($"verify/document/{document.VerifyCode}"),
+        Status = document.Status.ToString(),
+        IssuedAt = document.IssuedAt,
+        ExpiresAt = document.ExpiresAt,
+        WithdrawnAt = document.WithdrawnAt,
+        WithdrawalReason = document.WithdrawalReason,
+    };
+
+    private Task<Document?> LoadAsync(Guid id) =>
+        unitOfWork.Repository<Document, Guid>().GetByIdWithSpecAsync(new DocumentWithSpecs(id));
+
+    private static TEnum? ParseOrNull<TEnum>(string? value) where TEnum : struct, Enum =>
+        Enum.TryParse<TEnum>(value, ignoreCase: true, out var parsed) ? parsed : null;
+
+    private static string NewVerifyCode() =>
+        new(Enumerable.Range(0, 10).Select(_ => Crockford[RandomNumberGenerator.GetInt32(Crockford.Length)]).ToArray());
+
+    private ServiceResult<DocumentDetailsDto> NotFound(Guid id)
+    {
+        logger.LogWarning("Document {DocumentId} not found", id);
+        return ServiceResult<DocumentDetailsDto>.NotFound(localizer["Documents.NotFound"], "Documents.NotFound");
+    }
+
+    private ServiceResult<DocumentDetailsDto> Fail(string message, string errorCode, int statusCode) =>
+        ServiceResult<DocumentDetailsDto>.Fail(message, errorCode, statusCode);
+}

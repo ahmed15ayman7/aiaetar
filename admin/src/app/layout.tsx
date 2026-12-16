@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { Cairo, IBM_Plex_Mono, Montserrat, Open_Sans } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
+import { cookies } from "next/headers";
 
 import { direction, type Locale } from "@/i18n/config";
+import { THEME_COOKIE, defaultTheme, isTheme } from "@/lib/theme";
 
 import "./globals.css";
 
@@ -19,8 +21,14 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = (await getLocale()) as Locale;
+  const theme = (await cookies()).get(THEME_COOKIE)?.value;
   return (
-    <html lang={locale} dir={direction(locale)} className={`${cairo.variable} ${montserrat.variable} ${openSans.variable} ${plexMono.variable}`}>
+    <html
+      lang={locale}
+      dir={direction(locale)}
+      data-theme={isTheme(theme) ? theme : defaultTheme}
+      className={`${cairo.variable} ${montserrat.variable} ${openSans.variable} ${plexMono.variable}`}
+    >
       <body className="min-h-screen antialiased">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>

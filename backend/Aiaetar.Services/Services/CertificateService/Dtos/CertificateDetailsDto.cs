@@ -9,7 +9,10 @@ public class CertificateDetailsDto
     public string? VerifyUrl { get; set; }
     public required string TemplateCode { get; set; }
     public required string TemplateName { get; set; }
-    public Guid PersonId { get; set; }
+    // The holder: Person or Facility, with the matching id set.
+    public required string HolderType { get; set; }
+    public Guid? PersonId { get; set; }
+    public Guid? FacilityId { get; set; }
     public Guid? EnrollmentId { get; set; }
     public required string Status { get; set; }
     public int CurrentVersion { get; set; }

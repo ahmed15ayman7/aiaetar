@@ -15,6 +15,21 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
         IdentityRoleClaim<Guid>, IdentityUserToken<Guid>>(options)
 {
     public DbSet<Person> People => Set<Person>();
+    public DbSet<Facility> Facilities => Set<Facility>();
+    public DbSet<Badge> Badges => Set<Badge>();
+    public DbSet<BadgeCondition> BadgeConditions => Set<BadgeCondition>();
+    public DbSet<BadgeSerialCounter> BadgeSerialCounters => Set<BadgeSerialCounter>();
+    public DbSet<Document> Documents => Set<Document>();
+    public DbSet<DocumentSerialCounter> DocumentSerialCounters => Set<DocumentSerialCounter>();
+    public DbSet<MagazineCategory> MagazineCategories => Set<MagazineCategory>();
+    public DbSet<MagazineIssue> MagazineIssues => Set<MagazineIssue>();
+    public DbSet<MagazineIssuePage> MagazineIssuePages => Set<MagazineIssuePage>();
+    public DbSet<MagazineArticle> MagazineArticles => Set<MagazineArticle>();
+    public DbSet<MagazineSubmission> MagazineSubmissions => Set<MagazineSubmission>();
+    public DbSet<MagazineSubmissionVersion> MagazineSubmissionVersions => Set<MagazineSubmissionVersion>();
+    public DbSet<MagazineSubmissionEvent> MagazineSubmissionEvents => Set<MagazineSubmissionEvent>();
+    public DbSet<MagazineSubscriber> MagazineSubscribers => Set<MagazineSubscriber>();
+    public DbSet<MagazineMetric> MagazineMetrics => Set<MagazineMetric>();
     public DbSet<PersonRole> PersonRoles => Set<PersonRole>();
     public DbSet<TrainingProgram> Programs => Set<TrainingProgram>();
     public DbSet<ProgramModule> ProgramModules => Set<ProgramModule>();

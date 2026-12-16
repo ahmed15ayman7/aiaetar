@@ -4,7 +4,9 @@ public class CreateCertificateDraftDto
 {
     // e.g. "TRN"
     public string TemplateCode { get; set; } = string.Empty;
-    public Guid PersonId { get; set; }
+    // Exactly one holder: a person, or a facility (the organisation templates).
+    public Guid? PersonId { get; set; }
+    public Guid? FacilityId { get; set; }
 
     // Required by program-based templates (TRN, ATT, DIP, TOT): its payment must be confirmed.
     public Guid? EnrollmentId { get; set; }

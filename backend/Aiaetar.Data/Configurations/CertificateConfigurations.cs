@@ -26,6 +26,8 @@ public class CertificateConfigurations : IEntityTypeConfiguration<Certificate>
 
         builder.HasOne(x => x.Template).WithMany().HasForeignKey(x => x.TemplateId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(x => x.Person).WithMany().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => x.FacilityId);
+        builder.HasOne(x => x.Facility).WithMany().HasForeignKey(x => x.FacilityId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(x => x.Enrollment).WithMany().HasForeignKey(x => x.EnrollmentId).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasMany(x => x.Versions).WithOne(x => x.Certificate).HasForeignKey(x => x.CertificateId).OnDelete(DeleteBehavior.Cascade);

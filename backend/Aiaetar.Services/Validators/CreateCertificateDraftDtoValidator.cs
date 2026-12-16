@@ -13,7 +13,10 @@ public class CreateCertificateDraftDtoValidator : AbstractValidator<CreateCertif
     {
         RuleFor(x => x.TemplateCode).NotEmpty().WithMessage(localizer["Validation.Required"])
             .MaximumLength(8).WithMessage(localizer["Validation.MaxLength", 8]);
-        RuleFor(x => x.PersonId).NotEmpty().WithMessage(localizer["Validation.Required"]);
+        RuleFor(x => x.PersonId).NotEmpty().When(x => x.FacilityId is null)
+            .WithMessage(localizer["Validation.Required"]);
+        RuleFor(x => x.FacilityId).Empty().When(x => x.PersonId is not null)
+            .WithMessage(localizer["Certificates.OneHolder"]);
         RuleFor(x => x.Fields.Count).LessThanOrEqualTo(20).WithMessage(localizer["Validation.Range", 0, 20]).OverridePropertyName("fields");
     }
 }

@@ -3,8 +3,8 @@ using Aiaetar.Data.Enums;
 namespace Aiaetar.Services.Services.CertificateService;
 
 // The institute's 2026 template catalogue, as in docs/references/source/AIAETAR_20_Certificate_Templates_2026.docx
-// and the prototype. CertificateTemplateSeeder writes it to the database in every environment. R1a turns on the
-// individual templates; the facility ones wait for the Facilities module (R1b).
+// and the prototype. CertificateTemplateSeeder writes it to the database in every environment and activates every
+// R1a and R1b template; R1b added the facility holders the organisation templates need.
 public static class TemplateCatalog
 {
     public static readonly IReadOnlyList<TemplateDefinition> All =

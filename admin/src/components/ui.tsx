@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -17,17 +17,38 @@ export function Button({ variant = "primary", size = "lg", className = "", ...pr
   return <button {...props} className={`${buttonClass(variant, size)} ${className}`} />;
 }
 
-// A document's state (design system "StatusBadge"); `status` is the backend's own name.
+// A record's state (design system "StatusBadge"); `status` is the backend's own name.
 const statusTone: Record<string, string> = {
   Issued: "valid",
   Approved: "valid",
+  Valid: "valid",
+  Active: "valid",
+  Published: "valid",
+  Accepted: "valid",
+  Completed: "valid",
+  Succeeded: "valid",
+  Ready: "valid",
   PendingApproval: "pending",
+  Pending: "pending",
+  Scheduled: "pending",
+  Received: "pending",
+  InReview: "pending",
+  Queued: "pending",
+  Running: "pending",
   Suspended: "suspended",
+  RevisionsRequested: "suspended",
+  Warning: "suspended",
   Revoked: "revoked",
+  Rejected: "revoked",
+  Invalid: "revoked",
+  Failed: "revoked",
   Expired: "expired",
   Draft: "draft",
   Returned: "draft",
+  Inactive: "draft",
+  Validated: "draft",
   Superseded: "superseded",
+  Withdrawn: "superseded",
 };
 
 export function StatusBadge({ status, label }: { status: string; label: string }) {
@@ -41,6 +62,30 @@ export function Field({ label, hint, error, className = "", ...props }: FieldPro
     <label className={`ai-field${error ? " ai-field-error" : ""} ${className}`}>
       <span className="ai-field-label">{label}{props.required ? <span className="ai-req" aria-hidden>*</span> : null}</span>
       <input {...props} className={`ai-input${props.dir === "ltr" || props.type === "email" ? " ai-mono" : ""}`} />
+      {hint ? <span className="ai-field-hint">{hint}</span> : null}
+    </label>
+  );
+}
+
+const label = (text: string, required?: boolean) => (
+  <span className="ai-field-label">{text}{required ? <span className="ai-req" aria-hidden>*</span> : null}</span>
+);
+
+export function Select({ label: text, hint, children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: string }) {
+  return (
+    <label className="ai-field">
+      {label(text, props.required)}
+      <select {...props} className="ai-select">{children}</select>
+      {hint ? <span className="ai-field-hint">{hint}</span> : null}
+    </label>
+  );
+}
+
+export function Textarea({ label: text, hint, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: string }) {
+  return (
+    <label className="ai-field">
+      {label(text, props.required)}
+      <textarea {...props} className="ai-textarea" />
       {hint ? <span className="ai-field-hint">{hint}</span> : null}
     </label>
   );
@@ -67,7 +112,9 @@ export function Card({ title, extra, children, className = "", style }: { title?
 }
 
 // The prototype's "PageHead": breadcrumbs, the title, a line under it, and the page's actions on the end side.
-export function PageHead({ title, sub, crumbs, children }: { title: ReactNode; sub?: ReactNode; crumbs?: [string, string?][]; children?: ReactNode }) {
+export function PageHead({ title, sub, subtitle, crumbs, actions, children }: { title: ReactNode; sub?: ReactNode; subtitle?: ReactNode; crumbs?: [string, string?][]; actions?: ReactNode; children?: ReactNode }) {
+  sub ??= subtitle;
+  children ??= actions;
   const t = useTranslations("common");
   return (
     <div className="ph">
@@ -115,5 +162,57 @@ export function TableFoot({ page, pages, size, total, href }: { page: number; pa
         </nav>
       ) : null}
     </div>
+  );
+}
+
+// The status filter above a register: one link per state (the prototype's tabs).
+export function FilterChips({ label, options }: { label: string; options: { label: string; href: string; current: boolean }[] }) {
+  return (
+    <nav aria-label={label} className="tabs">
+      {options.map((o) => (
+        <Link key={o.href + o.label} href={o.href} aria-current={o.current ? "page" : undefined} className="tab">{o.label}</Link>
+      ))}
+    </nav>
+  );
+}
+
+// Previous/next paging under a register, beside the count (the prototype's table footer).
+export function Pagination({ pageIndex, totalPages, totalItems, label, prev, next, hrefFor }: {
+  pageIndex: number;
+  totalPages: number;
+  totalItems: number;
+  label: string;
+  prev: string;
+  next: string;
+  hrefFor: (page: number) => string;
+}) {
+  if (totalItems === 0) return null;
+  const step = (n: number, text: string, icon: ReactNode) =>
+    n < 1 || n > totalPages ? <span aria-disabled="true" aria-label={text}>{icon}</span> : <Link href={hrefFor(n)} aria-label={text}>{icon}</Link>;
+  return (
+    <div className="ai-table-foot">
+      <span>{label}</span>
+      {totalPages > 1 ? (
+        <nav className="ai-pager" aria-label={label}>
+          {step(pageIndex - 1, prev, <ChevronRight className="ai-icon ltr:-scale-x-100" />)}
+          <Link href={hrefFor(pageIndex)} aria-current="page">{pageIndex}</Link>
+          {step(pageIndex + 1, next, <ChevronLeft className="ai-icon ltr:-scale-x-100" />)}
+        </nav>
+      ) : null}
+    </div>
+  );
+}
+
+// Labelled values in a details card (the prototype's "kv" list).
+export function Detail({ items }: { items: [string, ReactNode][] }) {
+  return (
+    <dl className="kv">
+      {items.filter(([, value]) => value !== null && value !== undefined && value !== "").map(([label, value], i) => (
+        <div key={i} style={{ display: "contents" }}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

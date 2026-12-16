@@ -39,11 +39,14 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
     return `/certificates${next.size ? `?${next}` : ""}`;
   };
 
-  const tmpl = await Promise.all([getTranslations("bulkIssue"), getTranslations("issue")]);
+  const tmpl = await Promise.all([getTranslations("bulkIssue"), getTranslations("issue"), getTranslations("bulkIssues")]);
   return (
     <>
       <PageHead title={nav("certificates")} sub={t("subtitle")} crumbs={[[nav("home"), "/"], [nav("certificates")]]}>
         {me.permissions.includes("reports.export") ? <ExportButton filters={{ status: f.status, templateCode: f.template, search: f.q }} /> : null}
+        {me.permissions.includes("certificates.view") || me.permissions.includes("reports.export") ? (
+          <Link href="/certificates/bulk-issues" className={buttonClass("outline")}>{tmpl[2]("title")}</Link>
+        ) : null}
         {me.permissions.includes("certificates.draft") ? (
           <>
             <Link href="/certificates/bulk" className={buttonClass("outline")}>
