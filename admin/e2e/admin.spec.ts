@@ -301,3 +301,25 @@ test("the officer issues a document and corrects another, and the CEO approves b
   } else await expect(ceo.getByText("مفيش تحويلات مستنية التأكيد.")).toBeVisible();
   await ceo.context().close();
 });
+
+test("the CEO opens the people, programmes, users and audit registers, and a user's permission change saves and reverts", async ({ page }) => {
+  await signInAsCeo(page);
+  for (const [path, heading] of [["/individuals", "الأفراد"], ["/programs", "البرامج"], ["/audit", "سجل التدقيق"], ["/users", "المستخدمون والصلاحيات"]]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+  }
+
+  // The editor's account: grant one permission outside the role, see it marked, then take it back.
+  await page.getByRole("searchbox").fill("editor@dev.aiaetar.local");
+  await page.getByRole("button", { name: "تصفية" }).click();
+  await page.locator("table tbody a").first().click();
+  const cell = page.getByRole("button", { name: "عرض المنشآت", exact: true });
+  await expect(cell).toHaveAttribute("aria-pressed", "false");
+  await cell.click();
+  await page.getByRole("button", { name: "حفظ الصلاحيات" }).click();
+  await expect(cell).toHaveAttribute("aria-pressed", "true");
+  await expect(cell).toHaveClass(/off-role/);
+  await cell.click();
+  await page.getByRole("button", { name: "حفظ الصلاحيات" }).click();
+  await expect(cell).toHaveClass(/^perm$/);
+});
