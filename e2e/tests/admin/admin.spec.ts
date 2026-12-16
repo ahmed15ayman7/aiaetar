@@ -190,7 +190,14 @@ test("the CEO finds a document waiting in the register, approves it with a 2FA c
 
   await expect(page.getByRole("heading", { name: "رابط التحقق" })).toBeVisible();
   await expect(page.locator("section", { hasText: "بيانات الوثيقة" })).toContainText("سارية");
-  await expect(page.locator("code")).toContainText("/verify/");
+  // The verify card holds three <code> blocks: the verify code, the serial and the full verify URL. Assert the URL
+  // block itself, and that its last segment is the code shown beside it, rather than "some code on the page".
+  const verifyCard = page.locator("section").filter({ has: page.getByRole("heading", { name: "رابط التحقق" }) });
+  const verifyUrl = verifyCard.locator("code").filter({ hasText: /^https?:\/\// });
+  const verifyCode = verifyCard.locator("code").filter({ hasText: /^[0-9A-Z]{10}$/ });
+  await expect(verifyUrl).toHaveCount(1);
+  await expect(verifyCode).toHaveCount(1);
+  await expect(verifyUrl).toHaveText(new RegExp(`^https?://\\S+/verify/${await verifyCode.innerText()}$`));
   await page.getByRole("link", { name: "سجل الوثيقة" }).click();
   await expect(page.getByText("اتعتمدت واتاحت")).toBeVisible();
 });
