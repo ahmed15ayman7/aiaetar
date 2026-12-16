@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cairo, IBM_Plex_Mono, Montserrat, Open_Sans } from "next/font/google";
+import { Amiri, Cairo, IBM_Plex_Mono, Montserrat, Open_Sans } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import { cookies } from "next/headers";
@@ -12,6 +12,8 @@ import "./globals.css";
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo" });
 const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-montserrat" });
 const openSans = Open_Sans({ subsets: ["latin"], variable: "--font-open-sans" });
+// The certificate's serif (design system "--f-cer").
+const amiri = Amiri({ subsets: ["arabic"], weight: ["400", "700"], variable: "--font-amiri" });
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono" });
 
 export const metadata: Metadata = {
@@ -27,7 +29,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       lang={locale}
       dir={direction(locale)}
       data-theme={isTheme(theme) ? theme : defaultTheme}
-      className={`${cairo.variable} ${montserrat.variable} ${openSans.variable} ${plexMono.variable}`}
+      className={`${cairo.variable} ${montserrat.variable} ${openSans.variable} ${plexMono.variable} ${amiri.variable}`}
     >
       <body className="min-h-screen antialiased">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>

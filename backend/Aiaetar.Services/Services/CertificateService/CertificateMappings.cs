@@ -122,6 +122,15 @@ public static class CertificateMappings
         ValidityMonths = t.ValidityMonths,
         Phase = t.Phase,
         IsActive = t.IsActive,
+        Wording = new CertificateWordingDto
+        {
+            Title = t.NameAr ?? t.Name,
+            TitleEn = t.Name,
+            Intro = t.Intro,
+            Lead = t.Lead,
+            Subject = t.Subject,
+            Tail = t.Tail,
+        },
         Fields = t.Fields.Select(key => new TemplateFieldDto
         {
             Key = key,

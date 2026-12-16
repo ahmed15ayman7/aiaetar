@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 
 using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.WebAPI.Helpers;
@@ -27,6 +28,57 @@ public class CertificateLifecycleTests
         code.Should().MatchRegex("^[0-9A-HJKMNP-TV-Z]{10}$");
         body["data"]!["verifyUrl"]!.GetValue<string>().Should().EndWith($"/verify/{code}");
         body["data"]!["status"]!.GetValue<string>().Should().Be("Issued");
+    }
+
+    [Fact]
+    public async Task Stats_count_an_approval_in_its_status_its_cairo_month_and_today()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (officer, _) = await SignInWithTwoFactorAsync(client, "certificates@dev.aiaetar.local");
+        var (ceo, _) = await client.LoginCeoAsync();
+        var id = await SubmittedQualificationAsync(client, officer);
+        var (_, before) = await client.SendAsync(HttpMethod.Get, $"{Certificates}/stats", token: ceo);
+
+        await client.SendAsync(HttpMethod.Post, $"{Certificates}/{id}/approve", new { twoFactorCode = CeoCode() }, ceo);
+        var (status, after) = await client.SendAsync(HttpMethod.Get, $"{Certificates}/stats", token: ceo);
+
+        int Issued(JsonNode b) => b["data"]!["byStatus"]!["Issued"]?.GetValue<int>() ?? 0;
+        int ThisYear(JsonNode b) => b["data"]!["issuedThisYear"]!.AsArray().Sum(x => x!.GetValue<int>());
+        status.Should().Be(HttpStatusCode.OK);
+        Issued(after).Should().Be(Issued(before) + 1);
+        ThisYear(after).Should().Be(ThisYear(before) + 1);
+        after["data"]!["issuedToday"]!.GetValue<int>().Should().Be(before["data"]!["issuedToday"]!.GetValue<int>() + 1);
+        after["data"]!["issuedLastYear"]!.AsArray().Should().HaveCount(12);
+    }
+
+    [Fact]
+    public async Task Templates_carry_the_arabic_wording_the_certificate_prints_in_any_language()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");
+
+        var (status, body) = await client.SendAsync(HttpMethod.Get, $"{Certificates}/templates", token: ceo);
+
+        status.Should().Be(HttpStatusCode.OK);
+        var trn = body["data"]!.AsArray().First(t => t!["typeCode"]!.GetValue<string>() == "TRN")!;
+        trn["name"]!.GetValue<string>().Should().Be("Training Completion Certificate");
+        trn["wording"]!["title"]!.GetValue<string>().Should().Be("شهادة إتمام برنامج تدريبي");
+        trn["wording"]!["subject"]!.GetValue<string>().Should().Be("{prog}");
+    }
+
+    [Fact]
+    public async Task Stats_need_the_certificates_view_permission()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (editor, _) = await client.LoginAsync("editor@dev.aiaetar.local");
+
+        var (status, _) = await client.SendAsync(HttpMethod.Get, $"{Certificates}/stats", token: editor);
+
+        status.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]

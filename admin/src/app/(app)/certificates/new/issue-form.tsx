@@ -6,10 +6,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 
+import { CertificatePreview } from "@/components/certificate-preview";
 import { Alert, Button, Card, Field, StatusBadge, buttonClass } from "@/components/ui";
 import { api, type ApiResult } from "@/lib/api";
 
-export type IssueTemplate = { code: string; typeCode: string; name: string; requiresEnrollment: boolean; fields: { key: string; label: string }[] };
+export type IssueTemplate = {
+  code: string; typeCode: string; name: string; requiresEnrollment: boolean; validityMonths?: number | null; fields: { key: string; label: string }[];
+  wording: { title: string; titleEn: string; intro?: string | null; lead?: string | null; subject?: string | null; tail?: string | null };
+};
 type Person = { id: string; fullName: string; idNumberMasked: string };
 type Enrollment = { id: string; cohortCode: string; programTitle: string; paymentStatus: string; status: string };
 
@@ -45,6 +49,9 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
       ]
     : [];
   const eligible = checks.every((c) => c.ok || !c.blocks);
+  // Fills the template's {placeholders} the way the PDF does (CertificateHtmlBuilder.Fill); unknown yet shows "—".
+  const known: Record<string, string | undefined> = { prog: enrollment?.programTitle, ...Object.fromEntries((template?.fields ?? []).map((f) => [f.key, values[`field.${f.key}`]])) };
+  const fill = (text?: string | null) => (text ?? "").replace(/\{(\w+)\}/g, (_, k: string) => known[k]?.trim() || "—");
 
   async function find(query: string) {
     if (!query.trim()) return;
@@ -231,15 +238,23 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
             <span>{t("preview")}</span>
             <StatusBadge status="Draft" label={t("previewDraft")} />
           </div>
-          <div className="flex aspect-[297/210] flex-col items-center justify-center gap-2 rounded-lg border-4 border-double border-gold bg-surface p-5 text-center shadow-card">
-            <span className="text-[13px] tracking-wide text-ink-muted">AIAETAR</span>
-            <b className="text-lg text-heading">{template?.name ?? "—"}</b>
-            <span className="text-[13px] text-ink-muted">{t("previewAwarded")}</span>
-            <b className="text-xl text-navy">{person?.fullName ?? "—"}</b>
-            {enrollment ? <span className="text-sm text-ink">{enrollment.programTitle}</span> : null}
-            {template?.fields.map((f) => values[`field.${f.key}`] ? <span key={f.key} className="text-sm text-ink">{values[`field.${f.key}`]}</span> : null)}
-            <bdi className="mt-1 font-mono text-[12px] text-ink-muted">{`${template?.code ?? ""}-${new Date().getFullYear()}-·····`}</bdi>
-          </div>
+          {template ? (
+            <CertificatePreview
+              status="draft"
+              eyebrow={`AIAETAR • ${template.wording.titleEn.toUpperCase()}`}
+              title={template.wording.title}
+              statement={fill(template.wording.intro)}
+              name={person?.fullName ?? "—"}
+              lines={[{ text: fill(template.wording.lead) }, { text: fill(template.wording.subject), strong: true }, { text: fill(template.wording.tail) }]}
+              cells={[
+                { label: "تاريخ الإصدار", value: "عند الاعتماد" },
+                { label: "الصلاحية", value: template.validityMonths ? `${template.validityMonths} شهر` : "دائمة" },
+              ]}
+              number={`${template.code}-${new Date().getFullYear()}-·····`}
+              issued="—"
+              signs={[["المفوض بالتوقيع", "المدير التنفيذي"], ["ختم المعهد", "AIAETAR"]]}
+            />
+          ) : null}
           <p className="muted small" style={{ margin: 0 }}>{t("previewNote")}</p>
         </aside>
       </div>

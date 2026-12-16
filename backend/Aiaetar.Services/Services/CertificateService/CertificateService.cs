@@ -15,6 +15,7 @@ using Aiaetar.Repository.Specifications.IdentitySpecifications;
 using Aiaetar.Repository.Specifications.Paginated;
 using Aiaetar.Repository.Specifications.PeopleSpecifications;
 using Aiaetar.Repository.Specifications.ProgramSpecifications;
+using Aiaetar.Repository.Specifications.VerificationSpecifications;
 using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
@@ -113,6 +114,25 @@ public class CertificateService(
     {
         var paging = new PaginationSpecification { PageIndex = pageIndex, PageSize = pageSize };
         return await PageAsync(CertificateWithSpecs.ApprovalQueue(paging), paging, Now);
+    }
+
+    public async Task<ServiceResult<CertificateStatsDto>> GetStatsAsync()
+    {
+        var today = CairoTime.FromUtc(Now);
+        var lastYearStart = CairoTime.ToUtc(new DateTime(today.Year - 1, 1, 1));
+        var monthStart = CairoTime.ToUtc(new DateTime(today.Year, today.Month, 1));
+        var stats = new CertificateStatsDto
+        {
+            ByStatus = (await unitOfWork.CountCertificatesByStatusAsync()).ToDictionary(x => x.Key.ToString(), x => x.Value),
+            VerificationsThisMonth = await unitOfWork.Repository<VerificationAttempt, Guid>()
+                .CountWithSpecAsync(new VerificationAttemptWithSpecs(new VerificationAttemptFilter(null, null, monthStart, null))),
+        };
+        foreach (var at in (await unitOfWork.ListCertificateIssueTimesAsync(lastYearStart)).Select(CairoTime.FromUtc))
+        {
+            (at.Year == today.Year ? stats.IssuedThisYear : stats.IssuedLastYear)[at.Month - 1]++;
+            if (at.Date == today.Date) stats.IssuedToday++;
+        }
+        return ServiceResult<CertificateStatsDto>.Ok(stats);
     }
 
     public async Task<ServiceResult<CertificateDetailsDto>> GetDetailsAsync(Guid id)

@@ -10,6 +10,7 @@ public interface ICertificateService
 
     Task<ServiceResult<PaginatedResultDto<CertificateProfileDto>>> GetAllAsync(CertificateQueryDto query);
     Task<ServiceResult<CertificateDetailsDto>> GetDetailsAsync(Guid id);
+    Task<ServiceResult<CertificateStatsDto>> GetStatsAsync();
 
     // "مستني اعتمادك": certificates with a version waiting for approval, oldest first.
     Task<ServiceResult<PaginatedResultDto<CertificateProfileDto>>> GetApprovalQueueAsync(int pageIndex, int pageSize);

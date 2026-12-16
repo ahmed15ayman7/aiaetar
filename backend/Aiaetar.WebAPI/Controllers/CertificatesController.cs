@@ -30,6 +30,13 @@ public class CertificatesController(ICertificateService certificateService, ICer
     public async Task<IActionResult> GetAll([FromQuery] CertificateQueryDto query) =>
         new ResultActionResult<PaginatedResultDto<CertificateProfileDto>>(await certificateService.GetAllAsync(query));
 
+    // The home dashboard: counts per state, monthly issuing (this year and last) and this month's public checks.
+    [HttpGet("stats")]
+    [Authorize(Policy = Permissions.CertificatesView)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetStats() =>
+        new ResultActionResult<CertificateStatsDto>(await certificateService.GetStatsAsync());
+
     // "مستني اعتمادك": oldest submission first.
     // The register as Excel, with the filters on screen. A POST because it carries a 2FA code.
     [HttpPost("export")]

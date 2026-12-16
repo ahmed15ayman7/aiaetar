@@ -242,7 +242,7 @@ test("the officer issues a document and corrects another, and the CEO approves b
   await page.waitForLoadState("networkidle"); // the form only works once React has hydrated it
   const staff: string = await page.evaluate(async () => (await (await fetch("/api/backend/people?role=Staff&pageSize=1")).json()).data.items[0].fullName);
   await page.getByRole("searchbox").fill(staff);
-  await page.getByRole("button", { name: "بحث" }).click();
+  await page.getByRole("button", { name: "بحث", exact: true }).click();
   await page.getByRole("button", { name: new RegExp(staff) }).first().click();
   await page.getByRole("combobox", { name: "نوع الوثيقة" }).selectOption("QLF");
   for (const field of await page.locator("input[name^='field.']").all()) await field.fill("Hotel Operations");
@@ -288,7 +288,7 @@ test("the officer issues a document and corrects another, and the CEO approves b
 
   // The home page counts what is waiting, and the transfers tab sends a receipt back with a reason.
   await ceo.goto("/");
-  await expect(ceo.getByRole("link", { name: "افتح قائمة الاعتماد" })).toBeVisible();
+  await expect(ceo.getByRole("link", { name: "افتح قائمة الاعتماد" }).first()).toBeVisible();
   await ceo.goto("/approvals?tab=pay");
   await ceo.waitForLoadState("networkidle");
   // The dev data seeds receipts, but earlier runs may have decided them all.

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 using Microsoft.Extensions.Caching.Distributed;
@@ -20,7 +22,13 @@ public class PermissionService(
     // Read on every authorized request, changed rarely; every write that changes it invalidates the key.
     private static readonly TimeSpan CacheLifetime = TimeSpan.FromMinutes(15);
 
-    public static string CacheKey(Guid userId) => $"aiaetar:permissions:user:{userId}";
+    // The key carries a fingerprint of the role templates, so a deploy that changes what a role grants never serves
+    // the previous build's cached sets.
+    private static readonly string TemplatesVersion = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+        string.Join('|', RoleTemplates.All.OrderBy(r => r.Name, StringComparer.Ordinal)
+            .Select(r => r.Name + ':' + string.Join(',', r.Permissions.Order(StringComparer.Ordinal)))))))[..12].ToLowerInvariant();
+
+    public static string CacheKey(Guid userId) => $"aiaetar:permissions:{TemplatesVersion}:user:{userId}";
 
     public async Task<IReadOnlySet<string>> GetEffectivePermissionsAsync(Guid userId, CancellationToken cancellationToken = default)
     {

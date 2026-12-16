@@ -280,7 +280,7 @@ th[aria-sort="ascending"] .ai-sort-mark, th[aria-sort="descending"] .ai-sort-mar
 /* Certificate (v5): the approved institute template. A4 landscape, container units, always on paper colors.
    Diagonal metallic bands at the corners, white card, gold metallic rule; Amiri for title and holder. */
 .ai-cert { --acc: #9a6c3a; --acc2: #c4854a; --frame: #0c2c59; --ink-c: #14233a; --mut-c: #4b5663; --paper: #fdfcf8;
-  --f-ar: var(--font-arabic); --f-cer: Amiri, "Traditional Arabic", "Times New Roman", serif; --f-mono: var(--font-mono);
+  --f-ar: var(--font-arabic); --f-cer: var(--font-amiri), Amiri, "Traditional Arabic", "Times New Roman", serif; --f-mono: var(--font-mono);
   container-type: inline-size; position: relative; width: 100%; aspect-ratio: 297 / 210; background: var(--paper); color: var(--ink-c); overflow: hidden;
   box-shadow: var(--shadow-dialog); border-radius: 3px; font-family: var(--f-ar); text-align: start; }
 .ai-cert-ornw, .ai-cert-orn { position: absolute; inset: 0; width: 100%; height: 100%; }

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
 using Aiaetar.Data.Contexts;
+using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
 using Aiaetar.Repository.Interfaces;
 
@@ -136,6 +137,13 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(x => x.Status, BulkIssueStatus.Running).SetProperty(x => x.UpdatedAt, now),
                 cancellationToken) == 1;
+
+    public Task<Dictionary<CertificateStatus, int>> CountCertificatesByStatusAsync(CancellationToken cancellationToken = default) =>
+        context.Set<Certificate>().GroupBy(c => c.Status).ToDictionaryAsync(g => g.Key, g => g.Count(), cancellationToken);
+
+    // shortcut: loads one timestamp per issued certificate since fromUtc; move to a per-day rollup table past ~100k a year.
+    public Task<List<DateTime>> ListCertificateIssueTimesAsync(DateTime fromUtc, CancellationToken cancellationToken = default) =>
+        context.Set<Certificate>().Where(c => c.IssuedAt >= fromUtc).Select(c => c.IssuedAt!.Value).ToListAsync(cancellationToken);
 
     public Task<bool> CanConnectAsync(CancellationToken cancellationToken = default) => context.Database.CanConnectAsync(cancellationToken);
 

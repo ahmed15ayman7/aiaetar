@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore.Storage;
 
+using Aiaetar.Data.Enums;
+
 namespace Aiaetar.Repository.Interfaces;
 
 public interface IUnitOfWork : IAsyncDisposable
@@ -47,6 +49,11 @@ public interface IUnitOfWork : IAsyncDisposable
 
     // Moves a confirmed bulk issue (or one interrupted before staleBefore) to Running, only if no other worker took it first.
     Task<bool> TryClaimBulkIssueAsync(Guid jobId, DateTime now, DateTime staleBefore, CancellationToken cancellationToken = default);
+
+    // The home dashboard: certificates per stored status in one grouped query, and the issue times since a moment
+    // (the caller groups them by Cairo month, which SQL can't do the same way on Postgres and SQLite).
+    Task<Dictionary<CertificateStatus, int>> CountCertificatesByStatusAsync(CancellationToken cancellationToken = default);
+    Task<List<DateTime>> ListCertificateIssueTimesAsync(DateTime fromUtc, CancellationToken cancellationToken = default);
 
     // For the readiness probe: can the database be reached right now.
     Task<bool> CanConnectAsync(CancellationToken cancellationToken = default);

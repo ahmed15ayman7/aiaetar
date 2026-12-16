@@ -89,12 +89,12 @@
     "facilities": "Facilities",
     "badges": "Badges",
     "documents": "Documents",
-    "journal": "Journal"
+    "journal": "Journal",
+    "notifications": "Notifications",
+    "waitingCount": "{count} awaiting your decision",
+    "nothingWaiting": "Nothing awaits your decision."
   },
   "home": {
-    "welcome": "Welcome, {name}",
-    "role": "Role: {role}",
-    "intro": "Choose a section from the menu.",
     "waitingDocs": "Documents and corrections",
     "waitingTransfers": "InstaPay transfers",
     "openQueue": "Open the approval queue",
@@ -110,6 +110,47 @@
       "facilities": "The register of facilities the institute works with and their qualification scope.",
       "journal": "Journal issues, articles and authors' submissions.",
       "users": "Accounts, roles, permissions and two-step verification."
+    },
+    "morning": "Good morning, {name}",
+    "evening": "Good evening, {name}",
+    "waitingIntro": "{count, plural, one {One document awaits your decision.} other {# documents await your decision.}}",
+    "nothingWaiting": "Nothing awaits your decision. All records are up to date.",
+    "issuedToday": "Issued today",
+    "checksMonth": "Checks this month",
+    "queueSub": "One-step final approval, oldest first",
+    "view": "View {name}",
+    "review": "Review",
+    "kpi": {
+      "issued": "Issued documents",
+      "issuedFoot": "{count} issued this year",
+      "waiting": "Awaiting approval",
+      "waitingFoot": "Documents and corrections in your queue",
+      "draftFoot": "Still being prepared or awaiting approval",
+      "checks": "Verification checks",
+      "checksFoot": "This month on the public verification page",
+      "revoked": "Revoked documents",
+      "revokedFoot": "and {count} suspended"
+    },
+    "chart": {
+      "title": "Monthly issuing",
+      "sub": "Documents issued each month against last year",
+      "label": "Documents issued per month this year against last year",
+      "range": "Range",
+      "months6": "6 months",
+      "months12": "12 months",
+      "table": "Table",
+      "month": "Month",
+      "keys": "Use the arrow keys to read each month",
+      "vsLastYear": "vs last year"
+    },
+    "donut": {
+      "title": "Document status",
+      "sub": "The whole register by state",
+      "unit": "documents",
+      "Issued": "Issued",
+      "Draft": "In preparation",
+      "Suspended": "Suspended",
+      "Revoked": "Revoked"
     }
   },
   "section": {
@@ -858,5 +899,15 @@
     "articlesLabel": "Articles",
     "submissionsLabel": "Submissions",
     "categoriesLabel": "Categories"
+  },
+  "search": {
+    "title": "Quick search",
+    "placeholder": "Search sections, documents or facilities",
+    "short": "Search",
+    "sections": "Sections",
+    "actions": "Actions",
+    "registers": "Search the registers",
+    "searchIn": "Search {section} for “{q}”",
+    "empty": "No results. Try a section name, or type a document number or name and pick a register."
   }
 }
