@@ -38,14 +38,14 @@ export function ExportButton({ filters }: { filters: { status?: string; template
   }
 
   return (
-    <div className="flex flex-col items-end gap-3">
+    <div style={{ position: "relative" }}>
       <Button variant="outline" aria-expanded={open} onClick={() => { setOpen(!open); setError(null); }}>
-        <Download size={16} aria-hidden />
+        <Download className="ai-icon" aria-hidden />
         {t("open")}
       </Button>
       {open ? (
-        <form onSubmit={run} className="flex w-full max-w-sm flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-card">
-          <p className="text-sm text-ink-muted">{t("note")}</p>
+        <form onSubmit={run} className="pop ai-card stack" style={{ gap: 14 }}>
+          <p className="muted small" style={{ margin: 0 }}>{t("note")}</p>
           <Field name="code" label={code("code")} required inputMode="numeric" autoComplete="one-time-code" maxLength={8} autoFocus />
           {error ? <Alert>{error}</Alert> : null}
           <Button type="submit" disabled={busy}>{busy ? common("loading") : t("run")}</Button>

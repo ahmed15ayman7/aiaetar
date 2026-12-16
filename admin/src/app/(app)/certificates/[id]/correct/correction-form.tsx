@@ -54,44 +54,44 @@ export function CorrectionForm({ id, current }: { id: string; current: Current }
 
   return (
     <Card>
-      <form onSubmit={submit} className="flex max-w-2xl flex-col gap-5">
+      <form onSubmit={submit} className="stack">
         <Alert tone="warning">{t("notice")}</Alert>
-        <h2 className="text-lg font-bold text-heading">{t("details")}</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <h2 className="card-h" style={{ margin: 0 }}>{t("details")}</h2>
+        <div className="form-grid">
           <Field name="holderNameAr" label={t("holderNameAr")} defaultValue={current.holderNameAr ?? ""} required maxLength={200} />
           <Field name="holderName" label={t("holderName")} defaultValue={current.holderName} required maxLength={200} dir="ltr" />
           <Field name="programTitleAr" label={t("programTitleAr")} defaultValue={current.programTitleAr ?? ""} maxLength={200} />
           <Field name="programTitle" label={t("programTitle")} defaultValue={current.programTitle ?? ""} maxLength={200} dir="ltr" />
           <Field name="hours" type="number" min={1} max={2000} label={t("hours")} defaultValue={current.hours ?? ""} />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="form-grid" style={{ gap: 12 }}>
             <Field name="startDate" type="date" label={t("startDate")} defaultValue={current.startDate ?? ""} />
             <Field name="endDate" type="date" label={t("endDate")} defaultValue={current.endDate ?? ""} />
           </div>
         </div>
 
-        <h2 className="text-lg font-bold text-heading">{t("reason")}</h2>
-        <div className="flex flex-wrap gap-2" role="radiogroup">
+        <h2 className="card-h" style={{ margin: 0 }}>{t("reason")}</h2>
+        <div className="ai-row" style={{ gap: 6 }} role="radiogroup">
           {REASONS.map((r) => (
-            <label key={r} className="cursor-pointer rounded-full border border-line-strong px-3 py-1 text-sm text-ink has-[:checked]:border-navy has-[:checked]:bg-navy has-[:checked]:text-on-navy">
+            <label key={r} className="chip inline-flex items-center has-[:checked]:border-gold has-[:checked]:bg-gold-pale has-[:checked]:text-navy">
               <input type="radio" name="reasonType" value={r} required className="sr-only" />
               {t(`reasonType.${r}`)}
             </label>
           ))}
         </div>
         <Field name="reason" label={t("reasonDetails")} required maxLength={900} />
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold text-ink">{t("document")}</span>
-          <input type="file" name="file" required accept=".jpg,.jpeg,.png,.pdf" className="text-sm" />
-          <span className="text-[13px] text-ink-muted">{t("documentHint")}</span>
+        <label className="ai-field">
+          <span className="ai-field-label">{t("document")}<span className="ai-req" aria-hidden>*</span></span>
+          <input type="file" name="file" required accept=".jpg,.jpeg,.png,.pdf" className="small" />
+          <span className="ai-field-hint">{t("documentHint")}</span>
         </label>
         <Field name="documentRef" label={t("documentRef")} maxLength={200} />
-        <label className="flex items-start gap-2 text-sm text-ink">
-          <input type="checkbox" required className="mt-1" />
+        <label className="ack">
+          <input type="checkbox" required />
           {t("ack")}
         </label>
 
         {error ? <Alert>{error}</Alert> : null}
-        <div className="flex justify-end gap-3">
+        <div className="panel-actions" style={{ marginTop: 0 }}>
           <Button type="button" variant="outline" onClick={() => router.back()}>{common("back")}</Button>
           <Button type="submit" disabled={busy}>{busy ? common("loading") : t("send")}</Button>
         </div>

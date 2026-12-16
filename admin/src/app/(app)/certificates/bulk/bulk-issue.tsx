@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 
-import { Alert, Button, Card, Field } from "@/components/ui";
+import { Alert, Button, Card, Field, buttonClass } from "@/components/ui";
 import { api } from "@/lib/api";
 
 export type CohortOption = { id: string; code: string; programTitle: string };
@@ -17,13 +17,7 @@ type Row = { rowNumber: number; fullName?: string | null; idNumberMasked?: strin
 type Job = Progress & { issuableRows: number; invalidRows: number; rows: Row[] };
 
 const BASE = "certificates/bulk-issues";
-const badge: Record<string, string> = {
-  Ready: "bg-valid-bg text-valid",
-  Succeeded: "bg-valid-bg text-valid",
-  Warning: "bg-gold-pale text-accent-ink",
-  Invalid: "bg-revoked-bg text-revoked",
-  Failed: "bg-revoked-bg text-revoked",
-};
+const badge: Record<string, string> = { Ready: "valid", Succeeded: "valid", Warning: "superseded", Invalid: "revoked", Failed: "revoked" };
 
 export function BulkIssue({ cohorts, templates }: { cohorts: CohortOption[]; templates: TemplateOption[] }) {
   const t = useTranslations("bulkIssue");
@@ -103,16 +97,11 @@ export function BulkIssue({ cohorts, templates }: { cohorts: CohortOption[]; tem
   const percent = live && job && job.issuableRows > 0 ? Math.round((live.processedRows / job.issuableRows) * 100) : 0;
 
   return (
-    <div className="flex flex-col gap-6">
-      <ol className="flex flex-wrap gap-2 text-sm" aria-label={t("steps")}>
+    <>
+      <ol className="steps-mini" aria-label={t("steps")} style={{ margin: 0, padding: 0, listStyle: "none" }}>
         {[t("stepUpload"), t("stepCheck"), t("stepIssue")].map((label, i) => (
-          <li
-            key={label}
-            aria-current={i === step ? "step" : undefined}
-            className={`rounded-full px-3 py-1 ${i < step ? "bg-valid-bg text-valid" : i === step ? "bg-navy text-on-navy" : "bg-surface-sunken text-ink-muted"}`}
-          >
-            {i < step ? "✓ " : ""}
-            {label}
+          <li key={label} aria-current={i === step ? "step" : undefined}>
+            <span className={i < step ? "done" : i === step ? "on" : undefined}>{i < step ? "✓ " : ""}{label}</span>
           </li>
         ))}
       </ol>
@@ -121,23 +110,23 @@ export function BulkIssue({ cohorts, templates }: { cohorts: CohortOption[]; tem
 
       {!job ? (
         <Card title={t("uploadTitle")}>
-          <form onSubmit={upload} className="flex flex-col gap-4">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold text-ink">{t("cohort")}</span>
-              <select name="cohortId" required className="h-11 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-ink">
+          <form onSubmit={upload} className="stack">
+            <label className="ai-field">
+              <span className="ai-field-label">{t("cohort")}</span>
+              <select name="cohortId" required className="ai-select">
                 {cohorts.map((c) => (
                   <option key={c.id} value={c.id}>{`${c.programTitle} · ${c.code}`}</option>
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold text-ink">{t("template")}</span>
+            <label className="ai-field">
+              <span className="ai-field-label">{t("template")}</span>
               <select
                 name="templateCode"
                 required
                 value={templateCode}
                 onChange={(e) => setTemplateCode(e.target.value)}
-                className="h-11 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-ink"
+                className="ai-select"
               >
                 {templates.map((x) => (
                   <option key={x.typeCode} value={x.typeCode}>{x.name}</option>
@@ -145,15 +134,15 @@ export function BulkIssue({ cohorts, templates }: { cohorts: CohortOption[]; tem
               </select>
             </label>
             {template?.fields.map((f) => <Field key={f.key} name={`Fields[${f.key}]`} label={f.label} required maxLength={500} />)}
-            <label className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-line-strong bg-surface-sunken p-8 text-center">
-              <Upload aria-hidden className="text-accent-ink" />
-              <span className="font-semibold text-ink">{t("chooseFile")}</span>
-              <span className="text-[13px] text-ink-muted">{t("columns")}</span>
-              <input type="file" name="file" required accept=".xlsx" className="text-sm" />
+            <label className="drop">
+              <span className="ic"><Upload className="ai-icon" aria-hidden /></span>
+              <b>{t("chooseFile")}</b>
+              <span className="muted small">{t("columns")}</span>
+              <input type="file" name="file" required accept=".xlsx" className="small" />
             </label>
-            <div className="flex flex-wrap justify-end gap-3">
-              <a href={`/api/backend/${BASE}/template`} download className="inline-flex h-11 items-center gap-2 rounded-lg border border-line-strong px-5 text-sm font-semibold text-ink hover:bg-surface-sunken">
-                <Download size={16} aria-hidden />
+            <div className="panel-actions" style={{ marginTop: 0 }}>
+              <a href={`/api/backend/${BASE}/template`} download className={buttonClass("outline")}>
+                <Download className="ai-icon" aria-hidden />
                 {t("downloadTemplate")}
               </a>
               <Button type="submit" disabled={busy || cohorts.length === 0 || templates.length === 0}>
@@ -164,42 +153,42 @@ export function BulkIssue({ cohorts, templates }: { cohorts: CohortOption[]; tem
         </Card>
       ) : (
         <Card title={t("rowsTitle")}>
-          <div className="flex flex-col gap-4">
+          <div className="stack">
             {running ? (
-              <div className="flex flex-col gap-2" role="status">
-                <div className="h-3 overflow-hidden rounded-full bg-surface-sunken" aria-hidden>
-                  <div className="h-full bg-gold transition-all" style={{ width: `${percent}%` }} />
+              <div className="stack" style={{ gap: 8 }} role="status">
+                <div className="meter gold" aria-hidden>
+                  <i style={{ width: `${percent}%` }} />
                 </div>
-                <p className="text-sm text-ink-muted">{t("issuing", { done: live?.processedRows ?? 0, total: job.issuableRows })}</p>
+                <p className="muted small" style={{ margin: 0 }}>{t("issuing", { done: live?.processedRows ?? 0, total: job.issuableRows })}</p>
               </div>
             ) : job.status === "Completed" ? (
               <Alert tone="success">{t("done", { issued: job.succeededRows, failed: job.failedRows })}</Alert>
             ) : (
-              <p className={`rounded-md px-3 py-2 text-sm ${job.issuableRows > 0 ? "bg-gold-pale text-accent-ink" : "bg-revoked-bg text-revoked"}`}>
+              <p className={`notice ${job.issuableRows > 0 ? "warn" : "bad"}`} style={{ margin: 0 }}>
                 {t("summary", { ready: job.issuableRows, invalid: job.invalidRows })}
               </p>
             )}
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="text-start text-ink-muted">
+            <div className="ai-table"><div className="ai-table-scroll">
+              <table>
+                <thead>
                   <tr>
-                    <th className="px-2 py-2 text-start font-semibold">{t("row")}</th>
-                    <th className="px-2 py-2 text-start font-semibold">{t("name")}</th>
-                    <th className="px-2 py-2 text-start font-semibold">{t("idNumber")}</th>
-                    <th className="px-2 py-2 text-start font-semibold">{t("check")}</th>
+                    <th>{t("row")}</th>
+                    <th>{t("name")}</th>
+                    <th>{t("idNumber")}</th>
+                    <th>{t("check")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {job.rows.map((r) => (
-                    <tr key={r.rowNumber} className="border-t border-line align-top">
-                      <td className="px-2 py-2 font-mono">{r.rowNumber}</td>
-                      <td className="px-2 py-2">{r.fullName ?? "—"}</td>
-                      <td className="px-2 py-2 font-mono" dir="ltr">{r.idNumberMasked ?? "—"}</td>
-                      <td className="px-2 py-2">
-                        <span className={`rounded-full px-2 py-0.5 text-[13px] font-semibold ${badge[r.status] ?? ""}`}>{t(`status.${r.status}`)}</span>
+                    <tr key={r.rowNumber}>
+                      <td className="ai-mono">{r.rowNumber}</td>
+                      <td>{r.fullName ?? "—"}</td>
+                      <td className="ai-mono" dir="ltr">{r.idNumberMasked ?? "—"}</td>
+                      <td>
+                        <span className={`ai-badge ai-badge-${badge[r.status] ?? "draft"}`}>{t(`status.${r.status}`)}</span>
                         {r.problems.length > 0 ? (
-                          <ul className="mt-1 text-[13px] text-ink-muted">
+                          <ul className="muted small" style={{ margin: "4px 0 0", paddingInlineStart: 18 }}>
                             {r.problems.map((p) => <li key={p}>{p}</li>)}
                           </ul>
                         ) : null}
@@ -208,17 +197,17 @@ export function BulkIssue({ cohorts, templates }: { cohorts: CohortOption[]; tem
                   ))}
                 </tbody>
               </table>
-            </div>
+            </div></div>
 
             {job.status === "Validated" ? (
               <>
                 {job.issuableRows > 0 ? (
-                  <label className="flex items-start gap-2 text-sm text-ink">
-                    <input type="checkbox" checked={eligible} onChange={(e) => setEligible(e.target.checked)} className="mt-1" />
+                  <label className="ack">
+                    <input type="checkbox" checked={eligible} onChange={(e) => setEligible(e.target.checked)} />
                     {t("eligibility")}
                   </label>
                 ) : null}
-                <div className="flex flex-wrap justify-end gap-3">
+                <div className="panel-actions" style={{ marginTop: 0 }}>
                   <Button variant="outline" onClick={reset}>{t("another")}</Button>
                   {job.issuableRows > 0 ? (
                     <Button onClick={confirm} disabled={busy || !eligible}>{t("issue", { count: job.issuableRows })}</Button>
@@ -226,15 +215,15 @@ export function BulkIssue({ cohorts, templates }: { cohorts: CohortOption[]; tem
                 </div>
               </>
             ) : job.status === "Completed" ? (
-              <div className="flex flex-wrap justify-end gap-3">
+              <div className="panel-actions" style={{ marginTop: 0 }}>
                 {job.failedRows + job.invalidRows > 0 ? (
-                  <a href={`/api/backend/${BASE}/${job.id}/errors`} className="inline-flex h-11 items-center gap-2 rounded-lg border border-line-strong px-5 text-sm font-semibold text-ink hover:bg-surface-sunken">
-                    <Download size={16} aria-hidden />
+                  <a href={`/api/backend/${BASE}/${job.id}/errors`} className={buttonClass("outline")}>
+                    <Download className="ai-icon" aria-hidden />
                     {t("errorReport")}
                   </a>
                 ) : null}
                 <Button variant="outline" onClick={reset}>{t("another")}</Button>
-                <Link href="/certificates" className="inline-flex h-11 items-center rounded-lg bg-navy px-5 text-sm font-semibold text-on-navy hover:bg-navy-light">
+                <Link href="/certificates" className={buttonClass("navy")}>
                   {t("toCertificates")}
                 </Link>
               </div>
@@ -242,6 +231,6 @@ export function BulkIssue({ cohorts, templates }: { cohorts: CohortOption[]; tem
           </div>
         </Card>
       )}
-    </div>
+    </>
   );
 }

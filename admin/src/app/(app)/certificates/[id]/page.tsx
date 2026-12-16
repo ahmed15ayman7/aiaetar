@@ -1,10 +1,10 @@
-import { QrCode } from "lucide-react";
+import { Award, Ban, Download, FileText, QrCode, RefreshCw, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import QRCode from "qrcode";
 
-import { Alert, Card, StatusBadge, buttonClass } from "@/components/ui";
+import { Alert, Card, PageHead, StatusBadge, buttonClass } from "@/components/ui";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { CertificateActions } from "./certificate-actions";
@@ -44,43 +44,38 @@ export default async function CertificatePage({ params, searchParams }: { params
   const qr = c.verifyUrl ? await QRCode.toDataURL(c.verifyUrl, { margin: 1, width: 180, color: { dark: "#0c2c59" } }) : null;
   const can = (p: string) => me.permissions.includes(p);
 
+  // The prototype's timeline marks (ds "Timeline"): issue gold, revoke red, a correction as a replacement, the rest neutral.
+  const mark = (type: string) =>
+    ({ Approved: ["issue", Award], Revoked: ["revoke", Ban], Suspended: ["revoke", Ban], CorrectionDrafted: ["replace", RefreshCw], Returned: ["revoke", Undo2] } as const)[type] ?? (["edit", FileText] as const);
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm text-ink-muted">
-            <Link href="/certificates" className="hover:underline">{nav("certificates")}</Link> / <bdi className="font-mono">{c.serial ?? "—"}</bdi>
-          </p>
-          <h1 className="text-[30px] font-bold leading-[42px] text-heading">{`${c.templateName} · ${shown.holderName}`}</h1>
-        </div>
-        <div className="flex flex-wrap justify-end gap-3">
-          {can("certificates.draft") && c.status === "Issued" && !pending ? (
-            <Link href={`/certificates/${c.id}/correct`} className={buttonClass("outline")}>{correction("open", { version: c.currentVersion + 1 })}</Link>
-          ) : null}
-          <CertificateActions
-            id={c.id}
-            status={c.status}
-            pendingVersion={pending?.number ?? null}
-            can={{ draft: can("certificates.draft"), approve: can("certificates.approve"), revoke: can("certificates.revoke") }}
-          />
-        </div>
-      </div>
+    <>
+      <PageHead
+        title={`${c.templateName} · ${shown.holderName}`}
+        sub={<bdi className="ai-mono">{c.serial ?? "—"}</bdi>}
+        crumbs={[[nav("home"), "/"], [nav("certificates"), "/certificates"], [c.serial ?? shown.holderName]]}
+      >
+        {can("certificates.draft") && c.status === "Issued" && !pending ? (
+          <Link href={`/certificates/${c.id}/correct`} className={buttonClass("outline")}>{correction("open", { version: c.currentVersion + 1 })}</Link>
+        ) : null}
+        <CertificateActions
+          id={c.id}
+          status={c.status}
+          pendingVersion={pending?.number ?? null}
+          can={{ draft: can("certificates.draft"), approve: can("certificates.approve"), revoke: can("certificates.revoke") }}
+        />
+      </PageHead>
 
       {correcting ? <Alert tone="warning">{t("correctionPending", { version: pending.number, current: c.currentVersion })}</Alert> : null}
       {c.status === "PendingApproval" && !can("certificates.approve") ? <Alert tone="info">{t("awaiting")}</Alert> : null}
       {c.status === "Returned" ? <Alert>{t("returned", { reason: lastReturned?.returnReason ?? "—" })}</Alert> : null}
       {c.status === "Suspended" ? <Alert tone="warning">{t("suspendedSince", { date: day(c.suspendedAt) })}</Alert> : null}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex flex-col gap-4">
-          <nav aria-label={t("view")} className="flex gap-2 text-sm">
+      <div className="grid-2">
+        <div className="stack">
+          <nav aria-label={t("view")} className="tabs">
             {TABS.map((x) => (
-              <Link
-                key={x}
-                href={x === "preview" ? `/certificates/${c.id}` : `/certificates/${c.id}?tab=${x}`}
-                aria-current={tab === x ? "page" : undefined}
-                className={`rounded-full px-3 py-1 ${tab === x ? "bg-navy text-on-navy" : "bg-surface-sunken text-ink hover:bg-line"}`}
-              >
+              <Link key={x} href={x === "preview" ? `/certificates/${c.id}` : `/certificates/${c.id}?tab=${x}`} aria-current={tab === x ? "page" : undefined} className="tab">
                 {t(x)}
               </Link>
             ))}
@@ -89,67 +84,71 @@ export default async function CertificatePage({ params, searchParams }: { params
           {tab === "preview" ? (
             <Card>
               {shown.pdfStatus === "Rendered" ? (
-                <div className="flex flex-col gap-3">
-                  <iframe title={c.serial ?? c.templateName} src={`/api/backend/certificates/${c.id}/pdf`} className="aspect-[297/210] w-full rounded-md border border-line" />
-                  <a href={`/api/backend/certificates/${c.id}/pdf`} download className={`${buttonClass("outline")} self-end`}>{t("pdf")}</a>
-                </div>
+                <>
+                  <div className="stage-bar">
+                    <span className="muted small">{t("preview")}</span>
+                    <a href={`/api/backend/certificates/${c.id}/pdf`} download className={buttonClass("outline", "sm")}><Download className="ai-icon" aria-hidden />{t("pdf")}</a>
+                  </div>
+                  <div className="cert-stage">
+                    <iframe title={c.serial ?? c.templateName} src={`/api/backend/certificates/${c.id}/pdf`} style={{ display: "block", width: "100%", aspectRatio: "297 / 210", border: 0 }} />
+                  </div>
+                </>
               ) : (
-                <div className="flex flex-col gap-3">
-                  <p className="text-ink-muted">{t(shown.pdfStatus === "Failed" ? "pdfFailed" : shown.pdfStatus === "Pending" ? "pdfPending" : "pdfNone")}</p>
+                <div className="stack">
+                  <p className="muted" style={{ margin: 0 }}>{t(shown.pdfStatus === "Failed" ? "pdfFailed" : shown.pdfStatus === "Pending" ? "pdfPending" : "pdfNone")}</p>
                   {shown.pdfStatus === "Failed" && can("certificates.approve") ? <RetryPdf id={c.id} /> : null}
                 </div>
               )}
             </Card>
           ) : tab === "versions" ? (
             <Card title={t("versions")}>
-              <ul className="flex flex-col divide-y divide-line">
+              <div>
                 {[...c.versions].reverse().map((v) => (
-                  <li key={v.number} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                    <div className="flex flex-col gap-1">
-                      <span className="flex items-center gap-2">
-                        <b className="font-mono">v{v.number}</b>
+                  <div key={v.number} className="list-row">
+                    <div style={{ display: "grid", gap: 2 }}>
+                      <span className="ai-row">
+                        <b className="ai-mono">v{v.number}</b>
                         <StatusBadge status={v.state} label={v.number === c.currentVersion && v.state === "Approved" ? t("current") : list(`status.${v.state}`)} />
                       </span>
-                      <span className="text-[13px] text-ink-muted">
-                        <bdi className="font-mono">{day(v.decidedAt ?? v.preparedAt)}</bdi>
+                      <span className="muted small">
+                        <bdi className="ai-mono">{day(v.decidedAt ?? v.preparedAt)}</bdi>
                         {v.correctionReason ? ` · ${v.correctionReason}` : ""}
                       </span>
                     </div>
-                    {v.pdfSha256 ? <span className="font-mono text-[13px] text-ink-muted" dir="ltr">SHA-256 {v.pdfSha256.slice(0, 4)}…{v.pdfSha256.slice(-4)}</span> : null}
-                  </li>
+                    {v.pdfSha256 ? <span className="ai-mono muted small" dir="ltr">SHA-256 {v.pdfSha256.slice(0, 4)}…{v.pdfSha256.slice(-4)}</span> : null}
+                  </div>
                 ))}
-              </ul>
-              <p className="mt-3 text-[13px] text-ink-muted">{t("versionsNote")}</p>
+              </div>
+              <p className="muted small" style={{ margin: "12px 0 0" }}>{t("versionsNote")}</p>
             </Card>
           ) : (
             <Card title={t("history")}>
-              <ol className="flex flex-col gap-4 border-s-2 border-line ps-4">
-                {[...c.events].reverse().map((e, i) => (
-                  <li key={i} className="flex flex-col gap-0.5">
-                    <span className="font-semibold text-ink">
-                      {t(`event.${e.type}`)}
-                      {e.versionNumber ? <span className="font-mono text-ink-muted"> · v{e.versionNumber}</span> : null}
-                    </span>
-                    <bdi className="font-mono text-[13px] text-ink-muted">{e.at.slice(0, 16).replace("T", " ")}</bdi>
-                    {e.reason || e.note ? (
-                      <span className="text-sm text-ink-muted">
-                        {[e.reason && t.has(`reason.${e.reason}`) ? t(`reason.${e.reason}`) : e.reason, e.note].filter(Boolean).join(" · ")}
-                      </span>
-                    ) : null}
-                  </li>
-                ))}
+              <ol className="ai-timeline">
+                {[...c.events].reverse().map((e, i) => {
+                  const [kind, Icon] = mark(e.type);
+                  return (
+                    <li key={i} className={`ai-tl-item ai-tl-${kind}`}>
+                      <span className="ai-tl-dot"><Icon className="ai-icon" aria-hidden /></span>
+                      <div>
+                        <div className="ai-tl-head">
+                          <b>{t(`event.${e.type}`)}{e.versionNumber ? <span className="ai-mono muted"> · v{e.versionNumber}</span> : null}</b>
+                          <time className="ai-mono">{e.at.slice(0, 16).replace("T", " ")}</time>
+                        </div>
+                        {e.reason || e.note ? (
+                          <p className="ai-tl-note">{[e.reason && t.has(`reason.${e.reason}`) ? t(`reason.${e.reason}`) : e.reason, e.note].filter(Boolean).join(" · ")}</p>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
               </ol>
             </Card>
           )}
         </div>
 
-        <div className="flex flex-col gap-4">
-          <Card>
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <h2 className="text-[22px] font-bold leading-8 text-heading">{t("details")}</h2>
-              <StatusBadge status={c.status} label={list(`status.${c.status}`)} />
-            </div>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        <div className="stack">
+          <Card title={t("details")} extra={<StatusBadge status={c.status} label={list(`status.${c.status}`)} />}>
+            <dl className="kv">
               {([
                 [list("serial"), c.serial ?? "—", true],
                 [t("template"), `${c.templateCode} · ${c.templateName}`],
@@ -165,9 +164,9 @@ export default async function CertificatePage({ params, searchParams }: { params
               ] as ([string, string, boolean?] | null)[])
                 .filter((x): x is [string, string, boolean?] => x !== null)
                 .map(([k, v, mono]) => (
-                  <div key={k} className="contents">
-                    <dt className="text-ink-muted">{k}</dt>
-                    <dd className={mono ? "font-mono" : ""}>{v}</dd>
+                  <div key={k} style={{ display: "contents" }}>
+                    <dt>{k}</dt>
+                    <dd className={mono ? "ai-mono" : undefined}>{v}</dd>
                   </div>
                 ))}
             </dl>
@@ -175,12 +174,12 @@ export default async function CertificatePage({ params, searchParams }: { params
 
           {c.verifyUrl && qr ? (
             <Card title={t("verifyTitle")}>
-              <div className="flex flex-col items-center gap-3">
+              <div className="stack" style={{ justifyItems: "center" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- a generated data URL, nothing to optimise */}
                 <img src={qr} alt={c.verifyUrl} width={180} height={180} />
-                <code className="w-full break-all rounded-md bg-surface-sunken px-3 py-2 text-[13px]" dir="ltr">{c.verifyUrl}</code>
+                <div className="copy-row" style={{ width: "100%" }}><code>{c.verifyUrl}</code></div>
                 <a href={c.verifyUrl} target="_blank" rel="noreferrer" className={buttonClass("navy")}>
-                  <QrCode size={16} aria-hidden />
+                  <QrCode className="ai-icon" aria-hidden />
                   {t("openVerify")}
                 </a>
               </div>
@@ -188,6 +187,6 @@ export default async function CertificatePage({ params, searchParams }: { params
           ) : null}
         </div>
       </div>
-    </div>
+    </>
   );
 }

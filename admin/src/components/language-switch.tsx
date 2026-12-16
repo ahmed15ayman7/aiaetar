@@ -7,23 +7,24 @@ import { useTransition } from "react";
 
 import { setLocale } from "@/i18n/actions";
 
+// The prototype's "LangBtn": the icon and the other language's short mark ("EN" or "ع").
 export function LanguageSwitch({ tone = "light" }: { tone?: "light" | "navy" }) {
   const t = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const colors = tone === "navy" ? "text-on-navy-muted hover:text-on-navy" : "text-ink-muted hover:text-ink";
 
   return (
     <button
       type="button"
       aria-label={t("languageLabel")}
+      title={t("language")}
       disabled={pending}
       onClick={() => startTransition(async () => { await setLocale(locale === "ar" ? "en" : "ar"); router.refresh(); })}
-      className={`inline-flex items-center gap-2 rounded-sm px-2 py-1 text-sm ${colors}`}
+      className={`hbtn${tone === "navy" ? " dark" : ""}`}
     >
-      <Languages size={16} aria-hidden />
-      {t("language")}
+      <Languages className="ai-icon" aria-hidden />
+      <span className="hbtn-t">{locale === "ar" ? "EN" : "ع"}</span>
     </button>
   );
 }

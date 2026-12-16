@@ -2,7 +2,15 @@
   "app": {
     "name": "AIAETAR",
     "institute": "American Institute of Applied Education for Tourism & Administrative Research",
-    "console": "Dashboard"
+    "console": "Dashboard",
+    "tag": "Central control panel",
+    "platform": "Qualification and e-certificate platform",
+    "staffOnly": "AIAETAR control panel for authorized staff.",
+    "pitch": {
+      "documents": "Documents with a unique number, verification code and QR",
+      "record": "A record never erased: revocations and replacements are kept",
+      "permissions": "Permissions set per user, and a 2FA code for sensitive actions"
+    }
   },
   "common": {
     "submit": "Continue",
@@ -11,7 +19,13 @@
     "error": "Something went wrong. Please try again.",
     "loading": "Loading…",
     "language": "العربية",
-    "languageLabel": "Switch language"
+    "languageLabel": "Switch language",
+    "breadcrumb": "Breadcrumb",
+    "showing": "Showing <range></range> of <total></total>",
+    "pages": "Pages",
+    "prevPage": "Previous page",
+    "nextPage": "Next page",
+    "search": "Search"
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -66,7 +80,8 @@
     "users": "Users & permissions",
     "settings": "Settings",
     "sections": "Sections",
-    "account": "Account"
+    "account": "Account",
+    "menu": "Menu"
   },
   "home": {
     "welcome": "Welcome, {name}",
@@ -74,7 +89,16 @@
     "intro": "Choose a section from the menu.",
     "waitingDocs": "Documents and corrections",
     "waitingTransfers": "InstaPay transfers",
-    "openQueue": "Open the approval queue"
+    "openQueue": "Open the approval queue",
+    "about": {
+      "approvals": "Documents, corrections and payment transfers waiting for your decision.",
+      "certificates": "The document register: issue, approve, correct, suspend and revoke.",
+      "individuals": "The register of actually enrolled trainees (F05), their data and programmes.",
+      "programs": "The training programmes register (F10): diplomas, courses and online programmes.",
+      "quality": "Internal audit, gap analysis and nonconformity reports.",
+      "audit": "Every action in the system: who did it, when and from where.",
+      "users": "Accounts, roles, permissions and two-step verification."
+    }
   },
   "section": {
     "comingNext": "This section is being built in the next stage of the dashboard."
@@ -373,5 +397,9 @@
       "scheduled": "Scheduled",
       "noDelegates": "No user with 2FA on can be delegated."
     }
+  },
+  "notFound": {
+    "title": "This page isn't open to your role, or doesn't exist",
+    "body": "Go back home and pick a section from the menu."
   }
 }

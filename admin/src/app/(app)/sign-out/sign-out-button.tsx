@@ -14,11 +14,11 @@ export function SignOutButton() {
   const [busy, setBusy] = useState(false);
 
   return (
-    <div className="flex gap-2">
-      <Button variant="navy" disabled={busy} onClick={async () => { setBusy(true); await api.session("logout"); router.replace("/login"); router.refresh(); }}>
+    <div className="lo-actions">
+      <Button variant="danger" disabled={busy} onClick={async () => { setBusy(true); await api.session("logout"); router.replace("/login"); router.refresh(); }}>
         {t("signOut")}
       </Button>
-      <Button variant="outline" onClick={() => router.back()}>{common("cancel")}</Button>
+      <Button variant="ghost" onClick={() => router.back()}>{common("cancel")}</Button>
     </div>
   );
 }

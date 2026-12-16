@@ -24,7 +24,7 @@ export function RetryPdf({ id }: { id: string }) {
   }
 
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className="stack" style={{ justifyItems: "start", gap: 8 }}>
       <Button variant="outline" disabled={busy} onClick={() => void retry()}>{busy ? common("loading") : t("pdfRetry")}</Button>
       {error ? <Alert>{error}</Alert> : null}
     </div>

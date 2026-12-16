@@ -1,42 +1,45 @@
 @import "tailwindcss";
+/* The prototype's CSS, in a layer below the utilities so a Tailwind class still wins where both apply. */
+@import "./prototype.css" layer(components);
 
-/* The AIAETAR design system's dashboard (light) theme: docs/design/design-system/tokens.json. */
-@theme {
-  --color-navy: #0c2c59;
-  --color-navy-mid: #0f2852;
-  --color-navy-light: #153668;
-  --color-gold: #c4854a;
-  --color-gold-light: #ebd190;
-  --color-gold-pale: #f5e6b8;
-  --color-bg: #f7f9fb;
-  --color-surface: #ffffff;
-  --color-surface-sunken: #eef3f8;
-  --color-line: #d9e1ea;
-  --color-line-strong: #7d8ca1;
-  --color-ink: #14233a;
-  --color-ink-muted: #5a6470;
-  --color-heading: #0c2c59;
-  --color-on-navy: #ffffff;
-  --color-on-navy-muted: #b9c6d9;
-  --color-accent: #c4854a;
-  --color-accent-hover: #b98251;
-  --color-on-accent: #0c1a33;
-  --color-accent-ink: #8a5a2b;
-  --color-focus-ring: #0c2c59;
-  --color-revoked: #963c3c;
-  --color-revoked-bg: #f6e3e3;
-  --color-valid: #1f6b47;
-  --color-valid-bg: #e3f1e9;
-  --color-pending: #355a90;
-  --color-pending-bg: #e5ecf6;
-  --color-suspended: #8a4410;
-  --color-suspended-bg: #fbe9da;
-  --color-expired: #5b5470;
-  --color-expired-bg: #ece9f3;
-  --color-draft: #5a6470;
-  --color-draft-bg: #eceff3;
-  --color-superseded: #82570f;
-  --color-superseded-bg: #f7eedb;
+/* Tailwind names for the prototype's tokens (prototype.css defines them, light and dark). */
+@theme inline {
+  --color-navy: var(--brand-navy);
+  --color-navy-mid: var(--brand-navy-mid);
+  --color-navy-light: var(--brand-navy-light);
+  --color-midnight: var(--brand-midnight);
+  --color-gold: var(--brand-gold);
+  --color-gold-light: var(--brand-gold-light);
+  --color-gold-pale: var(--brand-gold-pale);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-heading: var(--heading);
+  --color-on-navy: var(--on-navy);
+  --color-on-navy-muted: var(--on-navy-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-focus-ring: var(--focus-ring);
+  --color-revoked: var(--status-revoked);
+  --color-revoked-bg: var(--status-revoked-bg);
+  --color-valid: var(--status-valid);
+  --color-valid-bg: var(--status-valid-bg);
+  --color-pending: var(--status-pending);
+  --color-pending-bg: var(--status-pending-bg);
+  --color-suspended: var(--status-suspended);
+  --color-suspended-bg: var(--status-suspended-bg);
+  --color-expired: var(--status-expired);
+  --color-expired-bg: var(--status-expired-bg);
+  --color-draft: var(--status-draft);
+  --color-draft-bg: var(--status-draft-bg);
+  --color-superseded: var(--status-superseded);
+  --color-superseded-bg: var(--status-superseded-bg);
 
   --font-arabic: var(--font-cairo), "Segoe UI", Tahoma, sans-serif;
   --font-heading: var(--font-montserrat), "Segoe UI", Arial, sans-serif;
@@ -48,25 +51,21 @@
   --radius-lg: 10px;
   --radius-xl: 14px;
 
-  --shadow-card: 0 1px 2px rgba(12, 44, 89, 0.06), 0 4px 14px rgba(12, 44, 89, 0.06);
-  --shadow-dialog: 0 18px 48px rgba(6, 24, 58, 0.22);
+  --shadow-card: var(--shadow-card);
+  --shadow-dialog: var(--shadow-dialog);
 }
 
-html {
-  background: var(--color-bg);
-  color: var(--color-ink);
-}
-
-/* Arabic in Cairo; English body in Open Sans, headings in Montserrat (design system "Type"). */
-html[lang="ar"] body { font-family: var(--font-arabic); }
+/* Arabic in Cairo; English body in Open Sans, headings in Montserrat (as the prototype's #app[dir]). */
 html[lang="en"] body { font-family: var(--font-body); }
-html[lang="en"] :is(h1, h2, h3) { font-family: var(--font-heading); }
+html[lang="en"] :is(h1, h2, h3, .card-h) { font-family: var(--font-heading); }
 
 :focus-visible {
-  outline: 2px solid var(--color-focus-ring);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
-}
+/* The dashboard moves between pages and filters by URL where the prototype uses buttons: the same looks on those links. */
+.ai-pager a, .ai-pager [aria-disabled="true"] { min-width: 30px; height: 30px; padding-inline: 4px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 500 13px var(--font-mono); display: grid; place-items: center; }
+.ai-pager a[aria-current="page"] { background: var(--brand-navy); color: var(--on-navy); border-color: var(--brand-navy); }
+.ai-pager [aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.tab[aria-current="page"] { background: var(--brand-navy); color: var(--on-navy); border-color: var(--brand-navy); }

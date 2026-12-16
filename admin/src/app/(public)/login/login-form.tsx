@@ -46,15 +46,15 @@ export function LoginForm({ next }: { next: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form onSubmit={submit} className="stack" style={{ gap: 18 }}>
       {error ? <Alert>{error}</Alert> : null}
       {challenge ? (
         <>
-          <p className="text-sm text-ink-muted">{t("twoFactorHint")}</p>
+          <p className="notice" style={{ margin: 0 }}>{t("twoFactorHint")}</p>
           <Field key={recovery ? "recovery" : "code"} name="code" label={recovery ? t("recoveryCode") : t("code")} required autoFocus
             autoComplete="one-time-code" inputMode={recovery ? "text" : "numeric"} dir="ltr" />
-          <Button type="submit" disabled={busy}>{t("verify")}</Button>
-          <button type="button" onClick={() => setRecovery(!recovery)} className="text-sm text-accent-ink underline">
+          <Button type="submit" disabled={busy}>{busy ? <span className="spinner" aria-hidden /> : null}{t("verify")}</Button>
+          <button type="button" onClick={() => setRecovery(!recovery)} className="ai-btn ai-btn-ghost">
             {recovery ? t("useCode") : t("useRecovery")}
           </button>
         </>
@@ -62,11 +62,11 @@ export function LoginForm({ next }: { next: string }) {
         <>
           <Field name="email" type="email" label={t("email")} required autoFocus autoComplete="username" dir="ltr" />
           <Field name="password" type="password" label={t("password")} required autoComplete="current-password" dir="ltr" />
-          <label className="flex items-center gap-2 text-sm text-ink">
-            <input type="checkbox" name="rememberMe" className="size-4 accent-navy" /> {t("rememberMe")}
+          <label className="ack">
+            <input type="checkbox" name="rememberMe" /> <span>{t("rememberMe")}</span>
           </label>
-          <Button type="submit" disabled={busy}>{t("signIn")}</Button>
-          <Link href="/forgot-password" className="text-sm text-accent-ink underline">{t("forgot")}</Link>
+          <Button type="submit" disabled={busy}>{busy ? <span className="spinner" aria-hidden /> : null}{t("signIn")}</Button>
+          <Link href="/forgot-password" className="sample" style={{ color: "var(--accent-ink)", textDecoration: "underline" }}>{t("forgot")}</Link>
         </>
       )}
     </form>

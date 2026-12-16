@@ -61,7 +61,8 @@ test("the language switch turns the whole interface to English, left-to-right", 
 test("signing out ends the session", async ({ page }) => {
   await signIn(page, "editor@dev.aiaetar.local");
   await expect(page).toHaveURL("/");
-  await page.getByRole("link", { name: "تسجيل الخروج" }).click();
+  await page.getByRole("button", { name: "الحساب" }).click();
+  await page.getByRole("menuitem", { name: "تسجيل الخروج" }).click();
   await page.getByRole("button", { name: "تسجيل الخروج" }).click();
   await expect(page).toHaveURL(/\/login/);
   await page.goto("/");
@@ -108,7 +109,7 @@ test("an account whose permissions need 2FA must enrol first, then gets recovery
   const key = (await page.locator("code").innerText()).replace(/\s/g, "");
   await page.locator("input[name=code]").fill(totp(key));
   await page.locator("button[type=submit]").click();
-  await expect(page.locator("ul li")).toHaveCount(10);
+  await expect(page.locator("main ul li")).toHaveCount(10);
   await page.getByRole("button", { name: "تم، إلى لوحة التحكم" }).click();
   await expect(page).toHaveURL("/");
   await expect(page.getByRole("navigation").getByRole("link", { name: "المستخدمون والصلاحيات" })).toBeVisible();

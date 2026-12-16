@@ -1,11 +1,9 @@
 import { redirect } from "next/navigation";
 
-import { Sidebar } from "@/components/sidebar";
-import { LanguageSwitch } from "@/components/language-switch";
-import { AccountMenu } from "@/components/account-menu";
+import { Shell } from "@/components/shell";
 import { currentUser } from "@/lib/server/current-user";
 
-// The dashboard: navy sidebar on the start side (right in Arabic), the working surface beside it.
+// The dashboard: the prototype's shell (navy sidebar on the start side, right in Arabic; the header card above the page).
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await currentUser();
 
@@ -13,15 +11,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (me.twoFactorRequired && !me.twoFactorEnabled) redirect("/two-factor");
 
   return (
-    <div className="flex min-h-screen">
-      <Sidebar permissions={me.permissions} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-end gap-3 border-b border-line bg-surface px-6">
-          <LanguageSwitch />
-          <AccountMenu name={me.fullName} role={me.roleDisplayName ?? ""} />
-        </header>
-        <main className="flex-1 px-4 py-8 sm:px-8">{children}</main>
-      </div>
-    </div>
+    <Shell permissions={me.permissions} user={{ name: me.fullName, email: me.email, role: me.roleDisplayName ?? "" }}>
+      {children}
+    </Shell>
   );
 }

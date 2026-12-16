@@ -30,14 +30,14 @@ export function PasswordForm({ userId, token }: { userId?: string; token?: strin
 
   if (done !== null)
     return (
-      <div className="flex flex-col gap-4">
+      <div className="stack">
         <Alert tone="success">{done}</Alert>
-        <Link href="/login" className="text-sm text-accent-ink underline">{t("toSignIn")}</Link>
+        <Link href="/login" className="sample" style={{ color: "var(--accent-ink)", textDecoration: "underline" }}>{t("toSignIn")}</Link>
       </div>
     );
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
+    <form onSubmit={submit} className="stack">
       {error ? <Alert>{error}</Alert> : null}
       <Field name="newPassword" type="password" label={t("newPassword")} hint={t("passwordRule")} required minLength={12} autoComplete="new-password" dir="ltr" />
       <Field name="confirm" type="password" label={t("confirmPassword")} required minLength={12} autoComplete="new-password" dir="ltr" />

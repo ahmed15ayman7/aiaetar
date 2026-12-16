@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import { Card } from "@/components/ui";
+import { Card, PageHead } from "@/components/ui";
 import { visibleSections } from "@/lib/navigation";
 import { currentUser } from "@/lib/server/current-user";
 
@@ -14,9 +14,13 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
 
   const nav = await getTranslations("nav");
   const t = await getTranslations("section");
+  const home = await getTranslations("home");
   return (
-    <Card title={nav(section)}>
-      <p className="text-ink-muted">{t("comingNext")}</p>
-    </Card>
+    <>
+      <PageHead title={nav(section)} sub={home(`about.${section}`)} crumbs={[[nav("home"), "/"], [nav(section)]]} />
+      <Card>
+        <p className="muted" style={{ margin: 0 }}>{t("comingNext")}</p>
+      </Card>
+    </>
   );
 }

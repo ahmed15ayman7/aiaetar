@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { currentUser } from "@/lib/server/current-user";
+import { PageHead } from "@/components/ui";
 import { backendGet } from "@/lib/server/backend";
 import { BulkIssue, type CohortOption, type TemplateOption } from "./bulk-issue";
 
@@ -12,23 +13,21 @@ export default async function BulkIssuePage() {
   const me = await currentUser();
   if (!me.permissions.includes("certificates.draft")) notFound();
 
-  const [t, cohorts, templates] = await Promise.all([
+  const [t, nav, cohorts, templates] = await Promise.all([
     getTranslations("bulkIssue"),
+    getTranslations("nav"),
     backendGet<Page<CohortOption>>("cohorts?pageSize=100"),
     backendGet<(TemplateOption & { isActive: boolean; holderKind: string; requiresEnrollment: boolean })[]>("certificates/templates"),
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-[30px] font-bold leading-[42px] text-heading">{t("title")}</h1>
-        <p className="text-sm text-ink-muted">{t("subtitle")}</p>
-      </div>
+    <>
+      <PageHead title={t("title")} sub={t("subtitle")} crumbs={[[nav("home"), "/"], [nav("certificates"), "/certificates"], [t("title")]]} />
       <BulkIssue
         cohorts={cohorts.data?.items ?? []}
         // Only templates a cohort's trainees can hold: active, for a person, tied to a registration.
         templates={(templates.data ?? []).filter((x) => x.isActive && x.holderKind === "Person" && x.requiresEnrollment)}
       />
-    </div>
+    </>
   );
 }

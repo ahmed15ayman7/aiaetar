@@ -10,8 +10,7 @@ export default async function TwoFactorPage() {
   const me = await currentUser();
   const t = await getTranslations("twoFactor");
   return (
-    <AuthCard title={t("title")}>
-      {me.twoFactorRequired && !me.twoFactorEnabled ? <p className="mb-4 text-sm text-ink-muted">{t("required")}</p> : null}
+    <AuthCard title={t("title")} sub={me.twoFactorRequired && !me.twoFactorEnabled ? t("required") : undefined}>
       <TwoFactorSetup />
     </AuthCard>
   );

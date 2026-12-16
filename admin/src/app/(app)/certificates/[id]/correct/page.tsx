@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { PageHead } from "@/components/ui";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { CorrectionForm, type Current } from "./correction-form";
@@ -20,15 +20,12 @@ export default async function CorrectionPage({ params }: { params: Promise<{ id:
   const [t, nav] = await Promise.all([getTranslations("correction"), getTranslations("nav")]);
   const current = c.versions.find((v) => v.number === c.currentVersion)!;
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <p className="text-sm text-ink-muted">
-          <Link href="/certificates" className="hover:underline">{nav("certificates")}</Link> /{" "}
-          <Link href={`/certificates/${c.id}`} className="font-mono hover:underline">{c.serial}</Link>
-        </p>
-        <h1 className="text-[30px] font-bold leading-[42px] text-heading">{t("title", { version: c.currentVersion + 1 })}</h1>
-      </div>
+    <>
+      <PageHead
+        title={t("title", { version: c.currentVersion + 1 })}
+        crumbs={[[nav("home"), "/"], [nav("certificates"), "/certificates"], [c.serial ?? "—", `/certificates/${c.id}`], [t("title", { version: c.currentVersion + 1 })]]}
+      />
       <CorrectionForm id={c.id} current={current} />
-    </div>
+    </>
   );
 }

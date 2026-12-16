@@ -23,7 +23,7 @@ const ENDPOINTS = {
   pay: { preview: "enrollments/payments/bulk-confirm/preview", run: "enrollments/payments/bulk-confirm", ids: "enrollmentIds", back: (id: string) => `enrollments/${id}/payment/reject` },
 } as const;
 
-export function ApprovalQueue({ kind, title, headers, rows }: { kind: QueueKind; title: string; headers: string[]; rows: QueueItem[] }) {
+export function ApprovalQueue({ kind, title, headers, rows, foot }: { kind: QueueKind; title: string; headers: string[]; rows: QueueItem[]; foot?: ReactNode }) {
   const t = useTranslations("approvals");
   const action = useTranslations("certificate.action");
   const common = useTranslations("common");
@@ -83,90 +83,96 @@ export function ApprovalQueue({ kind, title, headers, rows }: { kind: QueueKind;
     router.refresh();
   }
 
-  if (rows.length === 0) return <Card>{done ? <Alert tone="success">{done}</Alert> : <p className="text-ink-muted">{t(`${kind}.empty`)}</p>}</Card>;
+  if (rows.length === 0) return <Card>{done ? <Alert tone="success">{done}</Alert> : <div className="empty">{t(`${kind}.empty`)}</div>}</Card>;
   const skipped = preview?.items.filter((x) => x.outcome === "Skipped").map((x) => rows.find((r) => r.id === (x.certificateId ?? x.enrollmentId))) ?? [];
 
   return (
-    <Card title={title}>
-      <div className="flex flex-col gap-4">
-        {done ? <Alert tone="success">{done}</Alert> : null}
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-ink-muted">
-              <tr>
-                <th className="w-8 px-2 py-2">
-                  <input
-                    type="checkbox"
-                    aria-label={t("selectAll")}
-                    checked={selected.length === rows.length}
-                    onChange={(ev) => { setSelected(ev.target.checked ? rows.map((r) => r.id) : []); setPreview(null); }}
-                  />
-                </th>
-                {headers.map((h) => <th key={h} className="whitespace-nowrap px-2 py-2 text-start font-semibold">{h}</th>)}
-                <th className="px-2 py-2"><span className="sr-only">{t("actions")}</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-t border-line align-top">
-                  <td className="px-2 py-2">
-                    <input type="checkbox" aria-label={t("select", { name: r.label })} checked={selected.includes(r.id)} onChange={(ev) => toggle(r.id, ev.target.checked)} />
-                  </td>
-                  {r.cells.map((c, i) => <td key={i} className="px-2 py-2">{c}</td>)}
-                  <td className="px-2 py-2 text-end">
-                    <button type="button" onClick={() => { setReturning(r); setPreview(null); setError(null); }} className="whitespace-nowrap text-sm font-semibold text-revoked hover:underline">
-                      {t(`${kind}.back`)}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {error ? <Alert>{error}</Alert> : null}
-        {returning ? (
-          <form onSubmit={sendBack} className="flex w-full max-w-xl flex-col gap-3 self-end rounded-lg border border-line p-5">
-            <h2 className="text-lg font-bold text-heading">{t(`${kind}.backTitle`, { name: returning.label })}</h2>
-            <p className="text-sm text-ink-muted">{t(`${kind}.backNote`)}</p>
-            <Field name="reason" label={t("reason")} required maxLength={500} autoFocus />
-            <div className="flex justify-end gap-3">
-              <Button type="button" variant="outline" onClick={() => setReturning(null)}>{common("cancel")}</Button>
-              <Button type="submit" variant="danger" disabled={busy}>{busy ? common("loading") : t(`${kind}.back`)}</Button>
-            </div>
-          </form>
-        ) : preview ? (
-          <form onSubmit={run} className="flex w-full max-w-xl flex-col gap-3 self-end rounded-lg border border-line p-5">
-            <h2 className="text-lg font-bold text-heading">{t("review")}</h2>
-            <Alert tone="info">
-              {kind === "docs"
-                ? t("docs.will", { count: passing, templates: (preview.templates ?? []).join("، ") })
-                : t("pay.will", { count: passing, total: (preview.totalAmount ?? 0).toLocaleString("en-US"), differs: preview.amountDiffersCount ?? 0 })}
-            </Alert>
-            {skipped.length ? (
-              <div className="text-sm text-ink">
-                <p>{t(`${kind}.skipped`, { count: skipped.length })}</p>
-                <ul className="mt-1 list-disc ps-5">
-                  {skipped.map((r, i) => <li key={r?.id ?? i}>{r?.href ? <Link href={r.href} className="text-accent-ink hover:underline">{r.label}</Link> : r?.label}</li>)}
-                </ul>
-              </div>
-            ) : null}
-            {passing > 0 ? (
-              <>
-                <Field name="code" label={action("code")} required inputMode="numeric" autoComplete="one-time-code" maxLength={8} />
-                <div className="flex justify-end gap-3">
-                  <Button type="button" variant="outline" onClick={() => setPreview(null)}>{common("cancel")}</Button>
-                  <Button type="submit" disabled={busy}>{busy ? common("loading") : t(`${kind}.run`, { count: passing })}</Button>
-                </div>
-              </>
-            ) : null}
-          </form>
-        ) : (
-          <div className="flex justify-end">
-            <Button onClick={review} disabled={busy || selected.length === 0}>{t(`${kind}.runSelected`, { count: selected.length })}</Button>
-          </div>
-        )}
+    <section className="ai-table" aria-label={title}>
+      <div className="ai-table-bar">
+        <h3 className="ai-table-title">{title}<span className="ai-table-n ai-mono">{rows.length}</span></h3>
+        {!returning && !preview ? (
+          <Button size="md" onClick={review} disabled={busy || selected.length === 0}>{t(`${kind}.runSelected`, { count: selected.length })}</Button>
+        ) : null}
       </div>
-    </Card>
+      <div className="ai-table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th className="ai-th-icon">
+                <input
+                  type="checkbox"
+                  className="ai-check"
+                  aria-label={t("selectAll")}
+                  checked={selected.length === rows.length}
+                  onChange={(ev) => { setSelected(ev.target.checked ? rows.map((r) => r.id) : []); setPreview(null); }}
+                />
+              </th>
+              {headers.map((h) => <th key={h} scope="col">{h}</th>)}
+              <th><span className="sr-only">{t("actions")}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id} className={selected.includes(r.id) ? "ai-tr-sel" : undefined}>
+                <td className="ai-td-icon">
+                  <input type="checkbox" className="ai-check" aria-label={t("select", { name: r.label })} checked={selected.includes(r.id)} onChange={(ev) => toggle(r.id, ev.target.checked)} />
+                </td>
+                {r.cells.map((c, i) => <td key={i}>{c}</td>)}
+                <td className="ai-td-act">
+                  <Button size="sm" variant="ghost" onClick={() => { setReturning(r); setPreview(null); setError(null); }} style={{ color: "var(--status-revoked)" }}>
+                    {t(`${kind}.back`)}
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {foot}
+
+      {done || error || returning || preview ? (
+        <div className="stack" style={{ padding: 16, borderTop: "1px solid var(--line)" }}>
+          {done ? <Alert tone="success">{done}</Alert> : null}
+          {error ? <Alert>{error}</Alert> : null}
+          {returning ? (
+            <form onSubmit={sendBack} className="ai-card stack" style={{ maxWidth: 560, justifySelf: "end", width: "100%" }}>
+              <h2 className="card-h" style={{ margin: 0 }}>{t(`${kind}.backTitle`, { name: returning.label })}</h2>
+              <p className="muted small" style={{ margin: 0 }}>{t(`${kind}.backNote`)}</p>
+              <Field name="reason" label={t("reason")} required maxLength={500} autoFocus />
+              <div className="panel-actions" style={{ marginTop: 0 }}>
+                <Button type="button" variant="outline" onClick={() => setReturning(null)}>{common("cancel")}</Button>
+                <Button type="submit" variant="danger" disabled={busy}>{busy ? common("loading") : t(`${kind}.back`)}</Button>
+              </div>
+            </form>
+          ) : preview ? (
+            <form onSubmit={run} className="ai-card stack" style={{ maxWidth: 560, justifySelf: "end", width: "100%" }}>
+              <h2 className="card-h" style={{ margin: 0 }}>{t("review")}</h2>
+              <Alert tone="info">
+                {kind === "docs"
+                  ? t("docs.will", { count: passing, templates: (preview.templates ?? []).join("، ") })
+                  : t("pay.will", { count: passing, total: (preview.totalAmount ?? 0).toLocaleString("en-US"), differs: preview.amountDiffersCount ?? 0 })}
+              </Alert>
+              {skipped.length ? (
+                <div className="small">
+                  <p style={{ margin: 0 }}>{t(`${kind}.skipped`, { count: skipped.length })}</p>
+                  <ul className="mt-1 list-disc ps-5">
+                    {skipped.map((r, i) => <li key={r?.id ?? i}>{r?.href ? <Link href={r.href} className="card-link">{r.label}</Link> : r?.label}</li>)}
+                  </ul>
+                </div>
+              ) : null}
+              {passing > 0 ? (
+                <>
+                  <Field name="code" label={action("code")} required inputMode="numeric" autoComplete="one-time-code" maxLength={8} />
+                  <div className="panel-actions" style={{ marginTop: 0 }}>
+                    <Button type="button" variant="outline" onClick={() => setPreview(null)}>{common("cancel")}</Button>
+                    <Button type="submit" disabled={busy}>{busy ? common("loading") : t(`${kind}.run`, { count: passing })}</Button>
+                  </div>
+                </>
+              ) : null}
+            </form>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
   );
 }

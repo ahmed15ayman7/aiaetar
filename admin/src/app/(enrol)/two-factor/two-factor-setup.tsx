@@ -38,10 +38,10 @@ export function TwoFactorSetup() {
 
   if (codes)
     return (
-      <div className="flex flex-col gap-4">
-        <h2 className="font-semibold text-heading">{t("recoveryTitle")}</h2>
-        <p className="text-sm text-ink-muted">{t("recoveryHint")}</p>
-        <ul className="grid grid-cols-2 gap-2 rounded-md bg-surface-sunken p-4 font-mono text-sm" dir="ltr">
+      <div className="stack">
+        <h2 className="card-h" style={{ margin: 0 }}>{t("recoveryTitle")}</h2>
+        <p className="muted small" style={{ margin: 0 }}>{t("recoveryHint")}</p>
+        <ul className="copy-row grid grid-cols-2 gap-2 ai-mono" dir="ltr">
           {codes.map((c) => <li key={c}>{c}</li>)}
         </ul>
         <Button onClick={() => { router.replace("/"); router.refresh(); }}>{t("done")}</Button>
@@ -49,20 +49,20 @@ export function TwoFactorSetup() {
     );
 
   return (
-    <form onSubmit={enable} className="flex flex-col gap-4">
+    <form onSubmit={enable} className="stack">
       {error ? <Alert>{error}</Alert> : null}
       {setup ? (
         <>
-          <p className="text-sm text-ink-muted">{t("scan")}</p>
+          <p className="muted small" style={{ margin: 0 }}>{t("scan")}</p>
           {/* A data URI made in the browser: next/image has nothing to optimise here. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {qr ? <img src={qr} alt="" width={200} height={200} className="self-center rounded-md" /> : null}
-          <code className="self-center rounded-sm bg-surface-sunken px-3 py-2 font-mono text-sm" dir="ltr">{setup.sharedKey}</code>
+          {qr ? <img src={qr} alt="" width={200} height={200} className="self-center rounded-md bg-white p-2" /> : null}
+          <code className="copy-row ai-mono self-center" dir="ltr">{setup.sharedKey}</code>
           <Field name="code" label={auth("code")} required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" dir="ltr" />
           <Button type="submit">{t("enable")}</Button>
         </>
       ) : (
-        <p className="text-sm text-ink-muted">{common("loading")}</p>
+        <p className="muted small" style={{ margin: 0 }}>{common("loading")}</p>
       )}
     </form>
   );

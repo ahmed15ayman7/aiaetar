@@ -69,8 +69,8 @@ export function CertificateActions({ id, status, pendingVersion, can }: {
   const code = <Field name="code" label={t("action.code")} required inputMode="numeric" autoComplete="one-time-code" maxLength={8} />;
 
   return (
-    <div className="flex w-full flex-col items-end gap-3 sm:w-auto">
-      <div className="flex flex-wrap justify-end gap-3">
+    <div style={{ display: "contents" }}>
+      <div style={{ display: "contents" }}>
         {buttons.map(([key, label, variant]) => (
           <Button
             key={key}
@@ -83,19 +83,19 @@ export function CertificateActions({ id, status, pendingVersion, can }: {
           </Button>
         ))}
       </div>
-      {error && !mode ? <Alert>{error}</Alert> : null}
+      {error && !mode ? <div className="pop"><Alert>{error}</Alert></div> : null}
 
       {mode ? (
-        <form onSubmit={submit} className="flex w-full max-w-xl flex-col gap-4 rounded-lg border border-line bg-surface p-5 shadow-card">
-          <h2 className="text-lg font-bold text-heading">{buttons.find(([k]) => k === mode)?.[1]}</h2>
+        <form onSubmit={submit} className="pop ai-card stack" style={{ width: "min(480px, calc(100vw - 32px))", boxShadow: "var(--shadow-dialog)" }}>
+          <h2 className="card-h" style={{ margin: 0 }}>{buttons.find(([k]) => k === mode)?.[1]}</h2>
           {mode === "revoke" ? <Alert>{t("action.revokeNotice")}</Alert> : mode === "suspend" ? <Alert tone="warning">{t("action.suspendNotice")}</Alert> : null}
           {mode === "return" ? <Field name="reason" label={t("action.returnReason")} hint={t("action.returnHint")} required maxLength={500} /> : null}
           {reasons ? (
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 text-sm font-semibold text-ink">{t("action.reasonType")}</legend>
-              <div className="flex flex-wrap gap-2">
+            <fieldset className="ai-field" style={{ border: 0, padding: 0, margin: 0 }}>
+              <legend className="ai-field-label" style={{ marginBottom: 6 }}>{t("action.reasonType")}</legend>
+              <div className="ai-row" style={{ gap: 6 }}>
                 {reasons.map((r) => (
-                  <label key={r} className={`cursor-pointer rounded-full border px-3 py-1 text-sm ${reason === r ? "border-navy bg-navy text-on-navy" : "border-line-strong text-ink"}`}>
+                  <label key={r} className={`chip inline-flex items-center ${reason === r ? "border-gold bg-gold-pale text-navy" : ""}`}>
                     <input type="radio" name="reasonType" value={r} checked={reason === r} onChange={() => setReason(r)} required className="sr-only" />
                     {t(`reason.${r}`)}
                   </label>
@@ -105,14 +105,14 @@ export function CertificateActions({ id, status, pendingVersion, can }: {
           ) : null}
           {reasons || mode === "reinstate" ? <Field name="note" label={t(mode === "reinstate" ? "action.decision" : "action.note")} required maxLength={1000} /> : null}
           {reasons ? (
-            <label className="flex items-start gap-2 text-sm text-ink">
-              <input type="checkbox" required className="mt-1" />
+            <label className="ack">
+              <input type="checkbox" required className="ai-check" />
               {t(mode === "revoke" ? "action.revokeAck" : "action.suspendAck")}
             </label>
           ) : null}
           {mode === "return" ? null : code}
           {error ? <Alert>{error}</Alert> : null}
-          <div className="flex justify-end gap-3">
+          <div className="panel-actions" style={{ marginTop: 0 }}>
             <Button type="button" variant="outline" onClick={() => setMode(null)}>{common("cancel")}</Button>
             <Button type="submit" variant={mode === "revoke" ? "danger" : "primary"} disabled={busy}>{busy ? common("loading") : buttons.find(([k]) => k === mode)?.[1]}</Button>
           </div>

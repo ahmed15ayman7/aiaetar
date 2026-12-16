@@ -1,72 +1,119 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
 
-// The few design-system pieces the shell needs (Button, Field, alert, card). Built on the theme tokens in globals.css.
+// The design system's pieces as the prototype renders them (classes from prototype.css: ai-btn, ai-badge, ai-field, ai-card, notice, ph).
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof variants };
+type Variant = "primary" | "navy" | "outline" | "ghost" | "danger";
+type Size = "sm" | "md" | "lg";
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size };
 
-const variants = {
-  // Gold is for the one primary action of a view (design system "Color"); never white text on gold.
-  primary: "bg-accent text-on-accent hover:bg-accent-hover",
-  navy: "bg-navy text-on-navy hover:bg-navy-light",
-  outline: "border border-line-strong bg-surface text-ink hover:bg-surface-sunken",
-  // For the one action that can't be undone (revoking).
-  danger: "border border-revoked bg-surface text-revoked hover:bg-revoked-bg",
-};
+// Gold is for the one primary action of a view (design system "Color"); danger is for what can't be undone. Also for links.
+export const buttonClass = (variant: Variant = "primary", size: Size = "lg") =>
+  `ai-btn ai-btn-${variant}${size === "md" ? "" : ` ai-btn-${size}`}`;
 
-// Also for links that look like buttons.
-export const buttonClass = (variant: keyof typeof variants = "primary") =>
-  `inline-flex h-11 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]}`;
-
-export function Button({ variant = "primary", className = "", ...props }: ButtonProps) {
-  return <button {...props} className={`${buttonClass(variant)} ${className}`} />;
+export function Button({ variant = "primary", size = "lg", className = "", ...props }: ButtonProps) {
+  return <button {...props} className={`${buttonClass(variant, size)} ${className}`} />;
 }
 
 // A document's state (design system "StatusBadge"); `status` is the backend's own name.
 const statusTone: Record<string, string> = {
-  Issued: "bg-valid-bg text-valid",
-  Approved: "bg-valid-bg text-valid",
-  PendingApproval: "bg-pending-bg text-pending",
-  Suspended: "bg-suspended-bg text-suspended",
-  Revoked: "bg-revoked-bg text-revoked",
-  Expired: "bg-expired-bg text-expired",
-  Draft: "bg-draft-bg text-draft",
-  Returned: "bg-draft-bg text-draft",
-  Superseded: "bg-superseded-bg text-superseded",
+  Issued: "valid",
+  Approved: "valid",
+  PendingApproval: "pending",
+  Suspended: "suspended",
+  Revoked: "revoked",
+  Expired: "expired",
+  Draft: "draft",
+  Returned: "draft",
+  Superseded: "superseded",
 };
 
 export function StatusBadge({ status, label }: { status: string; label: string }) {
-  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${statusTone[status] ?? "bg-draft-bg text-draft"}`}>{label}</span>;
+  return <span className={`ai-badge ai-badge-${statusTone[status] ?? "draft"}`}>{label}</span>;
 }
 
-export function Field({ label, hint, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
+type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; error?: boolean };
+
+export function Field({ label, hint, error, className = "", ...props }: FieldProps) {
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold text-ink">{label}</span>
-      <input
-        {...props}
-        className="h-11 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-ink placeholder:text-ink-muted"
-      />
-      {hint ? <span className="text-[13px] text-ink-muted">{hint}</span> : null}
+    <label className={`ai-field${error ? " ai-field-error" : ""} ${className}`}>
+      <span className="ai-field-label">{label}{props.required ? <span className="ai-req" aria-hidden>*</span> : null}</span>
+      <input {...props} className={`ai-input${props.dir === "ltr" || props.type === "email" ? " ai-mono" : ""}`} />
+      {hint ? <span className="ai-field-hint">{hint}</span> : null}
     </label>
   );
 }
 
-const alertTone = { error: "bg-revoked-bg text-revoked", success: "bg-valid-bg text-valid", warning: "bg-suspended-bg text-suspended", info: "bg-pending-bg text-pending" };
+// The prototype's "notice" strip.
+const noticeTone = { error: "bad", success: "good", warning: "warn", info: "" };
 
-export function Alert({ tone = "error", children }: { tone?: keyof typeof alertTone; children: ReactNode }) {
-  const styles = alertTone[tone];
+export function Alert({ tone = "error", children }: { tone?: keyof typeof noticeTone; children: ReactNode }) {
   return (
-    <p role={tone === "error" ? "alert" : "status"} className={`rounded-md px-3 py-2 text-sm ${styles}`}>
+    <p role={tone === "error" ? "alert" : "status"} className={`notice ${noticeTone[tone]}`} style={{ margin: 0 }}>
       {children}
     </p>
   );
 }
 
-export function Card({ title, children }: { title?: string; children: ReactNode }) {
+export function Card({ title, extra, children, className = "", style }: { title?: ReactNode; extra?: ReactNode; children: ReactNode; className?: string; style?: CSSProperties }) {
   return (
-    <section className="rounded-lg bg-surface p-6 shadow-card">
-      {title ? <h2 className="mb-4 text-[22px] font-bold leading-8 text-heading">{title}</h2> : null}
+    <section className={`ai-card ${className}`} style={style}>
+      {title ? <h2 className="card-h">{title}{extra}</h2> : null}
       {children}
     </section>
+  );
+}
+
+// The prototype's "PageHead": breadcrumbs, the title, a line under it, and the page's actions on the end side.
+export function PageHead({ title, sub, crumbs, children }: { title: ReactNode; sub?: ReactNode; crumbs?: [string, string?][]; children?: ReactNode }) {
+  const t = useTranslations("common");
+  return (
+    <div className="ph">
+      <div style={{ minWidth: 0 }}>
+        {crumbs ? (
+          <nav className="crumbs" aria-label={t("breadcrumb")}>
+            {crumbs.map(([label, href], i) => (
+              <span key={i} style={{ display: "contents" }}>
+                {i ? <span aria-hidden className="inline-block rtl:-scale-x-100">›</span> : null}
+                {href ? <Link href={href}>{label}</Link> : <span>{label}</span>}
+              </span>
+            ))}
+          </nav>
+        ) : null}
+        <h1>{title}</h1>
+        {sub ? <p className="ph-sub">{sub}</p> : null}
+      </div>
+      {children ? <div className="ph-actions">{children}</div> : null}
+    </div>
+  );
+}
+
+// The prototype's table footer: "showing 1–20 of N" and the page numbers, as links (`href(n)` builds page n's URL).
+export function TableFoot({ page, pages, size, total, href }: { page: number; pages: number; size: number; total: number; href: (page: number) => string }) {
+  const t = useTranslations("common");
+  const from = total ? (page - 1) * size + 1 : 0;
+  const to = Math.min(page * size, total);
+  const step = (n: number, label: string, icon: ReactNode) =>
+    n < 1 || n > pages ? <span aria-disabled="true" aria-label={label}>{icon}</span> : <Link href={href(n)} aria-label={label}>{icon}</Link>;
+  return (
+    <div className="ai-table-foot">
+      <span>{t.rich("showing", { range: () => <span className="ai-mono">{`${from}–${to}`}</span>, total: () => <span className="ai-mono">{total}</span> })}</span>
+      {pages > 1 ? (
+        <nav className="ai-pager" aria-label={t("pages")}>
+          {step(page - 1, t("prevPage"), <ChevronRight className="ai-icon ltr:-scale-x-100" />)}
+          {Array.from({ length: pages }, (_, i) => i + 1)
+            .filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 2)
+            .map((n, i, all) => (
+              <span key={n} style={{ display: "contents" }}>
+                {i && n - all[i - 1] > 1 ? <span aria-hidden>…</span> : null}
+                <Link href={href(n)} aria-current={n === page ? "page" : undefined}>{n}</Link>
+              </span>
+            ))}
+          {step(page + 1, t("nextPage"), <ChevronLeft className="ai-icon ltr:-scale-x-100" />)}
+        </nav>
+      ) : null}
+    </div>
   );
 }

@@ -1,17 +1,25 @@
+import { LogOut } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { Card } from "@/components/ui";
+import { currentUser } from "@/lib/server/current-user";
 
 import { SignOutButton } from "./sign-out-button";
 
+// The prototype's sign-out page ("Logout"): who is signed in, then confirm or go back.
 export default async function SignOutPage() {
-  const t = await getTranslations("auth");
+  const [t, me] = await Promise.all([getTranslations("auth"), currentUser()]);
   return (
-    <div className="mx-auto max-w-md">
-      <Card title={t("signOutTitle")}>
-        <p className="mb-6 text-ink-muted">{t("signOutHint")}</p>
+    <div className="logout" style={{ paddingBlock: 32 }}>
+      <div className="ai-card logout-card">
+        <div className="lo-ic"><LogOut className="ai-icon ai-flip" aria-hidden /></div>
+        <h1>{t("signOutTitle")}</h1>
+        <p>{t("signOutHint")}</p>
+        <div className="lo-who">
+          <span className="av">{me.fullName.trim().charAt(0)}</span>
+          <div><b>{me.fullName}</b><small className="ai-mono">{me.email}</small></div>
+        </div>
         <SignOutButton />
-      </Card>
+      </div>
     </div>
   );
 }

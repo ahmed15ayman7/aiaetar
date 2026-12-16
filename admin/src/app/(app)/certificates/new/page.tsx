@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { PageHead } from "@/components/ui";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { IssueForm, type IssueTemplate } from "./issue-form";
@@ -18,14 +18,10 @@ export default async function IssuePage() {
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <p className="text-sm text-ink-muted"><Link href="/certificates" className="hover:underline">{nav("certificates")}</Link> / {t("title")}</p>
-        <h1 className="text-[30px] font-bold leading-[42px] text-heading">{t("title")}</h1>
-        <p className="text-sm text-ink-muted">{t("subtitle")}</p>
-      </div>
+    <>
+      <PageHead title={t("title")} sub={t("subtitle")} crumbs={[[nav("home"), "/"], [nav("certificates"), "/certificates"], [t("title")]]} />
       {/* Facility holders come with the Facilities module (R1b). */}
       <IssueForm templates={(templates.data ?? []).filter((x) => x.isActive && x.holderKind !== "Facility")} />
-    </div>
+    </>
   );
 }

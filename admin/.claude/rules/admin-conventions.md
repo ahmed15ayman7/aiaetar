@@ -28,7 +28,11 @@ Rules for code inside `admin/`. They are TypeScript/Next.js only; the backend's 
 ## Design
 
 - **Match the prototype** in `../docs/design/prototype/`. Don't redesign a screen.
-- **Use the tokens** in `src/app/globals.css` (copied from `../docs/design/design-system/`) and the primitives in `src/components/ui.tsx` before adding new ones. No raw hex colours in components.
+- **Use the prototype's own classes.**
+  - `src/app/prototype.css` is the prototype's CSS copied as-is (tokens, `ai-*` design system classes, layout classes such as `shell`, `hdr`, `ph`, `tabs`, `hero-card`). Never edit it by hand: change the prototype, then run `python3 admin/scripts/sync-prototype-css.py` from the repo root.
+  - Build a screen from the same classes the prototype's markup uses (`docs/design/prototype/app.js`, `ds/bundle.js`), through the primitives in `src/components/ui.tsx` where one exists.
+  - The few additions the dashboard needs (link versions of the prototype's buttons) live at the end of `src/app/globals.css`.
+  - Tailwind utilities map to the same tokens and are for small layout touches only. No raw hex colours in components.
 
 ## Code
 

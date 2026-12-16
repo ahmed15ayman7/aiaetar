@@ -1,5 +1,6 @@
 "use client";
 
+import { UserCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -18,6 +19,7 @@ export function DelegationPanel({ delegations, delegates }: { delegations: Deleg
   const t = useTranslations("approvals.delegation");
   const common = useTranslations("common");
   const router = useRouter();
+  const [shown, setShown] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,30 +51,37 @@ export function DelegationPanel({ delegations, delegates }: { delegations: Deleg
   }
 
   return (
-    <Card title={t("title")}>
-      <div className="flex flex-col gap-4">
-        <p className="text-sm text-ink-muted">{t("note")}</p>
+    <div style={{ position: "relative" }}>
+      <Button variant="outline" aria-expanded={shown} onClick={() => setShown(!shown)}>
+        <UserCheck className="ai-icon" aria-hidden />
+        {t("open")}
+        {delegations.length ? <span className="ai-table-n ai-mono">{delegations.length}</span> : null}
+      </Button>
+      {shown ? (
+    <Card title={t("title")} className="pop" style={{ width: "min(560px, calc(100vw - 32px))", boxShadow: "var(--shadow-dialog)" }}>
+      <div className="stack">
+        <p className="muted small" style={{ margin: 0 }}>{t("note")}</p>
         {delegations.length ? (
-          <ul className="flex flex-col divide-y divide-line">
+          <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
             {delegations.map((d) => (
-              <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
-                <span className="flex items-center gap-2">
+              <li key={d.id} className="list-row">
+                <span className="ai-row">
                   <b>{d.delegateName}</b>
-                  <bdi className="font-mono text-[13px] text-ink-muted">{`${day(d.startsAt)} → ${day(d.endsAt)}`}</bdi>
+                  <bdi className="ai-mono muted small">{`${day(d.startsAt)} → ${day(d.endsAt)}`}</bdi>
                   <StatusBadge status={d.isActive ? "Issued" : "PendingApproval"} label={t(d.isActive ? "active" : "scheduled")} />
                 </span>
-                <Button variant="outline" disabled={busy} onClick={() => void end(d.id)}>{t("end")}</Button>
+                <Button size="sm" variant="outline" disabled={busy} onClick={() => void end(d.id)}>{t("end")}</Button>
               </li>
             ))}
           </ul>
         ) : null}
         {error && !open ? <Alert>{error}</Alert> : null}
         {open ? (
-          <form onSubmit={start} className="flex flex-col gap-4">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-semibold text-ink">{t("delegate")}</span>
-                <select name="delegate" required className="h-11 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-ink">
+          <form onSubmit={start} className="stack">
+            <div className="grid-3">
+              <label className="ai-field">
+                <span className="ai-field-label">{t("delegate")}</span>
+                <select name="delegate" required className="ai-select">
                   {delegates.map((u) => <option key={u.id} value={u.id}>{u.roleDisplayName ? `${u.fullName} · ${u.roleDisplayName}` : u.fullName}</option>)}
                 </select>
               </label>
@@ -80,17 +89,19 @@ export function DelegationPanel({ delegations, delegates }: { delegations: Deleg
               <Field name="until" type="date" label={t("until")} required min={today} />
             </div>
             {error ? <Alert>{error}</Alert> : null}
-            <div className="flex justify-end gap-3">
+            <div className="panel-actions" style={{ marginTop: 0 }}>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>{common("cancel")}</Button>
               <Button type="submit" disabled={busy}>{busy ? common("loading") : t("start")}</Button>
             </div>
           </form>
         ) : delegates.length ? (
-          <Button variant="outline" className="self-end" onClick={() => setOpen(true)}>{t("open")}</Button>
+          <Button variant="outline" style={{ justifySelf: "end" }} onClick={() => setOpen(true)}>{t("open")}</Button>
         ) : (
-          <p className="text-sm text-ink-muted">{t("noDelegates")}</p>
+          <p className="muted small" style={{ margin: 0 }}>{t("noDelegates")}</p>
         )}
       </div>
     </Card>
+      ) : null}
+    </div>
   );
 }

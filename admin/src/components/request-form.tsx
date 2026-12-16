@@ -33,15 +33,15 @@ export function RequestForm({ path, hint, submitLabel, fields = [], hidden = {} 
 
   if (result?.ok)
     return (
-      <div className="flex flex-col gap-4">
+      <div className="stack">
         <Alert tone="success">{result.message}</Alert>
-        <Link href="/login" className="text-sm text-accent-ink underline">{t("toSignIn")}</Link>
+        <Link href="/login" className="sample" style={{ color: "var(--accent-ink)", textDecoration: "underline" }}>{t("toSignIn")}</Link>
       </div>
     );
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <p className="text-sm text-ink-muted">{hint}</p>
+    <form onSubmit={submit} className="stack">
+      <p className="muted small" style={{ margin: 0 }}>{hint}</p>
       {result ? <Alert>{result.message}</Alert> : null}
       {fields.map((f) => <Field key={f.name} name={f.name} type={f.type} label={f.label} required dir="ltr" />)}
       <Button type="submit" disabled={busy}>{submitLabel}</Button>
