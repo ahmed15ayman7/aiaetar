@@ -1090,7 +1090,11 @@
     },
     "articlesLabel": "Articles",
     "submissionsLabel": "Submissions",
-    "categoriesLabel": "Categories"
+    "categoriesLabel": "Categories",
+    "cover": {
+      "masthead": "Hospitality & Management Review",
+      "arabicTitle": "مجلة الضيافة والإدارة"
+    }
   },
   "demo": {
     "badge": "Sample data",

@@ -3,14 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 
-import { DataTable } from "@/components/data-table";
+import { MagCover } from "@/components/mag-cover";
 import { FilterBar } from "@/components/filters";
-import { Card, FilterChips, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
+import { Alert, Card, FilterChips, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
 import { day, filterHref, pageHref, pageNumber } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 
-type Issue = { id: string; number: number; year: number; month: number; title: string; status: string; scheduledAt?: string | null; publishedAt?: string | null; pageCount: number; articleCount: number };
+type Issue = { id: string; number: number; year: number; month: number; title: string; status: string; scheduledAt?: string | null; publishedAt?: string | null; pageCount: number; articleCount: number; coverFileId?: string | null };
 type Page = { items: Issue[]; pageIndex: number; totalPages: number; totalItems: number };
 type Category = { id: string; slug: string; name: string; nameAr?: string | null; order: number; isActive: boolean };
 type Filters = { status?: string; year?: string; page?: string };
@@ -39,6 +39,8 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
   ]);
   const page = list.data ?? { items: [], pageIndex: 1, totalPages: 0, totalItems: 0 };
   const years = Array.from(new Set(page.items.map((x) => x.year))).sort((a, b) => b - a);
+  // Latin digits in both languages, as every other number on the dashboard.
+  const monthName = new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { month: "long", year: "numeric" });
 
   return (
     <div className="flex flex-col gap-6">
@@ -64,53 +66,49 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
           ...STATUSES.map((s) => ({ label: t(`status.${s}`), href: filterHref(PATH, f, { status: s }), current: f.status === s })),
         ]}
       />
-      <DataTable
-        tableId={PATH}
-        label={t("issues")}
-        title={<h2 className="ai-table-title">{t("issues")}<span className="ai-table-n ai-mono">{page.totalItems}</span></h2>}
-        tools={
-          <FilterBar
-            path={PATH}
-            initial={{ ...f }}
-            carry={["status"]}
-            submit={t("filter")}
-            fields={[
-              { kind: "select", name: "year", label: t("year"), allLabel: t("allYears"), options: years.map((y) => ({ value: String(y), label: String(y) })) },
-            ]}
-          />
-        }
-        empty={t("empty")}
-        columns={[t("issue"), t("titleCol"), t("articlesCol"), t("pages"), t("published"), t("statusCol")]}
-        rows={page.items.map((x) => {
-          const month = `${x.year}-${String(x.month).padStart(2, "0")}`;
-          const status = t(`status.${x.status}`);
-          return {
-            id: x.id,
-            texts: [month, x.title, String(x.articleCount), String(x.pageCount), day(x.publishedAt ?? x.scheduledAt), status],
-            cells: [
-              <span key="m" className="ai-mono" dir="ltr">{month}</span>,
-              <span key="t">
-                <Link href={`/journal/issues/${x.id}`} className="font-semibold text-accent-ink hover:underline">{x.title}</Link>{" "}
-                <span className="small muted">{t("issueNumber", { number: x.number })}</span>
-              </span>,
-              <span key="a" className="ai-mono">{x.articleCount}</span>,
-              <span key="p" className="ai-mono">{x.pageCount}</span>,
-              <span key="d" className="ai-mono">{day(x.publishedAt ?? x.scheduledAt)}</span>,
-              <StatusBadge key="s" status={x.status} label={status} />,
-            ],
-          };
-        })}
-        foot={
-          <Pagination
-            pageIndex={page.pageIndex}
-            totalPages={page.totalPages}
-            totalItems={page.totalItems}
-            label={t("page", { page: page.pageIndex, pages: page.totalPages, total: page.totalItems })}
-            prev={t("prev")}
-            next={t("next")}
-            hrefFor={(n) => pageHref(PATH, { status: f.status, year: f.year }, n)}
-          />
-        }
+      <div className="ai-row" style={{ justifyContent: "space-between" }}>
+        <h2 className="card-h" style={{ margin: 0 }}>{t("issues")} <span className="ai-table-n ai-mono">{page.totalItems}</span></h2>
+        <FilterBar
+          path={PATH}
+          initial={{ ...f }}
+          carry={["status"]}
+          submit={t("filter")}
+          fields={[
+            { kind: "select", name: "year", label: t("year"), allLabel: t("allYears"), options: years.map((y) => ({ value: String(y), label: String(y) })) },
+          ]}
+        />
+      </div>
+      {page.items.length === 0 ? (
+        <Alert tone="info">{t("empty")}</Alert>
+      ) : (
+        <div className="issue-grid admin">
+          {page.items.map((x) => {
+            const label = `${t("issueNumber", { number: x.number })} · ${monthName.format(new Date(x.year, x.month - 1, 15))}`;
+            return (
+              <div key={x.id} className="issue-tile">
+                <Link href={`/journal/issues/${x.id}`} aria-label={`${x.title} · ${label}`}>
+                  <MagCover title={x.title} label={label} coverFileId={x.coverFileId} published={x.status === "Published"} />
+                </Link>
+                <b>{label}</b>
+                <span className="small muted">{x.title}</span>
+                <div className="ai-row" style={{ gap: 6 }}>
+                  <StatusBadge status={x.status} label={t(`status.${x.status}`)} />
+                  {x.status !== "Draft" ? <bdi className="small muted ai-mono">{day(x.publishedAt ?? x.scheduledAt)}</bdi> : null}
+                </div>
+                <span className="small muted">{t("articlesCol")}: <bdi className="ai-mono">{x.articleCount}</bdi> · {t("pages")}: <bdi className="ai-mono">{x.pageCount}</bdi></span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <Pagination
+        pageIndex={page.pageIndex}
+        totalPages={page.totalPages}
+        totalItems={page.totalItems}
+        label={t("page", { page: page.pageIndex, pages: page.totalPages, total: page.totalItems })}
+        prev={t("prev")}
+        next={t("next")}
+        hrefFor={(n) => pageHref(PATH, { status: f.status, year: f.year }, n)}
       />
 
       <Card title={t("categoriesLabel")} extra={<Link href="/journal/categories" className="card-link">{t("manageCategories")}</Link>}>

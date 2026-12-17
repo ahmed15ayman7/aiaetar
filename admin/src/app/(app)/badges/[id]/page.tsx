@@ -1,3 +1,4 @@
+import { BadgeArt } from "@/components/badge-art";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
@@ -57,7 +58,7 @@ export default async function BadgePage({ params }: { params: Promise<{ id: stri
     <div className="flex flex-col gap-6">
       <PageHead
         title={`${b.facilityName} · ${field}`}
-        subtitle={<span className="font-mono text-[13px]" dir="ltr">{b.number ?? t("draftNumber")}</span>}
+        subtitle={<span className="ai-mono" dir="ltr">{b.number ?? t("draftNumber")}</span>}
         actions={<>{can.draft && b.status === "Draft" ? (
           <>
             <TextEditor path={`badges/${b.id}`} title={t("scope")} fields={[{ name: "scope", label: t("scope"), value: b.scope, max: 500 }, { name: "scopeAr", label: t("scopeAr"), value: b.scopeAr, max: 500, rtl: true, long: true }]} />
@@ -80,6 +81,7 @@ export default async function BadgePage({ params }: { params: Promise<{ id: stri
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
           <Card title={nav("badges")} extra={<StatusBadge status={b.status} label={t(`status.${b.status}`)} />}>
+            <div className="badge-stage" style={{ marginBottom: 16 }}><BadgeArt type={b.type} size={150} label={field} /></div>
             <Detail
               items={[
                 [t("facility"), b.facilityName],

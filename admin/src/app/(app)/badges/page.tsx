@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import { DataTable } from "@/components/data-table";
+import { BadgeArt } from "@/components/badge-art";
 import { FilterBar } from "@/components/filters";
 import { Alert, FilterChips, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
 import { day, filterHref, pageHref, pageNumber, withinDays } from "@/lib/format";
@@ -65,53 +65,51 @@ export default async function BadgesPage({ searchParams }: { searchParams: Promi
           ...STATUSES.map((s) => ({ label: t(`status.${s}`), href: filterHref(PATH, f, { status: s }), current: f.status === s })),
         ]}
       />
-      <DataTable
-        tableId={PATH}
-        label={t("register")}
-        title={<h2 className="ai-table-title">{t("register")}<span className="ai-table-n ai-mono">{page.totalItems}</span></h2>}
-        tools={
-          <FilterBar
-            path={PATH}
-            initial={{ ...f }}
-            carry={["status"]}
-            submit={t("filter")}
-            fields={[
-              { kind: "select", name: "type", label: t("field"), allLabel: t("allFields"), options: badgeTypes.map((x) => ({ value: x, label: t(`type.${x}`) })) },
-              { kind: "search", name: "q", label: t("search"), placeholder: t("search") },
-            ]}
-          />
-        }
-        empty={t("empty")}
-        columns={[t("number"), t("facility"), t("field"), t("conditions"), t("expires"), t("statusCol")]}
-        rows={page.items.map((b) => {
-          const status = t(`status.${b.status}`);
-          return {
-            id: b.id,
-            texts: [b.number ?? "", b.facilityName, t(`type.${b.type}`), `${b.completedConditions}/8`, day(b.expiresAt), status],
-            cells: [
-              <span key="n" className="ai-mono" dir="ltr">{b.number ?? "—"}</span>,
-              <Link key="f" href={`/badges/${b.id}`} className="font-semibold text-accent-ink hover:underline">{b.facilityName}</Link>,
-              t(`type.${b.type}`),
-              <span key="c" className="ai-mono" style={b.completedConditions === 8 ? { color: "var(--status-valid)" } : undefined}>{b.completedConditions}/8</span>,
-              <span key="e" className="ai-row" style={{ gap: 8 }}>
-                <span className="ai-mono">{day(b.expiresAt)}</span>
-                {renewalDue(b) ? <StatusBadge status="Warning" label={t("renewalDue")} /> : null}
-              </span>,
-              <StatusBadge key="s" status={b.status} label={status} />,
-            ],
-          };
-        })}
-        foot={
-          <Pagination
-            pageIndex={page.pageIndex}
-            totalPages={page.totalPages}
-            totalItems={page.totalItems}
-            label={t("page", { page: page.pageIndex, pages: page.totalPages, total: page.totalItems })}
-            prev={t("prev")}
-            next={t("next")}
-            hrefFor={(n) => pageHref(PATH, { q: f.q, status: f.status, type: f.type }, n)}
-          />
-        }
+      <div className="ai-row" style={{ justifyContent: "space-between" }}>
+        <h2 className="card-h" style={{ margin: 0 }}>{t("register")} <span className="ai-table-n ai-mono">{page.totalItems}</span></h2>
+        <FilterBar
+          path={PATH}
+          initial={{ ...f }}
+          carry={["status"]}
+          submit={t("filter")}
+          fields={[
+            { kind: "select", name: "type", label: t("field"), allLabel: t("allFields"), options: badgeTypes.map((x) => ({ value: x, label: t(`type.${x}`) })) },
+            { kind: "search", name: "q", label: t("search"), placeholder: t("search") },
+          ]}
+        />
+      </div>
+      {page.items.length === 0 ? (
+        <Alert tone="info">{t("empty")}</Alert>
+      ) : (
+        <div className="badge-grid">
+          {page.items.map((b) => (
+            <Link key={b.id} href={`/badges/${b.id}`} className="ai-card bcard as-btn" style={{ textDecoration: "none" }}>
+              <BadgeArt type={b.type} />
+              <div style={{ minWidth: 0 }}>
+                <b style={{ overflowWrap: "anywhere" }}>{b.facilityName}</b>
+                <div className="small muted">{t(`type.${b.type}`)}</div>
+                <div className="ai-mono small" dir="ltr" style={{ textAlign: "end" }}>{b.number ?? "—"}</div>
+                <div className="ai-row" style={{ marginTop: 8, gap: 6 }}>
+                  <StatusBadge status={b.status} label={t(`status.${b.status}`)} />
+                  {renewalDue(b) ? <StatusBadge status="Warning" label={t("renewalDue")} /> : null}
+                </div>
+                <div className="small muted" style={{ marginTop: 6 }}>
+                  {t("conditions")}: <bdi className="ai-mono">{b.completedConditions}/8</bdi>
+                  {b.expiresAt ? <> · {t("expires")}: <bdi className="ai-mono">{day(b.expiresAt)}</bdi></> : null}
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+      <Pagination
+        pageIndex={page.pageIndex}
+        totalPages={page.totalPages}
+        totalItems={page.totalItems}
+        label={t("page", { page: page.pageIndex, pages: page.totalPages, total: page.totalItems })}
+        prev={t("prev")}
+        next={t("next")}
+        hrefFor={(n) => pageHref(PATH, { q: f.q, status: f.status, type: f.type }, n)}
       />
     </div>
   );
