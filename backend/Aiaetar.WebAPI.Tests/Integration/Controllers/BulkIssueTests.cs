@@ -17,6 +17,8 @@ namespace Aiaetar.WebAPI.Tests.Integration.Controllers;
 
 public class BulkIssueTests
 {
+    // What one live push is allowed: a LongPolling round trip through the test server, with room for a busy machine.
+    private static readonly TimeSpan PerPushBudget = TimeSpan.FromSeconds(30);
     private const string BulkIssues = "/api/v1/certificates/bulk-issues";
 
     private static string[] Trainee(string name, string? nameAr, string idNumber, string phone = "01005554433") =>
@@ -249,7 +251,11 @@ public class BulkIssueTests
         await watcher.StartAsync(TestContext.Current.CancellationToken);
         await watcher.InvokeAsync("Watch", Guid.Parse(id), TestContext.Current.CancellationToken);
         await factory.RunBulkIssuesAsync();
-        await completed.Task.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+        // Three pushes, each a LongPolling round trip through the test server. Under a full-suite run the same three
+        // took over twenty seconds, which a fixed 20 s cap reads as a failure. The wait is on the condition (the
+        // "Completed" push) with a budget per push, so a slow machine still passes and a real hang still fails the
+        // test instead of hanging the suite.
+        await completed.Task.WaitAsync(PerPushBudget * 3, TestContext.Current.CancellationToken);
 
         await using var outsider = Connect(education);
         var refused = async () => await outsider.StartAsync(TestContext.Current.CancellationToken);
