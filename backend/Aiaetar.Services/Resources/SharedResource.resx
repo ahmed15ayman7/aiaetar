@@ -568,4 +568,22 @@
   <data name="Integrations.KeyRevoked" xml:space="preserve">
     <value>Key revoked.</value>
   </data>
+  <data name="Integrations.CertificateNotFound" xml:space="preserve">
+    <value>This certificate was not found.</value>
+  </data>
+  <data name="Integrations.UrlInvalid" xml:space="preserve">
+    <value>That is not a web address this system can call.</value>
+  </data>
+  <data name="Integrations.EventsRequired" xml:space="preserve">
+    <value>Choose at least one event.</value>
+  </data>
+  <data name="Integrations.WebhookCreated" xml:space="preserve">
+    <value>Webhook created. Copy the signing secret now: it is not shown again.</value>
+  </data>
+  <data name="Integrations.WebhookUpdated" xml:space="preserve">
+    <value>Webhook updated.</value>
+  </data>
+  <data name="Integrations.WebhookNotFound" xml:space="preserve">
+    <value>This webhook was not found.</value>
+  </data>
 </root>

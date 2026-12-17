@@ -21,6 +21,7 @@ using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.ProgramService.Dtos;
 using Aiaetar.Services.Services.StepUpService;
 using Aiaetar.Services.Services.InAppNotificationService;
+using Aiaetar.Services.Services.IntegrationService.Webhooks;
 using Aiaetar.Services.Settings;
 
 namespace Aiaetar.Services.Services.ProgramService;
@@ -35,6 +36,7 @@ public class EnrollmentService(
     IDistributedCache cache,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
+    IWebhookOutbox webhooks,
     ILogger<EnrollmentService> logger) : IEnrollmentService
 {
     public const int MaxBulk = 200;
@@ -342,6 +344,13 @@ public class EnrollmentService(
 
         enrollment.Status = EnrollmentStatus.Completed;
         enrollment.CompletedAt = Now;
+        // The identifiers only: a partner that needs the person's details reads them through the API, by scope.
+        await webhooks.EnqueueAsync(WebhookEvents.EnrollmentCompleted, new
+        {
+            enrollmentId = enrollment.Id,
+            programCode = enrollment.Cohort?.Program?.Code,
+            completedAt = enrollment.CompletedAt,
+        }, enrollment.CompletedAt!.Value);
         return await SaveAsync(enrollment, localizer["Enrollments.Updated"]);
     }
 

@@ -158,6 +158,112 @@ public class IntegrationService(
         return ServiceResult.Ok(localizer["Integrations.KeyRevoked"]);
     }
 
+    public async Task<ServiceResult<IReadOnlyList<WebhookEndpointDto>>> GetWebhooksAsync()
+    {
+        var endpoints = await unitOfWork.Repository<WebhookEndpoint, Guid>().ListAllWithSpecAsync(new WebhookEndpointsWithSpecs());
+        return ServiceResult<IReadOnlyList<WebhookEndpointDto>>.Ok(endpoints.Select(ToDto).ToList());
+    }
+
+    public async Task<ServiceResult<CreatedWebhookEndpointDto>> CreateWebhookAsync(Guid actorId, CreateWebhookEndpointDto dto)
+    {
+        var client = await unitOfWork.Repository<ApiClient, Guid>().GetByIdWithSpecAsync(new ApiClientWithSpecs(dto.ApiClientId));
+        if (client is null) return ServiceResult<CreatedWebhookEndpointDto>.NotFound(localizer["Integrations.ClientNotFound"], ErrorCodes.ResourceNotFound);
+
+        if (!Uri.TryCreate(dto.Url?.Trim(), UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https"))
+            return ServiceResult<CreatedWebhookEndpointDto>.ValidationError(new() { ["url"] = [localizer["Integrations.UrlInvalid"]] });
+
+        var events = (dto.Events ?? []).Where(Webhooks.WebhookEvents.IsKnown).Distinct().ToList();
+        if (events.Count == 0)
+            return ServiceResult<CreatedWebhookEndpointDto>.ValidationError(new() { ["events"] = [localizer["Integrations.EventsRequired"]] });
+
+        var secret = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        var now = Now;
+        var endpoint = new WebhookEndpoint
+        {
+            ApiClientId = dto.ApiClientId,
+            Url = url.ToString(),
+            Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim(),
+            Secret = secret,
+            Events = events,
+            CreatedAt = now,
+            CreatedByUserId = actorId,
+            UpdatedAt = now,
+        };
+
+        await unitOfWork.Repository<WebhookEndpoint, Guid>().AddAsync(endpoint);
+        await unitOfWork.SaveChangesAsync();
+
+        var created = new CreatedWebhookEndpointDto
+        {
+            Id = endpoint.Id,
+            ApiClientId = endpoint.ApiClientId,
+            ClientName = client.Name,
+            Url = endpoint.Url,
+            Description = endpoint.Description,
+            Events = endpoint.Events,
+            IsActive = endpoint.IsActive,
+            CreatedAt = endpoint.CreatedAt,
+            Secret = secret,
+        };
+        return ServiceResult<CreatedWebhookEndpointDto>.Created(created, localizer["Integrations.WebhookCreated"]);
+    }
+
+    public async Task<ServiceResult<WebhookEndpointDto>> UpdateWebhookAsync(Guid actorId, Guid endpointId, UpdateWebhookEndpointDto dto)
+    {
+        var repo = unitOfWork.Repository<WebhookEndpoint, Guid>();
+        var endpoint = await repo.GetByIdWithSpecAsync(new WebhookEndpointsWithSpecs(endpointId));
+        if (endpoint is null) return ServiceResult<WebhookEndpointDto>.NotFound(localizer["Integrations.WebhookNotFound"], ErrorCodes.ResourceNotFound);
+
+        if (!Uri.TryCreate(dto.Url?.Trim(), UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https"))
+            return ServiceResult<WebhookEndpointDto>.ValidationError(new() { ["url"] = [localizer["Integrations.UrlInvalid"]] });
+
+        var events = (dto.Events ?? []).Where(Webhooks.WebhookEvents.IsKnown).Distinct().ToList();
+        if (events.Count == 0)
+            return ServiceResult<WebhookEndpointDto>.ValidationError(new() { ["events"] = [localizer["Integrations.EventsRequired"]] });
+
+        endpoint.Url = url.ToString();
+        endpoint.Description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description.Trim();
+        endpoint.Events = events;
+        endpoint.IsActive = dto.IsActive;
+        endpoint.UpdatedAt = Now;
+
+        repo.Update(endpoint);
+        await unitOfWork.SaveChangesAsync();
+        return ServiceResult<WebhookEndpointDto>.Ok(ToDto(endpoint), localizer["Integrations.WebhookUpdated"]);
+    }
+
+    public async Task<ServiceResult<IReadOnlyList<WebhookDeliveryDto>>> GetDeliveriesAsync(Guid endpointId, int pageIndex, int pageSize)
+    {
+        var page = pageIndex < 1 ? 1 : pageIndex;
+        var size = pageSize is < 1 or > 100 ? 20 : pageSize;
+        var rows = await unitOfWork.Repository<WebhookDelivery, Guid>().ListAllWithSpecAsync(new WebhookDeliveriesWithSpecs(endpointId, page, size));
+        return ServiceResult<IReadOnlyList<WebhookDeliveryDto>>.Ok(rows.Select(ToDto).ToList());
+    }
+
+    public async Task<ServiceResult<PartnerCertificateDto>> GetCertificateBySerialAsync(string serial)
+    {
+        var wanted = serial?.Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(wanted))
+            return ServiceResult<PartnerCertificateDto>.NotFound(localizer["Integrations.CertificateNotFound"], ErrorCodes.ResourceNotFound);
+
+        var certificate = await unitOfWork.Repository<Certificate, Guid>()
+            .GetByIdWithSpecAsync(new Repository.Specifications.CertificateSpecifications.CertificateWithSpecs(wanted));
+        if (certificate is null)
+            return ServiceResult<PartnerCertificateDto>.NotFound(localizer["Integrations.CertificateNotFound"], ErrorCodes.ResourceNotFound);
+
+        var now = Now;
+        return ServiceResult<PartnerCertificateDto>.Ok(new PartnerCertificateDto
+        {
+            Serial = certificate.Serial ?? string.Empty,
+            Status = certificate.Status.ToString(),
+            Type = certificate.Template?.TypeCode ?? string.Empty,
+            TemplateCode = certificate.Template?.Code ?? string.Empty,
+            IssuedAt = certificate.IssuedAt,
+            ExpiresAt = certificate.ExpiresAt,
+            Expired = certificate.Status == Data.Enums.CertificateStatus.Issued && certificate.ExpiresAt is { } expires && expires <= now,
+        });
+    }
+
     // Called by the authentication handler on every partner request. Nothing is cached: a revocation takes effect on
     // the very next call.
     public async Task<ApiKeyIdentity?> AuthenticateAsync(string? presentedKey)
@@ -184,6 +290,33 @@ public class IntegrationService(
 
         return new ApiKeyIdentity(key.Id, key.ApiClientId, key.ApiClient.Name, key.ApiClient.NameAr, key.Scopes);
     }
+
+    private static WebhookEndpointDto ToDto(WebhookEndpoint endpoint) => new()
+    {
+        Id = endpoint.Id,
+        ApiClientId = endpoint.ApiClientId,
+        ClientName = endpoint.ApiClient?.Name ?? string.Empty,
+        Url = endpoint.Url,
+        Description = endpoint.Description,
+        Events = endpoint.Events,
+        IsActive = endpoint.IsActive,
+        CreatedAt = endpoint.CreatedAt,
+    };
+
+    private static WebhookDeliveryDto ToDto(WebhookDelivery delivery) => new()
+    {
+        Id = delivery.Id,
+        EventType = delivery.EventType,
+        Status = delivery.Status.ToString(),
+        Attempts = delivery.Attempts,
+        CreatedAt = delivery.CreatedAt,
+        LastAttemptAt = delivery.LastAttemptAt,
+        NextAttemptAt = delivery.NextAttemptAt,
+        DeliveredAt = delivery.DeliveredAt,
+        ResponseStatus = delivery.ResponseStatus,
+        ResponseBody = delivery.ResponseBody,
+        Payload = delivery.Payload,
+    };
 
     private static ApiClientDto ToDto(ApiClient client, int keys) => new()
     {

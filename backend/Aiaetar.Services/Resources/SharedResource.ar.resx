@@ -568,4 +568,22 @@
   <data name="Integrations.KeyRevoked" xml:space="preserve">
     <value>اتلغى المفتاح.</value>
   </data>
+  <data name="Integrations.CertificateNotFound" xml:space="preserve">
+    <value>الشهادة دي مش موجودة.</value>
+  </data>
+  <data name="Integrations.UrlInvalid" xml:space="preserve">
+    <value>ده مش عنوان ويب ينفع النظام يبعته.</value>
+  </data>
+  <data name="Integrations.EventsRequired" xml:space="preserve">
+    <value>اختار حدث واحد على الأقل.</value>
+  </data>
+  <data name="Integrations.WebhookCreated" xml:space="preserve">
+    <value>اتضاف الـ webhook. انسخ سر التوقيع دلوقتي: مش هيتعرض تاني.</value>
+  </data>
+  <data name="Integrations.WebhookUpdated" xml:space="preserve">
+    <value>اتحدّث الـ webhook.</value>
+  </data>
+  <data name="Integrations.WebhookNotFound" xml:space="preserve">
+    <value>الـ webhook ده مش موجود.</value>
+  </data>
 </root>

@@ -32,3 +32,64 @@ public class ApiKeyWithSpecs : BaseSpecification<ApiKey>
         AddInclude(x => x.ApiClient);
     }
 }
+
+public class WebhookEndpointsForEventSpec : BaseSpecification<WebhookEndpoint>
+{
+    // Read whole and filtered in memory: an institute has a handful of endpoints, and the event list is a JSON array
+    // that differs between providers. A query that pages through it would be slower than reading the rows.
+    public WebhookEndpointsForEventSpec(string eventType)
+        : base(x => x.IsActive && x.ApiClient.IsActive && x.Events.Contains(eventType))
+    {
+    }
+}
+
+public class WebhookEndpointsWithSpecs : BaseSpecification<WebhookEndpoint>
+{
+    public WebhookEndpointsWithSpecs()
+    {
+        AddInclude(x => x.ApiClient);
+        ApplyOrderBy(x => x.Url);
+    }
+
+    public WebhookEndpointsWithSpecs(Guid id)
+        : base(x => x.Id == id)
+    {
+        AddInclude(x => x.ApiClient);
+    }
+}
+
+public class WebhookDeliveriesWithSpecs : BaseSpecification<WebhookDelivery>
+{
+    // The admin log for one endpoint, newest first.
+    public WebhookDeliveriesWithSpecs(Guid endpointId, int pageIndex, int pageSize)
+        : base(x => x.WebhookEndpointId == endpointId)
+    {
+        ApplyOrderByDescending(x => x.CreatedAt);
+        ApplyPaging(pageSize * (pageIndex - 1), pageSize);
+    }
+
+    public WebhookDeliveriesWithSpecs()
+    {
+        ApplyOrderByDescending(x => x.CreatedAt);
+    }
+}
+
+public class WebhookDeliveryWithSpecs : BaseSpecification<WebhookDelivery>
+{
+    public WebhookDeliveryWithSpecs(Guid id)
+        : base(x => x.Id == id)
+    {
+        AddInclude(x => x.WebhookEndpoint);
+    }
+}
+
+public class DueWebhookDeliveries : BaseSpecification<WebhookDelivery>
+{
+    public DueWebhookDeliveries(DateTime now, int take)
+        : base(x => x.Status == Data.Enums.WebhookDeliveryStatus.Pending && x.NextAttemptAt <= now)
+    {
+        AddInclude(x => x.WebhookEndpoint);
+        ApplyOrderBy(x => x.NextAttemptAt);
+        ApplyPaging(0, take);
+    }
+}

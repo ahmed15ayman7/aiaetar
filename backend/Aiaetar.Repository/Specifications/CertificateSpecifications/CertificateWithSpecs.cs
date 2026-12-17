@@ -16,6 +16,13 @@ public class CertificateWithSpecs : BaseSpecification<Certificate>
         AddWorkingIncludes();
     }
 
+    // A partner looks a certificate up by the serial printed on it, which is unique.
+    public CertificateWithSpecs(string serial)
+        : base(x => x.Serial == serial)
+    {
+        AddInclude(x => x.Template!);
+    }
+
     public CertificateWithSpecs(CertificateListFilter filter, PaginationSpecification paging)
         : base(BuildListPredicate(filter))
     {

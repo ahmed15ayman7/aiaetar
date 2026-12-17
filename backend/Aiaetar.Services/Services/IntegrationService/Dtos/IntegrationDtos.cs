@@ -54,3 +54,65 @@ public class CreatedApiKeyDto : ApiKeyDto
 {
     public string Key { get; set; } = string.Empty;
 }
+
+// What a partner learns about a certificate by its serial: the document's state, never the holder's identity. The
+// holder's name is the public verification page's business, not a list a key can page through.
+public class PartnerCertificateDto
+{
+    public string Serial { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public string Type { get; set; } = string.Empty;
+    public string TemplateCode { get; set; } = string.Empty;
+    public DateTime? IssuedAt { get; set; }
+    public DateTime? ExpiresAt { get; set; }
+    public bool Expired { get; set; }
+}
+
+public class CreateWebhookEndpointDto
+{
+    public Guid ApiClientId { get; set; }
+    public string? Url { get; set; }
+    public string? Description { get; set; }
+    public List<string>? Events { get; set; }
+}
+
+public class UpdateWebhookEndpointDto
+{
+    public string? Url { get; set; }
+    public string? Description { get; set; }
+    public List<string>? Events { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
+public class WebhookEndpointDto
+{
+    public Guid Id { get; set; }
+    public Guid ApiClientId { get; set; }
+    public string ClientName { get; set; } = string.Empty;
+    public string Url { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public List<string> Events { get; set; } = [];
+    public bool IsActive { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+// The secret is shown once, when the endpoint is created: it is what the receiver verifies the signature with.
+public class CreatedWebhookEndpointDto : WebhookEndpointDto
+{
+    public string Secret { get; set; } = string.Empty;
+}
+
+public class WebhookDeliveryDto
+{
+    public Guid Id { get; set; }
+    public string EventType { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public int Attempts { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? LastAttemptAt { get; set; }
+    public DateTime NextAttemptAt { get; set; }
+    public DateTime? DeliveredAt { get; set; }
+    public int? ResponseStatus { get; set; }
+    public string? ResponseBody { get; set; }
+    public string Payload { get; set; } = string.Empty;
+}

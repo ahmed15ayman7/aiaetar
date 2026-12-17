@@ -115,6 +115,38 @@ public class IntegrationKeysTests
         keyAtAdmin.Should().Be(HttpStatusCode.Unauthorized, "a key carries no staff permission");
     }
 
+    [Fact]
+    public async Task A_partner_reads_a_certificate_by_serial_and_the_catalogue_with_the_right_scopes()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        var (_, key) = await CreateKeyAsync(client, ceo, ["certificates.read", "programs.read"], "Hurghada Diving Centre");
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AiaetarDbContext>();
+        var serial = await db.Certificates.Where(x => x.Serial != null).Select(x => x.Serial!).FirstAsync();
+
+        var (certStatus, cert) = await client.SendAsync(HttpMethod.Get, $"{Partner}/certificates/{serial}", token: key);
+        certStatus.Should().Be(HttpStatusCode.OK);
+        cert["data"]!["serial"]!.GetValue<string>().Should().Be(serial);
+        cert["data"]!["status"]!.GetValue<string>().Should().NotBeNullOrEmpty();
+        cert["data"]!["type"]!.GetValue<string>().Should().NotBeNullOrEmpty();
+        cert.ToJsonString().Should().NotContain("holder", "a partner lookup never carries the holder's identity");
+
+        var (progStatus, programs) = await client.SendAsync(HttpMethod.Get, $"{Partner}/programs", token: key);
+        progStatus.Should().Be(HttpStatusCode.OK);
+        programs["data"]!.AsArray().Count.Should().BeGreaterThan(0);
+
+        var (unknown, _) = await client.SendAsync(HttpMethod.Get, $"{Partner}/certificates/TRN-999-2026-99999", token: key);
+        unknown.Should().Be(HttpStatusCode.NotFound);
+
+        // The scope is per endpoint: a key holding only programs.read is refused the certificate lookup.
+        var (_, readOnly) = await CreateKeyAsync(client, ceo, ["programs.read"], "Another Party");
+        var (forbidden, _) = await client.SendAsync(HttpMethod.Get, $"{Partner}/certificates/{serial}", token: readOnly);
+        forbidden.Should().Be(HttpStatusCode.Forbidden);
+    }
+
     private static async Task<string> KeyIdAsync(ApiFactory factory, string clientId)
     {
         await using var scope = factory.Services.CreateAsyncScope();

@@ -16,6 +16,14 @@ public interface IIntegrationService
     Task<ServiceResult<CreatedApiKeyDto>> CreateKeyAsync(Guid actorId, Guid clientId, CreateApiKeyDto dto);
 
     Task<ServiceResult> RevokeKeyAsync(Guid actorId, Guid clientId, Guid keyId);
+
+    Task<ServiceResult<IReadOnlyList<WebhookEndpointDto>>> GetWebhooksAsync();
+    Task<ServiceResult<CreatedWebhookEndpointDto>> CreateWebhookAsync(Guid actorId, CreateWebhookEndpointDto dto);
+    Task<ServiceResult<WebhookEndpointDto>> UpdateWebhookAsync(Guid actorId, Guid endpointId, UpdateWebhookEndpointDto dto);
+    Task<ServiceResult<IReadOnlyList<WebhookDeliveryDto>>> GetDeliveriesAsync(Guid endpointId, int pageIndex, int pageSize);
+
+    // The partner read: a certificate's state by its serial, with no personal data in it.
+    Task<ServiceResult<PartnerCertificateDto>> GetCertificateBySerialAsync(string serial);
 }
 
 // What a presented key proved, for the authentication handler to build a principal from.

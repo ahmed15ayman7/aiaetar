@@ -29,6 +29,7 @@ using Aiaetar.Services.Services.ProgramService;
 using Aiaetar.Services.Services.StepUpService;
 using Aiaetar.Services.Services.VerificationService;
 using Aiaetar.Services.Services.InAppNotificationService;
+using Aiaetar.Services.Services.IntegrationService.Webhooks;
 
 namespace Aiaetar.Services.Services.CertificateService;
 
@@ -41,6 +42,7 @@ public class CertificateService(
     TimeProvider timeProvider,
     IOptions<UrlSettings> urls,
     IStringLocalizer<SharedResource> localizer,
+    IWebhookOutbox webhooks,
     ILogger<CertificateService> logger) : ICertificateService
 {
     public const int MaxBulk = 200;
@@ -528,6 +530,12 @@ public class CertificateService(
 
         // Revocation is final and direct (no approval); scope: the CEO hears about every one (saved together with it).
         await notifications.QueueSecurityNoticeAsync(SecurityEvent.CertificateRevoked, certificate.Serial!, callerId, affectedUserId: null);
+        await webhooks.EnqueueAsync(WebhookEvents.CertificateRevoked, new
+        {
+            serial = certificate.Serial,
+            reason = reason.ToString(),
+            revokedAt = now,
+        }, now);
         var result = await SaveAsync(certificate, localizer["Certificates.Revoked"]);
         if (result.Success)
             logger.LogWarning("Certificate {Serial} revoked by {CallerId}: {Reason}", certificate.Serial, callerId, reason);
@@ -558,6 +566,16 @@ public class CertificateService(
             var validity = certificate.Enrollment?.Cohort?.Program?.ValidityMonths ?? template.ValidityMonths;
             certificate.ExpiresAt = validity is { } months ? now.AddMonths(months) : null;
             certificate.Status = CertificateStatus.Issued;
+
+            // The event goes out in this same transaction: an issued certificate that was rolled back never told anyone.
+            await webhooks.EnqueueAsync(WebhookEvents.CertificateIssued, new
+            {
+                serial = certificate.Serial,
+                type = template.TypeCode,
+                verifyCode = certificate.VerifyCode,
+                issuedAt = now,
+                expiresAt = certificate.ExpiresAt,
+            }, now);
         }
 
         // The serial, QR and expiry stay; the earlier approved version becomes "older version".

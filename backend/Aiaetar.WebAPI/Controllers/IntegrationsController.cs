@@ -7,6 +7,7 @@ using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Services.IntegrationService;
 using Aiaetar.Services.Services.IntegrationService.Dtos;
+using Aiaetar.Services.Services.IntegrationService.Webhooks;
 using Aiaetar.WebAPI.Helpers;
 
 namespace Aiaetar.WebAPI.Controllers;
@@ -16,7 +17,7 @@ namespace Aiaetar.WebAPI.Controllers;
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/integrations")]
-public class IntegrationsController(IIntegrationService integrations) : ControllerBase
+public class IntegrationsController(IIntegrationService integrations, IWebhookDispatchService deliveries) : ControllerBase
 {
     [HttpGet("clients")]
     [Authorize(Policy = Permissions.IntegrationsView)]
@@ -58,4 +59,36 @@ public class IntegrationsController(IIntegrationService integrations) : Controll
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> RevokeKey(Guid clientId, Guid keyId) =>
         new ResultActionResult(await integrations.RevokeKeyAsync(User.GetUserId(), clientId, keyId));
+
+    [HttpGet("webhooks")]
+    [Authorize(Policy = Permissions.IntegrationsView)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetWebhooks() =>
+        new ResultActionResult<IReadOnlyList<WebhookEndpointDto>>(await integrations.GetWebhooksAsync());
+
+    [HttpPost("webhooks")]
+    [Authorize(Policy = Permissions.IntegrationsManage)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    public async Task<IActionResult> CreateWebhook([FromBody] CreateWebhookEndpointDto dto) =>
+        new ResultActionResult<CreatedWebhookEndpointDto>(await integrations.CreateWebhookAsync(User.GetUserId(), dto));
+
+    [HttpPut("webhooks/{endpointId:guid}")]
+    [Authorize(Policy = Permissions.IntegrationsManage)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateWebhook(Guid endpointId, [FromBody] UpdateWebhookEndpointDto dto) =>
+        new ResultActionResult<WebhookEndpointDto>(await integrations.UpdateWebhookAsync(User.GetUserId(), endpointId, dto));
+
+    [HttpGet("webhooks/{endpointId:guid}/deliveries")]
+    [Authorize(Policy = Permissions.IntegrationsView)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetDeliveries(Guid endpointId, [FromQuery] int pageIndex = 1, [FromQuery] int pageSize = 20) =>
+        new ResultActionResult<IReadOnlyList<WebhookDeliveryDto>>(await integrations.GetDeliveriesAsync(endpointId, pageIndex, pageSize));
+
+    [HttpPost("deliveries/{deliveryId:guid}/retry")]
+    [Authorize(Policy = Permissions.IntegrationsManage)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RetryDelivery(Guid deliveryId) =>
+        new ResultActionResult(await deliveries.RetryAsync(deliveryId));
 }
