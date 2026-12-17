@@ -36,7 +36,7 @@ test("an issued certificate offers no delete button", async ({ page }) => {
   await expect(page.getByRole("button", { name: "مسح", exact: true })).toHaveCount(0);
 });
 
-test("the CEO uploads a cover to a draft issue and the issue links it", async ({ page }) => {
+test("the CEO uploads a cover and a PDF to a draft issue and the issue links both", async ({ page }) => {
   test.setTimeout(180_000);
   await signInAsCeo(page);
   const draft: string = await page.evaluate(async () => {
@@ -47,12 +47,16 @@ test("the CEO uploads a cover to a draft issue and the issue links it", async ({
   // A 1x1 PNG.
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
   await page.getByLabel("صورة الغلاف").setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: png });
+  const pdf = Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
+  await page.getByLabel("ملف العدد PDF").setInputFiles({ name: "issue.pdf", mimeType: "application/pdf", buffer: pdf });
   await page.getByRole("button", { name: "حفظ", exact: true }).click();
   await expect(page.getByText("العدد اتحفظ.")).toBeVisible();
   await page.reload();
   // The cover's row comes before the PDF's in the details list.
   const link = page.getByRole("link", { name: "افتح الملف" }).first();
   await expect(link).toBeVisible();
-  const href = (await link.getAttribute("href"))!;
-  expect(await page.evaluate(async (url) => (await fetch(url)).headers.get("content-type"), href)).toContain("image/png");
+  const types = await page.evaluate(async (urls) => Promise.all(urls.map(async (url) => (await fetch(url!)).headers.get("content-type"))),
+    await page.getByRole("link", { name: "افتح الملف" }).evaluateAll((links) => links.map((a) => a.getAttribute("href"))));
+  expect(types[0]).toContain("image/png");
+  expect(types[1]).toContain("application/pdf");
 });

@@ -18,12 +18,13 @@ export type Issue = {
   coverTopic?: string | null;
   coverTopicAr?: string | null;
   coverFileId?: string | null;
+  pdfFileId?: string | null;
 };
 
 const months = Array.from({ length: 12 }, (_, i) => i + 1);
 
 // An issue's identity: its printed number, its year and month (one issue per month and one per number), and the
-// cover topic in both languages, and the cover image (uploaded to the magazine first, then linked by id).
+// cover topic in both languages, and the cover image and the PDF (each uploaded to the magazine first, then linked by id).
 export function IssueForm({ issue }: { issue?: Issue }) {
   const t = useTranslations("journal.issueForm");
   const common = useTranslations("common");
@@ -45,7 +46,7 @@ export function IssueForm({ issue }: { issue?: Issue }) {
   }
 
   const form = useForm<Issue>({
-    fields: ["title", "titleAr", "coverTopic", "coverTopicAr", "month", "year", "number", "cover"],
+    fields: ["title", "titleAr", "coverTopic", "coverTopicAr", "month", "year", "number", "cover", "pdf"],
     check,
     success: editing ? t("saved") : t("created"),
   });
@@ -62,13 +63,14 @@ export function IssueForm({ issue }: { issue?: Issue }) {
           coverTopic: text("coverTopic") || null,
           coverTopicAr: text("coverTopicAr") || null,
         };
-        const cover = data.get("cover");
-        if (cover instanceof File && cover.size > 0) {
+        for (const [field, key] of [["cover", "coverFileId"], ["pdf", "pdfFileId"]]) {
+          const file = data.get(field);
+          if (!(file instanceof File) || file.size === 0) continue;
           const upload = new FormData();
-          upload.append("file", cover);
+          upload.append("file", file);
           const uploaded = await api.upload<{ id: string }>("magazine/files", upload);
           if (!uploaded.success) return uploaded;
-          body.coverFileId = uploaded.data?.id;
+          body[key] = uploaded.data?.id;
         }
         if (!editing) {
           body.number = Number(text("number"));
@@ -94,6 +96,7 @@ export function IssueForm({ issue }: { issue?: Issue }) {
       <Field label={t("coverTopic")} hint={t("coverTopicHint")} maxLength={300} defaultValue={issue?.coverTopic ?? ""} {...form.field("coverTopic")} />
       <Textarea label={t("coverTopicAr")} hint={t("coverTopicHint")} dir="rtl" maxLength={300} defaultValue={issue?.coverTopicAr ?? ""} {...form.field("coverTopicAr")} />
       <Field label={t("cover")} hint={issue?.coverFileId ? t("coverReplaceHint") : t("coverHint")} type="file" accept="image/jpeg,image/png" {...form.field("cover")} />
+      <Field label={t("pdf")} hint={issue?.pdfFileId ? t("pdfReplaceHint") : t("pdfHint")} type="file" accept="application/pdf" {...form.field("pdf")} />
       <Alert tone="info">{t("filesNote")}</Alert>
       <FormFooter form={form} submit={editing ? t("save") : t("create")}
         cancel={{ label: common("cancel"), onClick: () => router.push(editing ? `/journal/issues/${issue?.id}` : "/journal") }}

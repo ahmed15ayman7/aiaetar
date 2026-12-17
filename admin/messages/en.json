@@ -992,7 +992,7 @@
       "titleAr": "Title (Arabic)",
       "coverTopic": "Cover topic",
       "coverTopicAr": "Cover topic (Arabic)",
-      "filesNote": "The PDF and the page images are not uploaded from this screen yet; an issue cannot be scheduled or published without its PDF.",
+      "filesNote": "The page images are not uploaded from this screen yet.",
       "save": "Save",
       "create": "Create the issue",
       "monthLabel": "Month",
@@ -1006,7 +1006,10 @@
       "coverTopicHint": "The line on the cover; up to 300 characters.",
       "cover": "Cover image",
       "coverHint": "JPEG or PNG; it shows on the issue card and, once published, in the public archive.",
-      "coverReplaceHint": "This issue has a cover; choose a new image to replace it, or leave this empty."
+      "coverReplaceHint": "This issue has a cover; choose a new image to replace it, or leave this empty.",
+      "pdf": "Issue PDF",
+      "pdfHint": "Up to 10 MB; an issue cannot be scheduled or published without it.",
+      "pdfReplaceHint": "This issue has a PDF; choose a new file to replace it, or leave this empty."
     },
     "issueAction": {
       "schedule": "Schedule",
