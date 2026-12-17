@@ -43,6 +43,9 @@ public static class IdentityServiceExtension
 
                 options.User.RequireUniqueEmail = true;
 
+                // Version 3 adds the passkeys table (sign-in with a passkey).
+                options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
+
                 options.Password.RequiredLength = PasswordRules.MinimumLength;
                 options.Password.RequireDigit = true;
                 options.Password.RequireLowercase = true;
@@ -55,6 +58,24 @@ public static class IdentityServiceExtension
             .AddUserStore<HashedRecoveryCodeUserStore>()
             .AddDefaultTokenProviders()
             .AddTokenProvider<SingleUseAuthenticatorTokenProvider>(TokenOptions.DefaultAuthenticatorProvider);
+
+        // Passkeys are created on the admin's pages, so the admin's host is the relying party and its origin the only
+        // one accepted. Passkeys:ServerDomain and Passkeys:Origins override it (the e2e run signs in on localhost:
+        // a passkey can't belong to an IP address).
+        services.AddHttpContextAccessor();
+        services.AddScoped<IPasskeyHandler<User>, PasskeyHandler<User>>();
+        services.AddScoped<Aiaetar.Services.Services.PasskeyService.IPasskeyCeremony, Aiaetar.WebAPI.Authentication.PasskeyCeremony>();
+        services.AddOptions<IdentityPasskeyOptions>().Configure<IOptions<UrlSettings>>((options, urls) =>
+        {
+            var admin = new Uri(urls.Value.Admin);
+            var origins = configuration.GetSection("Passkeys:Origins").Get<string[]>() is { Length: > 0 } configured
+                ? configured
+                : [admin.GetLeftPart(UriPartial.Authority)];
+            options.ServerDomain = configuration["Passkeys:ServerDomain"] is { Length: > 0 } domain ? domain : admin.Host;
+            options.UserVerificationRequirement = "required";
+            options.ResidentKeyRequirement = "required";
+            options.ValidateOrigin = context => ValueTask.FromResult(!context.CrossOrigin && origins.Contains(context.Origin, StringComparer.OrdinalIgnoreCase));
+        });
 
         // Invitation and password-reset links (single use; the security stamp changes once used). 48 hours, not the
         // framework's one: an admin invited on a Friday evening still activates over the weekend.

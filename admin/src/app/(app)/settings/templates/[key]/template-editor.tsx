@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
-import { useAction, useForm, type Values } from "@/components/form";
+import { DraftStatus, useAction, useForm, type Values } from "@/components/form";
 import { Alert, Button, Card, Field, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
 
@@ -50,6 +50,7 @@ export function TemplateEditor({ template }: { template: EmailTemplate }) {
       ButtonAr: "buttonAr", ButtonEn: "buttonEn",
     },
     success: t("saved"),
+    autosave: true,
   });
 
   // The preview reads what is on screen, not what was last saved.
@@ -104,6 +105,7 @@ export function TemplateEditor({ template }: { template: EmailTemplate }) {
 
       <p className="text-[13px] text-ink-muted">{t("templates.placeholders")}</p>
 
+      <DraftStatus form={form} />
       {form.failure ? <Alert>{form.failure}</Alert> : null}
       {previewing.failure ? <Alert>{previewing.failure}</Alert> : null}
       {resetting.failure ? <Alert>{resetting.failure}</Alert> : null}

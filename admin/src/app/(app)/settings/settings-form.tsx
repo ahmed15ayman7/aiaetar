@@ -49,6 +49,7 @@ export function SettingsForm({ settings }: { settings: SystemSettings }) {
       };
     },
     success: t("saved"),
+    autosave: true,
   });
 
   return (

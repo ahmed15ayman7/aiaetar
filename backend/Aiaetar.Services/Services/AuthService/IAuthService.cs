@@ -1,5 +1,6 @@
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Services.AuthService.Dtos;
+using Aiaetar.Services.Services.PasskeyService.Dtos;
 
 namespace Aiaetar.Services.Services.AuthService;
 
@@ -7,6 +8,7 @@ public interface IAuthService
 {
     Task<ServiceResult<LoginResultDto>> LoginAsync(LoginDto dto, ClientInfo client);
     Task<ServiceResult<LoginResultDto>> CompleteTwoFactorLoginAsync(TwoFactorLoginDto dto, ClientInfo client);
+    Task<ServiceResult<LoginResultDto>> CompletePasskeyLoginAsync(PasskeyLoginDto dto, ClientInfo client);
     Task<ServiceResult<TokenPairDto>> RefreshAsync(RefreshTokenDto dto);
     Task<ServiceResult> LogoutAsync(RefreshTokenDto dto);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, LayoutDashboard, LogOut, Menu, Search, Settings } from "lucide-react";
+import { ChevronDown, KeyRound, LayoutDashboard, LogOut, Menu, Search, Settings } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -116,6 +116,9 @@ export function Shell({ permissions, user, theme, bell, demo, counts = {}, child
                     <Settings className="ai-icon" aria-hidden />{t("users")}
                   </Link>
                 ) : null}
+                <Link role="menuitem" className="menu-i" href="/passkeys" onClick={() => setPop(null)}>
+                  <KeyRound className="ai-icon" aria-hidden />{t("passkeys")}
+                </Link>
                 <div className="menu-sep" role="separator" />
                 <Link role="menuitem" className="menu-i danger" href="/sign-out" onClick={() => setPop(null)}>
                   <LogOut className="ai-icon ai-flip" aria-hidden />{auth("signOut")}

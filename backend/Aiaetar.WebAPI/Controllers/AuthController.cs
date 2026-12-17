@@ -6,6 +6,8 @@ using Asp.Versioning;
 
 using Aiaetar.Services.Services.AuthService;
 using Aiaetar.Services.Services.AuthService.Dtos;
+using Aiaetar.Services.Services.PasskeyService;
+using Aiaetar.Services.Services.PasskeyService.Dtos;
 using Aiaetar.WebAPI.Extensions;
 using Aiaetar.WebAPI.Helpers;
 
@@ -14,7 +16,7 @@ namespace Aiaetar.WebAPI.Controllers;
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/auth")]
-public class AuthController(IAuthService authService) : ControllerBase
+public class AuthController(IAuthService authService, IPasskeyService passkeyService) : ControllerBase
 {
     // Public: this is how a caller gets a token in the first place.
     [HttpPost("login")]
@@ -34,6 +36,51 @@ public class AuthController(IAuthService authService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> LoginTwoFactor([FromBody] TwoFactorLoginDto dto) =>
         new ResultActionResult<LoginResultDto>(await authService.CompleteTwoFactorLoginAsync(dto, HttpContext.GetClientInfo()));
+
+    // Public: the options a browser needs to offer the passkeys it holds for this site.
+    [HttpPost("login/passkey/options")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingExtension.AuthPolicy)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> PasskeyLoginOptions() =>
+        new ResultActionResult<PasskeyOptionsDto>(await passkeyService.BeginSignInAsync());
+
+    // Public: the browser's signed answer is the credential.
+    [HttpPost("login/passkey")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitingExtension.AuthPolicy)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> PasskeyLogin([FromBody] PasskeyLoginDto dto) =>
+        new ResultActionResult<LoginResultDto>(await authService.CompletePasskeyLoginAsync(dto, HttpContext.GetClientInfo()));
+
+    [HttpGet("passkeys")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Passkeys() =>
+        new ResultActionResult<List<PasskeyDto>>(await passkeyService.GetAllAsync(User.GetUserId()));
+
+    [HttpPost("passkeys/options")]
+    [Authorize]
+    [EnableRateLimiting(RateLimitingExtension.AuthPolicy)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> PasskeyOptions() =>
+        new ResultActionResult<PasskeyOptionsDto>(await passkeyService.BeginAddAsync(User.GetUserId()));
+
+    [HttpPost("passkeys")]
+    [Authorize]
+    [EnableRateLimiting(RateLimitingExtension.AuthPolicy)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> AddPasskey([FromBody] AddPasskeyDto dto) =>
+        new ResultActionResult<List<PasskeyDto>>(await passkeyService.AddAsync(User.GetUserId(), dto));
+
+    [HttpDelete("passkeys/{id}")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RemovePasskey(string id) =>
+        new ResultActionResult<List<PasskeyDto>>(await passkeyService.RemoveAsync(User.GetUserId(), id));
 
     // Public: someone who forgot their password can't sign in. Always the same answer, under the auth rate limit.
     [HttpPost("forgot-password")]

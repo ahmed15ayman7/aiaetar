@@ -6,11 +6,12 @@ import type { ServiceResult } from "@/lib/server/backend";
 import { backendUrl, forwardedHeaders, sameOrigin } from "@/lib/server/forward";
 import { ACCESS_COOKIE, REFRESH_COOKIE, cookieOptions, sessionCookies, type TokenPair } from "@/lib/server/session";
 
-// The four backend calls that start, upgrade or end a session. The BFF keeps their tokens in HttpOnly cookies and
+// The backend calls that start, upgrade or end a session. The BFF keeps their tokens in HttpOnly cookies and
 // strips them from what the page receives.
 const ACTIONS: Record<string, string> = {
   login: "auth/login",
   "login/2fa": "auth/login/2fa",
+  "login/passkey": "auth/login/passkey",
   "2fa/enable": "auth/2fa/enable",
   logout: "auth/logout",
 };

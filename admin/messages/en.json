@@ -41,7 +41,10 @@
     "deleted": "Moved to the recycle bin.",
     "edit": "Edit",
     "save": "Save",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "autoSaved": "Saved automatically at {time}.",
+    "draftRestored": "Your unsaved changes from last time are back.",
+    "discardDraft": "Discard them"
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -81,7 +84,11 @@
     "recoveryHint": "One of the recovery codes you saved when you turned two-factor on.",
     "confirmHint": "Type the same password again.",
     "passwordSaved": "Your password was saved.",
-    "requestFailed": "The request could not be sent. Try again."
+    "requestFailed": "The request could not be sent. Try again.",
+    "passkey": "Sign in with a passkey",
+    "orPassword": "or with your email and password",
+    "passkeyCancelled": "The passkey prompt was closed. Try again, or sign in with your password.",
+    "passkeyFailed": "This device couldn't use a passkey. Sign in with your password."
   },
   "twoFactor": {
     "title": "Set up two-step verification",
@@ -124,7 +131,8 @@
     "notifications": "Notifications",
     "waitingCount": "{count} awaiting your decision",
     "nothingWaiting": "Nothing awaits your decision.",
-    "recycleBin": "Recycle bin"
+    "recycleBin": "Recycle bin",
+    "passkeys": "Passkeys"
   },
   "home": {
     "welcome": "Welcome, {name}",
@@ -1904,5 +1912,23 @@
       "magazine-issue": "Journal issue",
       "magazine-article": "Journal article"
     }
+  },
+  "passkeys": {
+    "title": "Passkeys",
+    "subtitle": "Sign in with your fingerprint, face or device PIN instead of a password and a code. Add one on each phone or computer you use.",
+    "empty": "No passkeys yet.",
+    "addedOn": "Added {date}",
+    "add": "Add a passkey",
+    "name": "Name",
+    "namePlaceholder": "My phone",
+    "currentPassword": "Current password",
+    "cancel": "Cancel",
+    "added": "Passkey added.",
+    "remove": "Remove",
+    "removeNamed": "Remove {name}",
+    "removed": "Passkey removed.",
+    "cancelled": "The passkey prompt was closed. Nothing was added.",
+    "failed": "This browser couldn't create a passkey.",
+    "unsupported": "This browser can't use passkeys."
   }
 }

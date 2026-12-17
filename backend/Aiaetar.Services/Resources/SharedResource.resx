@@ -597,4 +597,9 @@
   <data name="RecycleBin.Restored" xml:space="preserve"><value>Restored.</value></data>
   <data name="RecycleBin.RestoreConflict" xml:space="preserve"><value>A live record already uses this one's code, ID number or link, so it can't be restored. Change or delete that record first.</value></data>
   <data name="RecycleBin.Purged" xml:space="preserve"><value>Deleted for good.</value></data>
+  <data name="Passkeys.Added" xml:space="preserve"><value>Passkey added. You can sign in with it now.</value></data>
+  <data name="Passkeys.Removed" xml:space="preserve"><value>Passkey removed.</value></data>
+  <data name="Passkeys.NotFound" xml:space="preserve"><value>This passkey isn't on your account.</value></data>
+  <data name="Passkeys.Expired" xml:space="preserve"><value>The passkey request expired. Try again.</value></data>
+  <data name="Passkeys.Refused" xml:space="preserve"><value>The passkey couldn't be verified. Try again, or sign in with your password.</value></data>
 </root>

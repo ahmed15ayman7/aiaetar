@@ -49,6 +49,7 @@ export function ArticleForm({ article, issues, categories }: { article?: Article
     fields: ["title", "titleAr", "author", "summary", "summaryAr", "slug", "bodyHtml", "bodyHtmlAr", "pageNumber", "issueId", "categoryId"],
     check,
     success: editing ? t("saved") : t("created"),
+    autosave: editing,
   });
 
   return (
@@ -70,10 +71,8 @@ export function ArticleForm({ article, issues, categories }: { article?: Article
           pageNumber: text("pageNumber") ? Number(text("pageNumber")) : null,
         };
         if (!editing) body.slug = text("slug") || null;
-        const result = editing ? await api.put<Article>(`magazine/articles/${article?.id}`, body) : await api.post<Article>("magazine/articles", body);
-        if (result.success) router.push(`/journal/articles/${result.data?.id ?? article?.id}`);
-        return result;
-      })}
+        return editing ? api.put<Article>(`magazine/articles/${article?.id}`, body) : api.post<Article>("magazine/articles", body);
+      }, (data) => router.push(`/journal/articles/${data?.id ?? article?.id}`))}
     >
       <div className="grid gap-5 sm:grid-cols-2">
         <Select name="issueId" label={t("issue")} defaultValue={article?.issueId ?? ""} hint={t("issueHint")}>

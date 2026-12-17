@@ -120,6 +120,8 @@ start_api() {
     Urls__Site="$WEB_URL" \
     Urls__Admin="$ADMIN_URL" \
     Urls__Api="$API_URL" \
+    Passkeys__ServerDomain=localhost \
+    Passkeys__Origins__0="http://localhost:${ADMIN_PORT}" \
     ForwardedHeaders__KnownNetworks__0="10.0.0.0/8" \
     ForwardedHeaders__KnownNetworks__1="172.16.0.0/12" \
     ForwardedHeaders__KnownNetworks__2="192.168.0.0/16" \

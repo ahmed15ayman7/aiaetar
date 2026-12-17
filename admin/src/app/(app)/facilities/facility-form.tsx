@@ -54,6 +54,7 @@ export function FacilityForm({ facility }: { facility?: Facility }) {
     fields: ["name", "nameAr", "commercialRegister", "email", "phone", "activity", "activityAr", "address", "addressAr", "sites", "sitesAr"],
     check,
     success: editing ? t("saved") : t("created"),
+    autosave: editing,
   });
 
   return (
@@ -90,9 +91,8 @@ export function FacilityForm({ facility }: { facility?: Facility }) {
             address: text("address") || null,
             addressAr: text("addressAr") || null,
           });
-        if (result.success) router.push(`/facilities/${result.data?.id ?? facility?.id}`);
         return result;
-      })}
+      }, (data) => router.push(`/facilities/${data?.id ?? facility?.id}`))}
     >
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label={t("name")} hint={t("nameHint")} defaultValue={facility?.name} required maxLength={200} {...form.field("name")} />

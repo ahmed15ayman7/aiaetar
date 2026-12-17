@@ -28,6 +28,7 @@ using Aiaetar.Services.Services.StepUpService;
 using Aiaetar.Services.Services.TokenService;
 using Aiaetar.Services.Services.ExpenseService;
 using Aiaetar.Services.Services.LibraryService;
+using Aiaetar.Services.Services.PasskeyService;
 using Aiaetar.Services.Services.RecycleBinService;
 using Aiaetar.Services.Services.ReportService;
 using Aiaetar.Services.Services.UserService;
@@ -90,6 +91,7 @@ public static class ServiceRegistration
         services.AddScoped<IExpenseService, ExpenseService>();
         services.AddScoped<ILibraryService, LibraryService>();
         services.AddScoped<IRecycleBinService, RecycleBinService>();
+        services.AddScoped<IPasskeyService, PasskeyService>();
 
         // Reports: figures counted from the registers
         services.AddScoped<IReportService, ReportService>();

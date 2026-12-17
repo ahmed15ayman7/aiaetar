@@ -1,15 +1,16 @@
 "use client";
 
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, KeyRound } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
-import { useForm, type Values } from "@/components/form";
+import { useAction, useForm, type Values } from "@/components/form";
 import { Alert, Button, Field } from "@/components/ui";
 import { setLocale } from "@/i18n/actions";
-import { api } from "@/lib/api";
+import { api, type ApiResult } from "@/lib/api";
+import { cancelled, getPasskey, noSubscription, passkeyPlacement } from "@/lib/passkey";
 import * as rules from "@/lib/rules";
 
 type LoginResult = { status: "Succeeded" | "TwoFactorRequired"; challengeToken?: string };
@@ -20,6 +21,10 @@ export function LoginForm({ next }: { next: string }) {
   const [challenge, setChallenge] = useState<string | null>(null);
   const [recovery, setRecovery] = useState(false);
   const [show, setShow] = useState(false);
+  const [remember, setRemember] = useState(false);
+  // Known only in the browser: whether it can use a passkey, and whether this is a phone, where it comes first.
+  const passkeys = useSyncExternalStore(noSubscription, passkeyPlacement, () => "none" as const);
+  const passkeyAction = useAction();
 
   // The API's own rules for these two calls (LoginDtoValidator, TwoFactorLoginDtoValidator), so a typo is answered on
   // the field it belongs to instead of coming back as a 422 the person has to hunt for.
@@ -33,10 +38,31 @@ export function LoginForm({ next }: { next: string }) {
 
   const form = useForm<LoginResult>({
     fields: ["email", "password", "code"],
+    draft: false,
     check,
     // Signing in is not a save the person needs telling about: the page changes, and that is the confirmation.
     success: null,
   });
+
+  async function signInWithPasskey(): Promise<ApiResult<LoginResult>> {
+    const options = await api.post<{ requestId: string; options: string }>("auth/login/passkey/options", {});
+    if (!options.success || !options.data) return { ...options, data: null };
+    let credential: string;
+    try {
+      credential = await getPasskey(options.data.options);
+    } catch (error) {
+      return { success: false, statusCode: 0, message: cancelled(error) ? t("passkeyCancelled") : t("passkeyFailed") };
+    }
+    return api.session<LoginResult>("login/passkey", { requestId: options.data.requestId, credential, rememberMe: remember });
+  }
+
+  const passkeyButton = (
+    <Button type="button" variant={passkeys === "first" ? "primary" : "outline"} disabled={passkeyAction.busy || form.busy}
+      onClick={() => void passkeyAction.run(signInWithPasskey, null, () => void finish())}>
+      <KeyRound size={16} aria-hidden />
+      {t("passkey")}
+    </Button>
+  );
 
   async function finish() {
     // The account's own language becomes the interface language.
@@ -64,6 +90,13 @@ export function LoginForm({ next }: { next: string }) {
       noValidate
     >
       {form.failure ? <Alert>{form.failure}</Alert> : null}
+      {!challenge && passkeyAction.failure ? <Alert>{passkeyAction.failure}</Alert> : null}
+      {!challenge && passkeys === "first" ? (
+        <>
+          {passkeyButton}
+          <p className="sample" style={{ margin: 0, textAlign: "center" }}>{t("orPassword")}</p>
+        </>
+      ) : null}
       {challenge ? (
         <>
           <Alert tone="info">{t("twoFactorHint")}</Alert>
@@ -85,7 +118,7 @@ export function LoginForm({ next }: { next: string }) {
         </>
       ) : (
         <>
-          <Field type="email" label={t("email")} required autoFocus autoComplete="username" dir="ltr" {...form.field("email")} />
+          <Field type="email" label={t("email")} required autoComplete="username webauthn" dir="ltr" {...form.field("email")} />
           <div className="pw">
             <Field type={show ? "text" : "password"} label={t("password")} required autoComplete="current-password" dir="ltr" {...form.field("password")} />
             <button type="button" className="icon-btn" style={{ bottom: form.errors.password ? 27 : 1 }} aria-pressed={show}
@@ -94,9 +127,10 @@ export function LoginForm({ next }: { next: string }) {
             </button>
           </div>
           <label className="ack">
-            <input type="checkbox" name="rememberMe" /> <span>{t("rememberMe")}</span>
+            <input type="checkbox" name="rememberMe" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> <span>{t("rememberMe")}</span>
           </label>
-          <Button type="submit" disabled={form.busy}>{t("signIn")}</Button>
+          <Button type="submit" variant={passkeys === "first" ? "outline" : "primary"} disabled={form.busy}>{t("signIn")}</Button>
+          {passkeys === "also" ? passkeyButton : null}
           <p className="sample" style={{ margin: 0 }}><Link href="/forgot-password" style={{ color: "var(--accent-ink)" }}>{t("forgot")}</Link></p>
         </>
       )}

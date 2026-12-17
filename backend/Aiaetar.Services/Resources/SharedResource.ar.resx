@@ -597,4 +597,9 @@
   <data name="RecycleBin.Restored" xml:space="preserve"><value>اترجع.</value></data>
   <data name="RecycleBin.RestoreConflict" xml:space="preserve"><value>فيه سجل شغال واخد نفس الكود أو الرقم القومي أو الرابط، فمينفعش يرجع. عدّل السجل ده أو امسحه الأول.</value></data>
   <data name="RecycleBin.Purged" xml:space="preserve"><value>اتمسح نهائيًا.</value></data>
+  <data name="Passkeys.Added" xml:space="preserve"><value>اتضاف مفتاح المرور، وتقدر تدخل بيه دلوقتي.</value></data>
+  <data name="Passkeys.Removed" xml:space="preserve"><value>اتشال مفتاح المرور.</value></data>
+  <data name="Passkeys.NotFound" xml:space="preserve"><value>مفتاح المرور ده مش على حسابك.</value></data>
+  <data name="Passkeys.Expired" xml:space="preserve"><value>طلب مفتاح المرور خلص وقته. جرّب تاني.</value></data>
+  <data name="Passkeys.Refused" xml:space="preserve"><value>مقدرناش نتأكد من مفتاح المرور. جرّب تاني أو ادخل بكلمة السر.</value></data>
 </root>

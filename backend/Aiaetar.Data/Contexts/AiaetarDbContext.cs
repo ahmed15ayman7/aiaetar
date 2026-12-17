@@ -13,7 +13,7 @@ namespace Aiaetar.Data.Contexts;
 
 public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IFieldEncryptor fieldEncryptor, IAuditContext auditContext)
     : IdentityDbContext<User, Role, Guid, IdentityUserClaim<Guid>, UserRole, IdentityUserLogin<Guid>,
-        IdentityRoleClaim<Guid>, IdentityUserToken<Guid>>(options)
+        IdentityRoleClaim<Guid>, IdentityUserToken<Guid>, IdentityUserPasskey<Guid>>(options)
 {
     public DbSet<Person> People => Set<Person>();
     public DbSet<Facility> Facilities => Set<Facility>();

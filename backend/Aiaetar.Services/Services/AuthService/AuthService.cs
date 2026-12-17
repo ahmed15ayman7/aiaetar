@@ -16,6 +16,8 @@ using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.AuthService.Dtos;
 using Aiaetar.Services.Services.NotificationService;
+using Aiaetar.Services.Services.PasskeyService;
+using Aiaetar.Services.Services.PasskeyService.Dtos;
 using Aiaetar.Services.Services.PermissionService;
 using Aiaetar.Services.Services.SettingsService;
 using Aiaetar.Services.Services.TokenService;
@@ -28,6 +30,7 @@ public class AuthService(
     IUnitOfWork unitOfWork,
     ITokenService tokenService,
     IPermissionService permissionService,
+    IPasskeyService passkeys,
     INotificationService notifications,
     LinkTokens linkTokens,
     IDistributedCache cache,
@@ -151,6 +154,36 @@ public class AuthService(
         await userManager.ResetAccessFailedCountAsync(user);
 
         var tokens = await OpenSessionAsync(user, AuthenticationLevel.MultiFactor, challenge.RememberMe, client);
+        return ServiceResult<LoginResultDto>.Ok(new LoginResultDto { Status = LoginStatus.Succeeded, Tokens = tokens });
+    }
+
+    // A passkey proves possession and the user's PIN or biometric at once, so its session counts as multi-factor.
+    public async Task<ServiceResult<LoginResultDto>> CompletePasskeyLoginAsync(PasskeyLoginDto dto, ClientInfo client)
+    {
+        logger.LogInformation("Passkey login attempt from {IpAddress}", client.IpAddress);
+        var verified = await passkeys.VerifySignInAsync(dto);
+        if (!verified.Success)
+        {
+            await RecordSignInFailedAsync(null, null, "passkey refused");
+            return ServiceResult<LoginResultDto>.Fail(verified.Message ?? string.Empty, verified.ErrorCode ?? "Passkeys.Refused", verified.StatusCode);
+        }
+
+        var user = verified.Data!;
+        if (await userManager.IsLockedOutAsync(user))
+        {
+            await RecordSignInFailedAsync(user.Id, null, "locked out");
+            return LockedOut<LoginResultDto>(user);
+        }
+
+        if (!user.IsActive)
+        {
+            logger.LogWarning("Passkey login refused for deactivated user {UserId}", user.Id);
+            await RecordSignInFailedAsync(user.Id, null, "account deactivated");
+            return ServiceResult<LoginResultDto>.Forbidden(localizer["Auth.AccountDisabled"], "Auth.AccountDisabled");
+        }
+
+        await userManager.ResetAccessFailedCountAsync(user);
+        var tokens = await OpenSessionAsync(user, AuthenticationLevel.MultiFactor, dto.RememberMe, client);
         return ServiceResult<LoginResultDto>.Ok(new LoginResultDto { Status = LoginStatus.Succeeded, Tokens = tokens });
     }
 

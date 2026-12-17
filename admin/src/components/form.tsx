@@ -1,7 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState, type FocusEvent, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FocusEvent, type FormEvent, type FormEvent as InputEvent, type ReactNode } from "react";
 
 import { useToast } from "@/components/ui/toast";
 import { Alert, Button } from "@/components/ui";
@@ -32,13 +33,55 @@ export type FormOptions<T> = {
   // For a form drawn more than once on a page (one editor per row): its inputs get ids of their own, so each label
   // points at its own input. Without it, inputs are f-<name>.
   idPrefix?: string;
+  // What is typed is kept in this browser (localStorage) until the save goes through, and put back after a reload
+  // or a crash. False for forms whose values must not linger (signing in). Off for a form drawn more than once
+  // (idPrefix), whose copies can't tell their drafts apart.
+  draft?: boolean;
+  // Editing an existing record: the form also saves itself 2 s after the person stops typing, without leaving the
+  // page. Only for a submit that just sends the request; where it goes afterwards belongs in handle's onSuccess.
+  autosave?: boolean;
+};
+
+// Passwords and one-time codes never go into a draft.
+const SECRET_FIELD = /password|code|confirm|token|secret/i;
+const DRAFT_EVENT = "aiaetar-draft";
+
+function readDraft(key: string): Values | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as Values) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(key: string, values: Values | null) {
+  try {
+    if (values && Object.keys(values).length) localStorage.setItem(key, JSON.stringify(values));
+    else localStorage.removeItem(key);
+  } catch {
+    // Storage blocked or full: the form still works, it only forgets on reload.
+  }
+  window.dispatchEvent(new Event(DRAFT_EVENT));
+}
+
+const subscribeDrafts = (onChange: () => void) => {
+  window.addEventListener(DRAFT_EVENT, onChange);
+  return () => window.removeEventListener(DRAFT_EVENT, onChange);
 };
 
 export type Form<T> = ReturnType<typeof useForm<T>>;
 
-export function useForm<T>({ fields, toField = {}, check, success, idPrefix }: FormOptions<T>) {
+export function useForm<T>({ fields, toField = {}, check, success, idPrefix, draft = true, autosave = false }: FormOptions<T>) {
   const v = useTranslations("validation");
   const toast = useToast();
+  const pathname = usePathname();
+  const draftKey = draft && !idPrefix ? `aiaetar:draft:${pathname}:${fields.join(",")}` : null;
+  // Whether a draft from an earlier visit is on screen (the footer offers to throw it away).
+  const hasDraft = useSyncExternalStore(subscribeDrafts, () => draftKey !== null && readDraft(draftKey) !== null, () => false);
+  const [autoSavedAt, setAutoSavedAt] = useState<Date | null>(null);
+  const submitRef = useRef<((values: Values, data: FormData) => Promise<ApiResult<T> | null>) | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   // A refusal the form cannot place under a field: shown in the footer and in the toast, never dropped.
@@ -74,16 +117,60 @@ export function useForm<T>({ fields, toField = {}, check, success, idPrefix }: F
     });
   }
 
-  // The field's wiring for an input: its error, and the blur that produces one.
-  const field = (name: string) => ({ name, error: errors[name], onBlur, ...(idPrefix ? { id: `${idPrefix}-${name}` } : {}) });
+  // A draft from an earlier visit goes back into its input once that input is in the browser (the server can't see
+  // this browser's storage), once per element, so a form inside a dialog gets it when the dialog opens.
+  const restored = useRef(new WeakSet<Element>());
+  function restore(input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null) {
+    if (!input || !draftKey || restored.current.has(input)) return;
+    restored.current.add(input);
+    const value = readDraft(draftKey)?.[input.name];
+    if (value !== undefined) input.value = value;
+  }
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function onInput(event: InputEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
+    const target = event.currentTarget;
+    const form = target.form;
+    if (draftKey && !SECRET_FIELD.test(target.name) && !["password", "file", "checkbox", "radio"].includes(target.type)) {
+      writeDraft(draftKey, { ...readDraft(draftKey), [target.name]: target.value });
+    }
+    if (!autosave || !form) return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      const data = new FormData(form);
+      const entered = values(data);
+      // A value the API would refuse is not sent; the field says why, so the save doesn't just silently wait.
+      const found = check ? messages(check(entered)) : {};
+      if (Object.keys(found).length) return setErrors(found);
+      const result = await submitRef.current?.(entered, data);
+      if (!result?.success) return;
+      if (draftKey) writeDraft(draftKey, null);
+      setAutoSavedAt(new Date());
+    }, 2000);
+  }
+
+  function discardDraft() {
+    if (!draftKey) return;
+    for (const name of Object.keys(readDraft(draftKey) ?? {})) {
+      const input = document.querySelector(`[name="${CSS.escape(name)}"]`);
+      if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) input.value = input.defaultValue;
+      if (input instanceof HTMLSelectElement) input.value = [...input.options].find((o) => o.defaultSelected)?.value ?? input.options[0]?.value ?? "";
+    }
+    writeDraft(draftKey, null);
+  }
+
+  // The field's wiring for an input: its error, the blur that produces one, and the draft it feeds.
+  const field = (name: string) => ({ name, error: errors[name], onBlur, onInput, ref: restore, ...(idPrefix ? { id: `${idPrefix}-${name}` } : {}) });
 
   // Wraps a submit: mirror the rules, refuse before the request, then place the API's own refusals under the same
   // fields, and confirm the save in the toast. Everything a form used to do by hand, done the same way every time.
   // A submit that returns null took the values and sent nothing (a form that asks once more before it acts), so
   // there is nothing to confirm and nothing to report.
   function handle(submit: (values: Values, data: FormData) => Promise<ApiResult<T> | null>, onSuccess?: (data: T | null | undefined) => void) {
+    submitRef.current = submit;
     return async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
+      clearTimeout(timer.current);
       const data = new FormData(event.currentTarget);
       const entered = values(data);
       if (check) {
@@ -119,6 +206,7 @@ export function useForm<T>({ fields, toField = {}, check, success, idPrefix }: F
       }
       setErrors({});
       setFailure(null);
+      if (draftKey) writeDraft(draftKey, null);
       if (success !== null) toast(typeof success === "function" ? success(result.data) : success);
       onSuccess?.(result.data);
     };
@@ -129,7 +217,7 @@ export function useForm<T>({ fields, toField = {}, check, success, idPrefix }: F
     setFailure(null);
   };
 
-  return { busy, errors, failure, field, handle, reset, setErrors, setFailure };
+  return { busy, errors, failure, field, handle, reset, setErrors, setFailure, hasDraft, discardDraft, autoSavedAt };
 }
 
 // The end of every form: the form-level refusal, the "check the highlighted fields" line when a field carries the
@@ -142,7 +230,7 @@ export function FormFooter({
   className = "flex justify-end gap-3",
   children,
 }: {
-  form: Pick<Form<unknown>, "busy" | "failure" | "errors">;
+  form: Pick<Form<unknown>, "busy" | "failure" | "errors"> & Partial<Pick<Form<unknown>, "hasDraft" | "discardDraft" | "autoSavedAt">>;
   submit: ReactNode;
   cancel?: { label: string; onClick: () => void };
   variant?: "primary" | "navy" | "danger";
@@ -154,6 +242,7 @@ export function FormFooter({
   const hasFieldErrors = Object.keys(form.errors).length > 0;
   return (
     <>
+      <DraftStatus form={form} />
       {form.failure ? <Alert>{form.failure}</Alert> : null}
       {hasFieldErrors ? (
         <p role="status" className="text-[13px] font-semibold text-revoked">
@@ -173,6 +262,22 @@ export function FormFooter({
       </div>
     </>
   );
+}
+
+// The auto-save line: when the form last saved itself, or that an earlier draft is back with a way to throw it away.
+// Part of FormFooter; a form that draws its own footer renders it directly.
+export function DraftStatus({ form }: { form: Partial<Pick<Form<unknown>, "hasDraft" | "discardDraft" | "autoSavedAt">> }) {
+  const common = useTranslations("common");
+  return form.autoSavedAt ? (
+    <p role="status" className="text-[13px] text-ink-muted">
+      {common("autoSaved", { time: form.autoSavedAt.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) })}
+    </p>
+  ) : form.hasDraft ? (
+    <p role="status" className="text-[13px] text-ink-muted">
+      {common("draftRestored")}{" "}
+      <button type="button" className="font-semibold text-accent-ink underline" onClick={form.discardDraft}>{common("discardDraft")}</button>
+    </p>
+  ) : null;
 }
 
 // A button that acts without a form: sending a draft on, retrying a PDF, publishing an issue, signing out. It has

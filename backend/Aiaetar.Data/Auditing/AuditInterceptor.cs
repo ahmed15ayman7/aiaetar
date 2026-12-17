@@ -27,6 +27,8 @@ public sealed class AuditInterceptor(IAuditContext context) : SaveChangesInterce
         typeof(AuditEntry), typeof(EmailMessage), typeof(VerificationAttempt), typeof(UserSession), typeof(RefreshToken),
         typeof(CertificateSerialCounter), typeof(IdentityUserToken<Guid>), typeof(IdentityUserClaim<Guid>),
         typeof(IdentityUserLogin<Guid>), typeof(IdentityRoleClaim<Guid>), typeof(BulkIssueRow), typeof(WebhookDelivery),
+        // Its key is the raw credential id; PasskeyService writes PasskeyAdded / PasskeyRemoved instead.
+        typeof(IdentityUserPasskey<Guid>), typeof(IdentityPasskeyData),
     ];
 
     // Change on every save, or derived from other fields: noise, not history.
