@@ -42,6 +42,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     // (failure counter, rate limits) can be exercised.
     public const string TestIpHeader = "X-Test-Client-Ip";
 
+    // What WebhookDispatchJob does on its next cycle, run on demand so tests don't wait on a timer.
+    public async Task<int> DispatchWebhooksAsync()
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<Aiaetar.Services.Services.IntegrationService.Webhooks.IWebhookDispatchService>().DispatchDueAsync(50);
+    }
+
     // What CertificatePdfJob does on its next cycle, run on demand so tests don't wait on a timer.
     public async Task<int> RenderPendingPdfsAsync()
     {

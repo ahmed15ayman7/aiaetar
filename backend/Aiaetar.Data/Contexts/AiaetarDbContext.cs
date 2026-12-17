@@ -60,6 +60,12 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
     public DbSet<BulkIssueRow> BulkIssueRows => Set<BulkIssueRow>();
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
 
+    // Integrations: the parties that call the system with a key, the keys themselves, and the webhooks they receive.
+    public DbSet<ApiClient> ApiClients => Set<ApiClient>();
+    public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
+    public DbSet<WebhookEndpoint> WebhookEndpoints => Set<WebhookEndpoint>();
+    public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
+
     // Every SaveChanges records what it changed, whoever built the options (the API, the tests, dotnet ef).
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
         optionsBuilder.AddInterceptors(new AuditInterceptor(auditContext));
