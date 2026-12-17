@@ -589,8 +589,12 @@
   <data name="Integrations.WebhookNotFound" xml:space="preserve">
     <value>This webhook was not found.</value>
   </data>
-  <data name="Records.Deleted" xml:space="preserve"><value>Deleted.</value></data>
+  <data name="Records.Deleted" xml:space="preserve"><value>Moved to the recycle bin.</value></data>
   <data name="Records.NotDeletable" xml:space="preserve"><value>This record has already gone out (issued, published or paid), so it can't be deleted. Withdraw, revoke or retire it instead.</value></data>
-  <data name="Records.InUse" xml:space="preserve"><value>Other records still point at this one, so it can't be deleted. Retire it instead.</value></data>
+  <data name="Records.InUse" xml:space="preserve"><value>Other records still point at this one (records in the recycle bin count too), so it can't be deleted. Retire it instead.</value></data>
   <data name="Records.Updated" xml:space="preserve"><value>Saved.</value></data>
+  <data name="RecycleBin.NotFound" xml:space="preserve"><value>This record isn't in the recycle bin.</value></data>
+  <data name="RecycleBin.Restored" xml:space="preserve"><value>Restored.</value></data>
+  <data name="RecycleBin.RestoreConflict" xml:space="preserve"><value>A live record already uses this one's code, ID number or link, so it can't be restored. Change or delete that record first.</value></data>
+  <data name="RecycleBin.Purged" xml:space="preserve"><value>Deleted for good.</value></data>
 </root>

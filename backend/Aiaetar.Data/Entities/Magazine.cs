@@ -5,7 +5,7 @@ using Aiaetar.Data.Enums;
 namespace Aiaetar.Data.Entities;
 
 // A category of the magazine, managed from the dashboard. The initial eight come from the scope.
-public class MagazineCategory
+public class MagazineCategory : ISoftDeletable
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
@@ -21,10 +21,12 @@ public class MagazineCategory
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    public DateTime? DeletedAt { get; set; }
 }
 
 // One issue of the magazine: designed outside the system and uploaded as a PDF, with its cover and index.
-public class MagazineIssue
+public class MagazineIssue : ISoftDeletable
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
@@ -62,6 +64,8 @@ public class MagazineIssue
 
     public List<MagazineIssuePage> Pages { get; set; } = [];
     public List<MagazineArticle> Articles { get; set; } = [];
+
+    public DateTime? DeletedAt { get; set; }
 }
 
 // One page of an issue: the two WebP renditions the flipbook shows, and the text the search reads. Filled by the
@@ -82,7 +86,7 @@ public class MagazineIssuePage
 
 // An article of the issue, as a web page of its own: title, author, category, summary, body, image, and the link
 // back to its page in the flipbook.
-public class MagazineArticle
+public class MagazineArticle : ISoftDeletable
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
@@ -126,4 +130,6 @@ public class MagazineArticle
 
     public MagazineIssue? Issue { get; set; }
     public MagazineCategory? Category { get; set; }
+
+    public DateTime? DeletedAt { get; set; }
 }

@@ -6,7 +6,7 @@ namespace Aiaetar.Data.Entities;
 
 // One of the institute's own documents — a guide, a policy, a form or a report — as it appears in the library.
 // The document itself is a StoredFile in the Library bucket; this row is what the grid shows and how it is filed.
-public class LibraryItem
+public class LibraryItem : ISoftDeletable
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
@@ -35,4 +35,6 @@ public class LibraryItem
     public byte[] RowVersion { get; set; } = Guid.NewGuid().ToByteArray();
 
     public StoredFile? File { get; set; }
+
+    public DateTime? DeletedAt { get; set; }
 }

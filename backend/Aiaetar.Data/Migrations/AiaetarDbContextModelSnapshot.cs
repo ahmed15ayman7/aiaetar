@@ -224,6 +224,9 @@ namespace Aiaetar.Data.Migrations
                     b.Property<int>("CurrentVersion")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -504,6 +507,9 @@ namespace Aiaetar.Data.Migrations
 
                     b.Property<int>("CurrentVersion")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("EnrollmentId")
                         .HasColumnType("uuid");
@@ -884,6 +890,9 @@ namespace Aiaetar.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date");
 
@@ -933,7 +942,8 @@ namespace Aiaetar.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Code")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.HasIndex("ProgramId", "StartDate");
 
@@ -1034,6 +1044,9 @@ namespace Aiaetar.Data.Migrations
 
                     b.Property<Guid?>("CreatedById")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("EnrollmentId")
                         .HasColumnType("uuid");
@@ -1419,6 +1432,9 @@ namespace Aiaetar.Data.Migrations
                     b.Property<Guid?>("CreatedById")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -1549,7 +1565,7 @@ namespace Aiaetar.Data.Migrations
 
                     b.HasIndex("CommercialRegister")
                         .IsUnique()
-                        .HasFilter("\"CommercialRegister\" IS NOT NULL");
+                        .HasFilter("\"CommercialRegister\" IS NOT NULL AND \"DeletedAt\" IS NULL");
 
                     b.HasIndex("DeletedAt", "Name");
 
@@ -1607,6 +1623,9 @@ namespace Aiaetar.Data.Migrations
 
                     b.Property<Guid?>("CreatedById")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("FileId")
                         .HasColumnType("uuid");
@@ -1674,6 +1693,9 @@ namespace Aiaetar.Data.Migrations
                     b.Property<Guid?>("CreatedById")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("ImageFileId")
                         .HasColumnType("uuid");
 
@@ -1728,7 +1750,8 @@ namespace Aiaetar.Data.Migrations
                     b.HasIndex("IssueId");
 
                     b.HasIndex("Slug")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.HasIndex("Status", "PublishedAt");
 
@@ -1741,6 +1764,9 @@ namespace Aiaetar.Data.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsActive")
@@ -1771,7 +1797,8 @@ namespace Aiaetar.Data.Migrations
                     b.HasIndex("Order");
 
                     b.HasIndex("Slug")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.ToTable("MagazineCategories");
                 });
@@ -1797,6 +1824,9 @@ namespace Aiaetar.Data.Migrations
 
                     b.Property<Guid?>("CreatedById")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("Month")
                         .HasColumnType("integer");
@@ -1841,12 +1871,14 @@ namespace Aiaetar.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Number")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.HasIndex("Status", "PublishedAt");
 
                     b.HasIndex("Year", "Month")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.ToTable("MagazineIssues");
                 });
@@ -2190,7 +2222,8 @@ namespace Aiaetar.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("IdNumberHash")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.HasIndex("PhoneHash");
 
@@ -2473,6 +2506,9 @@ namespace Aiaetar.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Delivery")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
@@ -2526,7 +2562,8 @@ namespace Aiaetar.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Code")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.HasIndex("Status", "Category");
 

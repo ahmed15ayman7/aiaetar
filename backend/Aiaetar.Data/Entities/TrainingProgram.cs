@@ -5,7 +5,7 @@ using Aiaetar.Data.Enums;
 
 namespace Aiaetar.Data.Entities;
 
-public class TrainingProgram
+public class TrainingProgram : ISoftDeletable
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
@@ -50,4 +50,6 @@ public class TrainingProgram
 
     public ICollection<ProgramModule> Modules { get; set; } = [];
     public ICollection<Cohort> Cohorts { get; set; } = [];
+
+    public DateTime? DeletedAt { get; set; }
 }

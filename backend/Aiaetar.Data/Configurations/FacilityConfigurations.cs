@@ -22,7 +22,7 @@ public class FacilityConfigurations : IEntityTypeConfiguration<Facility>
         builder.Property(x => x.SearchText).HasMaxLength(1000);
 
         // One facility per commercial register; unregistered facilities (null) are not compared.
-        builder.HasIndex(x => x.CommercialRegister).IsUnique().HasFilter("\"CommercialRegister\" IS NOT NULL");
+        builder.HasIndex(x => x.CommercialRegister).IsUnique().HasFilter("\"CommercialRegister\" IS NOT NULL AND \"DeletedAt\" IS NULL");
 
         // The registry list: live facilities by name.
         builder.HasIndex(x => new { x.DeletedAt, x.Name });

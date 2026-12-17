@@ -26,6 +26,7 @@ const SCREENS: { path: string; ar: string; en: string }[] = [
   { path: "/audit", ar: "سجل التدقيق", en: "Audit log" },
   { path: "/users", ar: "المستخدمون والصلاحيات", en: "Users & permissions" },
   { path: "/settings", ar: "الإعدادات", en: "Settings" },
+  { path: "/recycle-bin", ar: "سلة المحذوفات", en: "Recycle bin" },
 ];
 
 async function withLocale(context: BrowserContext, locale: "ar" | "en") {

@@ -6,7 +6,7 @@ namespace Aiaetar.Data.Entities;
 
 // What the institute spends, and whether it has been paid. The status shown on the screen is worked out from these
 // two dates rather than stored, so "overdue" cannot go stale in a row nobody has touched.
-public class Expense
+public class Expense : ISoftDeletable
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
@@ -33,6 +33,8 @@ public class Expense
 
     [ConcurrencyCheck]
     public byte[] RowVersion { get; set; } = Guid.NewGuid().ToByteArray();
+
+    public DateTime? DeletedAt { get; set; }
 }
 
 // The running number behind Expense.Reference, per year, so two clerks cannot take the same one.

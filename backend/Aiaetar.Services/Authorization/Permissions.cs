@@ -35,6 +35,7 @@ public static class Permissions
     public const string InboxView = "inbox.view";
     public const string IntegrationsView = "integrations.view";
     public const string IntegrationsManage = "integrations.manage";
+    public const string RecycleBin = "records.recycle-bin";
 
     // Sensitive: only a holder of users.grant-sensitive (the CEO) may grant or remove it.
     // RequiresTwoFactor: the permission is only honoured on a session that passed 2FA.
@@ -72,6 +73,7 @@ public static class Permissions
         new(IntegrationsView, "View integration parties and keys", "عرض جهات التكامل ومفاتيحها", Sensitive: false, RequiresTwoFactor: false),
         new(IntegrationsManage, "Create parties, keys and webhooks", "إنشاء الجهات والمفاتيح والـ webhooks", Sensitive: true, RequiresTwoFactor: true),
         new(InboxView, "Handle the inbox", "متابعة صندوق الوارد", Sensitive: false, RequiresTwoFactor: false),
+        new(RecycleBin, "Restore or permanently delete records in the recycle bin", "استرجاع السجلات المحذوفة أو مسحها نهائيًا", Sensitive: true, RequiresTwoFactor: true),
     ];
 
     private static readonly Dictionary<string, PermissionDefinition> ByCode = All.ToDictionary(p => p.Code);

@@ -6,7 +6,7 @@ using Aiaetar.Data.Security;
 namespace Aiaetar.Data.Entities;
 
 // One record per human being, whatever their role: trainee, trainer and staff are roles on top of it.
-public class Person
+public class Person : ISoftDeletable
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
 

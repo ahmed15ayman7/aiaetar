@@ -36,9 +36,9 @@
     "search": "Search",
     "delete": "Delete",
     "deleteTitle": "Delete this record?",
-    "deleteNotice": "Deleting is final. A record that has gone out, or that other records point at, is not deleted; you are told what to do instead.",
+    "deleteNotice": "Deleting moves the record to the recycle bin, where the CEO can restore it or delete it for good. A record that has gone out, or that other records point at, is not deleted; you are told what to do instead.",
     "deleteConfirm": "Yes, delete",
-    "deleted": "Deleted.",
+    "deleted": "Moved to the recycle bin.",
     "edit": "Edit",
     "save": "Save",
     "saved": "Saved."
@@ -123,7 +123,8 @@
     "menu": "Menu",
     "notifications": "Notifications",
     "waitingCount": "{count} awaiting your decision",
-    "nothingWaiting": "Nothing awaits your decision."
+    "nothingWaiting": "Nothing awaits your decision.",
+    "recycleBin": "Recycle bin"
   },
   "home": {
     "welcome": "Welcome, {name}",
@@ -1872,6 +1873,36 @@
       "ReceiptSubmitted": "Receipt awaiting confirmation",
       "Confirmed": "Paid",
       "Rejected": "Receipt rejected"
+    }
+  },
+  "recycleBin": {
+    "subtitle": "Everything deleted from the registers waits here until you restore it or delete it for good.",
+    "empty": "The recycle bin is empty.",
+    "kind": "Type",
+    "record": "Record",
+    "deletedAt": "Deleted at",
+    "restore": "Restore",
+    "restored": "Restored.",
+    "purge": "Delete for good",
+    "purgeTitle": "Delete for good?",
+    "purgeNotice": "“{title}” will be deleted for good and can't come back. Enter your two-factor code to confirm.",
+    "code": "Two-factor code",
+    "codeHint": "6 digits from your authenticator app.",
+    "purgeConfirm": "Delete for good",
+    "purged": "Deleted for good.",
+    "kinds": {
+      "person": "Individual",
+      "facility": "Facility",
+      "badge": "Badge",
+      "document": "Document",
+      "program": "Programme",
+      "cohort": "Cohort",
+      "library": "Library file",
+      "expense": "Expense",
+      "certificate": "Certificate",
+      "magazine-category": "Journal category",
+      "magazine-issue": "Journal issue",
+      "magazine-article": "Journal article"
     }
   }
 }

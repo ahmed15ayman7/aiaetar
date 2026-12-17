@@ -6,7 +6,7 @@ namespace Aiaetar.Data.Entities;
 
 // A certificate across its whole life. Its content lives in versions: v1 is the original; a correction is v2 with
 // the same serial and verification code, and v1 becomes Superseded.
-public class Certificate
+public class Certificate : ISoftDeletable
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
     public Guid TemplateId { get; set; }
@@ -52,4 +52,6 @@ public class Certificate
     public Enrollment? Enrollment { get; set; }
     public ICollection<CertificateVersion> Versions { get; set; } = [];
     public ICollection<CertificateEvent> Events { get; set; } = [];
+
+    public DateTime? DeletedAt { get; set; }
 }

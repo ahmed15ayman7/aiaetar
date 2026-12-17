@@ -20,6 +20,7 @@ public abstract class BaseSpecification<TEntity> : ISpecification<TEntity>
     public int Take { get; private set; }
     public bool IsPagingEnabled { get; private set; }
     public bool AsSplitQuery { get; private set; }
+    public bool IgnoreQueryFilters { get; private set; }
 
     protected void AddInclude(Expression<Func<TEntity, object>> includeExpression) => Includes.Add(includeExpression);
 
@@ -42,4 +43,6 @@ public abstract class BaseSpecification<TEntity> : ISpecification<TEntity>
 
     // Use when a spec includes more than one collection navigation, to avoid a cartesian-product query.
     protected void ApplySplitQuery() => AsSplitQuery = true;
+
+    protected void IncludeDeleted() => IgnoreQueryFilters = true;
 }

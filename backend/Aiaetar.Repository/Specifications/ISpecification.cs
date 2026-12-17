@@ -16,4 +16,7 @@ public interface ISpecification<TEntity>
     int Take { get; }
     bool IsPagingEnabled { get; }
     bool AsSplitQuery { get; }
+
+    // Reads records in the recycle bin too (the soft-delete query filter is skipped).
+    bool IgnoreQueryFilters { get; }
 }

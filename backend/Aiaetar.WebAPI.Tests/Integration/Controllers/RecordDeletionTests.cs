@@ -11,7 +11,7 @@ public class RecordDeletionTests
     private const string Facilities = "/api/v1/facilities";
 
     [Fact]
-    public async Task A_facility_a_draft_names_is_refused_until_the_draft_is_deleted()
+    public async Task A_facility_a_draft_names_is_refused_until_the_draft_is_deleted_for_good()
     {
         await using var factory = new ApiFactory();
         var client = factory.CreateClient();
@@ -30,12 +30,18 @@ public class RecordDeletionTests
 
         var (inUse, inUseBody) = await client.SendAsync(HttpMethod.Delete, $"{Facilities}/{facilityId}", token: ceo);
         var (draftGone, _) = await client.SendAsync(HttpMethod.Delete, $"{Certificates}/{certificateId}", token: ceo);
+        // The deleted draft waits in the recycle bin and still names the facility, until it is deleted for good.
+        var (stillInUse, _) = await client.SendAsync(HttpMethod.Delete, $"{Facilities}/{facilityId}", token: ceo);
+        var (purged, _) = await client.SendAsync(HttpMethod.Post, $"/api/v1/recycle-bin/certificate/{certificateId}/purge",
+            new { twoFactorCode = CertificateLifecycleTests.CeoCode() }, ceo);
         var (facilityGone, _) = await client.SendAsync(HttpMethod.Delete, $"{Facilities}/{facilityId}", token: ceo);
         var (after, _) = await client.SendAsync(HttpMethod.Get, $"{Facilities}/{facilityId}", token: ceo);
 
         inUse.Should().Be(HttpStatusCode.Conflict);
         inUseBody.ErrorCode().Should().Be("Records.InUse");
         draftGone.Should().Be(HttpStatusCode.OK);
+        stillInUse.Should().Be(HttpStatusCode.Conflict);
+        purged.Should().Be(HttpStatusCode.OK);
         facilityGone.Should().Be(HttpStatusCode.OK);
         after.Should().Be(HttpStatusCode.NotFound);
     }

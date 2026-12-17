@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-import { signInAsCeo } from "../../support/session";
+import { ceoCode, signInAsCeo } from "../../support/session";
 
-test("the CEO records an expense, corrects it, and deletes it", async ({ page }) => {
+test("the CEO records an expense, corrects it, deletes it, restores it from the bin and deletes it for good", async ({ page }) => {
   test.setTimeout(180_000);
   await signInAsCeo(page);
   await page.goto("/expenses");
@@ -29,6 +29,27 @@ test("the CEO records an expense, corrects it, and deletes it", async ({ page })
   await page.getByRole("menuitem", { name: "مسح" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "أيوه، امسح" }).click();
   await expect(row).toHaveCount(0);
+
+  // It waits in the recycle bin: restored, it is back in the register.
+  await page.goto("/recycle-bin");
+  const binned = page.getByRole("row", { name: new RegExp(description) });
+  await binned.getByRole("button", { name: "إجراءات الصف" }).click();
+  await page.getByRole("menuitem", { name: "رجّعه" }).click();
+  await expect(binned).toHaveCount(0);
+  await page.goto("/expenses");
+  await expect(row).toBeVisible();
+
+  // Deleted again, then deleted for good from the bin with the 2FA code.
+  await row.getByRole("button", { name: "إجراءات الصف" }).click();
+  await page.getByRole("menuitem", { name: "مسح" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "أيوه، امسح" }).click();
+  await expect(row).toHaveCount(0);
+  await page.goto("/recycle-bin");
+  await binned.getByRole("button", { name: "إجراءات الصف" }).click();
+  await page.getByRole("menuitem", { name: "امسح نهائيًا" }).click();
+  await page.getByRole("dialog").getByLabel("كود التحقق بخطوتين").fill(await ceoCode(page));
+  await page.getByRole("dialog").getByRole("button", { name: "امسح نهائيًا" }).click();
+  await expect(binned).toHaveCount(0);
 });
 
 test("an issued certificate offers no delete button", async ({ page }) => {

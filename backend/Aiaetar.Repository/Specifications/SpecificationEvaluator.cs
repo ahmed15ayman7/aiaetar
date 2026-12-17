@@ -6,7 +6,7 @@ public static class SpecificationEvaluator<TEntity> where TEntity : class
 {
     public static IQueryable<TEntity> GetQuery(IQueryable<TEntity> inputQuery, ISpecification<TEntity> spec)
     {
-        var query = inputQuery;
+        var query = spec.IgnoreQueryFilters ? inputQuery.IgnoreQueryFilters() : inputQuery;
 
         if (spec.Criteria is not null)
             query = query.Where(spec.Criteria);
@@ -33,6 +33,9 @@ public static class SpecificationEvaluator<TEntity> where TEntity : class
     }
 
     // Filter only: a count must ignore paging, ordering and includes, or a paged list reports the page size as its total.
-    public static IQueryable<TEntity> GetCountQuery(IQueryable<TEntity> inputQuery, ISpecification<TEntity> spec) =>
-        spec.Criteria is null ? inputQuery : inputQuery.Where(spec.Criteria);
+    public static IQueryable<TEntity> GetCountQuery(IQueryable<TEntity> inputQuery, ISpecification<TEntity> spec)
+    {
+        var query = spec.IgnoreQueryFilters ? inputQuery.IgnoreQueryFilters() : inputQuery;
+        return spec.Criteria is null ? query : query.Where(spec.Criteria);
+    }
 }

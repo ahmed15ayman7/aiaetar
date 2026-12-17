@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Reflection;
 
 using Microsoft.AspNetCore.Identity;
@@ -76,6 +77,18 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AiaetarDbContext).Assembly);
         ApplyClientGeneratedKeys(modelBuilder);
         ApplyEncryption(modelBuilder);
+        ApplySoftDeleteFilters(modelBuilder);
+    }
+
+    // A record in the recycle bin is hidden from every query; the bin reads it with IgnoreQueryFilters.
+    private static void ApplySoftDeleteFilters(ModelBuilder modelBuilder)
+    {
+        foreach (var entity in modelBuilder.Model.GetEntityTypes().Where(e => typeof(ISoftDeletable).IsAssignableFrom(e.ClrType)))
+        {
+            var x = Expression.Parameter(entity.ClrType, "x");
+            var notDeleted = Expression.Equal(Expression.Property(x, nameof(ISoftDeletable.DeletedAt)), Expression.Constant(null, typeof(DateTime?)));
+            entity.SetQueryFilter(Expression.Lambda(notDeleted, x));
+        }
     }
 
     // Every Guid key is a UUID v7 set in code when the entity is constructed. Telling EF it never generates them

@@ -6,7 +6,7 @@ namespace Aiaetar.Data.Entities;
 
 // Any document the institute issues that is not a certificate and not a badge. Same idea throughout: a number,
 // a QR that resolves to a public page, an approval by a second person, and the same states as a certificate.
-public class Document
+public class Document : ISoftDeletable
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
@@ -58,6 +58,8 @@ public class Document
     // Approve and withdraw can race; the second writer must fail, not overwrite.
     [ConcurrencyCheck]
     public byte[] RowVersion { get; set; } = Guid.NewGuid().ToByteArray();
+
+    public DateTime? DeletedAt { get; set; }
 }
 
 // The last document number used per kind per year, incremented atomically so two approvals never share one.

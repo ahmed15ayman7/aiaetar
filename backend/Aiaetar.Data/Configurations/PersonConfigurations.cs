@@ -22,7 +22,7 @@ public class PersonConfigurations : IEntityTypeConfiguration<Person>
         builder.Property(x => x.SearchText).HasMaxLength(800);
 
         // One person per ID document — the database guarantees what the service checks.
-        builder.HasIndex(x => x.IdNumberHash).IsUnique();
+        builder.HasIndex(x => x.IdNumberHash).IsUnique().HasFilter("\"DeletedAt\" IS NULL");
         builder.HasIndex(x => x.PhoneHash);
 
         // List screen: live people alphabetically, filtered by nationality.

@@ -2,7 +2,7 @@ namespace Aiaetar.Data.Entities;
 
 // A facility the institute deals with: a cohort's contracting organisation, or the holder of a facility certificate
 // (scope: R1b). Contact people are Persons with roles; they never sign in.
-public class Facility
+public class Facility : ISoftDeletable
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
 

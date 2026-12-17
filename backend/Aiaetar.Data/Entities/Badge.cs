@@ -6,7 +6,7 @@ namespace Aiaetar.Data.Entities;
 
 // A qualification badge: an independent document for a facility, with its own number, QR and verification page,
 // valid for 12 months from issue (policy guide section 5).
-public class Badge
+public class Badge : ISoftDeletable
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
 
@@ -55,4 +55,6 @@ public class Badge
 
     public Facility? Facility { get; set; }
     public ICollection<BadgeCondition> Conditions { get; set; } = [];
+
+    public DateTime? DeletedAt { get; set; }
 }

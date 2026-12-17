@@ -7,7 +7,7 @@ namespace Aiaetar.Data.Entities;
 
 // One run of a program. Open cohorts take individual registrations and payments; a contract cohort is booked by
 // a facility, which pays once for everyone (scope decision).
-public class Cohort
+public class Cohort : ISoftDeletable
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
     public Guid ProgramId { get; set; }
@@ -52,4 +52,6 @@ public class Cohort
     public TrainingProgram? Program { get; set; }
     public ICollection<CohortTrainer> Trainers { get; set; } = [];
     public ICollection<Enrollment> Enrollments { get; set; } = [];
+
+    public DateTime? DeletedAt { get; set; }
 }

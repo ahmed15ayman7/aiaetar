@@ -22,7 +22,8 @@ public class TrainingProgramConfigurations : IEntityTypeConfiguration<TrainingPr
         builder.Property(x => x.Level).HasConversion<string>().HasMaxLength(16);
         builder.Property(x => x.SiteCategory).HasConversion<string>().HasMaxLength(16);
 
-        builder.HasIndex(x => x.Code).IsUnique();
+        // Codes are unique among live programs: one in the recycle bin doesn't block reusing its code.
+        builder.HasIndex(x => x.Code).IsUnique().HasFilter("\"DeletedAt\" IS NULL");
         builder.HasIndex(x => new { x.Status, x.Category });
 
         builder.HasMany(x => x.Modules)

@@ -589,8 +589,12 @@
   <data name="Integrations.WebhookNotFound" xml:space="preserve">
     <value>الـ webhook ده مش موجود.</value>
   </data>
-  <data name="Records.Deleted" xml:space="preserve"><value>اتمسح.</value></data>
+  <data name="Records.Deleted" xml:space="preserve"><value>اتنقل لسلة المحذوفات.</value></data>
   <data name="Records.NotDeletable" xml:space="preserve"><value>السجل ده خرج خلاص (اتصدر أو اتنشر أو اتدفع)، فمينفعش يتمسح. اسحبه أو ألغيه أو وقّفه بدل كده.</value></data>
-  <data name="Records.InUse" xml:space="preserve"><value>فيه سجلات تانية مربوطة بالسجل ده، فمينفعش يتمسح. وقّفه بدل كده.</value></data>
+  <data name="Records.InUse" xml:space="preserve"><value>فيه سجلات تانية مربوطة بالسجل ده (حتى اللي في سلة المحذوفات)، فمينفعش يتمسح. وقّفه بدل كده.</value></data>
   <data name="Records.Updated" xml:space="preserve"><value>اتحفظ.</value></data>
+  <data name="RecycleBin.NotFound" xml:space="preserve"><value>السجل ده مش في سلة المحذوفات.</value></data>
+  <data name="RecycleBin.Restored" xml:space="preserve"><value>اترجع.</value></data>
+  <data name="RecycleBin.RestoreConflict" xml:space="preserve"><value>فيه سجل شغال واخد نفس الكود أو الرقم القومي أو الرابط، فمينفعش يرجع. عدّل السجل ده أو امسحه الأول.</value></data>
+  <data name="RecycleBin.Purged" xml:space="preserve"><value>اتمسح نهائيًا.</value></data>
 </root>

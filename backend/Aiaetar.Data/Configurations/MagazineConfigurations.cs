@@ -13,7 +13,7 @@ public class MagazineCategoryConfigurations : IEntityTypeConfiguration<MagazineC
         builder.Property(x => x.Slug).HasMaxLength(64);
         builder.Property(x => x.Name).HasMaxLength(120);
         builder.Property(x => x.NameAr).HasMaxLength(120);
-        builder.HasIndex(x => x.Slug).IsUnique();
+        builder.HasIndex(x => x.Slug).IsUnique().HasFilter("\"DeletedAt\" IS NULL");
         builder.HasIndex(x => x.Order);
     }
 }
@@ -29,8 +29,8 @@ public class MagazineIssueConfigurations : IEntityTypeConfiguration<MagazineIssu
         builder.Property(x => x.CoverTopic).HasMaxLength(300);
         builder.Property(x => x.CoverTopicAr).HasMaxLength(300);
 
-        builder.HasIndex(x => x.Number).IsUnique();
-        builder.HasIndex(x => new { x.Year, x.Month }).IsUnique();
+        builder.HasIndex(x => x.Number).IsUnique().HasFilter("\"DeletedAt\" IS NULL");
+        builder.HasIndex(x => new { x.Year, x.Month }).IsUnique().HasFilter("\"DeletedAt\" IS NULL");
         builder.HasIndex(x => new { x.Status, x.PublishedAt });
 
         builder.HasMany(x => x.Pages)
@@ -62,7 +62,7 @@ public class MagazineArticleConfigurations : IEntityTypeConfiguration<MagazineAr
         builder.Property(x => x.Summary).HasMaxLength(1000);
         builder.Property(x => x.SummaryAr).HasMaxLength(1000);
 
-        builder.HasIndex(x => x.Slug).IsUnique();
+        builder.HasIndex(x => x.Slug).IsUnique().HasFilter("\"DeletedAt\" IS NULL");
         builder.HasIndex(x => new { x.Status, x.PublishedAt });
         builder.HasIndex(x => x.CategoryId);
 
