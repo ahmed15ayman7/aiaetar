@@ -65,9 +65,16 @@ backend() {
   # The test run's status is the step's status. The shutdown below always succeeds, so returning it instead would
   # report a failing suite as a passing step.
   local status=0
-  (cd "$ROOT/backend" && "$DOTNET" test Aiaetar.WebAPI.Tests/Aiaetar.WebAPI.Tests.csproj --nologo -v q) || status=$?
-  # The compiler servers the test run leaves behind hold a few hundred MB on a small machine.
+  # Build, drop the compiler server, then test with --no-build. A single `dotnet test` keeps its compiler server alive
+  # for the whole run: at 345 tests on a 2 GB machine that is the difference between finishing and being OOM-killed
+  # (exit 137, ~1.3 GB resident) partway through. Shutting the server down between the two halves returns the few
+  # hundred MB it holds, so the gate completes unattended instead of needing a hand-run workaround.
+  (cd "$ROOT/backend" && "$DOTNET" build Aiaetar.WebAPI.Tests/Aiaetar.WebAPI.Tests.csproj --nologo -v q) || status=$?
   "$DOTNET" build-server shutdown >/dev/null 2>&1 || true
+  if [[ "$status" -eq 0 ]]; then
+    (cd "$ROOT/backend" && "$DOTNET" test Aiaetar.WebAPI.Tests/Aiaetar.WebAPI.Tests.csproj --nologo -v q --no-build) || status=$?
+    "$DOTNET" build-server shutdown >/dev/null 2>&1 || true
+  fi
   return "$status"
 }
 admin() { (cd "$ROOT/admin" && npm run --silent typecheck && npm run --silent lint && npm run --silent test); }
