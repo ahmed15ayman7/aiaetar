@@ -1,17 +1,21 @@
 "use client";
 
-import { ChevronDown, Columns3, Download, EllipsisVertical, Eye, Filter, Pencil } from "lucide-react";
+import { ChevronDown, ClipboardCheck, Columns3, Download, EllipsisVertical, Eye, FileText, Filter, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { DeleteButton } from "@/components/delete-button";
 
-// A row's ⋮ menu (the prototype's rowActions). Plain data, so a server page can build it; the labels are the table's.
-export type RowAction = { kind: "open" | "edit" | "pdf"; href: string } | { kind: "delete"; path: string };
+// A row's ⋮ menu (the prototype's rowActions). Mostly plain data, so a server page can build it and the labels are the
+// table's; "custom" carries menu items a page draws itself (a dialog, a call), each an `ai-menu-i` with role menuitem.
+export type RowAction =
+  | { kind: "open" | "edit" | "pdf" | "receipt" | "review"; href: string }
+  | { kind: "delete"; path: string }
+  | { kind: "custom"; key: string; node: ReactNode };
 export type TableRow = { id: string; cells: ReactNode[]; texts: string[]; actions?: RowAction[] };
 
-const actionIcon = { open: Eye, edit: Pencil, pdf: Download };
+const actionIcon = { open: Eye, edit: Pencil, pdf: Download, receipt: FileText, review: ClipboardCheck };
 
 // The register's table controls: show or hide columns (remembered per table in this browser), a text filter on each
 // column, and a row expand that lists every column in full. Filters apply to the rows on the current page only, and
@@ -184,10 +188,13 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
                               <div className="ai-menu ai-rowmenu" role="menu">
                                 {r.actions.map((a) => {
                                   if (a.kind === "delete") return <DeleteButton key="delete" path={a.path} item />;
+                                  if (a.kind === "custom") return <div key={a.key} style={{ display: "contents" }}>{a.node}</div>;
                                   const Icon = actionIcon[a.kind];
                                   const label = a.kind === "edit" ? common("edit") : t(a.kind);
-                                  return a.kind === "pdf" ? (
-                                    <a key={a.kind} role="menuitem" className="ai-menu-i" href={a.href} download><Icon className="ai-icon" aria-hidden />{label}</a>
+                                  return a.kind === "pdf" || a.kind === "receipt" ? (
+                                    <a key={a.kind} role="menuitem" className="ai-menu-i" href={a.href} {...(a.kind === "pdf" ? { download: true } : { target: "_blank", rel: "noreferrer" })}>
+                                      <Icon className="ai-icon" aria-hidden />{label}
+                                    </a>
                                   ) : (
                                     <Link key={a.kind} role="menuitem" className="ai-menu-i" href={a.href}><Icon className="ai-icon" aria-hidden />{label}</Link>
                                   );

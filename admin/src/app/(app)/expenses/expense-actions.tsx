@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { CircleCheck, Pencil, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
@@ -17,7 +17,8 @@ export type Expense = { id: string; category: string; description: string; amoun
 
 // Recording an expense, or correcting one before it is paid (CreateExpenseDtoValidator: a known category, a
 // description of 500 characters at most, an amount above zero, a due date).
-export function ExpenseEditor({ expense }: { expense?: Expense }) {
+// `item` draws the edit trigger as an entry of the row's actions menu.
+export function ExpenseEditor({ expense, item = false }: { expense?: Expense; item?: boolean }) {
   const t = useTranslations("expenses");
   const common = useTranslations("common");
   const router = useRouter();
@@ -35,7 +36,9 @@ export function ExpenseEditor({ expense }: { expense?: Expense }) {
 
   return (
     <>
-      {expense ? (
+      {item ? (
+        <button type="button" role="menuitem" className="ai-menu-i" onClick={() => setOpen(true)}><Pencil className="ai-icon" aria-hidden />{common("edit")}</button>
+      ) : expense ? (
         <Button variant="outline" size="sm" onClick={() => setOpen(true)}><Pencil size={14} aria-hidden />{common("edit")}</Button>
       ) : (
         <Button onClick={() => setOpen(true)}><Plus size={16} aria-hidden />{t("add")}</Button>
@@ -64,18 +67,20 @@ export function ExpenseEditor({ expense }: { expense?: Expense }) {
   );
 }
 
-// An unpaid row: correct it, mark it paid today, or delete it. A paid expense is part of the books and has none.
+// An unpaid row's menu items: correct it, mark it paid today, or delete it. A paid expense is part of the books and
+// has none.
 export function ExpenseRowActions({ expense }: { expense: Expense }) {
   const t = useTranslations("expenses");
   const router = useRouter();
   const action = useAction();
   return (
-    <div className="ai-row" style={{ flexWrap: "nowrap" }}>
-      <ExpenseEditor expense={expense} />
-      <Button variant="navy" size="sm" disabled={action.busy} onClick={() => void action.run(() => api.post(`expenses/${expense.id}/pay`, {}), t("markedPaid"), () => router.refresh())}>
-        {t("markPaid")}
-      </Button>
-      <DeleteButton path={`expenses/${expense.id}`} size="sm" />
-    </div>
+    <>
+      <ExpenseEditor expense={expense} item />
+      <button type="button" role="menuitem" className="ai-menu-i" disabled={action.busy}
+        onClick={() => void action.run(() => api.post(`expenses/${expense.id}/pay`, {}), t("markedPaid"), () => router.refresh())}>
+        <CircleCheck className="ai-icon" aria-hidden />{t("markPaid")}
+      </button>
+      <DeleteButton path={`expenses/${expense.id}`} item />
+    </>
   );
 }

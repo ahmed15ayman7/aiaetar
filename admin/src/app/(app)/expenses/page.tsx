@@ -49,6 +49,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
       ]}
       emptyText={t("empty")}
       rowKey={(r) => r.id}
+      rowActions={(r) => (r.paidAt ? [] : [{ kind: "custom", key: "expense", node: <ExpenseRowActions expense={r} /> }])}
       columns={[
         { label: t("reference"), cell: (r) => <span className="font-mono text-[13px]" dir="ltr">{r.reference}</span> },
         { label: t("category"), cell: (r) => <span className="text-ink">{t(`categories.${r.category}`)}</span> },
@@ -57,7 +58,6 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         { label: t("dueAt"), cell: (r) => <span className="font-mono text-ink-muted">{day(r.dueAt)}</span> },
         { label: t("paidAt"), cell: (r) => <span className="font-mono text-ink-muted">{r.paidAt ? day(r.paidAt) : "—"}</span> },
         { label: t("statusLabel"), cell: (r) => <StatusBadge status={r.status} label={t(`status.${r.status}`)} /> },
-        { label: t("actions"), cell: (r) => (r.paidAt ? null : <ExpenseRowActions expense={r} />) },
       ]}
     />
   );

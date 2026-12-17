@@ -17,12 +17,16 @@ test("the CEO records an expense, corrects it, and deletes it", async ({ page })
   const row = page.getByRole("row", { name: new RegExp(description) });
   await expect(row).toBeVisible();
 
-  await row.getByRole("button", { name: "تعديل" }).click();
+  // Edit, mark paid and delete live in the row's ⋮ menu.
+  await row.getByRole("button", { name: "إجراءات الصف" }).click();
+  await page.getByRole("menuitem", { name: "تعديل" }).click();
   await page.getByRole("dialog").getByLabel("المبلغ").fill("300");
   await page.getByRole("dialog").getByRole("button", { name: "حفظ" }).click();
   await expect(row).toContainText("300");
 
-  await row.getByRole("button", { name: "مسح" }).click();
+  await page.keyboard.press("Escape");
+  await row.getByRole("button", { name: "إجراءات الصف" }).click();
+  await page.getByRole("menuitem", { name: "مسح" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "أيوه، امسح" }).click();
   await expect(row).toHaveCount(0);
 });

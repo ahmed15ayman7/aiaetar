@@ -8,6 +8,7 @@ import { currentUser } from "@/lib/server/current-user";
 
 type Row = {
   id: string;
+  personId: string;
   personName: string;
   cohortCode: string;
   programTitle: string;
@@ -18,6 +19,7 @@ type Row = {
   amountDiffers: boolean;
   paymentRef?: string | null;
   receiptSubmittedAt?: string | null;
+  receiptFileId?: string | null;
   createdAt: string;
 };
 
@@ -42,6 +44,13 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       chips={[{ param: "status", label: t("statusLabel"), options: STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })) }]}
       emptyText={t("empty")}
       rowKey={(r) => r.id}
+      rowActions={(r) => [
+        { kind: "open", href: `/individuals/${r.personId}` },
+        // A receipt is read by whoever confirms payments or manages programs (FileService.ReadPermissions).
+        ...(r.receiptFileId && (me.permissions.includes("payments.confirm") || me.permissions.includes("programs.manage"))
+          ? [{ kind: "receipt", href: `/api/backend/files/${r.receiptFileId}` } as const] : []),
+        ...(r.paymentStatus === "ReceiptSubmitted" && me.permissions.includes("payments.confirm") ? [{ kind: "review", href: "/approvals?tab=pay" } as const] : []),
+      ]}
       columns={[
         { label: t("payer"), cell: (r) => <span className="font-semibold text-ink">{r.personName}</span> },
         { label: t("program"), cell: (r) => <span className="text-ink-muted">{r.programTitle} <span className="font-mono text-[13px]" dir="ltr">{r.cohortCode}</span></span> },

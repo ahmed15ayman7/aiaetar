@@ -1159,8 +1159,7 @@
     "editTitle": "Edit expense",
     "created": "Expense recorded.",
     "markPaid": "Mark paid",
-    "markedPaid": "Expense marked paid.",
-    "actions": "Actions"
+    "markedPaid": "Expense marked paid."
   },
   "library": {
     "title": "Library",
@@ -1623,7 +1622,9 @@
     "actions": "Actions",
     "rowActions": "Row actions",
     "open": "Open page",
-    "pdf": "Download PDF"
+    "pdf": "Download PDF",
+    "receipt": "View receipt",
+    "review": "Review in the approvals queue"
   },
   "emails": {
     "title": "Send log",

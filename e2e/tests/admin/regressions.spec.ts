@@ -208,4 +208,11 @@ test("a certificate's PDF can be framed by the admin's own pages, and its pages 
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "إلغاء" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // A payment's menu opens the trainee and, for a submitted receipt, the receipt and its review in the queue.
+  await page.goto("/payments?status=ReceiptSubmitted");
+  await page.getByRole("button", { name: "إجراءات الصف" }).first().click();
+  await expect(page.getByRole("menuitem", { name: "عرض الإيصال" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "مراجعة في طابور الاعتماد" }).click();
+  await page.waitForURL(/approvals\?tab=pay/);
 });
