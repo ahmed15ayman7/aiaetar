@@ -46,6 +46,7 @@ export default async function SubmissionsPage({ searchParams }: { searchParams: 
         ]}
       />
       <DataTable
+        lead={2}
         tableId={PATH}
         label={t("register")}
         title={<h2 className="ai-table-title">{t("register")}<span className="ai-table-n ai-mono">{page.totalItems}</span></h2>}

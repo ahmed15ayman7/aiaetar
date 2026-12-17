@@ -64,6 +64,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
         />
       </div>
       <DataTable
+        lead={1}
         tableId="/documents"
         label={t("register")}
         title={<h2 className="ai-table-title">{t("register")}<span className="ai-table-n ai-mono">{page.totalItems}</span></h2>}

@@ -36,6 +36,7 @@ export default async function ContactMessagesPage({ searchParams }: { searchPara
       }]}
       emptyText={t("empty")}
       rowKey={(r) => r.id}
+      lead={1}
       rowActions={(r) => [{ kind: "open", href: `/settings/messages/${r.id}` }]}
       actions={<Link href="/settings" className={buttonClass("outline")}>{nav("settings")}</Link>}
       columns={[

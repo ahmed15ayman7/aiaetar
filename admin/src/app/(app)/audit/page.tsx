@@ -25,6 +25,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       chips={[{ param: "action", label: t("actionFilter"), options: ["Created", "Updated", "Deleted", "SignedIn", "SignInFailed", "SensitiveDataRevealed"].map((a) => ({ value: a, label: action(a) })) }]}
       emptyText={t("empty")}
       rowKey={(r) => r.id}
+      lead={2}
       columns={[
         { label: t("when"), cell: (r) => <bdi className="whitespace-nowrap font-mono text-[13px]">{dateTime(r.at)}</bdi> },
         { label: t("actor"), cell: (r) => r.actorName ?? t("system") },

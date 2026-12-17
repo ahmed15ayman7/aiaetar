@@ -51,6 +51,7 @@ export default async function EmailsPage({ searchParams }: { searchParams: Promi
       }]}
       emptyText={t("empty")}
       rowKey={(r) => r.id}
+      lead={2}
       columns={[
         { label: t("template"), cell: (r) => <bdi className="font-mono text-[13px] text-ink">{r.templateKey}</bdi> },
         { label: t("to"), cell: (r) => <bdi>{r.toName ? `${r.toName} · ${r.to}` : r.to}</bdi> },

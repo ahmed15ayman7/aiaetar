@@ -39,6 +39,7 @@ export async function Register<T extends { id?: string }>({
   emptyText,
   rowKey,
   rowActions,
+  lead,
   actions,
   searchable = true,
 }: {
@@ -55,6 +56,8 @@ export async function Register<T extends { id?: string }>({
   rowKey: (row: T) => string;
   // The row's ⋮ menu, from what the signed-in user may do (the backend still decides).
   rowActions?: (row: T) => RowAction[];
+  // The column that titles a row when the table turns into cards on a phone (default the first).
+  lead?: number;
   // A control beside the page title (an invite button, for instance).
   actions?: ReactNode;
   // False when the backend list has no text search, so the box is not shown doing nothing.
@@ -132,6 +135,7 @@ export async function Register<T extends { id?: string }>({
           columns={columns.map((col) => col.label)}
           rows={page.items.map((row) => ({ id: rowKey(row), cells: columns.map((col) => col.cell(row)), texts: columns.map((col) => plain(col.cell(row))), actions: rowActions?.(row) }))}
           foot={pager}
+          lead={lead}
         />
       )}
     </div>

@@ -69,6 +69,9 @@ export function NotificationsBell({
   const router = useRouter();
   const [items, setItems] = useState(initialItems);
   const [unread, setUnread] = useState(initialUnread);
+  // The panel exists only while open: Chrome still lays out a closed <details>' content, and in RTL this 320px panel
+  // then stretched a phone's page sideways.
+  const [shown, setShown] = useState(false);
 
   useEffect(() => {
     const connection = new HubConnectionBuilder()
@@ -117,7 +120,7 @@ export function NotificationsBell({
   }
 
   return (
-    <details className="relative">
+    <details className="relative" onToggle={(e) => setShown(e.currentTarget.open)}>
       <summary
         aria-label={total ? t("labelCount", { n: total }) : t("label")}
         className="relative flex size-9 cursor-pointer list-none items-center justify-center rounded-sm text-ink-muted hover:bg-surface-sunken hover:text-ink [&::-webkit-details-marker]:hidden"
@@ -125,7 +128,7 @@ export function NotificationsBell({
         <Bell size={18} aria-hidden />
         {total ? <span className="absolute -top-0.5 -end-0.5 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] font-bold leading-4 text-on-accent">{total > 99 ? "99+" : total}</span> : null}
       </summary>
-      <div role="region" aria-label={t("label")} className="absolute end-0 top-11 z-30 w-80 rounded-lg border border-line bg-surface p-3 shadow-card">
+      {shown ? <div role="region" aria-label={t("label")} className="absolute end-0 top-11 z-30 w-80 max-sm:fixed max-sm:inset-x-4 max-sm:top-20 max-sm:w-auto rounded-lg border border-line bg-surface p-3 shadow-card">
         <div className="mb-2 flex items-center justify-between gap-2">
           <p className="text-sm font-bold text-heading">{t("title")}</p>
           {unread ? (
@@ -172,7 +175,7 @@ export function NotificationsBell({
             </ul>
           </>
         ) : null}
-      </div>
+      </div> : null}
     </details>
   );
 }

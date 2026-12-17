@@ -114,3 +114,11 @@ dialog.ai-dialog::backdrop { background: rgb(4 12 28 / 0.55); }
 
 /* A delete confirmation opened from a row's actions menu sits in a table cell; it wraps like any dialog. */
 .ai-rowmenu dialog { white-space: normal; }
+
+/* main is a grid with no column set, so its one column grew to the natural width of a wide table and pushed the whole
+   screen sideways on a phone. One column the width of main: the table scrolls (or turns into cards) in its own box. */
+main { grid-template-columns: minmax(0, 1fr); }
+
+/* An absolutely placed child of a table (a screen-reader label in a header cell) took the page as its box and, in RTL,
+   escaped the scroll box to the left, so a phone could scroll the whole screen sideways. The scroll box holds it. */
+.ai-table-scroll { position: relative; }

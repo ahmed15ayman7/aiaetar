@@ -3,7 +3,7 @@
 import { ChevronDown, ClipboardCheck, Columns3, Download, EllipsisVertical, Eye, FileText, Filter, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { DeleteButton } from "@/components/delete-button";
 
@@ -22,7 +22,9 @@ const actionIcon = { open: Eye, edit: Pencil, pdf: Download, receipt: FileText, 
 // the table says so. Searching across all pages is the register's own search box.
 // The section is the prototype's ai-table: a bar (title, the register's own search form, column tools), chips, the
 // table, and the register's pager as `foot`. The server parts arrive as nodes so the page stays a server component.
-export function DataTable({ tableId, columns, rows, searchable = true, label, title, tools, chips, empty, foot }: {
+// On a phone (or wherever the columns do not fit) the rows become cards, as the prototype does: `lead` is the column
+// that titles each card (the one that names the record), every other value shows under its column label.
+export function DataTable({ tableId, columns, rows, searchable = true, label, title, tools, chips, empty, foot, lead = 0 }: {
   tableId: string;
   columns: string[];
   rows: TableRow[];
@@ -33,6 +35,7 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
   chips?: ReactNode;
   empty?: ReactNode;
   foot?: ReactNode;
+  lead?: number;
 }) {
   const t = useTranslations("table");
   const [hidden, setHidden] = useState<number[]>([]);
@@ -41,6 +44,23 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
   const [open, setOpen] = useState<string[]>([]);
   const [colMenu, setColMenu] = useState(false);
   const [rowMenu, setRowMenu] = useState<string | null>(null);
+  // Cards below 640px, or when the table's natural width does not fit (remembered while in card mode).
+  const section = useRef<HTMLElement>(null);
+  const natural = useRef(0);
+  const [cards, setCards] = useState(false);
+  useEffect(() => {
+    const el = section.current;
+    if (!el) return;
+    const check = () => {
+      const table = el.querySelector("table");
+      if (!el.classList.contains("ai-cards") && table) natural.current = table.scrollWidth;
+      setCards(el.clientWidth < 640 || natural.current > el.clientWidth + 1);
+    };
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [rows.length, hidden.length]);
   // A save or a delete in the menu ends in router.refresh(), which sends new rows: the menu closes once that lands.
   const [menuRows, setMenuRows] = useState(rows);
   if (menuRows !== rows) {
@@ -91,7 +111,7 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
   const span = visible.length + 1 + (hasActions ? 1 : 0);
 
   return (
-    <section className="ai-table" aria-label={label}>
+    <section ref={section} className={`ai-table${cards ? " ai-cards" : ""}`} aria-label={label}>
       <div className="ai-table-bar">
         {title}
         <div className="ai-row" style={{ flex: "1 1 auto", justifyContent: "flex-end", flexWrap: "wrap" }}>
@@ -168,7 +188,7 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
               return (
                 <RowGroup key={r.id}>
                   <tr className={isOpen ? "ai-tr-open" : undefined}>
-                    <td className="ai-td-icon">
+                    <td className="ai-td-icon ai-td-exp">
                       <button
                         type="button"
                         className="ai-expand"
@@ -180,7 +200,7 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
                       </button>
                     </td>
                     {visible.map((i) => (
-                      <td key={columns[i]}>{r.cells[i]}</td>
+                      <td key={columns[i]} className={i === lead ? "ai-td-lead" : undefined} data-label={columns[i]}>{r.cells[i]}</td>
                     ))}
                     {hasActions ? (
                       <td className="ai-td-icon ai-td-act">

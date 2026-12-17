@@ -156,11 +156,12 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
     <form noValidate onSubmit={step < 3 ? advance : finalSubmit} className="flex flex-col gap-6">
       <ol className="flex items-center gap-2" aria-label={t("stepsLabel")}>
         {steps.map((name, i) => (
-          <li key={name} aria-current={i === step ? "step" : undefined} className="flex flex-1 items-center gap-2">
+          <li key={name} aria-current={i === step ? "step" : undefined} className="relative flex min-w-0 flex-1 items-center gap-2">
             <span className={`flex size-8 shrink-0 items-center justify-center rounded-full border text-sm font-bold ${i < step ? "border-accent bg-accent text-on-accent" : i === step ? "border-accent text-accent-ink" : "border-line text-ink-muted"}`}>
               {i < step ? <Check size={16} aria-hidden /> : i + 1}
             </span>
-            <span className={`text-sm ${i === step ? "font-semibold text-heading" : "text-ink-muted"}`}>{t(name)}</span>
+            {/* On a phone only the current step is named; the others keep their number. */}
+            <span className={`text-sm ${i === step ? "font-semibold text-heading" : "text-ink-muted max-sm:sr-only"}`}>{t(name)}</span>
             {i < steps.length - 1 ? <span className={`h-px flex-1 ${i < step ? "bg-accent" : "bg-line"}`} aria-hidden /> : null}
           </li>
         ))}
