@@ -10,19 +10,19 @@ export async function ActiveFilters({ path, filters, items }: { path: string; fi
   const active = items.filter((i) => i.value);
   if (active.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2" aria-label={t("activeFilters")} role="group">
+    <div className="ai-chips" aria-label={t("activeFilters")} role="group">
       {active.map((i) => (
         <Link
           key={i.param}
           href={filterHref(path, filters, { [i.param]: undefined })}
           aria-label={t("removeFilter", { filter: `${i.label}: ${i.value}` })}
-          className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface-sunken px-3 py-1 text-[13px] text-ink hover:border-accent"
+          className="ai-chip"
         >
-          <span className="text-ink-muted">{i.label}:</span> {i.value}
-          <X size={12} aria-hidden />
+          {i.label}: {i.value}
+          <X className="ai-icon" aria-hidden />
         </Link>
       ))}
-      <Link href={path} className="text-sm font-semibold text-accent-ink hover:underline">{t("clearAll")}</Link>
+      <Link href={path} className="ai-link-btn">{t("clearAll")}</Link>
     </div>
   );
 }

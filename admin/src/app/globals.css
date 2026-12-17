@@ -77,6 +77,9 @@ html[lang="en"] :is(h1, h2, h3, .card-h) { font-family: var(--font-heading); }
 
 /* Long unbroken names (no spaces) must wrap, not widen the page. */
 .ph h1, .kv dd, .pf-id h2, .pf-other, .crumbs span { overflow-wrap: anywhere; }
+.ai-table td:not(.ai-mono):not(.ai-td-icon) { max-width: 28rem; overflow-wrap: anywhere; }
+/* An address, a number or a timestamp (the registers wrap them in bdi or dir="ltr") reads as one token. */
+.ai-table td :is(bdi, [dir="ltr"]) { overflow-wrap: normal; white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }

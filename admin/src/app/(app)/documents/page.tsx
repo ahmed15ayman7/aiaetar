@@ -54,7 +54,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
         }
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="ai-row" style={{ flexWrap: "wrap" }}>
         <FilterChips
           label={t("statusFilter")}
           options={[
@@ -62,6 +62,12 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
             ...STATUSES.map((s) => ({ label: t(`status.${s}`), href: filterHref(PATH, f, { status: s }), current: f.status === s })),
           ]}
         />
+      </div>
+      <DataTable
+        tableId="/documents"
+        label={t("register")}
+        title={<h2 className="ai-table-title">{t("register")}<span className="ai-table-n ai-mono">{page.totalItems}</span></h2>}
+        tools={
         <FilterBar
           path={PATH}
           initial={{ ...f }}
@@ -72,8 +78,8 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
             { kind: "search", name: "q", label: t("search"), placeholder: t("search") },
           ]}
         />
-      </div>
-
+        }
+        chips={
       <ActiveFilters
         path={PATH}
         filters={f}
@@ -83,14 +89,9 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
           { param: "kind", label: t("kindLabel"), value: f.kind ? t(`kindNames.${f.kind}`, { defaultValue: f.kind }) : "" },
         ]}
       />
-      <section className="rounded-lg bg-surface p-6 shadow-card" aria-labelledby="register">
-        <h2 id="register" className="mb-4 text-[22px] font-bold leading-8 text-heading">{t("register")}</h2>
-        {page.items.length === 0 ? (
-          <p className="text-ink-muted">{t("empty")}</p>
-        ) : (
-          <DataTable
-            tableId="/documents"
-            columns={[t("number"), t("title"), t("kindCol"), t("holder"), t("issuedAt"), t("statusCol")]}
+        }
+        empty={t("empty")}
+        columns={[t("number"), t("title"), t("kindCol"), t("holder"), t("issuedAt"), t("statusCol")]}
             rows={page.items.map((d) => {
               const kind = t(`kindNames.${d.kind}`, { defaultValue: d.kindName });
               const status = t(`status.${d.status}`);
@@ -107,8 +108,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
                 ],
               };
             })}
-          />
-        )}
+        foot={
         <Pagination
           pageIndex={page.pageIndex}
           totalPages={page.totalPages}
@@ -118,7 +118,8 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
           next={t("next")}
           hrefFor={(n) => pageHref(PATH, { q: f.q, kind: f.kind, status: f.status }, n)}
         />
-      </section>
+        }
+      />
     </div>
   );
 }

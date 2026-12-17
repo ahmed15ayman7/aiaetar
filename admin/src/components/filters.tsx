@@ -1,5 +1,6 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useState } from "react";
 
 import { FormFooter } from "@/components/form";
@@ -12,7 +13,7 @@ import { FormFooter } from "@/components/form";
 // search box behave exactly as they did.
 
 export type FilterField =
-  | { kind: "search"; name: string; label: string; placeholder: string; width?: string }
+  | { kind: "search"; name: string; label: string; placeholder: string }
   | { kind: "select"; name: string; label: string; allLabel: string; options: { value: string; label: string }[] };
 
 export function useFilters(initial: Record<string, string>) {
@@ -21,8 +22,6 @@ export function useFilters(initial: Record<string, string>) {
   return { values, set };
 }
 
-const control = "h-11 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink";
-const search = `${control} max-w-full placeholder:text-ink-muted`;
 
 export function FilterBar({
   path,
@@ -45,22 +44,24 @@ export function FilterBar({
   const { values, set } = useFilters(start);
 
   return (
-    <form action={path} className="flex flex-wrap gap-2">
+    <form action={path} className="ai-row" style={{ flexWrap: "wrap" }}>
       {carry.map((name) =>
         initial[name] ? <input key={name} type="hidden" name={name} value={initial[name]} /> : null,
       )}
       {fields.map((field) =>
         field.kind === "search" ? (
-          <input
-            key={field.name}
-            name={field.name}
-            type="search"
-            value={values[field.name]}
-            onChange={(event) => set(field.name, event.target.value)}
-            placeholder={field.placeholder}
-            aria-label={field.label}
-            className={`${search} ${field.width ?? "w-64"}`}
-          />
+          <div key={field.name} className="ai-search">
+            <Search className="ai-icon" aria-hidden />
+            <input
+              name={field.name}
+              type="search"
+              value={values[field.name]}
+              onChange={(event) => set(field.name, event.target.value)}
+              placeholder={field.placeholder}
+              aria-label={field.label}
+              className="ai-input"
+            />
+          </div>
         ) : (
           <select
             key={field.name}
@@ -68,7 +69,8 @@ export function FilterBar({
             value={values[field.name]}
             onChange={(event) => set(field.name, event.target.value)}
             aria-label={field.label}
-            className={control}
+            className="ai-select"
+            style={{ height: 36, width: "auto" }}
           >
             <option value="">{field.allLabel}</option>
             {field.options.map((option) => (

@@ -50,7 +50,7 @@ export default async function SubmissionsPage({ searchParams }: { searchParams: 
           initial={{ ...f }}
           carry={["status"]}
           submit={journal("filter")}
-          fields={[{ kind: "search", name: "q", label: t("search"), placeholder: t("search"), width: "w-72" }]}
+          fields={[{ kind: "search", name: "q", label: t("search"), placeholder: t("search") }]}
         />
       </div>
 

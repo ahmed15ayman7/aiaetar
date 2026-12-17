@@ -64,7 +64,7 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: P
           initial={{ ...f }}
           carry={["state"]}
           submit={t("filter")}
-          fields={[{ kind: "search", name: "q", label: t("search"), placeholder: t("search"), width: "w-72" }]}
+          fields={[{ kind: "search", name: "q", label: t("search"), placeholder: t("search") }]}
         />
       </div>
 

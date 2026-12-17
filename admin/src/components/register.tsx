@@ -1,3 +1,4 @@
+import { Search } from "lucide-react";
 import { isValidElement, type ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 
@@ -63,11 +64,23 @@ export async function Register<T extends { id?: string }>({
   const { page: _page, ...active } = filters;
   void _page;
 
+  const pager = (
+    <Pagination
+      pageIndex={page.pageIndex}
+      totalPages={page.totalPages}
+      totalItems={page.totalItems}
+      label={c("page", { page: page.pageIndex, pages: page.totalPages, total: page.totalItems })}
+      prev={c("prev")}
+      next={c("next")}
+      hrefFor={(n) => pageHref(path, active, n)}
+    />
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <PageHead title={title} subtitle={subtitle} actions={actions} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
+      {chips.length ? (
+        <div className="ai-row" style={{ flexWrap: "wrap" }}>
           {chips.map((chip) => (
             <FilterChips
               key={chip.param}
@@ -79,54 +92,45 @@ export async function Register<T extends { id?: string }>({
             />
           ))}
         </div>
-        <form action={path} className="flex flex-wrap gap-2">
-          {chips.map((chip) => (filters[chip.param] ? <input key={chip.param} type="hidden" name={chip.param} value={filters[chip.param]} /> : null))}
-          {searchable && (
-            <>
-              <input
-                name="q"
-                type="search"
-                defaultValue={filters.q}
-                placeholder={searchLabel}
-                aria-label={searchLabel}
-                className="h-11 w-72 max-w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-muted"
-              />
-              <button type="submit" className={buttonClass("navy")}>{c("filter")}</button>
-            </>
-          )}
-        </form>
-      </div>
-      <ActiveFilters
-        path={path}
-        filters={filters}
-        items={[
-          ...(searchable ? [{ param: "q", label: c("search"), value: filters.q ?? "" }] : []),
-          ...chips.map((chip) => ({ param: chip.param, label: chip.label, value: chip.options.find((o) => o.value === filters[chip.param])?.label ?? "" })),
-        ]}
-      />
-      <section className="rounded-lg bg-surface p-6 shadow-card" aria-label={title}>
-        {!list.success ? (
-          <p role="alert" className="text-revoked">{c("loadFailed")}</p>
-        ) : page.items.length === 0 ? (
-          <p className="text-ink-muted">{emptyText}</p>
-        ) : (
-          <DataTable
-            tableId={path}
-            searchable={searchable}
-            columns={columns.map((c) => c.label)}
-            rows={page.items.map((row) => ({ id: rowKey(row), cells: columns.map((c) => c.cell(row)), texts: columns.map((c) => plain(c.cell(row))) }))}
-          />
-        )}
-        <Pagination
-          pageIndex={page.pageIndex}
-          totalPages={page.totalPages}
-          totalItems={page.totalItems}
-          label={c("page", { page: page.pageIndex, pages: page.totalPages, total: page.totalItems })}
-          prev={c("prev")}
-          next={c("next")}
-          hrefFor={(n) => pageHref(path, active, n)}
+      ) : null}
+      {!list.success ? (
+        <section className="ai-table" aria-label={title}>
+          <p role="alert" className="ai-table-empty" style={{ color: "var(--status-revoked)" }}>{c("loadFailed")}</p>
+        </section>
+      ) : (
+        <DataTable
+          tableId={path}
+          label={title}
+          searchable={searchable}
+          title={<h2 className="ai-table-title">{title}<span className="ai-table-n ai-mono">{page.totalItems}</span></h2>}
+          tools={
+            searchable ? (
+              <form action={path} className="ai-row">
+                {chips.map((chip) => (filters[chip.param] ? <input key={chip.param} type="hidden" name={chip.param} value={filters[chip.param]} /> : null))}
+                <div className="ai-search">
+                  <Search className="ai-icon" aria-hidden />
+                  <input name="q" type="search" defaultValue={filters.q} placeholder={searchLabel} aria-label={searchLabel} className="ai-input" />
+                </div>
+                <button type="submit" className={buttonClass("navy", "md")}>{c("filter")}</button>
+              </form>
+            ) : null
+          }
+          chips={
+            <ActiveFilters
+              path={path}
+              filters={filters}
+              items={[
+                ...(searchable ? [{ param: "q", label: c("search"), value: filters.q ?? "" }] : []),
+                ...chips.map((chip) => ({ param: chip.param, label: chip.label, value: chip.options.find((o) => o.value === filters[chip.param])?.label ?? "" })),
+              ]}
+            />
+          }
+          empty={emptyText}
+          columns={columns.map((col) => col.label)}
+          rows={page.items.map((row) => ({ id: rowKey(row), cells: columns.map((col) => col.cell(row)), texts: columns.map((col) => plain(col.cell(row))) }))}
+          foot={pager}
         />
-      </section>
+      )}
     </div>
   );
 }

@@ -9,12 +9,26 @@ export type TableRow = { id: string; cells: ReactNode[]; texts: string[] };
 // The register's table controls: show or hide columns (remembered per table in this browser), a text filter on each
 // column, and a row expand that lists every column in full. Filters apply to the rows on the current page only, and
 // the table says so. Searching across all pages is the register's own search box.
-export function DataTable({ tableId, columns, rows, searchable = true }: { tableId: string; columns: string[]; rows: TableRow[]; searchable?: boolean }) {
+// The section is the prototype's ai-table: a bar (title, the register's own search form, column tools), chips, the
+// table, and the register's pager as `foot`. The server parts arrive as nodes so the page stays a server component.
+export function DataTable({ tableId, columns, rows, searchable = true, label, title, tools, chips, empty, foot }: {
+  tableId: string;
+  columns: string[];
+  rows: TableRow[];
+  searchable?: boolean;
+  label: string;
+  title?: ReactNode;
+  tools?: ReactNode;
+  chips?: ReactNode;
+  empty?: ReactNode;
+  foot?: ReactNode;
+}) {
   const t = useTranslations("table");
   const [hidden, setHidden] = useState<number[]>([]);
   const [filters, setFilters] = useState<string[]>(() => columns.map(() => ""));
   const [filtering, setFiltering] = useState(false);
   const [open, setOpen] = useState<string[]>([]);
+  const [colMenu, setColMenu] = useState(false);
 
   useEffect(() => {
     try {
@@ -45,58 +59,62 @@ export function DataTable({ tableId, columns, rows, searchable = true }: { table
   const anyFilter = filters.some((f) => f.trim());
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {anyFilter ? (
-          <button type="button" onClick={() => setFilters(columns.map(() => ""))} className="text-sm font-semibold text-accent-ink hover:underline">
-            {t("clearColumnFilters")}
-          </button>
-        ) : null}
-        <button
-          type="button"
-          aria-pressed={filtering}
-          onClick={() => setFiltering((v) => !v)}
-          className="inline-flex h-9 items-center gap-2 rounded-md border border-line-strong px-3 text-sm text-ink hover:bg-surface-sunken"
-        >
-          <Filter size={14} aria-hidden />
-          {t("columnFilter")}
-        </button>
-        <details className="relative">
-          <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-2 rounded-md border border-line-strong px-3 text-sm text-ink hover:bg-surface-sunken [&::-webkit-details-marker]:hidden">
-            <Columns3 size={14} aria-hidden />
-            {t("columns")}
-          </summary>
-          <div role="group" aria-label={t("columns")} className="absolute end-0 top-10 z-20 flex w-56 flex-col gap-1 rounded-lg border border-line bg-surface p-3 shadow-card">
-            {columns.map((c, i) => (
-              <label key={c} className="flex items-center gap-2 text-sm text-ink">
-                <input type="checkbox" checked={!hidden.includes(i)} onChange={() => toggle(i)} className="size-4 accent-[var(--color-accent)]" />
-                {c}
-              </label>
-            ))}
-          </div>
-        </details>
+    <section className="ai-table" aria-label={label}>
+      <div className="ai-table-bar">
+        {title}
+        <div className="ai-row" style={{ flex: "1 1 auto", justifyContent: "flex-end", flexWrap: "wrap" }}>
+          {tools}
+          {rows.length ? (
+            <>
+              <button type="button" className="ai-tbtn" aria-pressed={filtering} aria-label={t("columnFilter")} title={t("columnFilter")} onClick={() => setFiltering((v) => !v)}>
+                <Filter className="ai-icon" aria-hidden />
+              </button>
+              <div className="ai-pop-wrap">
+                <button type="button" className="ai-tbtn" aria-label={t("columns")} title={t("columns")} aria-expanded={colMenu} onClick={() => setColMenu((v) => !v)}>
+                  <Columns3 className="ai-icon" aria-hidden />
+                </button>
+                {/* Drawn only while open: the prototype lets the table overflow while a menu is in it. */}
+                {colMenu ? <div role="group" aria-label={t("columns")} className="ai-menu ai-colmenu">
+                  <div className="ai-menu-h">{t("columns")}</div>
+                  {columns.map((c, i) => (
+                    <label key={c} className="ai-menu-i">
+                      <input type="checkbox" className="ai-check" checked={!hidden.includes(i)} onChange={() => toggle(i)} />
+                      {c}
+                    </label>
+                  ))}
+                </div> : null}
+              </div>
+            </>
+          ) : null}
+        </div>
       </div>
-
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="text-ink-muted">
+      {chips}
+      {anyFilter ? (
+        <div className="ai-chips">
+          <button type="button" className="ai-link-btn" onClick={() => setFilters(columns.map(() => ""))}>{t("clearColumnFilters")}</button>
+        </div>
+      ) : null}
+      <div className="ai-table-scroll">
+        <table>
+          <thead>
             <tr>
-              <th className="w-8 px-1 py-2"><span className="sr-only">{t("expand")}</span></th>
+              <th className="ai-th-icon"><span className="sr-only">{t("expand")}</span></th>
               {visible.map((i) => (
-                <th key={columns[i]} className="whitespace-nowrap px-2 py-2 text-start font-semibold">{columns[i]}</th>
+                <th key={columns[i]} scope="col">{columns[i]}</th>
               ))}
             </tr>
             {filtering ? (
               <tr>
                 <th />
                 {visible.map((i) => (
-                  <th key={columns[i]} className="px-2 pb-2 font-normal">
+                  <th key={columns[i]}>
                     <input
                       value={filters[i]}
                       onChange={(e) => setFilters((cur) => cur.map((v, j) => (j === i ? e.target.value : v)))}
                       aria-label={t("filterColumn", { column: columns[i] })}
                       placeholder={t("filterPlaceholder")}
-                      className="h-8 w-full min-w-24 rounded-sm border border-line-strong bg-surface px-2 text-xs text-ink placeholder:text-ink-muted"
+                      className="ai-input"
+                      style={{ height: 30, minWidth: 96 }}
                     />
                   </th>
                 ))}
@@ -104,35 +122,41 @@ export function DataTable({ tableId, columns, rows, searchable = true }: { table
             ) : null}
           </thead>
           <tbody>
+            {shown.length === 0 ? (
+              <tr>
+                <td colSpan={visible.length + 1} className="ai-table-empty">
+                  <div>{rows.length ? t("noMatchOnPage") : empty}</div>
+                </td>
+              </tr>
+            ) : null}
             {shown.map((r) => {
               const isOpen = open.includes(r.id);
               return (
                 <RowGroup key={r.id}>
-                  <tr className="border-t border-line hover:bg-surface-sunken">
-                    <td className="px-1 py-2">
+                  <tr className={isOpen ? "ai-tr-open" : undefined}>
+                    <td className="ai-td-icon">
                       <button
                         type="button"
+                        className="ai-expand"
                         aria-expanded={isOpen}
                         aria-label={t("expandRow")}
                         onClick={() => setOpen((cur) => (isOpen ? cur.filter((x) => x !== r.id) : [...cur, r.id]))}
-                        className="flex size-7 items-center justify-center rounded-sm text-ink-muted hover:bg-surface-sunken hover:text-ink"
                       >
                         <ChevronDown size={16} aria-hidden className={isOpen ? "" : "-rotate-90 rtl:rotate-90"} />
                       </button>
                     </td>
                     {visible.map((i) => (
-                      <td key={columns[i]} className="px-2 py-2">{r.cells[i]}</td>
+                      <td key={columns[i]}>{r.cells[i]}</td>
                     ))}
                   </tr>
                   {isOpen ? (
-                    <tr className="bg-surface-sunken">
-                      <td />
-                      <td colSpan={visible.length} className="px-2 py-3">
-                        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+                    <tr className="ai-tr-detail">
+                      <td colSpan={visible.length + 1}>
+                        <dl className="ai-detail kv">
                           {columns.map((c, i) => (
-                            <div key={c} className="flex flex-col">
-                              <dt className="text-xs text-ink-muted">{c}</dt>
-                              <dd className="text-sm text-ink">{r.cells[i]}</dd>
+                            <div key={c} style={{ display: "contents" }}>
+                              <dt>{c}</dt>
+                              <dd>{r.cells[i]}</dd>
                             </div>
                           ))}
                         </dl>
@@ -144,10 +168,10 @@ export function DataTable({ tableId, columns, rows, searchable = true }: { table
             })}
           </tbody>
         </table>
-        {shown.length === 0 ? <p className="py-4 text-ink-muted">{t("noMatchOnPage")}</p> : null}
       </div>
-      <p className="text-xs text-ink-muted">{searchable ? t("pageOnly") : t("pageOnlyNoSearch")}</p>
-    </div>
+      {rows.length ? <p className="ai-field-hint" style={{ padding: "8px 16px 0" }}>{searchable ? t("pageOnly") : t("pageOnlyNoSearch")}</p> : null}
+      {foot}
+    </section>
   );
 }
 
