@@ -21,10 +21,10 @@ export function errorsFor(result: ApiResult<unknown>, fields: string[]): Record<
 
 // Puts the caret on the first field the API refused, the way the prototype does, so the officer is not left
 // reading a message about a field that is off screen.
-export function focusFirst(errors: Record<string, string>) {
+export function focusFirst(errors: Record<string, string>, prefix = "f") {
   const first = Object.keys(errors)[0];
   if (!first || typeof document === "undefined") return;
-  const element = document.getElementById(`f-${first}`);
+  const element = document.getElementById(`${prefix}-${first}`);
   if (!element) return;
   const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   element.scrollIntoView({ block: "center", behavior: smooth ? "smooth" : "auto" });

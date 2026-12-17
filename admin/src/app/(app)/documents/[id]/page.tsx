@@ -9,6 +9,8 @@ import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { CopyLink } from "./copy-link";
 import { DocumentActions } from "./document-actions";
+import { DeleteButton } from "@/components/delete-button";
+import { TextEditor } from "@/components/text-editor";
 
 // The detail rows are data for <Detail>, which keys each row when it renders it.
 /* eslint-disable react/jsx-key */
@@ -66,7 +68,21 @@ export default async function DocumentPage({ params, searchParams }: { params: P
       <PageHead
         title={d.title}
         subtitle={<span className="font-mono text-[13px]" dir="ltr">{d.number ?? t("draftNumber")}</span>}
-        actions={<DocumentActions id={d.id} status={d.status} can={can} />}
+        actions={<>{can.draft && d.status === "Draft" ? (
+          <>
+            <TextEditor
+              path={`documents/${d.id}`}
+              title={t("title")}
+              fields={[
+                { name: "title", label: t("title"), value: d.title, max: 200 },
+                { name: "titleAr", label: t("titleAr"), value: d.titleAr, max: 200, rtl: true },
+                { name: "summary", label: t("summary"), value: d.summary, max: 4000, long: true },
+                { name: "summaryAr", label: t("summaryAr"), value: d.summaryAr, max: 4000, rtl: true, long: true },
+              ]}
+            />
+            <DeleteButton path={`documents/${d.id}`} back="/documents" />
+          </>
+        ) : null}<DocumentActions id={d.id} status={d.status} can={can} /></>}
       />
 
       <nav aria-label={t("view")} className="flex gap-2 text-sm">

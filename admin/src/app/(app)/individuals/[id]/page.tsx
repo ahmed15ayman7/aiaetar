@@ -9,6 +9,7 @@ import { day } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { Reveal } from "./reveal";
+import { DeleteButton } from "@/components/delete-button";
 
 // The detail rows are data for <Detail>, which keys each row when it renders it.
 /* eslint-disable react/jsx-key */
@@ -45,6 +46,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         {me.permissions.includes("people.manage") && sensitive ? (
           <Link href={`/individuals/${p.id}/edit`} className={buttonClass("navy")}><Pencil size={16} aria-hidden />{t("editTitle")}</Link>
         ) : null}
+        {me.permissions.includes("people.manage") ? <DeleteButton path={`people/${p.id}`} back="/individuals" /> : null}
       </PageHead>
 
       <section className="pf-head enter">

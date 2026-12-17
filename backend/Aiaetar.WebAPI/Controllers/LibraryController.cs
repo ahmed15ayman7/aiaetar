@@ -61,4 +61,19 @@ public class LibraryController(ILibraryService libraryService, IFileService file
         return new ResultActionResult<LibraryItemDto>(
             await libraryService.AddAsync(User.GetUserId(), title, titleAr, kind, summary, pageCount, content, file.FileName));
     }
+
+    [HttpPut("{id:guid}")]
+    [Authorize(Policy = Permissions.QualityManage)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateLibraryItemDto dto) =>
+        new ResultActionResult<LibraryItemDto>(await libraryService.UpdateAsync(User.GetUserId(), id, dto));
+
+    [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Permissions.QualityManage)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(Guid id) =>
+        new ResultActionResult(await libraryService.DeleteAsync(id));
 }

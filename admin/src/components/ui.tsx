@@ -27,6 +27,7 @@ const statusTone: Record<string, string> = {
   Accepted: "valid",
   Completed: "valid",
   Succeeded: "valid",
+  Delivered: "valid",
   Ready: "valid",
   Handled: "valid",
   New: "pending",

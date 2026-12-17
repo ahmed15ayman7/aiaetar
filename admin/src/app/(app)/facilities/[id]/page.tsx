@@ -7,6 +7,7 @@ import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { FacilityForm, type Facility } from "../facility-form";
 import { FacilityActions } from "./facility-actions";
+import { DeleteButton } from "@/components/delete-button";
 
 // The detail rows are data for <Detail>, which keys each row when it renders it.
 /* eslint-disable react/jsx-key */
@@ -33,7 +34,7 @@ export default async function FacilityPage({ params }: { params: Promise<{ id: s
       <PageHead
         title={f.displayName || f.name || ""}
         subtitle={<span className="font-mono text-[13px]" dir="ltr">{f.id}</span>}
-        actions={canManage && f.isActive ? <FacilityActions id={f.id} /> : null}
+        actions={canManage ? <>{f.isActive ? <FacilityActions id={f.id} /> : null}<DeleteButton path={`facilities/${f.id}`} back="/facilities" /></> : null}
       />
 
       <Card title={nav("facilities")} extra={<StatusBadge status={f.isActive ? "Active" : "Inactive"} label={t(f.isActive ? "state.active" : "state.retired")} />}>

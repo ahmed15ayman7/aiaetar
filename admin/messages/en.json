@@ -33,7 +33,15 @@
     "pages": "Pages",
     "prevPage": "Previous page",
     "nextPage": "Next page",
-    "search": "Search"
+    "search": "Search",
+    "delete": "Delete",
+    "deleteTitle": "Delete this record?",
+    "deleteNotice": "Deleting is final. A record that has gone out, or that other records point at, is not deleted; you are told what to do instead.",
+    "deleteConfirm": "Yes, delete",
+    "deleted": "Deleted.",
+    "edit": "Edit",
+    "save": "Save",
+    "saved": "Saved."
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -67,8 +75,8 @@
     "signOutTitle": "Sign out",
     "signOutHint": "You'll need to sign in again to continue.",
     "signOut": "Sign out",
-    "emailHint": "The address your account was created with.",
-    "passwordHint": "The password you set for this account.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "codeHint": "6 digits from your authenticator app. Spaces are allowed, the way the app shows them.",
     "recoveryHint": "One of the recovery codes you saved when you turned two-factor on.",
     "confirmHint": "Type the same password again.",
@@ -1131,7 +1139,13 @@
       "Salaries": "Salaries",
       "Equipment": "Equipment",
       "Other": "Other"
-    }
+    },
+    "add": "New expense",
+    "editTitle": "Edit expense",
+    "created": "Expense recorded.",
+    "markPaid": "Mark paid",
+    "markedPaid": "Expense marked paid.",
+    "actions": "Actions"
   },
   "library": {
     "title": "Library",
@@ -1149,7 +1163,16 @@
     "count": "{count} documents",
     "empty": "Nothing in the library yet.",
     "loadFailed": "The library could not be read just now.",
-    "openInTab": "Open in a new tab"
+    "openInTab": "Open in a new tab",
+    "add": "Add document",
+    "editTitle": "Edit document details",
+    "added": "Document added to the library.",
+    "file": "File",
+    "itemTitle": "Title (English)",
+    "itemTitleAr": "Title (Arabic)",
+    "kind": "Kind",
+    "pageCount": "Pages",
+    "summary": "Summary"
   },
   "reports": {
     "title": "Reports",
@@ -1418,7 +1441,8 @@
       "InProgress": "In progress",
       "Completed": "Completed",
       "Cancelled": "Cancelled"
-    }
+    },
+    "cohortActions": "Cohort actions"
   },
   "users": {
     "subtitle": "Staff accounts, their roles and two-factor status.",

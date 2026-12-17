@@ -274,4 +274,16 @@ public class PeopleService(
         logger.LogWarning("Person {PersonId} not found", id);
         return ServiceResult<T>.NotFound(localizer["People.NotFound"], "People.NotFound");
     }
+
+    // Documents and staff accounts point at a person without a database key, so they are checked here; the rest
+    // (certificates, enrollments, cohorts, bulk rows) are refused by their Restrict keys.
+    public async Task<ServiceResult> DeleteAsync(Guid id)
+    {
+        var person = await unitOfWork.Repository<Person, Guid>().GetByIdAsync(id);
+        if (person is not null
+            && (await unitOfWork.Repository<Document, Guid>().CountWithSpecAsync(new DocumentsHeldBySpec(id)) > 0
+                || await unitOfWork.Repository<User, Guid>().CountWithSpecAsync(new UsersOfPersonSpec(id)) > 0))
+            return RecordDeletion.InUse(localizer);
+        return await unitOfWork.DeleteAsync(person, "People.NotFound", localizer);
+    }
 }

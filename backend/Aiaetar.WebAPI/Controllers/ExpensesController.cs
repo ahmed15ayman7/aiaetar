@@ -37,4 +37,18 @@ public class ExpensesController(IExpenseService expenseService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> MarkPaid(Guid id, [FromBody] MarkExpensePaidDto dto) =>
         new ResultActionResult<ExpenseProfileDto>(await expenseService.MarkPaidAsync(User.GetUserId(), id, dto));
+
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Update(Guid id, [FromBody] CreateExpenseDto dto) =>
+        new ResultActionResult<ExpenseProfileDto>(await expenseService.UpdateAsync(User.GetUserId(), id, dto));
+
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(Guid id) =>
+        new ResultActionResult(await expenseService.DeleteAsync(id));
 }

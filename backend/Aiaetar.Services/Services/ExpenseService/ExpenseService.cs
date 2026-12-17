@@ -58,6 +58,29 @@ public class ExpenseService(
         return ServiceResult<ExpenseProfileDto>.Created(ToDto(expense, timeProvider.GetUtcNow().UtcDateTime.Date), localizer["Expenses.Created", expense.Reference]);
     }
 
+    // Until it is paid; a paid expense is part of the books.
+    public async Task<ServiceResult<ExpenseProfileDto>> UpdateAsync(Guid callerId, Guid id, CreateExpenseDto dto)
+    {
+        var repo = unitOfWork.Repository<Expense, Guid>();
+        var expense = await repo.GetByIdAsync(id);
+        if (expense is null)
+            return ServiceResult<ExpenseProfileDto>.NotFound(localizer["Expenses.NotFound"], "Expenses.NotFound");
+        if (expense.PaidAt != null)
+            return ServiceResult<ExpenseProfileDto>.Conflict(localizer["Expenses.AlreadyPaid"], "Expenses.AlreadyPaid");
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        expense.Category = dto.Category;
+        expense.Description = dto.Description.Trim();
+        expense.Amount = dto.Amount;
+        expense.DueAt = dto.DueAt.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        expense.UpdatedAt = now;
+        repo.Update(expense);
+        await unitOfWork.SaveChangesAsync();
+
+        logger.LogInformation("Expense {Reference} edited by {CallerId}", expense.Reference, callerId);
+        return ServiceResult<ExpenseProfileDto>.Ok(ToDto(expense, now.Date), localizer["Records.Updated"]);
+    }
+
     public async Task<ServiceResult<ExpenseProfileDto>> MarkPaidAsync(Guid callerId, Guid id, MarkExpensePaidDto dto)
     {
         var repo = unitOfWork.Repository<Expense, Guid>();
@@ -89,4 +112,11 @@ public class ExpenseService(
         Status = x.PaidAt != null ? "Paid" : x.DueAt < today ? "Overdue" : "Scheduled",
         CreatedAt = x.CreatedAt,
     };
+
+    // A paid expense is part of the books and stays.
+    public async Task<ServiceResult> DeleteAsync(Guid id)
+    {
+        var expense = await unitOfWork.Repository<Expense, Guid>().GetByIdAsync(id);
+        return await unitOfWork.DeleteAsync(expense, "Expenses.NotFound", localizer, expense?.PaidAt is null);
+    }
 }

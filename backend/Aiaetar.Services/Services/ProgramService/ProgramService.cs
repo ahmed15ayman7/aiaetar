@@ -248,4 +248,13 @@ public class ProgramService(
         logger.LogWarning("Program {ProgramId} not found", id);
         return ServiceResult<ProgramDetailsDto>.NotFound(localizer["Programs.NotFound"], "Programs.NotFound");
     }
+
+    // A program with cohorts is refused by their Restrict key; its modules go with it.
+    public async Task<ServiceResult> DeleteAsync(Guid id)
+    {
+        var result = await unitOfWork.DeleteAsync(await unitOfWork.Repository<TrainingProgram, Guid>().GetByIdAsync(id), "Programs.NotFound", localizer);
+        if (result.Success)
+            await InvalidatePublicCatalogAsync(cache);
+        return result;
+    }
 }

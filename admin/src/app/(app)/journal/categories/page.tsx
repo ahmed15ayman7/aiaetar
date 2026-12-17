@@ -5,6 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Card, PageHead, StatusBadge, buttonClass } from "@/components/ui";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
+import { DeleteButton } from "@/components/delete-button";
 import { CategoryForm, type Category } from "./category-form";
 
 // The journal's categories: the eight the scope names, plus any the editors add. Order is the reader's order.
@@ -42,6 +43,7 @@ export default async function CategoriesPage() {
                 <span className="font-semibold text-ink">{locale === "ar" ? c.nameAr || c.name : c.name}</span>
                 <span className="font-mono text-[13px] text-ink-muted" dir="ltr">{c.slug}</span>
                 <StatusBadge status={c.isActive ? "Active" : "Inactive"} label={t(c.isActive ? "active" : "inactive")} />
+                <span className="ms-auto"><DeleteButton path={`magazine/categories/${c.id}`} size="sm" /></span>
               </div>
               <CategoryForm category={c} />
             </div>

@@ -5,6 +5,7 @@ import { Register } from "@/components/register";
 import { StatusBadge } from "@/components/ui";
 import { day } from "@/lib/format";
 import { currentUser } from "@/lib/server/current-user";
+import { ExpenseEditor, ExpenseRowActions } from "./expense-actions";
 
 type Row = {
   id: string;
@@ -36,6 +37,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
       subtitle={t("subtitle")}
       searchLabel={t("title")}
       searchable={false}
+      actions={<ExpenseEditor />}
       filters={f}
       toQuery={(x): Record<string, string> => ({
         ...(x.status && (STATUSES as readonly string[]).includes(x.status) ? { status: x.status } : {}),
@@ -55,6 +57,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         { label: t("dueAt"), cell: (r) => <span className="font-mono text-ink-muted">{day(r.dueAt)}</span> },
         { label: t("paidAt"), cell: (r) => <span className="font-mono text-ink-muted">{r.paidAt ? day(r.paidAt) : "—"}</span> },
         { label: t("statusLabel"), cell: (r) => <StatusBadge status={r.status} label={t(`status.${r.status}`)} /> },
+        { label: t("actions"), cell: (r) => (r.paidAt ? null : <ExpenseRowActions expense={r} />) },
       ]}
     />
   );

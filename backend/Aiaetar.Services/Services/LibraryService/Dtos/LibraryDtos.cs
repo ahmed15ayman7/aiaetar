@@ -21,3 +21,12 @@ public class LibraryQueryDto
     public int PageIndex { get; set; } = 1;
     public int PageSize { get; set; } = 25;
 }
+
+public class UpdateLibraryItemDto
+{
+    public string Title { get; set; } = string.Empty;
+    public string? TitleAr { get; set; }
+    public LibraryKind Kind { get; set; }
+    public string? Summary { get; set; }
+    public int? PageCount { get; set; }
+}

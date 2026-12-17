@@ -225,4 +225,13 @@ public class CohortService(
         logger.LogWarning("Cohort {CohortId} not found", id);
         return ServiceResult<CohortDetailsDto>.NotFound(localizer["Cohorts.NotFound"], "Cohorts.NotFound");
     }
+
+    // A cohort with enrollments is refused by their Restrict key; its trainer assignments go with it.
+    public async Task<ServiceResult> DeleteAsync(Guid id)
+    {
+        var result = await unitOfWork.DeleteAsync(await unitOfWork.Repository<Cohort, Guid>().GetByIdAsync(id), "Cohorts.NotFound", localizer);
+        if (result.Success)
+            await ProgramService.InvalidatePublicCatalogAsync(cache);
+        return result;
+    }
 }

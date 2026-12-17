@@ -30,4 +30,5 @@ public interface ICertificateService
     Task<ServiceResult<CertificateDetailsDto>> SuspendAsync(Guid callerId, Guid id, SuspendCertificateDto dto);
     Task<ServiceResult<CertificateDetailsDto>> ReinstateAsync(Guid callerId, Guid id, ReinstateCertificateDto dto);
     Task<ServiceResult<CertificateDetailsDto>> RevokeAsync(Guid callerId, Guid id, RevokeCertificateDto dto);
+    Task<ServiceResult> DeleteAsync(Guid id);
 }

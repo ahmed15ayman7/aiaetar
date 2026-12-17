@@ -13,4 +13,5 @@ public interface IDocumentService
     Task<ServiceResult<DocumentDetailsDto>> ApproveAsync(Guid callerId, Guid id, ApproveDocumentDto dto);
     Task<ServiceResult<DocumentDetailsDto>> WithdrawAsync(Guid callerId, Guid id, WithdrawDocumentDto dto);
     Task<ServiceResult<PublicDocumentDto>> VerifyAsync(string code);
+    Task<ServiceResult> DeleteAsync(Guid id);
 }

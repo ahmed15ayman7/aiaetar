@@ -154,4 +154,8 @@ public class FacilityService(
         return ServiceResult<FacilityDetailsDto>.Conflict(
             localizer["Facilities.DuplicateCommercialRegister"], "Facilities.DuplicateCommercialRegister");
     }
+
+    // A facility certificates or badges name is refused by their Restrict keys: it is retired instead.
+    public async Task<ServiceResult> DeleteAsync(Guid id) =>
+        await unitOfWork.DeleteAsync(await unitOfWork.Repository<Facility, Guid>().GetByIdAsync(id), "Facilities.NotFound", localizer);
 }

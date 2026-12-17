@@ -10,4 +10,5 @@ public interface IFacilityService
     Task<ServiceResult<FacilityDetailsDto>> CreateAsync(Guid callerId, CreateFacilityDto dto);
     Task<ServiceResult<FacilityDetailsDto>> UpdateAsync(Guid callerId, Guid id, UpdateFacilityDto dto);
     Task<ServiceResult<FacilityDetailsDto>> DeactivateAsync(Guid callerId, Guid id);
+    Task<ServiceResult> DeleteAsync(Guid id);
 }

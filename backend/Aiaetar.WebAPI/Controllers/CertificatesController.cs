@@ -166,4 +166,12 @@ public class CertificatesController(ICertificateService certificateService, ICer
         await using var content = file.OpenReadStream();
         return new ResultActionResult<StoredFileDto>(await fileService.UploadDocumentAsync(content, file.FileName, User.GetUserId()));
     }
+
+    [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Permissions.CertificatesDraft)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(Guid id) =>
+        new ResultActionResult(await certificateService.DeleteAsync(id));
 }

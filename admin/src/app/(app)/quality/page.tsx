@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { ReviewReport } from "./review-report";
-import { Card, PageHead, StatusBadge } from "@/components/ui";
+import { Alert, Card, Detail, PageHead, StatusBadge } from "@/components/ui";
 import { day } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
@@ -56,36 +56,38 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
     <div className="flex flex-col gap-6">
       <PageHead title={t("title")} subtitle={t("subtitle")} />
 
-      <Card title={t("reports")} extra={<span className="text-sm text-ink-muted">{t("openCount", { count: open.length })}</span>}>
+      <Card title={t("reports")} extra={<span className="small muted">{t("openCount", { count: open.length })}</span>}>
         {!reports.success ? (
-          <p role="alert" className="text-ink-muted">{t("loadFailed")}</p>
+          <p role="alert" className="muted">{t("loadFailed")}</p>
         ) : rows.length === 0 ? (
-          <p className="text-ink-muted">{t("reportsEmpty")}</p>
+          <p className="muted">{t("reportsEmpty")}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-ink-muted">
-                <tr>
-                  {[t("col.name"), t("col.organization"), t("col.tried"), t("col.status"), t("col.at"), t("col.open")].map((header) => (
-                    <th key={header} className="whitespace-nowrap px-2 py-2 text-start font-semibold">{header}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id} className="border-t border-line align-top">
-                    <td className="px-2 py-2">{row.name}</td>
-                    <td className="px-2 py-2 text-ink-muted">{row.organization ?? "—"}</td>
-                    <td className="px-2 py-2 font-mono text-[13px]" dir="ltr">{row.triedValue ?? "—"}</td>
-                    <td className="px-2 py-2"><StatusBadge status={row.status} label={t(`status.${row.status}`)} /></td>
-                    <td className="px-2 py-2 font-mono text-[13px] text-ink-muted">{day(row.createdAt)}</td>
-                    <td className="px-2 py-2 text-end">
-                      <Link href={`/quality?report=${row.id}`} className="text-sm font-semibold text-accent-ink hover:underline">{t("open")}</Link>
-                    </td>
+          <div className="ai-table">
+            <div className="ai-table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    {[t("col.name"), t("col.organization"), t("col.tried"), t("col.status"), t("col.at"), t("col.open")].map((header) => (
+                      <th key={header}>{header}</th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <td>{row.name}</td>
+                      <td className="muted">{row.organization ?? "—"}</td>
+                      <td className="ai-mono" dir="ltr">{row.triedValue ?? "—"}</td>
+                      <td><StatusBadge status={row.status} label={t(`status.${row.status}`)} /></td>
+                      <td className="ai-mono muted">{day(row.createdAt)}</td>
+                      <td>
+                        <Link href={`/quality?report=${row.id}`} className="card-link">{t("open")}</Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </Card>
@@ -93,27 +95,19 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
       {selected?.success && selected.data ? (
         <Card title={t("reportDetail")}>
           <div className="flex flex-col gap-4">
-            <dl className="grid gap-3 sm:grid-cols-2">
-              {([
+            <Detail
+              items={[
                 [t("col.name"), selected.data.name],
                 [t("col.organization"), selected.data.organization ?? "—"],
-                [t("col.email"), selected.data.email],
+                [t("col.email"), <bdi key="e" dir="ltr">{selected.data.email}</bdi>],
                 [t("col.tried"), selected.data.triedValue ?? "—"],
                 [t("col.at"), day(selected.data.createdAt)],
                 [t("col.status"), t(`status.${selected.data.status}`)],
-              ] as const).map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-xs font-semibold text-ink-muted">{label}</dt>
-                  <dd className="text-sm text-ink" dir="auto">{value}</dd>
-                </div>
-              ))}
-            </dl>
-            <div>
-              <p className="text-xs font-semibold text-ink-muted">{t("col.note")}</p>
-              <p className="whitespace-pre-line text-sm text-ink" dir="auto">{selected.data.note}</p>
-            </div>
+                [t("col.note"), <span key="n" style={{ whiteSpace: "pre-line" }} dir="auto">{selected.data.note}</span>],
+              ]}
+            />
             {selected.data.reviewNote ? (
-              <p className="rounded-md bg-surface-sunken px-3 py-2 text-sm text-ink-muted">{selected.data.reviewNote}</p>
+              <Alert tone="info">{selected.data.reviewNote}</Alert>
             ) : null}
             <ReviewReport id={selected.data.id} reviewed={Boolean(selected.data.reviewedAt)} />
           </div>
@@ -122,23 +116,23 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
 
       <Card title={t("log")}>
         {!attempts.success ? (
-          <p role="alert" className="text-ink-muted">{t("loadFailed")}</p>
+          <p role="alert" className="muted">{t("loadFailed")}</p>
         ) : log.length === 0 ? (
-          <p className="text-ink-muted">{t("logEmpty")}</p>
+          <p className="muted">{t("logEmpty")}</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-line text-sm">
+          <div>
             {log.map((attempt) => (
-              <li key={attempt.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <span className="flex flex-wrap items-center gap-2">
+              <div key={attempt.id} className="list-row small">
+                <span className="tabs" style={{ alignItems: "center" }}>
                   <StatusBadge status={attempt.result} label={t(`result.${attempt.result}`)} />
-                  <bdi className="font-mono text-[13px]" dir="ltr">{attempt.query ?? "—"}</bdi>
-                  <span className="text-ink-muted">{attempt.method}</span>
-                  {attempt.nameMismatch ? <span className="text-xs font-semibold text-pending">{t("nameMismatch")}</span> : null}
+                  <bdi className="ai-mono" dir="ltr">{attempt.query ?? "—"}</bdi>
+                  <span className="muted">{attempt.method}</span>
+                  {attempt.nameMismatch ? <StatusBadge status="Warning" label={t("nameMismatch")} /> : null}
                 </span>
-                <span className="font-mono text-[13px] text-ink-muted">{day(attempt.at)}{attempt.country ? ` · ${attempt.country}` : ""}</span>
-              </li>
+                <span className="ai-mono muted">{day(attempt.at)}{attempt.country ? ` · ${attempt.country}` : ""}</span>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
       </Card>
     </div>

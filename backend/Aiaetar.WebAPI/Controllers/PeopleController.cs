@@ -65,4 +65,12 @@ public class PeopleController(IPeopleService peopleService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public IActionResult SuggestEnglishName([FromQuery] NameSuggestionQueryDto query) =>
         new ResultActionResult<NameSuggestionDto>(peopleService.SuggestEnglishName(query.ArabicName));
+
+    [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Permissions.PeopleManage)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(Guid id) =>
+        new ResultActionResult(await peopleService.DeleteAsync(id));
 }

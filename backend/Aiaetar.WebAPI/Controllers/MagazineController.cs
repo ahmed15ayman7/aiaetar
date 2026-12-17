@@ -117,4 +117,28 @@ public class MagazineController(IMagazineService magazine) : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> PublishArticle(Guid id) =>
         new ResultActionResult<MagazineArticleProfileDto>(await magazine.PublishArticleAsync(User.GetUserId(), id));
+
+    [HttpDelete("categories/{id:guid}")]
+    [Authorize(Policy = Permissions.MagazineEdit)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeleteCategory(Guid id) =>
+        new ResultActionResult(await magazine.DeleteCategoryAsync(id));
+
+    [HttpDelete("issues/{id:guid}")]
+    [Authorize(Policy = Permissions.MagazineEdit)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeleteIssue(Guid id) =>
+        new ResultActionResult(await magazine.DeleteIssueAsync(id));
+
+    [HttpDelete("articles/{id:guid}")]
+    [Authorize(Policy = Permissions.MagazineEdit)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeleteArticle(Guid id) =>
+        new ResultActionResult(await magazine.DeleteArticleAsync(id));
 }

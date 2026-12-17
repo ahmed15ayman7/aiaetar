@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 
-import { Alert, PageHead } from "@/components/ui";
+import { ChevronLeft } from "lucide-react";
+import { Alert, Card, PageHead } from "@/components/ui";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 
@@ -20,21 +21,20 @@ export default async function EmailTemplatesPage() {
     <div className="flex flex-col gap-6">
       <PageHead title={t("templates.title")} subtitle={t("templates.subtitle")} />
       {result.success && result.data ? (
-        <ul className="grid gap-3">
+        <Card>
           {result.data.map((template) => (
-            <li key={template.key}>
-              <Link
-                href={`/settings/templates/${encodeURIComponent(template.key)}`}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4 shadow-card transition hover:bg-surface-raised"
-              >
-                <span className="text-[15px] font-semibold text-ink">{template.name}</span>
-                <span className={`text-[13px] ${template.isCustomized ? "text-accent-ink" : "text-ink-muted"}`}>
-                  {template.isCustomized ? t("templates.customized") : t("templates.standard")}
-                </span>
+            <div key={template.key} className="list-row">
+              <div>
+                <div style={{ fontWeight: 600 }}>{template.name}</div>
+                <div className="small muted">{template.isCustomized ? t("templates.customized") : t("templates.standard")}</div>
+              </div>
+              <Link href={`/settings/templates/${encodeURIComponent(template.key)}`} className="card-link">
+                {t("templates.open")}
+                <ChevronLeft className="ai-icon ltr:-scale-x-100" aria-hidden />
               </Link>
-            </li>
+            </div>
           ))}
-        </ul>
+        </Card>
       ) : (
         <Alert>{t("loadFailed")}</Alert>
       )}

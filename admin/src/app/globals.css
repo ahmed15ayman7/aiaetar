@@ -126,3 +126,9 @@ html[lang="en"] :is(h1, h2, h3, .card-h) { font-family: var(--font-heading); }
 @media (prefers-reduced-motion: reduce) {
   .toast { animation: none; }
 }
+
+/* The native dialog's backdrop, dimmed like the prototype's modal scrim. */
+dialog.ai-dialog::backdrop { background: rgb(4 12 28 / 0.55); }
+
+/* The prototype's .ai-field sits at align-self:start for its grids; in a flex column that shrinks the field to its label. */
+.flex-col > .ai-field { align-self: stretch; }

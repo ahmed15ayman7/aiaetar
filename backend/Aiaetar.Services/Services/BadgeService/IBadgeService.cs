@@ -18,4 +18,5 @@ public interface IBadgeService
     Task<ServiceResult<BadgeDetailsDto>> WithdrawAsync(Guid callerId, Guid id, WithdrawBadgeDto dto);
     Task<ServiceResult<BadgeDetailsDto>> ConfirmRemovalAsync(Guid callerId, Guid id);
     Task<ServiceResult<PublicBadgeDto>> VerifyAsync(string code);
+    Task<ServiceResult> DeleteAsync(Guid id);
 }

@@ -9,6 +9,7 @@ import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { CertificateActions } from "./certificate-actions";
 import { RetryPdf } from "./retry-pdf";
+import { DeleteButton } from "@/components/delete-button";
 
 type Version = {
   number: number; state: string; holderName: string; holderNameAr?: string | null; programTitle?: string | null; hours?: number | null;
@@ -56,6 +57,7 @@ export default async function CertificatePage({ params, searchParams }: { params
           {can("certificates.draft") && c.status === "Issued" && !pending ? (
             <Link href={`/certificates/${c.id}/correct`} className={buttonClass("outline")}>{correction("open", { version: c.currentVersion + 1 })}</Link>
           ) : null}
+          {can("certificates.draft") && !["Issued", "Suspended", "Revoked"].includes(c.status) ? <DeleteButton path={`certificates/${c.id}`} back="/certificates" /> : null}
           <CertificateActions
             id={c.id}
             status={c.status}

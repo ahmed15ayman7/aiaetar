@@ -873,4 +873,11 @@ public class CertificateService(
         logger.LogWarning("Certificate {CertificateId} not found", id);
         return Fail(localizer["Certificates.NotFound"], "Certificates.NotFound", 404);
     }
+
+    // Only a draft that was never issued; an issued certificate is revoked, and the register keeps it.
+    public async Task<ServiceResult> DeleteAsync(Guid id)
+    {
+        var certificate = await unitOfWork.Repository<Certificate, Guid>().GetByIdAsync(id);
+        return await unitOfWork.DeleteAsync(certificate, "Certificates.NotFound", localizer, certificate?.Status == CertificateStatus.Draft);
+    }
 }

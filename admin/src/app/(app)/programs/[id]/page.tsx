@@ -9,6 +9,7 @@ import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import type { Module } from "../program-form";
 import { CohortForm } from "./cohort-form";
+import { DeleteButton } from "@/components/delete-button";
 
 type Details = {
   id: string; code: string; displayTitle: string; title: string; titleAr?: string | null; description?: string | null; descriptionAr?: string | null;
@@ -40,6 +41,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
     <>
       <PageHead title={p.displayTitle} sub={<span className="ai-mono" dir="ltr">{p.code}</span>} crumbs={[[nav("home"), "/"], [nav("programs"), "/programs"], [p.displayTitle]]}>
         <Link href={`/programs/${p.id}/edit`} className={buttonClass("navy")}><Pencil size={16} aria-hidden />{t("editTitle")}</Link>
+        <DeleteButton path={`programs/${p.id}`} back="/programs" />
       </PageHead>
 
       <section className="prog-hero enter" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
@@ -86,7 +88,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
             {cohorts.data?.items.length ? (
               <div className="ai-table-scroll">
                 <table className="w-full">
-                  <thead><tr>{[t("cohort"), t("cohortType"), t("dates"), t("enrolled"), t("status")].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+                  <thead><tr>{[t("cohort"), t("cohortType"), t("dates"), t("enrolled"), t("status")].map((h) => <th key={h} scope="col">{h}</th>)}<th className="ai-th-icon"><span className="sr-only">{t("cohortActions")}</span></th></tr></thead>
                   <tbody>
                     {cohorts.data.items.map((c) => (
                       <tr key={c.id}>
@@ -95,6 +97,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
                         <td className="ai-mono small">{c.startDate} → {c.endDate}</td>
                         <td className="ai-mono">{c.enrolledCount}{c.capacity ? ` / ${c.capacity}` : ""}</td>
                         <td>{t(`cohortStatuses.${c.status}`)}</td>
+                        <td className="ai-td-icon"><DeleteButton path={`cohorts/${c.id}`} size="sm" /></td>
                       </tr>
                     ))}
                   </tbody>

@@ -66,6 +66,27 @@ public class LibraryService(
         return ServiceResult<LibraryItemDto>.Created(ToDto(item), localizer["Library.Added", item.Title]);
     }
 
+    // What the grid shows about the item; the file itself is replaced by adding a new item.
+    public async Task<ServiceResult<LibraryItemDto>> UpdateAsync(Guid callerId, Guid id, UpdateLibraryItemDto dto)
+    {
+        var repo = unitOfWork.Repository<LibraryItem, Guid>();
+        var item = await repo.GetByIdAsync(id);
+        if (item is null)
+            return ServiceResult<LibraryItemDto>.NotFound(localizer["Library.NotFound"], "Library.NotFound");
+
+        item.Title = dto.Title.Trim();
+        item.TitleAr = string.IsNullOrWhiteSpace(dto.TitleAr) ? null : dto.TitleAr.Trim();
+        item.Kind = dto.Kind;
+        item.Summary = string.IsNullOrWhiteSpace(dto.Summary) ? null : dto.Summary.Trim();
+        item.PageCount = dto.PageCount;
+        item.UpdatedAt = timeProvider.GetUtcNow().UtcDateTime;
+        repo.Update(item);
+        await unitOfWork.SaveChangesAsync();
+
+        logger.LogInformation("Library item {ItemId} edited by {CallerId}", id, callerId);
+        return ServiceResult<LibraryItemDto>.Ok(ToDto(item), localizer["Records.Updated"]);
+    }
+
     private static LibraryItemDto ToDto(LibraryItem x) => new()
     {
         Id = x.Id,
@@ -77,4 +98,7 @@ public class LibraryService(
         PageCount = x.PageCount,
         UpdatedAt = x.UpdatedAt,
     };
+
+    public async Task<ServiceResult> DeleteAsync(Guid id) =>
+        await unitOfWork.DeleteAsync(await unitOfWork.Repository<LibraryItem, Guid>().GetByIdAsync(id), "Library.NotFound", localizer);
 }

@@ -586,4 +586,8 @@
   <data name="Integrations.WebhookNotFound" xml:space="preserve">
     <value>الـ webhook ده مش موجود.</value>
   </data>
+  <data name="Records.Deleted" xml:space="preserve"><value>اتمسح.</value></data>
+  <data name="Records.NotDeletable" xml:space="preserve"><value>السجل ده خرج خلاص (اتصدر أو اتنشر أو اتدفع)، فمينفعش يتمسح. اسحبه أو ألغيه أو وقّفه بدل كده.</value></data>
+  <data name="Records.InUse" xml:space="preserve"><value>فيه سجلات تانية مربوطة بالسجل ده، فمينفعش يتمسح. وقّفه بدل كده.</value></data>
+  <data name="Records.Updated" xml:space="preserve"><value>اتحفظ.</value></data>
 </root>

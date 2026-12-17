@@ -47,6 +47,10 @@ public interface IMagazineService
 
     // The bytes behind a public magazine URL: only for a file that belongs to published content.
     Task<FileDownload?> OpenPublicAssetAsync(Guid fileId);
+
+    Task<ServiceResult> DeleteCategoryAsync(Guid id);
+    Task<ServiceResult> DeleteIssueAsync(Guid id);
+    Task<ServiceResult> DeleteArticleAsync(Guid id);
 }
 
 // The magazine: issues designed outside and uploaded as a PDF, their page renditions, the articles that get their own
@@ -645,4 +649,21 @@ public partial class MagazineService(
 
     private ServiceResult<MagazineIssueDetailsDto> IssueFail(string message, string errorCode, int statusCode) =>
         ServiceResult<MagazineIssueDetailsDto>.Fail(message, errorCode, statusCode);
+
+    // Articles in the category keep their place without it (SetNull).
+    public async Task<ServiceResult> DeleteCategoryAsync(Guid id) =>
+        await unitOfWork.DeleteAsync(await unitOfWork.Repository<MagazineCategory, Guid>().GetByIdAsync(id), "Magazine.CategoryNotFound", localizer);
+
+    // A published issue is on the public site and stays; an unpublished one takes its pages, and its articles stay.
+    public async Task<ServiceResult> DeleteIssueAsync(Guid id)
+    {
+        var issue = await unitOfWork.Repository<MagazineIssue, Guid>().GetByIdAsync(id);
+        return await unitOfWork.DeleteAsync(issue, "Magazine.IssueNotFound", localizer, issue?.Status != MagazineIssueStatus.Published);
+    }
+
+    public async Task<ServiceResult> DeleteArticleAsync(Guid id)
+    {
+        var article = await unitOfWork.Repository<MagazineArticle, Guid>().GetByIdAsync(id);
+        return await unitOfWork.DeleteAsync(article, "Magazine.ArticleNotFound", localizer, article?.Status == MagazineArticleStatus.Draft);
+    }
 }

@@ -29,11 +29,14 @@ export type FormOptions<T> = {
   // What a successful save says: one wording per action, in the form's own words. Null for the form whose success
   // is not a save the person needs telling about: signing in, which leaves the page.
   success: string | ((data: T | null | undefined) => string) | null;
+  // For a form drawn more than once on a page (one editor per row): its inputs get ids of their own, so each label
+  // points at its own input. Without it, inputs are f-<name>.
+  idPrefix?: string;
 };
 
 export type Form<T> = ReturnType<typeof useForm<T>>;
 
-export function useForm<T>({ fields, toField = {}, check, success }: FormOptions<T>) {
+export function useForm<T>({ fields, toField = {}, check, success, idPrefix }: FormOptions<T>) {
   const v = useTranslations("validation");
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -72,7 +75,7 @@ export function useForm<T>({ fields, toField = {}, check, success }: FormOptions
   }
 
   // The field's wiring for an input: its error, and the blur that produces one.
-  const field = (name: string) => ({ name, error: errors[name], onBlur });
+  const field = (name: string) => ({ name, error: errors[name], onBlur, ...(idPrefix ? { id: `${idPrefix}-${name}` } : {}) });
 
   // Wraps a submit: mirror the rules, refuse before the request, then place the API's own refusals under the same
   // fields, and confirm the save in the toast. Everything a form used to do by hand, done the same way every time.
@@ -88,7 +91,7 @@ export function useForm<T>({ fields, toField = {}, check, success }: FormOptions
         if (Object.keys(found).length) {
           setErrors(found);
           setFailure(null);
-          focusFirst(found);
+          focusFirst(found, idPrefix);
           toast(v("checkFields"), "error");
           return;
         }
@@ -105,7 +108,7 @@ export function useForm<T>({ fields, toField = {}, check, success }: FormOptions
         for (const [apiField, message] of Object.entries(mapped)) placed[toField[apiField] ?? apiField] = message;
         if (Object.keys(placed).length) {
           setErrors(placed);
-          focusFirst(placed);
+          focusFirst(placed, idPrefix);
           toast(v("checkFields"), "error");
         } else {
           const message = firstError(result, v("failed"));

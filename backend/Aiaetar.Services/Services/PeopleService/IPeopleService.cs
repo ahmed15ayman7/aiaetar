@@ -15,4 +15,5 @@ public interface IPeopleService
 
     Task<ServiceResult<RevealedPersonDataDto>> RevealAsync(Guid callerId, Guid id);
     ServiceResult<NameSuggestionDto> SuggestEnglishName(string arabicName);
+    Task<ServiceResult> DeleteAsync(Guid id);
 }

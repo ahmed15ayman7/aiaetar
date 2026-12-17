@@ -7,6 +7,8 @@ import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { BadgeActions } from "./badge-actions";
 import { BadgeConditions, type Condition } from "./badge-conditions";
+import { DeleteButton } from "@/components/delete-button";
+import { TextEditor } from "@/components/text-editor";
 
 // The detail rows are data for <Detail>, which keys each row when it renders it.
 /* eslint-disable react/jsx-key */
@@ -56,7 +58,12 @@ export default async function BadgePage({ params }: { params: Promise<{ id: stri
       <PageHead
         title={`${b.facilityName} · ${field}`}
         subtitle={<span className="font-mono text-[13px]" dir="ltr">{b.number ?? t("draftNumber")}</span>}
-        actions={<BadgeActions id={b.id} status={b.status} complete={complete} removalConfirmed={Boolean(b.removalConfirmedAt)} can={can} />}
+        actions={<>{can.draft && b.status === "Draft" ? (
+          <>
+            <TextEditor path={`badges/${b.id}`} title={t("scope")} fields={[{ name: "scope", label: t("scope"), value: b.scope, max: 500 }, { name: "scopeAr", label: t("scopeAr"), value: b.scopeAr, max: 500, rtl: true, long: true }]} />
+            <DeleteButton path={`badges/${b.id}`} back="/badges" />
+          </>
+        ) : null}<BadgeActions id={b.id} status={b.status} complete={complete} removalConfirmed={Boolean(b.removalConfirmedAt)} can={can} /></>}
       />
 
       <p className="notice" style={{ margin: 0 }}>{t("wordingNotice")}</p>

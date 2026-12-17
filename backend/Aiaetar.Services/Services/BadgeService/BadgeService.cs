@@ -361,4 +361,10 @@ public class BadgeService(
 
     private ServiceResult<BadgeDetailsDto> Fail(string message, string errorCode, int statusCode) =>
         ServiceResult<BadgeDetailsDto>.Fail(message, errorCode, statusCode);
+
+    public async Task<ServiceResult> DeleteAsync(Guid id)
+    {
+        var badge = await unitOfWork.Repository<Badge, Guid>().GetByIdAsync(id);
+        return await unitOfWork.DeleteAsync(badge, "Badges.NotFound", localizer, badge?.Status == BadgeStatus.Draft);
+    }
 }

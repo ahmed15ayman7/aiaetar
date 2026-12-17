@@ -586,4 +586,8 @@
   <data name="Integrations.WebhookNotFound" xml:space="preserve">
     <value>This webhook was not found.</value>
   </data>
+  <data name="Records.Deleted" xml:space="preserve"><value>Deleted.</value></data>
+  <data name="Records.NotDeletable" xml:space="preserve"><value>This record has already gone out (issued, published or paid), so it can't be deleted. Withdraw, revoke or retire it instead.</value></data>
+  <data name="Records.InUse" xml:space="preserve"><value>Other records still point at this one, so it can't be deleted. Retire it instead.</value></data>
+  <data name="Records.Updated" xml:space="preserve"><value>Saved.</value></data>
 </root>

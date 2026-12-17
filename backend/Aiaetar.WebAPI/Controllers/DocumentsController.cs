@@ -79,4 +79,12 @@ public class DocumentsController(IDocumentService documentService, IFileService 
         await using var content = file.OpenReadStream();
         return new ResultActionResult<StoredFileDto>(await fileService.UploadDocumentAsync(content, file.FileName, User.GetUserId()));
     }
+
+    [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Permissions.DocumentsDraft)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(Guid id) =>
+        new ResultActionResult(await documentService.DeleteAsync(id));
 }

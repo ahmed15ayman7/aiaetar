@@ -49,4 +49,12 @@ public class ProgramsController(IProgramService programService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> ReplaceModules(Guid id, [FromBody] UpdateProgramModulesDto dto) =>
         new ResultActionResult<ProgramDetailsDto>(await programService.ReplaceModulesAsync(id, dto));
+
+    [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Permissions.ProgramsManage)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(Guid id) =>
+        new ResultActionResult(await programService.DeleteAsync(id));
 }

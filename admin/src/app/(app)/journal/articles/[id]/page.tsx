@@ -9,6 +9,7 @@ import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { ArticleForm, type Article } from "../article-form";
 import { ArticlePublish } from "./article-publish";
+import { DeleteButton } from "@/components/delete-button";
 
 
 type Details = Article & { id: string; slug: string; status: string; publishedAt?: string | null; categoryName?: string | null; issueRef?: string | null };
@@ -36,7 +37,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
       <PageHead
         title={a.title ?? ""}
         subtitle={<span className="font-mono text-[13px]" dir="ltr">{a.slug}</span>}
-        actions={canPublish ? <ArticlePublish id={a.id} status={a.status} /> : null}
+        actions={<>{a.status === "Draft" ? <DeleteButton path={`magazine/articles/${a.id}`} back="/journal/articles" /> : null}{canPublish ? <ArticlePublish id={a.id} status={a.status} /> : null}</>}
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">

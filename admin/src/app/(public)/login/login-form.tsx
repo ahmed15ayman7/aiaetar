@@ -1,5 +1,6 @@
 "use client";
 
+import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -18,6 +19,7 @@ export function LoginForm({ next }: { next: string }) {
   const router = useRouter();
   const [challenge, setChallenge] = useState<string | null>(null);
   const [recovery, setRecovery] = useState(false);
+  const [show, setShow] = useState(false);
 
   // The API's own rules for these two calls (LoginDtoValidator, TwoFactorLoginDtoValidator), so a typo is answered on
   // the field it belongs to instead of coming back as a 422 the person has to hunt for.
@@ -58,13 +60,13 @@ export function LoginForm({ next }: { next: string }) {
         if (data?.status === "TwoFactorRequired") return setChallenge(data.challengeToken ?? null);
         await finish();
       })}
-      className="flex flex-col gap-4"
+      className="login"
       noValidate
     >
       {form.failure ? <Alert>{form.failure}</Alert> : null}
       {challenge ? (
         <>
-          <p className="text-sm text-ink-muted">{t("twoFactorHint")}</p>
+          <Alert tone="info">{t("twoFactorHint")}</Alert>
           <Field
             key={recovery ? "recovery" : "code"}
             label={recovery ? t("recoveryCode") : t("code")}
@@ -77,21 +79,25 @@ export function LoginForm({ next }: { next: string }) {
             {...form.field("code")}
           />
           <Button type="submit" disabled={form.busy}>{t("verify")}</Button>
-          <button type="button" onClick={() => { setRecovery(!recovery); form.reset(); }} className="text-sm text-accent-ink underline">
+          <button type="button" onClick={() => { setRecovery(!recovery); form.reset(); }} className="ai-btn ai-btn-ghost">
             {recovery ? t("useCode") : t("useRecovery")}
           </button>
         </>
       ) : (
         <>
-          <Field type="email" label={t("email")} required autoFocus autoComplete="username" dir="ltr"
-            hint={t("emailHint")} {...form.field("email")} />
-          <Field type="password" label={t("password")} required autoComplete="current-password" dir="ltr"
-            hint={t("passwordHint")} {...form.field("password")} />
-          <label className="flex items-center gap-2 text-sm text-ink">
-            <input type="checkbox" name="rememberMe" className="size-4 accent-navy" /> {t("rememberMe")}
+          <Field type="email" label={t("email")} required autoFocus autoComplete="username" dir="ltr" {...form.field("email")} />
+          <div className="pw">
+            <Field type={show ? "text" : "password"} label={t("password")} required autoComplete="current-password" dir="ltr" {...form.field("password")} />
+            <button type="button" className="icon-btn" style={{ bottom: form.errors.password ? 27 : 1 }} aria-pressed={show}
+              aria-label={show ? t("hidePassword") : t("showPassword")} onClick={() => setShow(!show)}>
+              {show ? <EyeOff className="ai-icon" aria-hidden /> : <Eye className="ai-icon" aria-hidden />}
+            </button>
+          </div>
+          <label className="ack">
+            <input type="checkbox" name="rememberMe" /> <span>{t("rememberMe")}</span>
           </label>
           <Button type="submit" disabled={form.busy}>{t("signIn")}</Button>
-          <Link href="/forgot-password" className="text-sm text-accent-ink underline">{t("forgot")}</Link>
+          <p className="sample" style={{ margin: 0 }}><Link href="/forgot-password" style={{ color: "var(--accent-ink)" }}>{t("forgot")}</Link></p>
         </>
       )}
     </form>

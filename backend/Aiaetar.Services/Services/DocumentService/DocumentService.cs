@@ -393,4 +393,10 @@ public class DocumentService(
 
     private ServiceResult<DocumentDetailsDto> Fail(string message, string errorCode, int statusCode) =>
         ServiceResult<DocumentDetailsDto>.Fail(message, errorCode, statusCode);
+
+    public async Task<ServiceResult> DeleteAsync(Guid id)
+    {
+        var document = await unitOfWork.Repository<Document, Guid>().GetByIdAsync(id);
+        return await unitOfWork.DeleteAsync(document, "Documents.NotFound", localizer, document?.Status == DocumentStatus.Draft);
+    }
 }

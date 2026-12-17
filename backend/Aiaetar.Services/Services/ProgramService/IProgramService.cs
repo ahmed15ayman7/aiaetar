@@ -14,4 +14,5 @@ public interface IProgramService
     // The public site.
     Task<ServiceResult<IReadOnlyList<PublicProgramDto>>> GetPublishedAsync();
     Task<ServiceResult<PublicProgramDto>> GetPublishedByCodeAsync(string code);
+    Task<ServiceResult> DeleteAsync(Guid id);
 }

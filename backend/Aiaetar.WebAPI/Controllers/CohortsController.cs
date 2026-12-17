@@ -56,4 +56,12 @@ public class CohortsController(ICohortService cohortService, IEnrollmentService 
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> ConfirmContractPayment(Guid id, [FromBody] ConfirmContractPaymentDto dto) =>
         new ResultActionResult<CohortDetailsDto>(await cohortService.ConfirmContractPaymentAsync(User.GetUserId(), id, dto));
+
+    [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Permissions.ProgramsManage)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(Guid id) =>
+        new ResultActionResult(await cohortService.DeleteAsync(id));
 }

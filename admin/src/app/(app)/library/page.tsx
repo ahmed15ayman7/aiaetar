@@ -7,6 +7,8 @@ import { Card, PageHead } from "@/components/ui";
 import { day } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
+import { DeleteButton } from "@/components/delete-button";
+import { LibraryEditor } from "./library-editor";
 
 type Item = {
   id: string;
@@ -30,11 +32,12 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const list = await backendGet<Page>("library?pageSize=60");
   const items = list.success ? list.data?.items ?? [] : [];
   const selected = items.find((x) => x.id === params.doc) ?? null;
+  const canManage = me.permissions.includes("quality.manage");
   const title = (x: Item) => (locale === "ar" && x.titleAr ? x.titleAr : x.title);
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHead title={t("title")} subtitle={t("subtitle")} />
+      <PageHead title={t("title")} subtitle={t("subtitle")} actions={canManage ? <LibraryEditor /> : null} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <Card title={t("grid")} extra={<span className="text-sm text-ink-muted">{t("count", { count: list.data?.totalItems ?? 0 })}</span>}>
           {!list.success ? (
@@ -61,7 +64,10 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
             </ul>
           )}
         </Card>
-        <Card title={selected ? title(selected) : t("reader")}>
+        <Card
+          title={selected ? title(selected) : t("reader")}
+          extra={selected && canManage ? <span className="ai-row" style={{ marginInlineStart: "auto" }}><LibraryEditor item={selected} /><DeleteButton path={`library/${selected.id}`} back="/library" size="sm" /></span> : null}
+        >
           {selected ? (
             <div className="flex flex-col gap-3">
               <iframe
