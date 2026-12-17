@@ -10,16 +10,21 @@ import { buttonVariants } from "@/components/ui/button";
 import { GoldDivider } from "@/components/ui/gold-divider";
 import { cn } from "@/lib/utils";
 
-export function Hero() {
+// `programCount` is the number of programs the catalogue is actually publishing. It is the only figure in this strip
+// that the system can answer for, so it is the only one read from it: a null means the catalogue did not answer or has
+// nothing published, and then the strip leaves that stat out rather than print a zero.
+export function Hero({ programCount }: { programCount: number | null }) {
   const t = useTranslations("home");
   const tStats = useTranslations("stats");
   const tMeta = useTranslations("meta");
 
   const stats = [
     { value: "3,200+", label: tStats("graduates") },
-    { value: "15+",    label: tStats("programs") },
-    { value: "12+",    label: tStats("years") },
-    { value: "18",     label: tStats("countries") },
+    ...(programCount !== null && programCount > 0
+      ? [{ value: String(programCount), label: tStats("programs") }]
+      : []),
+    { value: "12+", label: tStats("years") },
+    { value: "18", label: tStats("countries") },
   ];
   const reduce = useReducedMotion();
 
@@ -158,7 +163,12 @@ export function Hero() {
         transition={{ duration: 0.6, delay: 0.6 }}
         className="relative border-t border-[#c4854a]/20 bg-[#0c2c59]/80 backdrop-blur-sm"
       >
-        <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-[#c4854a]/20 px-4 sm:grid-cols-4 sm:px-6 lg:px-8">
+        <div
+          className={cn(
+            "mx-auto grid max-w-7xl grid-cols-2 divide-x divide-[#c4854a]/20 px-4 sm:px-6 lg:px-8",
+            stats.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3"
+          )}
+        >
           {stats.map((s) => (
             <div
               key={s.label}

@@ -9,7 +9,9 @@ export default function AppLayout({
   return (
     <>
       <SiteHeader />
-      <main id="main-content" className="flex-1">
+      {/* overflow-x-clip: the entrance animations start up to 60px off-position, which
+          would otherwise widen the document and give every page a sideways scrollbar. */}
+      <main id="main-content" className="flex-1 overflow-x-clip">
         {children}
       </main>
       <SiteFooter />

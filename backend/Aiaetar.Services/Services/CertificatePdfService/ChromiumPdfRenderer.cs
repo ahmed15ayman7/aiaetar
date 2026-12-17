@@ -29,6 +29,10 @@ public sealed class ChromiumPdfRenderer(IOptions<PdfSettings> options, ILogger<C
         WithPageAsync(html, page => page.ScreenshotDataAsync(new ScreenshotOptions { Type = ScreenshotType.Png }),
             new ViewPortOptions { Width = 1123, Height = 794, DeviceScaleFactor = 1.5 }, cancellationToken);
 
+    public Task<byte[]> RenderSquareAsync(string html, int pixels, CancellationToken cancellationToken = default) =>
+        WithPageAsync(html, page => page.ScreenshotDataAsync(new ScreenshotOptions { Type = ScreenshotType.Png }),
+            new ViewPortOptions { Width = pixels, Height = pixels, DeviceScaleFactor = 1 }, cancellationToken);
+
     private async Task<byte[]> WithPageAsync(string html, Func<IPage, Task<byte[]>> output, ViewPortOptions? viewport, CancellationToken cancellationToken)
     {
         var timeout = TimeSpan.FromSeconds(options.Value.RenderTimeoutSeconds);

@@ -11,6 +11,7 @@ using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.FileService;
 using Aiaetar.Services.Services.NotificationService.Dtos;
+using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.Services.Settings;
 
 namespace Aiaetar.Services.Services.NotificationService;
@@ -19,6 +20,7 @@ public class EmailOutboxService(
     IUnitOfWork unitOfWork,
     IEmailSender sender,
     IFileService fileService,
+    IInAppNotificationService inApp,
     IOptions<EmailSettings> options,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
@@ -85,13 +87,14 @@ public class EmailOutboxService(
         if (message.Status != EmailStatus.Failed)
             return ServiceResult<EmailMessageDto>.Conflict(localizer["Notifications.EmailNotFailed"], "Notifications.EmailNotFailed");
 
-        message.Status = EmailStatus.Pending;
-        message.Attempts = 0;
-        message.NextAttemptAt = Now;
-        message.UpdatedAt = Now;
-        await unitOfWork.SaveChangesAsync();
+        // One conditional update, not read-then-write: a second click (or a second admin) finds it no longer failed.
+        if (!await unitOfWork.TryRequeueFailedEmailAsync(id, Now))
+            return ServiceResult<EmailMessageDto>.Conflict(localizer["Notifications.EmailNotFailed"], "Notifications.EmailNotFailed");
+
+        unitOfWork.ClearTracking();
+        var requeued = await unitOfWork.Repository<EmailMessage, Guid>().GetByIdAsync(id) ?? message;
         logger.LogInformation("User {CallerId} queued email {MessageId} again", callerId, id);
-        return ServiceResult<EmailMessageDto>.Ok(ToDto(message), localizer["Notifications.EmailQueued"]);
+        return ServiceResult<EmailMessageDto>.Ok(ToDto(requeued), localizer["Notifications.EmailQueued"]);
     }
 
     private async Task<bool> SendOneAsync(Guid id, CancellationToken cancellationToken)
@@ -103,7 +106,7 @@ public class EmailOutboxService(
         try
         {
             var attachment = await LoadAttachmentAsync(message, cancellationToken);
-            await sender.SendAsync(new OutgoingEmail(message.Id, message.ToAddress, message.ToName, message.Subject,
+            await sender.SendAsync(new OutgoingEmail(message.Id, message.TemplateKey, message.ToAddress, message.ToName, message.Subject,
                 message.HtmlBody ?? string.Empty, message.TextBody ?? string.Empty, attachment, message.UnsubscribeUrl), cancellationToken);
 
             message.Status = EmailStatus.Sent;
@@ -121,6 +124,8 @@ public class EmailOutboxService(
             {
                 message.Status = EmailStatus.Failed;
                 logger.LogError("Email {MessageId} ({TemplateKey}) gave up after {Attempts} attempts", message.Id, message.TemplateKey, message.Attempts);
+                // Nobody was told before: a message that gives up means the mail server needs attention.
+                await inApp.QueueAsync(InAppNotificationEvents.EmailGaveUp(message), cancellationToken);
             }
             else
             {
@@ -130,6 +135,7 @@ public class EmailOutboxService(
 
         message.UpdatedAt = Now;
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await inApp.PublishAsync(cancellationToken);
         return message.Status == EmailStatus.Sent;
     }
 
@@ -146,6 +152,22 @@ public class EmailOutboxService(
         return new EmailAttachment(message.AttachmentName ?? download.FileName, download.ContentType, memory.ToArray());
     }
 
+    // What went wrong, in the terms an admin can act on; the raw exception stays in LastError beside it.
+    private static string? FailureReasonOf(string? error)
+    {
+        if (string.IsNullOrWhiteSpace(error))
+            return null;
+        if (error.Contains("path", StringComparison.OrdinalIgnoreCase) || error.Contains("denied", StringComparison.OrdinalIgnoreCase))
+            return "StorageUnavailable";
+        if (error.Contains("authenticat", StringComparison.OrdinalIgnoreCase) || error.Contains("535", StringComparison.Ordinal))
+            return "CredentialsRejected";
+        if (error.Contains("connect", StringComparison.OrdinalIgnoreCase) || error.Contains("host", StringComparison.OrdinalIgnoreCase)
+            || error.Contains("timed out", StringComparison.OrdinalIgnoreCase) || error.Contains("socket", StringComparison.OrdinalIgnoreCase)
+            || error.Contains("refused", StringComparison.OrdinalIgnoreCase))
+            return "MailServerUnreachable";
+        return "NotAccepted";
+    }
+
     private static EmailMessageDto ToDto(EmailMessage m) => new()
     {
         Id = m.Id,
@@ -158,6 +180,7 @@ public class EmailOutboxService(
         Attempts = m.Attempts,
         NextAttemptAt = m.NextAttemptAt,
         LastError = m.LastError,
+        FailureReason = FailureReasonOf(m.LastError),
         SentAt = m.SentAt,
         HasAttachment = m.AttachmentFileId is not null,
         PersonId = m.PersonId,

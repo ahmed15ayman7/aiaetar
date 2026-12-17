@@ -17,6 +17,7 @@ using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.AuthService.Dtos;
 using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.PermissionService;
+using Aiaetar.Services.Services.SettingsService;
 using Aiaetar.Services.Services.TokenService;
 using Aiaetar.Services.Settings;
 
@@ -31,6 +32,7 @@ public class AuthService(
     LinkTokens linkTokens,
     IDistributedCache cache,
     IOptions<SessionSettings> sessionOptions,
+    ISystemSettingsService systemSettings,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<AuthService> logger) : IAuthService
@@ -327,7 +329,9 @@ public class AuthService(
         var account = Uri.EscapeDataString(user.Email ?? user.Id.ToString());
         return ServiceResult<TwoFactorSetupDto>.Ok(new TwoFactorSetupDto
         {
-            SharedKey = string.Join(' ', key!.Chunk(4).Select(c => new string(c))).ToLowerInvariant(),
+            // The same characters the URI carries, grouped in fours for reading aloud: the printed key and the QR must
+            // never look like two different secrets.
+            SharedKey = string.Join(' ', key!.Chunk(4).Select(c => new string(c))),
             AuthenticatorUri = $"otpauth://totp/{issuer}:{account}?secret={key}&issuer={issuer}&digits=6",
         });
     }
@@ -463,7 +467,10 @@ public class AuthService(
             CreatedAt = now,
             UpdatedAt = now,
             LastUsedAt = now,
-            ExpiresAt = now.AddHours(rememberMe ? _sessions.RememberMeHours : _sessions.SessionHours),
+            // Remember-me keeps its configured hours; an ordinary session lasts what the settings screen says.
+            ExpiresAt = rememberMe
+                ? now.AddHours(_sessions.RememberMeHours)
+                : now.AddMinutes((await systemSettings.GetEffectiveAsync()).SessionMinutes),
         };
         var (refreshToken, hash) = tokenService.CreateRefreshToken();
         session.RefreshTokens.Add(new RefreshToken { TokenHash = hash, CreatedAt = now, UpdatedAt = now });

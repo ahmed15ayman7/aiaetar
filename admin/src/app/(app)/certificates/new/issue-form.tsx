@@ -1,40 +1,43 @@
 "use client";
 
-import { Check, CircleCheck, TriangleAlert } from "lucide-react";
+import { CircleCheck, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 
-import { CertificatePreview } from "@/components/certificate-preview";
-import { Alert, Button, Card, Field, StatusBadge, buttonClass } from "@/components/ui";
-import { api, type ApiResult } from "@/lib/api";
+import { useForm, type Values } from "@/components/form";
+import { Alert, Button, Card, Field, FieldError, StatusBadge, buttonClass } from "@/components/ui";
+import { useToast } from "@/components/ui/toast";
+import { api } from "@/lib/api";
+import { firstError, focusFirst } from "@/lib/form-errors";
+import * as rules from "@/lib/rules";
 
-export type IssueTemplate = {
-  code: string; typeCode: string; name: string; requiresEnrollment: boolean; validityMonths?: number | null; fields: { key: string; label: string }[];
-  wording: { title: string; titleEn: string; intro?: string | null; lead?: string | null; subject?: string | null; tail?: string | null };
-};
+export type IssueTemplate = { code: string; typeCode: string; name: string; requiresEnrollment: boolean; fields: { key: string; label: string }[] };
 type Person = { id: string; fullName: string; idNumberMasked: string };
 type Enrollment = { id: string; cohortCode: string; programTitle: string; paymentStatus: string; status: string };
 
+const selectClass = "h-11 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-ink";
 const STEPS = ["data", "review", "send"] as const;
 
 // The prototype's issue journey, cut to what the backend does: numbers, QR and the signed PDF come at approval,
 // so the steps are enter the data, check the record, then save or send. One form underneath, so nothing is lost
-// moving between steps.
+// moving between steps, and one set of rules underneath that, so a step refuses exactly what the API would.
 export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
   const t = useTranslations("issue");
   const common = useTranslations("common");
+  const v = useTranslations("validation");
+  const toast = useToast();
   const router = useRouter();
-  const steps = useRef<(HTMLDivElement | null)[]>([]);
+  const formEl = useRef<HTMLFormElement>(null);
   const [step, setStep] = useState(0);
   const [typeCode, setTypeCode] = useState(templates[0]?.typeCode ?? "");
   const [people, setPeople] = useState<Person[] | null>(null);
   const [person, setPerson] = useState<Person | null>(null);
+  const [personError, setPersonError] = useState<string | null>(null);
   const [enrollments, setEnrollments] = useState<Enrollment[] | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [intent, setIntent] = useState<"draft" | "send">("draft");
   const [savedDraft, setSavedDraft] = useState<string | null>(null);
   const template = templates.find((x) => x.typeCode === typeCode);
   const enrollment = enrollments?.find((e) => e.id === values.enrollmentId) ?? enrollments?.[0];
@@ -49,9 +52,34 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
       ]
     : [];
   const eligible = checks.every((c) => c.ok || !c.blocks);
-  // Fills the template's {placeholders} the way the PDF does (CertificateHtmlBuilder.Fill); unknown yet shows "—".
-  const known: Record<string, string | undefined> = { prog: enrollment?.programTitle, ...Object.fromEntries((template?.fields ?? []).map((f) => [f.key, values[`field.${f.key}`]])) };
-  const fill = (text?: string | null) => (text ?? "").replace(/\{(\w+)\}/g, (_, k: string) => known[k]?.trim() || "—");
+
+  // The rules this form mirrors: every template field is required and capped at 500, an enrolment is required when
+  // the template is issued for a program, and the eligibility confirmation has to be given. The API's refusal of the
+  // whole fields dictionary has no single input to land under, so it is reported in the footer rather than swallowed.
+  const check = (entered: Values): Record<string, rules.RuleError> => {
+    const found: Record<string, rules.RuleError> = {};
+    for (const f of template?.fields ?? []) {
+      const key = `field.${f.key}`;
+      found[key] = rules.first(rules.required(entered[key]), rules.maxLength(entered[key], 500));
+    }
+    if (template?.requiresEnrollment) found.enrollmentId = rules.required(entered.enrollmentId);
+    found.eligible = entered.eligible ? null : { key: "required" };
+    return found;
+  };
+
+  const form = useForm<{ id: string }>({
+    fields: ["enrollmentId", "eligibilityConfirmed"],
+    toField: { eligibilityConfirmed: "eligible" },
+    check,
+    success: () => (intent === "send" ? t("sent") : t("draftSaved")),
+  });
+
+  const entered = (): Values => {
+    const out: Values = {};
+    if (!formEl.current) return out;
+    for (const [key, value] of new FormData(formEl.current).entries()) out[key] = typeof value === "string" ? value : "";
+    return out;
+  };
 
   async function find(query: string) {
     if (!query.trim()) return;
@@ -61,109 +89,134 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
 
   async function pick(p: Person) {
     setPerson(p);
+    setPersonError(null);
     setPeople(null);
     const result = await api.get<{ items: Enrollment[] }>(`enrollments?personId=${p.id}&pageSize=50`);
     setEnrollments(result.data?.items ?? []);
   }
 
+  // Each step refuses its own inputs before moving on, in the app's words rather than the browser's, and puts the
+  // caret on the first one that is wrong.
   function next() {
-    // Each step checks its own inputs before moving on; the browser shows the message on the first invalid one.
-    const invalid = steps.current[step]?.querySelector<HTMLInputElement>(":invalid");
-    if (invalid) return invalid.reportValidity();
-    if (step === 0 && !person) return document.getElementById("person-search")?.focus();
+    const all = check(entered());
+    // The eligibility confirmation is asked for on the review step and that is the only step where it is on screen.
+    // Requiring it while leaving the data step meant asking the officer to tick a box they could not see, so the
+    // wizard never left its first step. It is still required to leave the review step, and to submit.
+    if (step === 0) delete all.eligible;
+    const mine = Object.fromEntries(Object.entries(all).filter(([, error]) => error));
+    const placed: Record<string, string> = {};
+    for (const [field, error] of Object.entries(mine)) placed[field] = v(error!.key, error!.values);
+    form.setErrors(placed);
+    if (Object.keys(placed).length) {
+      focusFirst(placed);
+      toast(v("checkFields"), "error");
+      return;
+    }
+    if (step === 0 && !person) {
+      setPersonError(t("choosePerson"));
+      document.getElementById("person-search")?.focus();
+      toast(v("checkFields"), "error");
+      return;
+    }
+    setPersonError(null);
     setStep(step + 1);
   }
 
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!person || !template) return;
-    const form = new FormData(event.currentTarget);
-    const send = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "send";
-    setBusy(true);
-    setError(null);
-    const created = await api.post<{ id: string }>("certificates", {
-      templateCode: template.typeCode,
-      personId: person.id,
-      enrollmentId: form.get("enrollmentId") || null,
-      fields: Object.fromEntries(template.fields.map((f) => [f.key, String(form.get(`field.${f.key}`) ?? "")])),
-      eligibilityConfirmed: form.get("eligible") === "on",
-    });
-    const message = (r: ApiResult<unknown>) => Object.values(r.errors ?? {}).flat()[0] ?? r.message ?? common("error");
-    if (!created.data) {
-      setBusy(false);
-      return setError(message(created));
-    }
-    if (send) {
-      const submitted = await api.post(`certificates/${created.data.id}/submit`);
-      if (!submitted.success) {
-        // The draft is saved; saving again would make a second one, so the form stops here and links to it.
-        setBusy(false);
-        setSavedDraft(created.data.id);
-        return setError(t("sendFailed", { message: message(submitted) }));
-      }
-    }
-    router.push(`/certificates/${created.data.id}`);
-  }
-
   return (
-    <>
+    <div className="flex flex-col gap-6">
       <Card>
-        <ol className="ai-steps" aria-label={t("title")}>
+        <ol className="flex flex-wrap gap-2 text-sm">
           {STEPS.map((s, i) => (
-            <li key={s} aria-current={i === step ? "step" : undefined} className={`ai-step ai-step-${i < step ? "done" : i === step ? "current" : "todo"}`}>
-              <span className="ai-step-dot">{i < step ? <Check className="ai-icon" aria-hidden /> : i + 1}</span>
-              <span className="ai-step-label">{t(`step.${s}`)}</span>
+            <li key={s} aria-current={i === step ? "step" : undefined} className={`flex items-center gap-2 rounded-full px-3 py-1 ${i === step ? "bg-navy text-on-navy" : i < step ? "bg-gold-pale text-navy" : "bg-surface-sunken text-ink-muted"}`}>
+              <span className="font-mono">{i < step ? "✓" : i + 1}</span>
+              {t(`step.${s}`)}
             </li>
           ))}
         </ol>
       </Card>
 
-      <div className="split">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Card title={t(`step.${STEPS[step]}`)}>
           <form
-            onSubmit={save}
+            ref={formEl}
+            onSubmit={form.handle(async (submitted) => {
+              if (!person || !template) return null;
+              const created = await api.post<{ id: string }>("certificates", {
+                templateCode: template.typeCode,
+                personId: person.id,
+                enrollmentId: submitted.enrollmentId || null,
+                fields: Object.fromEntries(template.fields.map((f) => [f.key, String(submitted[`field.${f.key}`] ?? "")])),
+                eligibilityConfirmed: submitted.eligible === "on",
+              });
+              // A duplicate is a refusal that still carries a body: the API answers 409 AlreadyExists and puts the existing
+              // certificate in data, so data alone would read that refusal as a save. The submit below would then go to the
+              // certificate that already exists, be refused again as NotEditable, and the officer would hear the second refusal
+              // instead of the real one. success decides; a refusal creates nothing and leaves the step alone.
+              if (!created.success || !created.data) return created;
+              if (intent === "send") {
+                const sent = await api.post(`certificates/${created.data.id}/submit`);
+                if (!sent.success) {
+                  // The draft is saved; saving again would make a second one, so the form stops here and links to it.
+                  const message = t("sendFailed", { message: firstError(sent, common("error")) });
+                  setSavedDraft(created.data.id);
+                  form.setFailure(message);
+                  toast(message, "error");
+                  return null;
+                }
+              }
+              return created;
+            }, (data) => { if (data?.id) router.push(`/certificates/${data.id}`); })}
             onChange={(e) => {
               const el = e.target as unknown as HTMLInputElement;
-              if (el.name) setValues((v) => ({ ...v, [el.name]: el.type === "checkbox" ? String(el.checked) : el.value }));
+              if (el.name) setValues((current) => ({ ...current, [el.name]: el.type === "checkbox" ? String(el.checked) : el.value }));
             }}
-            className="stack"
+            className="flex flex-col gap-5"
+            noValidate
           >
-            <div ref={(el) => { steps.current[0] = el; }} hidden={step !== 0} className="stack">
-              <label className="ai-field">
-                <span className="ai-field-label">{t("template")}</span>
-                <select value={typeCode} onChange={(e) => setTypeCode(e.target.value)} className="ai-select">
+            <div hidden={step !== 0} className="flex flex-col gap-5">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold text-ink">{t("template")}</span>
+                <select value={typeCode} onChange={(e) => setTypeCode(e.target.value)} className={selectClass}>
                   {templates.map((x) => <option key={x.typeCode} value={x.typeCode}>{`${x.code} · ${x.name}`}</option>)}
                 </select>
+                <span className="text-[13px] text-ink-muted">{t("templateHint")}</span>
               </label>
 
-              <fieldset className="ai-field" style={{ border: 0, padding: 0, margin: 0 }}>
-                <legend className="ai-field-label" style={{ marginBottom: 6 }}>{t("person")}</legend>
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-1.5 text-sm font-semibold text-ink">{t("person")}</legend>
                 {person ? (
-                  <div className="copy-row" style={{ justifyContent: "space-between" }}>
-                    <span>{person.fullName} · <bdi className="ai-mono muted small">{person.idNumberMasked}</bdi></span>
-                    <Button type="button" variant="outline" size="sm" onClick={() => { setPerson(null); setEnrollments(null); }}>{t("change")}</Button>
+                  <div className="flex items-center justify-between gap-3 rounded-md bg-surface-sunken px-3 py-2">
+                    <span>{person.fullName} · <bdi className="font-mono text-[13px] text-ink-muted">{person.idNumberMasked}</bdi></span>
+                    <Button type="button" variant="outline" onClick={() => { setPerson(null); setEnrollments(null); }}>{t("change")}</Button>
                   </div>
                 ) : (
                   <>
-                    <div className="ai-row" style={{ flexWrap: "nowrap" }}>
+                    <div className="flex gap-2">
                       <input
                         id="person-search"
                         type="search"
                         placeholder={t("search")}
                         aria-label={t("search")}
+                        aria-invalid={personError ? true : undefined}
+                        aria-describedby={personError ? "person-search-error" : "person-search-hint"}
                         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void find(e.currentTarget.value); } }}
-                        className="ai-input"
+                        className="h-11 flex-1 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-ink placeholder:text-ink-muted"
                       />
                       <Button type="button" variant="navy" onClick={() => void find((document.getElementById("person-search") as HTMLInputElement).value)}>{t("find")}</Button>
                     </div>
-                    {people?.length === 0 ? <p className="muted small" style={{ margin: 0 }}>{t("noPeople")}</p> : null}
+                    {personError ? (
+                      <span id="person-search-error" className="text-[13px] text-revoked">{personError}</span>
+                    ) : (
+                      <span id="person-search-hint" className="text-[13px] text-ink-muted">{t("searchHint")}</span>
+                    )}
+                    {people?.length === 0 ? <p className="text-sm text-ink-muted">{t("noPeople")}</p> : null}
                     {people?.length ? (
-                      <ul className="recent" style={{ margin: 0, padding: 6, listStyle: "none", border: "1px solid var(--line)", borderRadius: "var(--radius-md)" }}>
+                      <ul className="flex flex-col divide-y divide-line rounded-md border border-line">
                         {people.map((p) => (
                           <li key={p.id}>
-                            <button type="button" onClick={() => void pick(p)} style={{ width: "100%", boxSizing: "border-box" }}>
+                            <button type="button" onClick={() => void pick(p)} className="flex w-full justify-between gap-3 px-3 py-2 text-start hover:bg-surface-sunken">
                               <span>{p.fullName}</span>
-                              <bdi className="ai-mono muted small">{p.idNumberMasked}</bdi>
+                              <bdi className="font-mono text-[13px] text-ink-muted">{p.idNumberMasked}</bdi>
                             </button>
                           </li>
                         ))}
@@ -177,47 +230,65 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
                 enrollments.length === 0 ? (
                   template?.requiresEnrollment ? <Alert tone="warning">{t("noEnrollments")}</Alert> : null
                 ) : (
-                  <fieldset className="ai-field" style={{ border: 0, padding: 0, margin: 0 }}>
-                    <legend className="ai-field-label" style={{ marginBottom: 6 }}>{t("enrollment")}</legend>
+                  <fieldset className="flex flex-col gap-2">
+                    <legend className="mb-1.5 text-sm font-semibold text-ink">{t("enrollment")}</legend>
                     {enrollments.map((e, i) => (
-                      <label key={e.id} className="ack" style={{ alignItems: "center" }}>
-                        <input type="radio" name="enrollmentId" value={e.id} defaultChecked={i === 0} required={template?.requiresEnrollment} />
-                        <span style={{ flex: 1 }}>{e.programTitle} · <bdi className="ai-mono small">{e.cohortCode}</bdi></span>
+                      <label key={e.id} className="flex items-center gap-3 rounded-md border border-line px-3 py-2">
+                        <input type="radio" id={i === 0 ? "f-enrollmentId" : undefined} name="enrollmentId" value={e.id} defaultChecked={i === 0} onBlur={form.field("enrollmentId").onBlur} />
+                        <span className="flex-1">{e.programTitle} · <bdi className="font-mono text-[13px]">{e.cohortCode}</bdi></span>
                         <StatusBadge status={e.paymentStatus === "Confirmed" ? "Issued" : e.paymentStatus === "Rejected" ? "Revoked" : "PendingApproval"} label={t(`payment.${e.paymentStatus}`)} />
                       </label>
                     ))}
+                    <span className="text-[13px] text-ink-muted">{t("enrollmentHint")}</span>
+                    <FieldError name="enrollmentId" error={form.errors.enrollmentId} />
                   </fieldset>
                 )
               ) : null}
 
-              {template?.fields.map((f) => <Field key={`${typeCode}.${f.key}`} name={`field.${f.key}`} label={f.label} hint={t("fieldHint")} required maxLength={500} />)}
+              {template?.fields.map((f) => (
+                <Field key={`${typeCode}.${f.key}`} label={f.label} hint={t("fieldHint")} required maxLength={500} {...form.field(`field.${f.key}`)} />
+              ))}
             </div>
 
-            <div ref={(el) => { steps.current[1] = el; }} hidden={step !== 1} className="stack">
+            <div hidden={step !== 1} className="flex flex-col gap-4">
               {checks.length ? (
-                <ul className="checks">
+                <ul className="flex flex-col divide-y divide-line">
                   {checks.map((c) => (
-                    <li key={c.label}>
-                      {c.ok ? <CircleCheck className="ai-icon ok" aria-hidden /> : <TriangleAlert className={`ai-icon ${c.blocks ? "no" : "text-suspended"}`} aria-hidden />}
-                      <span>{c.label}</span>
-                      <span className="v">{c.value}</span>
+                    <li key={c.label} className="flex items-center gap-3 py-2">
+                      {c.ok ? <CircleCheck size={18} className="text-valid" aria-hidden /> : <TriangleAlert size={18} className={c.blocks ? "text-revoked" : "text-suspended"} aria-hidden />}
+                      <span className="flex-1">{c.label}</span>
+                      <span className="font-mono text-[13px] text-ink-muted">{c.value}</span>
                     </li>
                   ))}
                 </ul>
-              ) : <p className="muted" style={{ margin: 0 }}>{t("check.noProgram")}</p>}
+              ) : <p className="text-ink-muted">{t("check.noProgram")}</p>}
               {eligible ? <Alert tone="success">{t("check.ok")}</Alert> : <Alert>{t("check.blocked")}</Alert>}
-              <label className="ack">
-                <input type="checkbox" name="eligible" required />
-                {t("eligibility")}
-              </label>
+              <div className="flex flex-col gap-1.5">
+                <label className="flex items-start gap-2 text-sm text-ink">
+                  <input
+                    type="checkbox"
+                    id="f-eligible"
+                    name="eligible"
+                    className="mt-1"
+                    onBlur={form.field("eligible").onBlur}
+                    aria-invalid={form.errors.eligible ? true : undefined}
+                    aria-describedby={form.errors.eligible ? "f-eligible-error" : undefined}
+                  />
+                  {t(template?.requiresEnrollment ? "eligibility" : "eligibilityHolder")}
+                </label>
+                <FieldError name="eligible" error={form.errors.eligible} />
+              </div>
             </div>
 
-            <div hidden={step !== 2} className="stack">
-              <p className="notice" style={{ margin: 0 }}>{t("sendNote")}</p>
+            <div hidden={step !== 2} className="flex flex-col gap-3 text-sm text-ink">
+              <p>{t("sendNote")}</p>
             </div>
 
-            {error ? <Alert>{error}</Alert> : null}
-            <div className="panel-actions" style={{ marginTop: 0 }}>
+            {form.failure ? <Alert>{form.failure}</Alert> : null}
+            {Object.keys(form.errors).length ? (
+              <p role="status" className="text-[13px] font-semibold text-revoked">{v("checkFields")}</p>
+            ) : null}
+            <div className="flex flex-wrap justify-end gap-3">
               {step > 0 && !savedDraft ? <Button type="button" variant="outline" onClick={() => setStep(step - 1)}>{common("back")}</Button> : null}
               {savedDraft ? (
                 <Link href={`/certificates/${savedDraft}`} className={buttonClass("primary")}>{t("openDraft")}</Link>
@@ -225,39 +296,31 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
                 <Button type="button" onClick={next} disabled={step === 1 && !eligible}>{t(`next.${STEPS[step + 1]}`)}</Button>
               ) : (
                 <>
-                  <Button type="submit" name="action" value="draft" variant="outline" disabled={busy}>{t("saveDraft")}</Button>
-                  <Button type="submit" name="action" value="send" disabled={busy}>{busy ? common("loading") : t("saveAndSend")}</Button>
+                  <Button type="submit" variant="outline" disabled={form.busy} onClick={() => setIntent("draft")}>{t("saveDraft")}</Button>
+                  <Button type="submit" disabled={form.busy} onClick={() => setIntent("send")}>{form.busy ? common("loading") : t("saveAndSend")}</Button>
                 </>
               )}
             </div>
           </form>
         </Card>
 
-        <aside aria-label={t("preview")} className="preview-pane">
-          <div className="lbl">
-            <span>{t("preview")}</span>
+        <aside aria-label={t("preview")} className="flex flex-col gap-3">
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-semibold text-ink">{t("preview")}</span>
             <StatusBadge status="Draft" label={t("previewDraft")} />
           </div>
-          {template ? (
-            <CertificatePreview
-              status="draft"
-              eyebrow={`AIAETAR • ${template.wording.titleEn.toUpperCase()}`}
-              title={template.wording.title}
-              statement={fill(template.wording.intro)}
-              name={person?.fullName ?? "—"}
-              lines={[{ text: fill(template.wording.lead) }, { text: fill(template.wording.subject), strong: true }, { text: fill(template.wording.tail) }]}
-              cells={[
-                { label: "تاريخ الإصدار", value: "عند الاعتماد" },
-                { label: "الصلاحية", value: template.validityMonths ? `${template.validityMonths} شهر` : "دائمة" },
-              ]}
-              number={`${template.code}-${new Date().getFullYear()}-·····`}
-              issued="—"
-              signs={[["المفوض بالتوقيع", "المدير التنفيذي"], ["ختم المعهد", "AIAETAR"]]}
-            />
-          ) : null}
-          <p className="muted small" style={{ margin: 0 }}>{t("previewNote")}</p>
+          <div className="flex aspect-[297/210] flex-col items-center justify-center gap-2 rounded-lg border-4 border-double border-gold bg-surface p-5 text-center shadow-card">
+            <span className="text-[13px] tracking-wide text-ink-muted">AIAETAR</span>
+            <b className="text-lg text-heading">{template?.name ?? "—"}</b>
+            <span className="text-[13px] text-ink-muted">{t("previewAwarded")}</span>
+            <b className="text-xl text-navy">{person?.fullName ?? "—"}</b>
+            {enrollment ? <span className="text-sm text-ink">{enrollment.programTitle}</span> : null}
+            {template?.fields.map((f) => values[`field.${f.key}`] ? <span key={f.key} className="text-sm text-ink">{values[`field.${f.key}`]}</span> : null)}
+            <bdi className="mt-1 font-mono text-[12px] text-ink-muted">{`${template?.code ?? ""}-${new Date().getFullYear()}-·····`}</bdi>
+          </div>
+          <p className="text-[13px] text-ink-muted">{t("previewNote")}</p>
         </aside>
       </div>
-    </>
+    </div>
   );
 }

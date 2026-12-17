@@ -2,6 +2,10 @@ using System.Net;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+using Aiaetar.Data.Contexts;
 using Aiaetar.WebAPI.Helpers;
 using Aiaetar.WebAPI.Tests.Common;
 
@@ -170,10 +174,26 @@ public partial class NotificationTests
 
         var (created, body) = await client.SendAsync(HttpMethod.Post, "/api/v1/users",
             new { email = "invited@dev.aiaetar.local", fullName = "Invited Person", role = "editor", preferredLanguage = "en" }, it);
+        created.Should().Be(HttpStatusCode.Created, "the account is created before anything is dispatched; the API said {0}", body.ToJsonString());
         var id = body["data"]!["id"]!.GetValue<string>();
         await factory.DispatchEmailsAsync();
         var invitation = factory.Email.Last("invited@dev.aiaetar.local");
-        var (userId, token) = ResetLink(invitation.Text);
+        if (invitation is null)
+        {
+            // The row, not an empty list: the outbox's own state is the evidence for why nothing was sent.
+            await using var scope = factory.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AiaetarDbContext>();
+            var rows = await db.EmailMessages.Where(m => m.ToAddress == "invited@dev.aiaetar.local")
+                .Select(m => new { m.TemplateKey, m.Status, m.Attempts, m.NextAttemptAt, m.LastError })
+                .ToListAsync();
+            invitation.Should().NotBeNull(
+                "the invitation is queued inside the request and sent by the next dispatch; the outbox holds: "
+                + (rows.Count == 0
+                    ? "no row at all"
+                    : string.Join(" | ", rows.Select(r => $"{r.TemplateKey} status={r.Status} attempts={r.Attempts} next={r.NextAttemptAt:O} error={r.LastError}"))));
+        }
+
+        var (userId, token) = ResetLink(invitation!.Text);
         var (set, _) = await client.SendAsync(HttpMethod.Post, "/api/v1/auth/reset-password", new { userId, token, newPassword = "Chosen-Password-77" });
         var (login, _) = await client.SendAsync(HttpMethod.Post, "/api/v1/auth/login", new { email = "invited@dev.aiaetar.local", password = "Chosen-Password-77" });
         var (resend, resendBody) = await client.SendAsync(HttpMethod.Post, $"/api/v1/users/{id}/invitation", token: it);

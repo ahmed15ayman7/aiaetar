@@ -25,6 +25,7 @@ using Aiaetar.Services.Services.PeopleService.Dtos;
 using Aiaetar.Services.Services.PeopleService.Rules;
 using Aiaetar.Services.Services.ProgramService;
 using Aiaetar.Services.Services.ProgramService.Dtos;
+using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.Services.Validators;
 
 namespace Aiaetar.Services.Services.BulkIssueService;
@@ -34,6 +35,7 @@ public class BulkIssueService(
     IFileService fileService,
     IFieldEncryptor encryptor,
     IBulkIssueProgress progress,
+    IInAppNotificationService inApp,
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
@@ -248,7 +250,10 @@ public class BulkIssueService(
         Recount(job);
         job.Status = BulkIssueStatus.Completed;
         job.CompletedAt = job.UpdatedAt = Now;
+        // Whoever confirmed the upload hears that it finished (scope: "انتهاء الإصدار الجماعي").
+        await inApp.QueueAsync(InAppNotificationEvents.BulkIssueFinished(job, job.ConfirmedById ?? job.CreatedById));
         await unitOfWork.SaveChangesAsync();
+        await inApp.PublishAsync();
         await progress.ReportAsync(ToProfileDto(job, new BulkIssueJobProfileDto()), cancellationToken);
         logger.LogInformation("Bulk issue {JobId} done: {Succeeded} issued, {Failed} failed", jobId, job.SucceededRows, job.FailedRows);
 

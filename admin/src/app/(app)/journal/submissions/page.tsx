@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { FilterBar } from "@/components/filters";
 import { FilterChips, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
 import { dateTime, filterHref, pageHref, pageNumber } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
@@ -44,43 +45,44 @@ export default async function SubmissionsPage({ searchParams }: { searchParams: 
             ...STATUSES.map((s) => ({ label: journal(`status.${s}`), href: filterHref(PATH, f, { status: s }), current: f.status === s })),
           ]}
         />
-        <form action={PATH} className="flex flex-wrap gap-2">
-          {f.status ? <input type="hidden" name="status" value={f.status} /> : null}
-          <input name="q" type="search" defaultValue={f.q} placeholder={t("search")} aria-label={t("search")}
-            className="ai-input" style={{ width: 260, maxWidth: "100%" }} />
-          <button type="submit" className={buttonClass("navy")}>{journal("filter")}</button>
-        </form>
+        <FilterBar
+          path={PATH}
+          initial={{ ...f }}
+          carry={["status"]}
+          submit={journal("filter")}
+          fields={[{ kind: "search", name: "q", label: t("search"), placeholder: t("search"), width: "w-72" }]}
+        />
       </div>
 
-      <section className="ai-table" aria-labelledby="register">
-        <div className="ai-table-bar"><h3 id="register" className="ai-table-title">{t("register")}</h3></div>
+      <section className="rounded-lg bg-surface p-6 shadow-card" aria-labelledby="register">
+        <h2 id="register" className="mb-4 text-[22px] font-bold leading-8 text-heading">{t("register")}</h2>
         {page.items.length === 0 ? (
-          <p className="ai-table-empty" style={{ display: "block", margin: 0 }}>{t("empty")}</p>
+          <p className="text-ink-muted">{t("empty")}</p>
         ) : (
-          <div className="ai-table-scroll">
-            <table>
-              <thead>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-ink-muted">
                 <tr>
                   {[t("tracking"), t("writer"), t("titleCol"), journal("category"), t("versions"), t("received"), journal("statusCol")].map((h) => (
-                    <th key={h} scope="col">{h}</th>
+                    <th key={h} className="whitespace-nowrap px-2 py-2 text-start font-semibold">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {page.items.map((s) => (
-                  <tr key={s.id}>
-                    <td className="ai-mono" dir="ltr">{s.trackingNumber}</td>
-                    <td>
+                  <tr key={s.id} className="border-t border-line hover:bg-surface-sunken">
+                    <td className="whitespace-nowrap px-2 py-2 font-mono" dir="ltr">{s.trackingNumber}</td>
+                    <td className="px-2 py-2">
                       <div className="font-semibold">{s.fullName}</div>
                       <bdi className="text-[13px] text-ink-muted">{s.email}</bdi>
                     </td>
-                    <td className="ai-td-lead max-w-80 truncate">
-                      <Link href={`/journal/submissions/${s.id}`} style={{ fontWeight: 600 }}>{s.title}</Link>
+                    <td className="max-w-80 px-2 py-2">
+                      <Link href={`/journal/submissions/${s.id}`} className="font-semibold text-accent-ink hover:underline">{s.title}</Link>
                     </td>
-                    <td>{s.categoryName ?? "—"}</td>
-                    <td className="ai-mono">{s.versionCount}</td>
-                    <td className="ai-mono">{dateTime(s.createdAt)}</td>
-                    <td><StatusBadge status={s.status} label={journal(`status.${s.status}`)} /></td>
+                    <td className="px-2 py-2">{s.categoryName ?? "—"}</td>
+                    <td className="whitespace-nowrap px-2 py-2 font-mono">{s.versionCount}</td>
+                    <td className="whitespace-nowrap px-2 py-2 font-mono">{dateTime(s.createdAt)}</td>
+                    <td className="px-2 py-2"><StatusBadge status={s.status} label={journal(`status.${s.status}`)} /></td>
                   </tr>
                 ))}
               </tbody>

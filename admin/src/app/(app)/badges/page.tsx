@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { FilterBar } from "@/components/filters";
 import { FilterChips, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
 import { day, filterHref, pageHref, pageNumber, withinDays } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
@@ -54,7 +55,7 @@ export default async function BadgesPage({ searchParams }: { searchParams: Promi
         }
       />
 
-      <p className="notice" style={{ margin: 0 }}>{t("wordingNotice")}</p>
+      <p className="rounded-lg bg-surface-sunken px-4 py-3 text-sm text-ink">{t("wordingNotice")}</p>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <FilterChips
@@ -64,48 +65,48 @@ export default async function BadgesPage({ searchParams }: { searchParams: Promi
             ...STATUSES.map((s) => ({ label: t(`status.${s}`), href: filterHref(PATH, f, { status: s }), current: f.status === s })),
           ]}
         />
-        <form action={PATH} className="flex flex-wrap gap-2">
-          {f.status ? <input type="hidden" name="status" value={f.status} /> : null}
-          <select name="type" defaultValue={f.type ?? ""} aria-label={t("field")} className="ai-select" style={{ width: "auto" }}>
-            <option value="">{t("allFields")}</option>
-            {badgeTypes.map((x) => <option key={x} value={x}>{t(`type.${x}`)}</option>)}
-          </select>
-          <input name="q" type="search" defaultValue={f.q} placeholder={t("search")} aria-label={t("search")}
-            className="ai-input" style={{ width: 260, maxWidth: "100%" }} />
-          <button type="submit" className={buttonClass("navy")}>{t("filter")}</button>
-        </form>
+        <FilterBar
+          path={PATH}
+          initial={{ ...f }}
+          carry={["status"]}
+          submit={t("filter")}
+          fields={[
+            { kind: "select", name: "type", label: t("field"), allLabel: t("allFields"), options: badgeTypes.map((x) => ({ value: x, label: t(`type.${x}`) })) },
+            { kind: "search", name: "q", label: t("search"), placeholder: t("search") },
+          ]}
+        />
       </div>
 
-      <section className="ai-table" aria-labelledby="register">
-        <div className="ai-table-bar"><h3 id="register" className="ai-table-title">{t("register")}</h3></div>
+      <section className="rounded-lg bg-surface p-6 shadow-card" aria-labelledby="register">
+        <h2 id="register" className="mb-4 text-[22px] font-bold leading-8 text-heading">{t("register")}</h2>
         {page.items.length === 0 ? (
-          <p className="ai-table-empty" style={{ display: "block", margin: 0 }}>{t("empty")}</p>
+          <p className="text-ink-muted">{t("empty")}</p>
         ) : (
-          <div className="ai-table-scroll">
-            <table>
-              <thead>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-ink-muted">
                 <tr>
                   {[t("number"), t("facility"), t("field"), t("conditions"), t("expires"), t("statusCol")].map((h) => (
-                    <th key={h} scope="col">{h}</th>
+                    <th key={h} className="whitespace-nowrap px-2 py-2 text-start font-semibold">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {page.items.map((b) => (
-                  <tr key={b.id}>
-                    <td className="ai-mono" dir="ltr">{b.number ?? "—"}</td>
-                    <td className="ai-td-lead max-w-72 truncate">
-                      <Link href={`/badges/${b.id}`} style={{ fontWeight: 600 }}>{b.facilityName}</Link>
+                  <tr key={b.id} className="border-t border-line hover:bg-surface-sunken">
+                    <td className="whitespace-nowrap px-2 py-2 font-mono" dir="ltr">{b.number ?? "—"}</td>
+                    <td className="max-w-72 px-2 py-2">
+                      <Link href={`/badges/${b.id}`} className="font-semibold text-accent-ink hover:underline">{b.facilityName}</Link>
                     </td>
-                    <td>{t(`type.${b.type}`)}</td>
-                    <td>
+                    <td className="whitespace-nowrap px-2 py-2">{t(`type.${b.type}`)}</td>
+                    <td className="whitespace-nowrap px-2 py-2">
                       <span className={`font-mono ${b.completedConditions === 8 ? "text-valid" : "text-ink"}`}>{b.completedConditions}/8</span>
                     </td>
-                    <td>
+                    <td className="whitespace-nowrap px-2 py-2">
                       <span className="font-mono">{day(b.expiresAt)}</span>
                       {renewalDue(b) ? <span className="ms-2 rounded-full bg-suspended-bg px-2 py-0.5 text-[13px] font-semibold text-suspended">{t("renewalDue")}</span> : null}
                     </td>
-                    <td><StatusBadge status={b.status} label={t(`status.${b.status}`)} /></td>
+                    <td className="px-2 py-2"><StatusBadge status={b.status} label={t(`status.${b.status}`)} /></td>
                   </tr>
                 ))}
               </tbody>

@@ -48,13 +48,13 @@ public static class EmailTemplateCatalog
         ["pendingCertificates"] = new("Certificates waiting", "شهادات مستنية", "3", "3"),
         ["pendingReceipts"] = new("Receipts waiting", "تحويلات مستنية", "5", "5"),
         ["oldestSince"] = new("Oldest waiting since", "أقدم واحدة من", "28 نوفمبر 2026", "28 November 2026"),
-        ["dashboardUrl"] = new("Dashboard link", "لينك اللوحة", "https://app.aiaetar.com", "https://app.aiaetar.com"),
+        ["dashboardUrl"] = new("Dashboard link", "لينك اللوحة", "https://admin.aiaetar.com", "https://admin.aiaetar.com"),
         ["event"] = new("What happened", "إيه اللي حصل", "تسجيل دخول من جهاز جديد", "A sign-in from a new device"),
         ["at"] = new("When", "امتى", "30 نوفمبر 2026، 10:15 ص (القاهرة)", "30 November 2026, 10:15 (Cairo)"),
         ["device"] = new("Device", "الجهاز", "Chrome على Windows · 41.33.12.0", "Chrome on Windows · 41.33.12.0"),
         ["actor"] = new("Done by", "بواسطة", "م. خالد", "Eng. Khaled"),
-        ["notMeUrl"] = new("\"Not me\" link", "لينك «مش أنا»", "https://app.aiaetar.com/not-me?token=…", "https://app.aiaetar.com/not-me?token=…"),
-        ["actionUrl"] = new("Link", "اللينك", "https://app.aiaetar.com/set-password?…", "https://app.aiaetar.com/set-password?…"),
+        ["notMeUrl"] = new("\"Not me\" link", "لينك «مش أنا»", "https://admin.aiaetar.com/not-me?token=…", "https://admin.aiaetar.com/not-me?token=…"),
+        ["actionUrl"] = new("Link", "اللينك", "https://admin.aiaetar.com/set-password?…", "https://admin.aiaetar.com/set-password?…"),
     };
 
     public static readonly IReadOnlyList<EmailTemplateDefinition> All =
@@ -319,12 +319,12 @@ public static class EmailTemplateCatalog
             BodyAr: """
                 {name}،
 
-                تم إنشاء حساب لك في نظام المعهد. اضغط الزر أدناه لاختيار كلمة المرور. الرابط صالح لمدة ساعة ويُستخدم مرة واحدة.
+                تم إنشاء حساب لك في نظام المعهد. اضغط الزر أدناه لاختيار كلمة المرور. الرابط صالح لمدة ٤٨ ساعة ويُستخدم مرة واحدة.
                 """,
             BodyEn: """
                 {name},
 
-                An account has been created for you in the institute's system. Press the button below to choose your password. The link is valid for one hour and works once.
+                An account has been created for you in the institute's system. Press the button below to choose your password. The link is valid for 48 hours and works once.
                 """,
             ButtonAr: "اختر كلمة المرور",
             ButtonEn: "Choose your password"),
@@ -337,14 +337,14 @@ public static class EmailTemplateCatalog
             BodyAr: """
                 {name}،
 
-                طلبت استعادة كلمة المرور. اضغط الزر أدناه لاختيار كلمة مرور جديدة. الرابط صالح لمدة ساعة ويُستخدم مرة واحدة.
+                طلبت استعادة كلمة المرور. اضغط الزر أدناه لاختيار كلمة مرور جديدة. الرابط صالح لمدة ٤٨ ساعة ويُستخدم مرة واحدة.
 
                 إذا لم تطلب ذلك، تجاهل هذه الرسالة؛ كلمة مرورك الحالية لم تتغير.
                 """,
             BodyEn: """
                 {name},
 
-                You asked to reset your password. Press the button below to choose a new one. The link is valid for one hour and works once.
+                You asked to reset your password. Press the button below to choose a new one. The link is valid for 48 hours and works once.
 
                 If you didn't ask for this, ignore this email; your password hasn't changed.
                 """,

@@ -24,9 +24,11 @@ public class MagazineSubmissionWithSpecs : BaseSpecification<MagazineSubmission>
         ApplyOrderByDescending(x => x.CreatedAt);
     }
 
-    private MagazineSubmissionWithSpecs(Expression<Func<MagazineSubmission, bool>> criteria)
+    private MagazineSubmissionWithSpecs(Expression<Func<MagazineSubmission, bool>> criteria, bool withDetails = true)
         : base(criteria)
     {
+        if (!withDetails)
+            return;
         AddInclude(x => x.Versions);
         AddInclude(x => x.Events);
         ApplySplitQuery();
@@ -34,6 +36,10 @@ public class MagazineSubmissionWithSpecs : BaseSpecification<MagazineSubmission>
 
     // The writer's private link: looked up by the hash of the token, never by the token itself.
     public static MagazineSubmissionWithSpecs ByToken(string tokenHash) => new(x => x.AccessTokenHash == tokenHash);
+
+    // Every number already issued in a year, so the first atomic counter can start above them. No includes: only the
+    // tracking number is read.
+    public static MagazineSubmissionWithSpecs TrackingPrefix(string prefix) => new(x => x.TrackingNumber.StartsWith(prefix), withDetails: false);
 
     private static Expression<Func<MagazineSubmission, bool>> BuildPredicate(
         MagazineSubmissionStatus? status, Guid? categoryId, string? search) =>

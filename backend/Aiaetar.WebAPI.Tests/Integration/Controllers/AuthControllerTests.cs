@@ -122,6 +122,36 @@ public class AuthControllerTests
         allowed.Should().Be(HttpStatusCode.OK);
     }
 
+    // The enrolment screen shows the key as text and hands the same account to the app as an otpauth:// URI. If those
+    // two disagree by one character, the first code the person types is wrong and the account looks broken.
+    [Fact]
+    public async Task The_setup_uri_carries_the_same_secret_as_the_printed_key()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (access, _) = await client.LoginAsync("it@dev.aiaetar.local");
+        var (_, setup) = await client.SendAsync(HttpMethod.Get, "/api/v1/auth/2fa/setup", token: access);
+
+        var printed = setup["data"]!["sharedKey"]!.GetValue<string>();
+        var uri = new Uri(setup["data"]!["authenticatorUri"]!.GetValue<string>());
+        var query = uri.Query.TrimStart('?').Split('&')
+            .Select(pair => pair.Split('=', 2))
+            .ToDictionary(parts => parts[0], parts => Uri.UnescapeDataString(parts[1]));
+
+        uri.Scheme.Should().Be("otpauth");
+        uri.Host.Should().Be("totp");
+        Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')).Should().Be("AIAETAR:it@dev.aiaetar.local");
+        query["issuer"].Should().Be("AIAETAR");
+        query["digits"].Should().Be("6");
+        query["secret"].Should().Be(printed.Replace(" ", string.Empty), "the app and the printed key must be the same characters");
+        // Someone will read this off a screen and type it: groups of four, single spaces, and only base32 letters and
+        // digits, which leave out 0, 1, 8 and 9 so nothing can be misread.
+        printed.Should().Be(printed.Trim());
+        printed.Should().NotContainAny("\n", "\r", "\t");
+        printed.Split(' ').Should().OnlyContain(group => group.Length >= 1 && group.Length <= 4);
+        printed.Replace(" ", string.Empty).Should().MatchRegex("^[A-Z2-7]+$");
+    }
+
     [Fact]
     public async Task An_authenticator_code_works_only_once()
     {

@@ -40,6 +40,11 @@
   --color-draft-bg: var(--status-draft-bg);
   --color-superseded: var(--status-superseded);
   --color-superseded-bg: var(--status-superseded-bg);
+  /* Names main's screens use; the prototype draws inputs, header and sidebar with these tokens. */
+  --color-field: var(--surface);
+  --color-header: var(--surface);
+  --color-sidebar-active: var(--surface-sunken);
+  --color-sidebar-edge: var(--line);
 
   --font-arabic: var(--font-cairo), "Segoe UI", Tahoma, sans-serif;
   --font-heading: var(--font-montserrat), "Segoe UI", Arial, sans-serif;
@@ -72,3 +77,49 @@ html[lang="en"] :is(h1, h2, h3, .card-h) { font-family: var(--font-heading); }
 
 /* Long unbroken names (no spaces) must wrap, not widen the page. */
 .ph h1, .kv dd, .pf-id h2, .pf-other, .crumbs span { overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+/* Light-theme tables: a tinted header band and a hover row, so a white card still reads as a ledger.
+   Dark keeps the flat navy table of the walkthrough. */
+:root[data-theme="light"] table thead th {
+  background: var(--color-surface-sunken);
+  color: var(--color-heading);
+  font-weight: 700;
+}
+:root[data-theme="light"] table tbody tr:hover {
+  background: var(--color-surface-sunken);
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="auto"] table thead th {
+    background: var(--color-surface-sunken);
+    color: var(--color-heading);
+    font-weight: 700;
+  }
+  :root[data-theme="auto"] table tbody tr:hover {
+    background: var(--color-surface-sunken);
+  }
+}
+
+/* The toast (prototype "toast"): one message at a time, bottom centre, navy with a gold icon. On the navy theme it
+   steps one shade up and takes a hairline, because navy on navy would not read as something that just appeared. */
+.toast {
+  background: var(--color-navy);
+  color: var(--color-on-navy);
+  border: 1px solid transparent;
+  animation: toast-up 0.2s ease both;
+}
+:root[data-theme="dark"] .toast,
+:root[data-theme="auto"] .toast {
+  background: var(--color-navy-light);
+  border-color: var(--color-line-strong);
+}
+@keyframes toast-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+}

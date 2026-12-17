@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { FilterBar } from "@/components/filters";
 import { Card, FilterChips, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
 import { day, filterHref, pageHref, pageNumber } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
@@ -63,42 +64,43 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
             ...STATUSES.map((s) => ({ label: t(`status.${s}`), href: filterHref(PATH, f, { status: s }), current: f.status === s })),
           ]}
         />
-        <form action={PATH} className="flex flex-wrap gap-2">
-          {f.status ? <input type="hidden" name="status" value={f.status} /> : null}
-          <select name="year" defaultValue={f.year ?? ""} aria-label={t("year")} className="ai-select" style={{ width: "auto" }}>
-            <option value="">{t("allYears")}</option>
-            {years.map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
-          <button type="submit" className={buttonClass("navy")}>{t("filter")}</button>
-        </form>
+        <FilterBar
+          path={PATH}
+          initial={{ ...f }}
+          carry={["status"]}
+          submit={t("filter")}
+          fields={[
+            { kind: "select", name: "year", label: t("year"), allLabel: t("allYears"), options: years.map((y) => ({ value: String(y), label: String(y) })) },
+          ]}
+        />
       </div>
 
-      <section className="ai-table" aria-labelledby="issues">
-        <div className="ai-table-bar"><h3 id="issues" className="ai-table-title">{t("issues")}</h3></div>
+      <section className="rounded-lg bg-surface p-6 shadow-card" aria-labelledby="issues">
+        <h2 id="issues" className="mb-4 text-[22px] font-bold leading-8 text-heading">{t("issues")}</h2>
         {page.items.length === 0 ? (
-          <p className="ai-table-empty" style={{ display: "block", margin: 0 }}>{t("empty")}</p>
+          <p className="text-ink-muted">{t("empty")}</p>
         ) : (
-          <div className="ai-table-scroll">
-            <table>
-              <thead>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-ink-muted">
                 <tr>
                   {[t("issue"), t("titleCol"), t("articlesCol"), t("pages"), t("published"), t("statusCol")].map((h) => (
-                    <th key={h} scope="col">{h}</th>
+                    <th key={h} className="whitespace-nowrap px-2 py-2 text-start font-semibold">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {page.items.map((x) => (
-                  <tr key={x.id}>
-                    <td className="ai-mono" dir="ltr">{`${x.year}-${String(x.month).padStart(2, "0")}`}</td>
-                    <td className="ai-td-lead max-w-96 truncate">
-                      <Link href={`/journal/issues/${x.id}`} style={{ fontWeight: 600 }}>{x.title}</Link>
+                  <tr key={x.id} className="border-t border-line hover:bg-surface-sunken">
+                    <td className="whitespace-nowrap px-2 py-2 font-mono" dir="ltr">{`${x.year}-${String(x.month).padStart(2, "0")}`}</td>
+                    <td className="max-w-96 px-2 py-2">
+                      <Link href={`/journal/issues/${x.id}`} className="font-semibold text-accent-ink hover:underline">{x.title}</Link>
                       <span className="ms-2 text-[13px] text-ink-muted">{t("issueNumber", { number: x.number })}</span>
                     </td>
-                    <td className="ai-mono">{x.articleCount}</td>
-                    <td className="ai-mono">{x.pageCount}</td>
-                    <td className="ai-mono">{day(x.publishedAt ?? x.scheduledAt)}</td>
-                    <td><StatusBadge status={x.status} label={t(`status.${x.status}`)} /></td>
+                    <td className="whitespace-nowrap px-2 py-2 font-mono">{x.articleCount}</td>
+                    <td className="whitespace-nowrap px-2 py-2 font-mono">{x.pageCount}</td>
+                    <td className="whitespace-nowrap px-2 py-2 font-mono">{day(x.publishedAt ?? x.scheduledAt)}</td>
+                    <td className="px-2 py-2"><StatusBadge status={x.status} label={t(`status.${x.status}`)} /></td>
                   </tr>
                 ))}
               </tbody>

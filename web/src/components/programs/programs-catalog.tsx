@@ -1,57 +1,46 @@
 "use client";
 
-import { ArrowRight, Clock, Filter, MapPin, Monitor, X } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
+import { Filter, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { ProgramCard } from "@/components/programs/program-card";
 import { buttonVariants } from "@/components/ui/button";
 import { GoldDivider } from "@/components/ui/gold-divider";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/motion";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { type ProgramCategory, programs } from "@/lib/data";
-import { useLanguageStore } from "@/stores/useLanguageStore";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { cardsFor, siteCategories, type Catalogue, type SiteCategory } from "@/lib/programs";
 import { cn } from "@/lib/utils";
+import { useLanguageStore } from "@/stores/useLanguageStore";
 
-const categoryColors: Record<string, string> = {
-  diploma:     "#1a56db",
-  short:       "#c4854a",
-  elearning:   "#0d9488",
-  leadership:  "#7c3aed",
-  engineering: "#d97706",
+// The catalogue the page draws: every published program, filtered by the five buckets the institute publishes under.
+// The programs come from the page (the server asked the API for both languages), so switching language re-labels the
+// same cards instead of reloading them.
+
+const categoryLabelKey: Record<SiteCategory, string> = {
+  diploma: "categoryDiploma",
+  short: "categoryShort",
+  elearning: "categoryElearning",
+  leadership: "categoryLeadership",
+  engineering: "categoryEngineering",
 };
 
-const categories: { id: ProgramCategory | "all"; labelKey: string }[] = [
-  { id: "all",         labelKey: "all" },
-  { id: "diploma",     labelKey: "categoryDiploma" },
-  { id: "short",       labelKey: "categoryShort" },
-  { id: "elearning",   labelKey: "categoryElearning" },
-  { id: "leadership",  labelKey: "categoryLeadership" },
-  { id: "engineering", labelKey: "categoryEngineering" },
-];
+const deliveryLabelKey = { onsite: "modeOnsite", online: "modeOnline", blended: "modeBlended" } as const;
+const levelLabelKey = { basic: "levelBasic", intermediate: "levelIntermediate", advanced: "levelAdvanced" } as const;
 
 function FilterPanel({
   active,
   onChange,
 }: {
-  active: ProgramCategory | "all";
-  onChange: (c: ProgramCategory | "all") => void;
+  active: SiteCategory | "all";
+  onChange: (c: SiteCategory | "all") => void;
 }) {
   const t = useTranslations("programs");
   return (
     <div className="space-y-3">
-      <p className="font-heading text-sm font-bold uppercase tracking-widest text-[#ebd190]">
-        {t("filterTitle")}
-      </p>
+      <p className="font-heading text-sm font-bold uppercase tracking-widest text-[#ebd190]">{t("filterTitle")}</p>
       <div className="flex flex-col gap-2">
-        {categories.map(({ id, labelKey }) => (
+        {(["all", ...siteCategories] as const).map((id) => (
           <button
             key={id}
             type="button"
@@ -63,7 +52,7 @@ function FilterPanel({
                 : "border-white/10 bg-white/5 text-slate-400 hover:border-[#c4854a]/30 hover:text-white"
             )}
           >
-            {t(labelKey as "all")}
+            {id === "all" ? t("all") : t(categoryLabelKey[id])}
           </button>
         ))}
       </div>
@@ -71,16 +60,13 @@ function FilterPanel({
   );
 }
 
-export function ProgramsCatalog() {
+export function ProgramsCatalog({ catalogue }: { catalogue: Catalogue }) {
   const t = useTranslations("programs");
-  const [active, setActive] = useState<ProgramCategory | "all">("all");
+  const [active, setActive] = useState<SiteCategory | "all">("all");
   const [open, setOpen] = useState(false);
   const locale = useLanguageStore((s) => s.locale);
 
-  const filtered = useMemo(() => {
-    if (active === "all") return programs;
-    return programs.filter((p) => p.category === active);
-  }, [active]);
+  const filtered = useMemo(() => cardsFor(catalogue, locale, active), [catalogue, locale, active]);
 
   return (
     <div className="py-14">
@@ -88,16 +74,13 @@ export function ProgramsCatalog() {
       <div className="mx-auto max-w-7xl px-4 pb-12 text-center sm:px-6 lg:px-8">
         <FadeIn>
           <span className="section-label mb-5">{t("pageBadge")}</span>
-          <h1 className="font-heading mt-5 text-4xl font-extrabold text-white sm:text-5xl">
-            {t("title")}
-          </h1>
+          <h1 className="font-heading mt-5 text-4xl font-extrabold text-white sm:text-5xl">{t("title")}</h1>
           <p className="mx-auto mt-4 max-w-xl text-sm text-slate-400">{t("subtitle")}</p>
           <GoldDivider className="mx-auto mt-5 max-w-xs" />
         </FadeIn>
       </div>
 
       <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 sm:px-6 lg:flex-row lg:px-8">
-
         {/* Desktop sidebar */}
         <aside className="hidden w-56 shrink-0 lg:block">
           <div className="sticky top-24 rounded-2xl border border-white/10 bg-white/[0.04] p-5">
@@ -110,8 +93,7 @@ export function ProgramsCatalog() {
           {/* Mobile + count bar */}
           <div className="mb-6 flex items-center justify-between">
             <p className="text-sm text-slate-400">
-              {filtered.length}&nbsp;
-              {locale === "ar" ? "برنامج" : filtered.length === 1 ? "program" : "programs"}
+              {t("count", { count: filtered.length })}
               {active !== "all" && (
                 <button
                   type="button"
@@ -138,81 +120,41 @@ export function ProgramsCatalog() {
                   <SheetTitle className="text-[#ebd190]">{t("title")}</SheetTitle>
                 </SheetHeader>
                 <div className="mt-6">
-                  <FilterPanel active={active} onChange={(c) => { setActive(c); setOpen(false); }} />
+                  <FilterPanel
+                    active={active}
+                    onChange={(c) => {
+                      setActive(c);
+                      setOpen(false);
+                    }}
+                  />
                 </div>
               </SheetContent>
             </Sheet>
           </div>
 
-          <StaggerContainer className="grid gap-6 sm:grid-cols-2">
-            {filtered.map((p) => {
-              const localData = p[locale];
-              const accentColor = categoryColors[p.category] ?? "#c4854a";
-              return (
-                <StaggerItem key={p.id}>
-                  <article className="glass-card group flex h-full flex-col overflow-hidden">
-                    {/* Image */}
-                    <div className="relative aspect-[16/9] overflow-hidden">
-                      <Image
-                        src={p.image}
-                        alt={localData.title}
-                        fill
-                        className="object-cover transition duration-700 group-hover:scale-110"
-                        sizes="(max-width: 640px) 100vw, 50vw"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0c2c59] via-[#0c2c59]/30 to-transparent" />
-                      <span
-                        className="absolute start-3 top-3 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest backdrop-blur-sm"
-                        style={{ borderColor: `${accentColor}60`, color: accentColor, background: "rgba(12,44,89,0.85)" }}
-                      >
-                        {t(`category${p.category.charAt(0).toUpperCase() + p.category.slice(1)}` as "categoryDiploma")}
-                      </span>
-                      <span className="absolute end-3 top-3 flex items-center gap-1 rounded-full border border-white/20 bg-[#0c2c59]/70 px-2 py-0.5 text-[10px] text-white backdrop-blur-sm">
-                        {p.mode === "online" ? (
-                          <Monitor className="size-3" aria-hidden />
-                        ) : (
-                          <MapPin className="size-3" aria-hidden />
-                        )}
-                        {p.mode === "online" ? t("modeOnline") : t("modeOnsite")}
-                      </span>
-                    </div>
-
-                    {/* Body */}
-                    <div className="flex flex-1 flex-col gap-3 p-6">
-                      <h2 className="font-heading text-xl font-bold text-white group-hover:text-[#ebd190]">
-                        {localData.title}
-                      </h2>
-                      <p className="text-sm leading-relaxed text-slate-400">{localData.description}</p>
-
-                      {/* Meta */}
-                      <div className="mt-auto flex flex-wrap gap-4 border-t border-white/10 pt-4 text-xs">
-                        <span className="flex items-center gap-1.5 text-slate-400">
-                          <Clock className="size-3.5 text-[#c4854a]" aria-hidden />
-                          <span className="text-slate-300">{p.duration} {t("weeksSuffix")}</span>
-                        </span>
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        <Link
-                          href="/contact"
-                          className="flex items-center gap-1.5 text-sm font-bold text-[#ebd190] hover:underline"
-                        >
-                          {t("applyNow")}
-                          <ArrowRight className="size-4 rtl:rotate-180" aria-hidden />
-                        </Link>
-                        <Link
-                          href="/contact"
-                          className="text-xs text-slate-500 hover:text-slate-300"
-                        >
-                          {t("learnMore")}
-                        </Link>
-                      </div>
-                    </div>
-                  </article>
+          {filtered.length === 0 ? (
+            <p className="rounded-2xl border border-white/10 bg-white/[0.04] p-8 text-center text-sm text-slate-400">
+              {t("empty")}
+            </p>
+          ) : (
+            <StaggerContainer className="grid gap-6 sm:grid-cols-2">
+              {filtered.map((card) => (
+                <StaggerItem key={card.code}>
+                  <ProgramCard
+                    card={card}
+                    labels={{
+                      category: t(categoryLabelKey[card.category]),
+                      delivery: t(deliveryLabelKey[card.delivery]),
+                      level: card.level ? t(levelLabelKey[card.level]) : null,
+                      hours: card.hours === null ? null : t("hoursCount", { hours: card.hours }),
+                      apply: t("applyNow"),
+                      learnMore: t("learnMore"),
+                    }}
+                  />
                 </StaggerItem>
-              );
-            })}
-          </StaggerContainer>
+              ))}
+            </StaggerContainer>
+          )}
         </div>
       </div>
     </div>

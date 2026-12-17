@@ -37,9 +37,16 @@ describe("same-origin check for unsafe requests", () => {
 });
 
 describe("sections", () => {
+  // Each expectation is the page's own gate, not a guess: reports/page.tsx refuses without reports.view,
+  // payments/page.tsx without people.view, expenses/page.tsx without payments.confirm, library/page.tsx without
+  // quality.view, settings/page.tsx without settings.manage. A section listed for a permission its page refuses
+  // is a link to a 404.
   it("show only what a permission allows", () => {
     expect(visibleSections(["certificates.view"]).map((s) => s.id)).toEqual(["certificates"]);
-    expect(visibleSections(["payments.confirm"]).map((s) => s.id)).toEqual(["approvals"]);
+    expect(visibleSections(["payments.confirm"]).map((s) => s.id)).toEqual(["approvals", "expenses"]);
+    expect(visibleSections(["reports.view"]).map((s) => s.id)).toEqual(["reports"]);
+    expect(visibleSections(["people.view"]).map((s) => s.id)).toEqual(["individuals", "payments"]);
+    expect(visibleSections(["settings.manage"]).map((s) => s.id)).toEqual(["settings"]);
     expect(visibleSections([])).toEqual([]);
   });
 });

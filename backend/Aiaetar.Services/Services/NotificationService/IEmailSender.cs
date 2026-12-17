@@ -8,6 +8,7 @@ public interface IEmailSender
 
 public sealed record OutgoingEmail(
     Guid MessageId,
+    string TemplateKey,
     string ToAddress,
     string? ToName,
     string Subject,

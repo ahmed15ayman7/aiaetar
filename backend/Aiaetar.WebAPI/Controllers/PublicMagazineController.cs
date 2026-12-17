@@ -39,6 +39,17 @@ public class PublicMagazineController(IMagazineService magazine) : ControllerBas
     public async Task<IActionResult> GetIssue(int year, int month) =>
         new ResultActionResult<PublicMagazineIssueDto>(await magazine.GetPublicIssueAsync(year, month));
 
+    // The cover, a page image, the PDF or an article's image. Only files of published content resolve here.
+    [HttpGet("assets/{fileId:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Asset(Guid fileId)
+    {
+        var file = await magazine.OpenPublicAssetAsync(fileId);
+        if (file is null) return NotFound();
+        return File(file.Content, file.ContentType, file.FileName, enableRangeProcessing: true);
+    }
+
     // /magazine/articles/{slug}
     [HttpGet("articles/{slug}")]
     [ProducesResponseType(StatusCodes.Status200OK)]

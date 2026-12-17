@@ -12,7 +12,7 @@ import { CATEGORIES, STATUSES } from "./options";
 export type Module = { title: string; titleAr?: string | null; hours: number; objectives?: string | null; objectivesAr?: string | null };
 export type Program = {
   id?: string; code?: string; title?: string; titleAr?: string | null; description?: string | null; descriptionAr?: string | null;
-  category?: string; status?: string; hours?: number; validityMonths?: number | null; fee?: number; modules?: Module[];
+  category?: string; status?: string; hours?: number | null; validityMonths?: number | null; fee?: number; modules?: Module[];
 };
 
 

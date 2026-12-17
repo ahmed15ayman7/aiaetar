@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { useAction } from "@/components/form";
 import { Alert, Button } from "@/components/ui";
 import { api } from "@/lib/api";
 
@@ -14,29 +15,24 @@ export function FacilityActions({ id }: { id: string }) {
   const common = useTranslations("common");
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function retire() {
-    setBusy(true);
-    setError(null);
-    const result = await api.post(`facilities/${id}/deactivate`);
-    setBusy(false);
-    if (!result.success) return setError(result.message ?? common("error"));
-    setOpen(false);
-    router.refresh();
-  }
+  const action = useAction();
 
   return (
     <div className="flex flex-col items-end gap-3">
-      <Button variant="danger" aria-expanded={open} onClick={() => { setOpen(!open); setError(null); }}>{t("retire")}</Button>
+      <Button variant="danger" aria-expanded={open} onClick={() => { setOpen(!open); action.reset(); }}>{t("retire")}</Button>
       {open ? (
         <div className="flex w-full max-w-md flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-card">
           <p className="text-sm text-ink-muted">{t("retireNotice")}</p>
-          {error ? <Alert>{error}</Alert> : null}
+          {action.failure ? <Alert>{action.failure}</Alert> : null}
           <div className="flex justify-end gap-3">
-            <Button variant="outline" onClick={() => setOpen(false)}>{common("cancel")}</Button>
-            <Button variant="danger" disabled={busy} onClick={retire}>{busy ? common("loading") : t("retireConfirm")}</Button>
+            <Button variant="outline" onClick={() => { setOpen(false); action.reset(); }}>{common("cancel")}</Button>
+            <Button
+              variant="danger"
+              disabled={action.busy}
+              onClick={() => void action.run(() => api.post(`facilities/${id}/deactivate`), t("retired"), () => { setOpen(false); router.refresh(); })}
+            >
+              {action.busy ? common("loading") : t("retireConfirm")}
+            </Button>
           </div>
         </div>
       ) : null}

@@ -1,3 +1,4 @@
+import { cleanHtml } from "@/lib/server/sanitize";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -40,7 +41,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
-          <Card title={journal("articles")} extra={<StatusBadge status={a.status} label={journal(`status.${a.status}`)} />}>
+          <Card title={journal("articles.title")} extra={<StatusBadge status={a.status} label={journal(`status.${a.status}`)} />}>
             <Detail
               items={[
                 [journal("author"), a.author],
@@ -48,8 +49,8 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
                 [journal("issue"), a.issueRef],
                 [journal("pageNo"), a.pageNumber ? `${a.pageNumber}` : null],
                 [journal("titleAr"), a.titleAr ? <span dir="rtl">{a.titleAr}</span> : null],
-                [journal("summary"), a.summary],
-                [journal("summaryAr"), a.summaryAr ? <span dir="rtl">{a.summaryAr}</span> : null],
+                [t("summary"), a.summary],
+                [t("summaryAr"), a.summaryAr ? <span dir="rtl">{a.summaryAr}</span> : null],
                 [journal("publishedAt"), a.publishedAt ? <span className="font-mono">{dateTime(a.publishedAt)}</span> : null],
               ]}
             />
@@ -57,12 +58,12 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
 
           {a.bodyHtml ? (
             <Card title={journal("body")}>
-              <div className="prose-sm max-w-none text-sm leading-7 text-ink" dangerouslySetInnerHTML={{ __html: a.bodyHtml }} />
+              <div className="prose-sm max-w-none text-sm leading-7 text-ink" dangerouslySetInnerHTML={{ __html: cleanHtml(a.bodyHtml) }} />
             </Card>
           ) : null}
           {a.bodyHtmlAr ? (
             <Card title={journal("bodyAr")}>
-              <div dir="rtl" className="max-w-none text-sm leading-7 text-ink" dangerouslySetInnerHTML={{ __html: a.bodyHtmlAr }} />
+              <div dir="rtl" className="max-w-none text-sm leading-7 text-ink" dangerouslySetInnerHTML={{ __html: cleanHtml(a.bodyHtmlAr) }} />
             </Card>
           ) : null}
         </div>
@@ -76,7 +77,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
         </Card>
       </div>
 
-      <Link href="/journal/articles" className="text-sm text-accent-ink hover:underline">{journal("articles")}</Link>
+      <Link href="/journal/articles" className="text-sm text-accent-ink hover:underline">{journal("articles.title")}</Link>
     </div>
   );
 }

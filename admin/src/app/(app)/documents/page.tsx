@@ -3,6 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { ActiveFilters } from "@/components/active-filters";
+import { DataTable } from "@/components/data-table";
+import { FilterBar } from "@/components/filters";
 import { FilterChips, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
 import { day, filterHref, pageHref, pageNumber } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
@@ -59,48 +62,52 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
             ...STATUSES.map((s) => ({ label: t(`status.${s}`), href: filterHref(PATH, f, { status: s }), current: f.status === s })),
           ]}
         />
-        <form action={PATH} className="flex flex-wrap gap-2">
-          {f.status ? <input type="hidden" name="status" value={f.status} /> : null}
-          <select name="kind" defaultValue={f.kind ?? ""} aria-label={t("kindLabel")} className="ai-select" style={{ width: "auto" }}>
-            <option value="">{t("allKinds")}</option>
-            {documentKinds.map((k) => <option key={k} value={k}>{t(`kindNames.${k}`)}</option>)}
-          </select>
-          <input name="q" type="search" defaultValue={f.q} placeholder={t("search")} aria-label={t("search")}
-            className="ai-input" style={{ width: 260, maxWidth: "100%" }} />
-          <button type="submit" className={buttonClass("navy")}>{t("filter")}</button>
-        </form>
+        <FilterBar
+          path={PATH}
+          initial={{ ...f }}
+          carry={["status"]}
+          submit={t("filter")}
+          fields={[
+            { kind: "select", name: "kind", label: t("kindLabel"), allLabel: t("allKinds"), options: documentKinds.map((k) => ({ value: k, label: t(`kindNames.${k}`) })) },
+            { kind: "search", name: "q", label: t("search"), placeholder: t("search") },
+          ]}
+        />
       </div>
 
-      <section className="ai-table" aria-labelledby="register">
-        <div className="ai-table-bar"><h3 id="register" className="ai-table-title">{t("register")}</h3></div>
+      <ActiveFilters
+        path={PATH}
+        filters={f}
+        items={[
+          { param: "q", label: t("filter"), value: f.q ?? "" },
+          { param: "status", label: t("statusFilter"), value: f.status ? t(`status.${f.status}`) : "" },
+          { param: "kind", label: t("kindLabel"), value: f.kind ? t(`kindNames.${f.kind}`, { defaultValue: f.kind }) : "" },
+        ]}
+      />
+      <section className="rounded-lg bg-surface p-6 shadow-card" aria-labelledby="register">
+        <h2 id="register" className="mb-4 text-[22px] font-bold leading-8 text-heading">{t("register")}</h2>
         {page.items.length === 0 ? (
-          <p className="ai-table-empty" style={{ display: "block", margin: 0 }}>{t("empty")}</p>
+          <p className="text-ink-muted">{t("empty")}</p>
         ) : (
-          <div className="ai-table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  {[t("number"), t("title"), t("kindCol"), t("holder"), t("issuedAt"), t("statusCol")].map((h) => (
-                    <th key={h} scope="col">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {page.items.map((d) => (
-                  <tr key={d.id}>
-                    <td className="ai-mono" dir="ltr">{d.number ?? "—"}</td>
-                    <td className="ai-td-lead max-w-80 truncate">
-                      <Link href={`/documents/${d.id}`} style={{ fontWeight: 600 }}>{d.title}</Link>
-                    </td>
-                    <td>{t(`kindNames.${d.kind}`, { defaultValue: d.kindName })}</td>
-                    <td className="ai-td-lead max-w-64 truncate" title={d.holderName}>{d.holderName}</td>
-                    <td className="ai-mono">{day(d.issuedAt)}</td>
-                    <td><StatusBadge status={d.status} label={t(`status.${d.status}`)} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            tableId="/documents"
+            columns={[t("number"), t("title"), t("kindCol"), t("holder"), t("issuedAt"), t("statusCol")]}
+            rows={page.items.map((d) => {
+              const kind = t(`kindNames.${d.kind}`, { defaultValue: d.kindName });
+              const status = t(`status.${d.status}`);
+              return {
+                id: d.id,
+                texts: [d.number ?? "", d.title, kind, d.holderName, day(d.issuedAt), status],
+                cells: [
+                  <span key="n" className="whitespace-nowrap font-mono" dir="ltr">{d.number ?? "—"}</span>,
+                  <Link key="t" href={`/documents/${d.id}`} className="font-semibold text-accent-ink hover:underline">{d.title}</Link>,
+                  kind,
+                  <span key="h" title={d.holderName}>{d.holderName}</span>,
+                  <span key="i" className="whitespace-nowrap font-mono">{day(d.issuedAt)}</span>,
+                  <StatusBadge key="s" status={d.status} label={status} />,
+                ],
+              };
+            })}
+          />
         )}
         <Pagination
           pageIndex={page.pageIndex}

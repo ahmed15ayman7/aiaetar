@@ -43,7 +43,7 @@ public class AuthController(IAuthService authService) : ControllerBase
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto) =>
         new ResultActionResult(await authService.ForgotPasswordAsync(dto));
 
-    // Public: the emailed token (invitation or reset; one hour, single use) is the credential.
+    // Public: the emailed token (invitation or reset; 48 hours, single use) is the credential.
     [HttpPost("reset-password")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitingExtension.AuthPolicy)]

@@ -20,6 +20,7 @@ using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Settings;
+using Aiaetar.Services.Services.CertificatePdfService;
 using Aiaetar.Services.Services.CertificateService.Dtos;
 using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.Services.Services.FileService.Dtos;
@@ -28,6 +29,7 @@ using Aiaetar.Services.Services.PermissionService;
 using Aiaetar.Services.Services.ProgramService;
 using Aiaetar.Services.Services.StepUpService;
 using Aiaetar.Services.Services.VerificationService;
+using Aiaetar.Services.Services.InAppNotificationService;
 
 namespace Aiaetar.Services.Services.CertificateService;
 
@@ -36,6 +38,7 @@ public class CertificateService(
     IStepUpService stepUp,
     IDistributedCache cache,
     INotificationService notifications,
+    IInAppNotificationService inApp,
     TimeProvider timeProvider,
     IOptions<UrlSettings> urls,
     IStringLocalizer<SharedResource> localizer,
@@ -210,7 +213,7 @@ public class CertificateService(
             : Snapshot(person!, enrollment, dto.Fields, dto.EligibilityConfirmed, callerId, now);
         version.Number = 1;
         certificate.Versions.Add(version);
-        certificate.Events.Add(Event(CertificateEventType.Drafted, callerId, now, 1));
+        certificate.Events.Add(Event(CertificateEventType.Drafted, callerId, now, 1, note: AttestationNote(template, dto.Fields)));
 
         await unitOfWork.Repository<Certificate, Guid>().AddAsync(certificate);
         await unitOfWork.SaveChangesAsync();
@@ -258,7 +261,7 @@ public class CertificateService(
         version.PreparedById = callerId;
         version.PreparedAt = now;
         version.UpdatedAt = now;
-        certificate.Events.Add(Event(CertificateEventType.Edited, callerId, now, version.Number));
+        certificate.Events.Add(Event(CertificateEventType.Edited, callerId, now, version.Number, note: AttestationNote(certificate.Template!, dto.Fields)));
         return await SaveAsync(certificate, localizer["Certificates.Updated"]);
     }
 
@@ -282,6 +285,9 @@ public class CertificateService(
         version.ReturnReason = null;
         version.UpdatedAt = now;
         certificate.Events.Add(Event(CertificateEventType.Submitted, callerId, now, version.Number));
+
+        // The approvers hear about it inside the system (scope); the preparer is not told about their own action.
+        await inApp.QueueAsync(InAppNotificationEvents.CertificateSubmitted(certificate, version, callerId));
         return await SaveAsync(certificate, localizer["Certificates.Submitted"]);
     }
 
@@ -292,7 +298,7 @@ public class CertificateService(
         if (certificate is null)
             return NotFound(id);
 
-        if (ApprovalBlocker(certificate, callerId) is { } blocker)
+        if (ApprovalBlocker(certificate, callerId, await IsTopRoleAsync(callerId)) is { } blocker)
             return Fail(localizer[blocker], blocker, blocker == "Certificates.SelfApproval" ? 403 : 409);
 
         var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
@@ -347,14 +353,15 @@ public class CertificateService(
         pending.UpdatedAt = now;
         certificate.Events.Add(Event(CertificateEventType.Returned, callerId, now, pending.Number, note: pending.ReturnReason));
 
-        // The preparer sees it as "مرتجعة" in their list; the live bell arrives with SignalR in R2.
+        // The preparer sees it as "مرتجعة" in their list, and the bell tells them now (scope: in-system only, no email).
+        await inApp.QueueAsync(InAppNotificationEvents.CertificateReturned(certificate, pending));
         return await SaveAsync(certificate, localizer["Certificates.Returned"]);
     }
 
     public async Task<ServiceResult<BulkApproveResultDto>> PreviewBulkApproveAsync(Guid callerId, BulkApprovePreviewDto dto)
     {
         var certificates = await LoadManyAsync(dto.CertificateIds);
-        return ServiceResult<BulkApproveResultDto>.Ok(Classify(dto.CertificateIds, certificates, callerId, preview: true));
+        return ServiceResult<BulkApproveResultDto>.Ok(Classify(dto.CertificateIds, certificates, callerId, preview: true, await IsTopRoleAsync(callerId)));
     }
 
     public async Task<ServiceResult<BulkApproveResultDto>> BulkApproveAsync(Guid callerId, BulkApproveDto dto)
@@ -365,7 +372,7 @@ public class CertificateService(
             return verified.AsFailure<BulkApproveResultDto>();
 
         var certificates = await LoadManyAsync(dto.CertificateIds);
-        var result = Classify(dto.CertificateIds, certificates, callerId, preview: false);
+        var result = Classify(dto.CertificateIds, certificates, callerId, preview: false, await IsTopRoleAsync(callerId));
         var onBehalfOf = await OnBehalfOfAsync(callerId);
         var now = Now;
 
@@ -547,6 +554,14 @@ public class CertificateService(
         return result;
     }
 
+    // The serial a certificate is issued under. Every template keeps the institute's own shape
+    // ({TypeCode}-{Number}-{Year}-{5 digits}); the award (QLE) prints the shape his document carries:
+    // AIAETAR-QLE-{Year}-{4 digits}. The sequence itself comes from the same atomic counter either way.
+    public static string SerialFor(CertificateTemplate template, int year, int next) =>
+        template.TypeCode == AwardCertificateHtmlBuilder.TemplateCode
+            ? $"AIAETAR-{template.TypeCode}-{year}-{next:0000}"
+            : $"{template.Code}-{year}-{next:00000}";
+
     // Applies an approval to a loaded, tracked certificate. Callers hold a transaction around it and save.
     private async Task ApproveOneAsync(Certificate certificate, Guid approverId, Guid? onBehalfOf, DateTime now)
     {
@@ -556,7 +571,7 @@ public class CertificateService(
         {
             var template = certificate.Template!;
             var next = await unitOfWork.NextCertificateSerialAsync(template.Code, now.Year);
-            certificate.Serial = $"{template.Code}-{now.Year}-{next:00000}";
+            certificate.Serial = SerialFor(template, now.Year, next);
             certificate.VerifyCode = RandomNumberGenerator.GetString(VerifyAlphabet, VerifyCodeLength);
             certificate.IssuedAt = now;
 
@@ -581,12 +596,29 @@ public class CertificateService(
         pending.UpdatedAt = now;
         certificate.CurrentVersion = pending.Number;
         certificate.UpdatedAt = now;
-        certificate.Events.Add(Event(CertificateEventType.Approved, approverId, now, pending.Number,
-            note: onBehalfOf is null ? null : $"on behalf of {onBehalfOf}"));
+        var note = (pending.PreparedById == approverId, onBehalfOf) switch
+        {
+            (true, null) => "prepared and approved by the same person (executive director)",
+            (true, _) => $"prepared and approved by the same person (executive director), on behalf of {onBehalfOf}",
+            (false, null) => null,
+            _ => $"on behalf of {onBehalfOf}",
+        };
+        certificate.Events.Add(Event(CertificateEventType.Approved, approverId, now, pending.Number, note: note));
+    }
+
+    // The executive director holds the whole catalog and, by the institute's decision, may approve a version they
+    // prepared themselves. Every other role keeps the separation, enforced here on the server whatever permissions
+    // it holds. When the exception is used, the approval records it (see ApproveOneAsync) so the history never reads
+    // as a second reviewer who did not exist.
+    private async Task<bool> IsTopRoleAsync(Guid userId)
+    {
+        var user = await unitOfWork.Repository<User, Guid>().GetByIdWithSpecAsync(new UserWithSpecs(userId));
+        return user is not null
+            && user.UserRoles.Any(r => string.Equals(r.Role.Name, RoleTemplates.Ceo, StringComparison.OrdinalIgnoreCase));
     }
 
     // Why a certificate can't be approved by this caller right now, or null if it can.
-    private static string? ApprovalBlocker(Certificate certificate, Guid approverId)
+    private static string? ApprovalBlocker(Certificate certificate, Guid approverId, bool topRole)
     {
         var pending = certificate.Pending();
         if (pending is null)
@@ -594,11 +626,12 @@ public class CertificateService(
         if (certificate.Status == CertificateStatus.Revoked)
             return "Certificates.NotIssued";
 
-        // Separation of duties, enforced by the server even for someone holding both permissions (scope).
-        return pending.PreparedById == approverId ? "Certificates.SelfApproval" : null;
+        // Separation of duties, enforced by the server even for someone holding both permissions (scope); the
+        // executive director is the one exception, and the approval itself says when they used it.
+        return pending.PreparedById == approverId && !topRole ? "Certificates.SelfApproval" : null;
     }
 
-    private BulkApproveResultDto Classify(List<Guid> requested, Dictionary<Guid, Certificate> found, Guid approverId, bool preview)
+    private BulkApproveResultDto Classify(List<Guid> requested, Dictionary<Guid, Certificate> found, Guid approverId, bool preview, bool topRole)
     {
         var items = requested.Distinct().Select(id =>
         {
@@ -606,7 +639,7 @@ public class CertificateService(
                 return new BulkApproveItemDto { CertificateId = id, Outcome = "Skipped", ReasonCode = "Certificates.NotFound" };
 
             var warnings = certificate.Pending()?.Warnings ?? [];
-            var blocker = ApprovalBlocker(certificate, approverId)
+            var blocker = ApprovalBlocker(certificate, approverId, topRole)
                 ?? (warnings.Count > 0 ? "Certificates.HasWarnings" : null); // scope: drafts with warnings stay out of bulk approval
             return new BulkApproveItemDto
             {
@@ -784,6 +817,9 @@ public class CertificateService(
             return Fail(localizer["Common.ChangedConcurrently"], "Common.ChangedConcurrently", 409);
         }
 
+        // After the commit: whoever the change concerns hears about it in the bell (a failed push never fails this).
+        await inApp.PublishAsync();
+
         // Suspension, revocation and corrections must show on the public page at once, not after the cache expires.
         await ForgetVerificationAsync(certificate);
         return Ok(certificate, message);
@@ -791,6 +827,19 @@ public class CertificateService(
 
     private Task ForgetVerificationAsync(Certificate certificate) =>
         certificate.VerifyCode is null ? Task.CompletedTask : cache.RemoveAsync(VerificationCacheKeys.Code(certificate.VerifyCode));
+
+    // What the issuer actually confirmed, in words, recorded on the certificate's own history so the audit log tells
+    // a program template apart from one that is not tied to a program. The two must never read the same: the first is
+    // an attendance and assessment claim (CERT-F02), the second is only an entitlement to the document.
+    private static string AttestationNote(CertificateTemplate template, IReadOnlyDictionary<string, string> fields)
+    {
+        if (template.RequiresEnrollment)
+            return "Eligibility: the holder attended, was assessed and earned this document (CERT-F02).";
+
+        var details = string.Join("; ", fields.Where(f => !string.IsNullOrWhiteSpace(f.Value)).Select(f => $"{f.Key}={f.Value}"));
+        return $"Eligibility: the holder is entitled to this document; {template.TypeCode} is not tied to a program or an assessment."
+            + (details.Length > 0 ? $" Stated on the document: {details}." : "");
+    }
 
     private static CertificateEvent Event(CertificateEventType type, Guid actorId, DateTime at, int? version, string? reason = null, string? note = null) =>
         new() { Type = type, ActorId = actorId, At = at, VersionNumber = version, Reason = reason, Note = note, CreatedAt = at, UpdatedAt = at };

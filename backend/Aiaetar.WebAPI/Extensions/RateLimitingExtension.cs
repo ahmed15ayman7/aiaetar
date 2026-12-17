@@ -19,6 +19,9 @@ public static class RateLimitingExtension
     // The public certificate/badge verification endpoint.
     public const string VerifyPolicy = "verify";
 
+    // The public contact form.
+    public const string ContactPolicy = "contact";
+
     public static IServiceCollection AddRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         var settings = configuration.GetSection(RateLimitingSettings.SectionName).Get<RateLimitingSettings>()
@@ -41,6 +44,10 @@ public static class RateLimitingExtension
                 RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => Window(
                     settings.VerifyPermitLimit, settings.VerifyWindowSeconds)));
 
+            options.AddPolicy(ContactPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => Window(
+                    settings.ContactPermitLimit, settings.ContactWindowSeconds)));
+
             options.OnRejected = async (context, cancellationToken) =>
             {
                 var culture = await RequestCultureResolver.ResolveAsync(context.HttpContext);
@@ -58,9 +65,9 @@ public static class RateLimitingExtension
         return services;
     }
 
-    // RemoteIpAddress is the real client only because UseForwardedHeaders runs first (behind Coolify's proxy).
+    // The visitor, not the container: ClientAddress explains why those are different for the site's own calls.
     private static string ClientKey(HttpContext context) =>
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        ClientAddress.Resolve(context) ?? "unknown";
 
     private static FixedWindowRateLimiterOptions Window(int permitLimit, int windowSeconds) => new()
     {

@@ -30,12 +30,15 @@ public class VerificationTests
         var certificate = body["data"]!["certificate"]!;
         certificate["serial"]!.GetValue<string>().Should().StartWith("QLF-004-");
         certificate["title"]!.GetValue<string>().Should().Be("Professional Qualification Certificate");
-        certificate["pdfUrl"]!.GetValue<string>().Should().Be($"{Verify}/{code}/pdf");
+        certificate["pdfUrl"]!.GetValue<string>().Should().StartWith("http").And.EndWith($"{Verify}/{code}/pdf");
         certificate["linkedInUrl"]!.GetValue<string>().Should().Contain("startTask=CERTIFICATION_NAME").And.Contain("certId=QLF-004-");
         body.ToJsonString().Should().NotContainAny("idNumber", "phone", "nationalId");
         arabic["data"]!["certificate"]!["title"]!.GetValue<string>().Should().Be("شهادة التأهيل المهني");
         pdf.StatusCode.Should().Be(HttpStatusCode.OK);
         pdf.Content.Headers.ContentType!.MediaType.Should().Be("application/pdf");
+        // The same URL is printed on the certificate: it must always download, never open in a viewer.
+        pdf.Content.Headers.ContentDisposition!.DispositionType.Should().Be("attachment");
+        pdf.Content.Headers.ContentDisposition!.FileName.Should().StartWith("AIAETAR-QLF-004-").And.EndWith(".pdf");
         preview.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
         preview.Headers.GetValues("X-Robots-Tag").Should().ContainSingle().Which.Should().Contain("noindex");
         factory.PdfRenderer.LastPreviewHtml.Should().Contain("نسخة عرض");

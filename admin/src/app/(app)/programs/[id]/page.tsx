@@ -12,7 +12,7 @@ import { CohortForm } from "./cohort-form";
 
 type Details = {
   id: string; code: string; displayTitle: string; title: string; titleAr?: string | null; description?: string | null; descriptionAr?: string | null;
-  category: string; status: string; hours: number; validityMonths?: number | null; fee: number; modules: (Module & { order: number })[];
+  category: string; status: string; hours: number | null; validityMonths?: number | null; fee: number; modules: (Module & { order: number })[];
 };
 type Cohort = { id: string; code: string; type: string; status: string; startDate: string; endDate: string; location?: string | null; fee: number; capacity?: number | null; enrolledCount: number; facilityName?: string | null };
 
@@ -52,7 +52,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
           {other ? <p className="prog-en">{other}</p> : null}
           <p className="prog-desc">{description || t("noDescription")}</p>
           <div className="prog-facts">
-            <span><Clock className="ai-icon" aria-hidden />{t("hoursFact", { n: p.hours })}</span>
+            {p.hours != null ? <span><Clock className="ai-icon" aria-hidden />{t("hoursFact", { n: p.hours })}</span> : null}
             <span><Layers className="ai-icon" aria-hidden />{t("modulesFact", { n: p.modules.length })}</span>
             <span><CalendarClock className="ai-icon" aria-hidden />{p.validityMonths ? t("validityFact", { n: p.validityMonths }) : t("noExpiry")}</span>
             <span><Banknote className="ai-icon" aria-hidden />{p.fee.toLocaleString("en-US")} {t("egp")}</span>
@@ -62,7 +62,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
 
       <div className="grid-2">
         <div className="stack">
-          <Card title={t("modules")} extra={<span className="small muted">{t("contentHours", { n: contentHours, total: p.hours })}</span>}>
+          <Card title={t("modules")} extra={<span className="small muted">{t("contentHours", { n: contentHours, total: p.hours ?? "—" })}</span>}>
             {p.modules.length ? (
               <div className="cur">
                 {p.modules.map((m) => (

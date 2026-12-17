@@ -28,6 +28,7 @@
     <ProjectReference Include="..\Aiaetar.Data\Aiaetar.Data.csproj" />
     <ProjectReference Include="..\Aiaetar.Repository\Aiaetar.Repository.csproj" />
     <ProjectReference Include="..\Aiaetar.Services\Aiaetar.Services.csproj" />
+    <ProjectReference Include="..\Aiaetar.Tools\Aiaetar.Tools.csproj" />
     <ProjectReference Include="..\Aiaetar.WebAPI\Aiaetar.WebAPI.csproj" />
   </ItemGroup>
 

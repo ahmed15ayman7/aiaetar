@@ -11,6 +11,11 @@ public static class CertificateAssets
 
     public static readonly Lazy<string> Seal = new(() => $"data:image/png;base64,{Convert.ToBase64String(SealPng.Value)}");
 
+    // The NQI and EOS marks, as they appear on the award certificate.
+    public static readonly Lazy<byte[]> NqiEosPng = new(() => Read("Images.nqi-eos.png"));
+
+    public static readonly Lazy<string> NqiEos = new(() => $"data:image/png;base64,{Convert.ToBase64String(NqiEosPng.Value)}");
+
     public static readonly Lazy<string> FontFaces = new(() => string.Join('\n',
         Face("Cairo", 400, "cairo-arabic-400"), Face("Cairo", 700, "cairo-arabic-700"),
         Face("Cairo", 400, "cairo-latin-400"), Face("Cairo", 700, "cairo-latin-700"),

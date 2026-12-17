@@ -20,7 +20,20 @@ public class TrainingProgram
 
     public ProgramCategory Category { get; set; }
     public ProgramStatus Status { get; set; } = ProgramStatus.Draft;
-    public int Hours { get; set; }
+
+    // Training hours, as the client's own catalogue gives them. Null means nobody has given a figure yet: the site
+    // then shows no duration at all, because weeks cannot be turned into hours without hours per week, and inventing
+    // one is worse than saying nothing.
+    public int? Hours { get; set; }
+
+    // What the website's card shows, in the client's approved design: a cover image, how it is delivered, how deep it
+    // goes, and which of the site's five buckets it sits in. The bucket falls back to the catalogue category when it
+    // is not set (ProgramSiteCategories.For), so the site never has a program it cannot place.
+    [MaxLength(400)]
+    public string? ImagePath { get; set; }
+    public ProgramDelivery? Delivery { get; set; }
+    public ProgramLevel? Level { get; set; }
+    public ProgramSiteCategory? SiteCategory { get; set; }
 
     // Certificate validity; null means it never expires.
     public int? ValidityMonths { get; set; }

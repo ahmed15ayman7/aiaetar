@@ -15,13 +15,18 @@ using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.Services.Services.CertificateService;
 using Aiaetar.Services.Services.BadgeService;
 using Aiaetar.Services.Services.DocumentService;
+using Aiaetar.Services.Services.ContactMessageService;
 using Aiaetar.Services.Services.MagazineService;
 using Aiaetar.Services.Services.FacilityService;
+using Aiaetar.Services.Services.SettingsService;
 using Aiaetar.Services.Services.PeopleService;
 using Aiaetar.Services.Services.PermissionService;
 using Aiaetar.Services.Services.ProgramService;
 using Aiaetar.Services.Services.StepUpService;
 using Aiaetar.Services.Services.TokenService;
+using Aiaetar.Services.Services.ExpenseService;
+using Aiaetar.Services.Services.LibraryService;
+using Aiaetar.Services.Services.ReportService;
 using Aiaetar.Services.Services.UserService;
 
 namespace Aiaetar.WebAPI.Helpers;
@@ -51,6 +56,7 @@ public static class ServiceRegistration
         services.AddScoped<IDocumentService, DocumentService>();
         services.AddScoped<IMagazineService, MagazineService>();
         services.AddScoped<IMagazineSubmissionService, MagazineSubmissionService>();
+        services.AddScoped<IContactMessageService, ContactMessageService>();
 
         // Programs, cohorts, enrollments and payments
         services.AddScoped<IProgramService, ProgramService>();
@@ -62,6 +68,16 @@ public static class ServiceRegistration
         services.AddScoped<IDelegationService, DelegationService>();
         services.AddScoped<IBulkIssueService, BulkIssueService>();
         services.AddHostedService<BulkIssueProcessingJob>();
+
+        // The institute's own settings (one row) and the environment values it falls back to
+        services.AddScoped<ISystemSettingsService, SystemSettingsService>();
+
+        // Expenses and the library (R1b): new tables, merged behind the demo flag until the migration is applied
+        services.AddScoped<IExpenseService, ExpenseService>();
+        services.AddScoped<ILibraryService, LibraryService>();
+
+        // Reports: figures counted from the registers
+        services.AddScoped<IReportService, ReportService>();
 
         // Audit trail (reading; writing is AuditInterceptor)
         services.AddScoped<IAuditService, AuditService>();

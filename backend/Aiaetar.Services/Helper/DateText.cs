@@ -13,6 +13,9 @@ public static class DateText
 
     public static string En(DateTime date) => date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
 
+    // Month and year only, for documents that print a period rather than a day: "ديسمبر 2026".
+    public static string MonthYearAr(DateTime date) => $"{ArabicMonths[date.Month - 1]} {date.Year}";
+
     public static string Ar(DateOnly date) => Ar(date.ToDateTime(TimeOnly.MinValue));
 
     public static string En(DateOnly date) => En(date.ToDateTime(TimeOnly.MinValue));

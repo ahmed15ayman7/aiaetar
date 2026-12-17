@@ -35,14 +35,17 @@ export default function GalleryPage() {
   const [filter, setFilter]           = useState<"all" | "image" | "video">("all");
   const [lightbox, setLightbox]       = useState<number | null>(null);
 
-  async function fetchItems(cursor?: string, type?: string, reset = false) {
+  // One page from the API, with nothing to do with React: the caller decides when the answer lands in state.
+  async function loadPage(cursor: string | undefined, type: string) {
     const params = new URLSearchParams({ take: "24" });
     if (cursor) params.set("cursor", cursor);
     if (type && type !== "all") params.set("type", type);
 
     const res  = await fetch(`/api/gallery?${params}`);
-    const data = await res.json() as { items: MediaItem[]; nextCursor: string | null };
+    return await res.json() as { items: MediaItem[]; nextCursor: string | null };
+  }
 
+  function placePage(data: { items: MediaItem[]; nextCursor: string | null }, reset: boolean) {
     if (reset) {
       setItems(data.items);
     } else {
@@ -51,15 +54,28 @@ export default function GalleryPage() {
     setNextCursor(data.nextCursor);
   }
 
+  // The first page is the only load React has to start for us: it runs on mount, and it reads the default filter.
+  // Every later load is started by the click that changes the filter, because that click is the cause of it. Doing
+  // that inside an effect meant turning the spinner on synchronously right after the render the click had caused,
+  // which renders twice for one event; the click can simply turn it on before it fetches.
   useEffect(() => {
+    loadPage(undefined, "all")
+      .then((data) => placePage(data, true))
+      .finally(() => setLoading(false));
+  }, []);
+
+  function chooseFilter(next: "all" | "image" | "video") {
+    // The same filter again is not a new load, the way it was not one when the effect watched the state.
+    if (next === filter) return;
+    setFilter(next);
     setLoading(true);
-    fetchItems(undefined, filter, true).finally(() => setLoading(false));
-  }, [filter]);
+    void loadPage(undefined, next).then((data) => placePage(data, true)).finally(() => setLoading(false));
+  }
 
   async function handleLoadMore() {
     if (!nextCursor || loadingMore) return;
     setLoadingMore(true);
-    await fetchItems(nextCursor, filter);
+    placePage(await loadPage(nextCursor, filter), false);
     setLoadingMore(false);
   }
 
@@ -107,7 +123,7 @@ export default function GalleryPage() {
           {(["all", "image", "video"] as const).map((f) => (
             <button
               key={f}
-              onClick={() => setFilter(f)}
+              onClick={() => chooseFilter(f)}
               className={[
                 "rounded-full px-5 py-1.5 text-sm font-semibold transition capitalize",
                 filter === f

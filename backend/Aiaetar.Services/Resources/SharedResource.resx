@@ -10,6 +10,9 @@
   <data name="Auth.Unauthorized" xml:space="preserve"><value>You need to sign in to continue.</value></data>
   <data name="Auth.Forbidden" xml:space="preserve"><value>You don&#x27;t have permission to do this.</value></data>
   <data name="RateLimit.Exceeded" xml:space="preserve"><value>Too many requests. Please wait a moment and try again.</value></data>
+  <data name="Contact.Sent" xml:space="preserve"><value>Thank you, your message has reached the institute and someone will answer it.</value></data>
+  <data name="Contact.NotFound" xml:space="preserve"><value>That message no longer exists.</value></data>
+  <data name="Contact.Handled" xml:space="preserve"><value>Marked as handled.</value></data>
   <data name="Validation.Required" xml:space="preserve"><value>This field is required.</value></data>
   <data name="Validation.InvalidEmail" xml:space="preserve"><value>Enter a valid email address.</value></data>
   <data name="Validation.MaxLength" xml:space="preserve"><value>Must be {0} characters or fewer.</value></data>
@@ -70,6 +73,10 @@
   <data name="Validation.ProgramCode" xml:space="preserve"><value>Use 3 to 32 letters, digits and dashes, e.g. PRG-DIP-001.</value></data>
   <data name="Validation.UnknownValue" xml:space="preserve"><value>Unknown value.</value></data>
   <data name="Validation.Range" xml:space="preserve"><value>Must be between {0} and {1}.</value></data>
+  <data name="Validation.EmailSubjectRequired" xml:space="preserve"><value>Write a subject for this email; a template with no subject cannot be sent.</value></data>
+  <data name="Validation.EmailBodyRequired" xml:space="preserve"><value>Write the body of this email; a template with no body sends an empty message.</value></data>
+  <data name="Validation.ArticleBodyRequired" xml:space="preserve"><value>Write the article text before saving; the public page shows it as the article.</value></data>
+  <data name="Validation.ArticleBodyTooLong" xml:space="preserve"><value>The article text is too long; keep it under 200,000 characters.</value></data>
   <data name="Validation.EndBeforeStart" xml:space="preserve"><value>The end date can&#x27;t be before the start date.</value></data>
   <data name="Validation.FacilityRequired" xml:space="preserve"><value>A facility cohort needs the facility&#x27;s name.</value></data>
   <data name="Validation.DiscountReasonRequired" xml:space="preserve"><value>Write the reason for the discount.</value></data>
@@ -514,4 +521,15 @@
   <data name="Magazine.Unsubscribed" xml:space="preserve">
     <value>You are unsubscribed. No further issues will be sent.</value>
   </data>
+  <data name="Expenses.Created" xml:space="preserve"><value>Expense {0} recorded.</value></data>
+  <data name="Expenses.Paid" xml:space="preserve"><value>Expense {0} marked paid.</value></data>
+  <data name="Expenses.NotFound" xml:space="preserve"><value>Expense not found.</value></data>
+  <data name="Expenses.AlreadyPaid" xml:space="preserve"><value>This expense is already marked paid.</value></data>
+  <data name="Library.Added" xml:space="preserve"><value>{0} added to the library.</value></data>
+  <data name="Library.NotFound" xml:space="preserve"><value>Library document not found.</value></data>
+  <data name="Validation.InvalidUrl" xml:space="preserve"><value>Enter a full https URL, including the domain.</value></data>
+  <data name="Validation.SessionMinutes" xml:space="preserve"><value>Session length must be between {0} and {1} minutes.</value></data>
+  <data name="Settings.Updated" xml:space="preserve"><value>Settings saved.</value></data>
+  <data name="Notifications.InAppNotFound" xml:space="preserve"><value>That notification no longer exists.</value></data>
+  <data name="Certificates.QrNotIssued" xml:space="preserve"><value>This certificate has no QR yet: the verification code is minted when it is approved.</value></data>
 </root>

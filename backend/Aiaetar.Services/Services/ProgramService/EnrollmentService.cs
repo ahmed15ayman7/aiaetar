@@ -20,6 +20,7 @@ using Aiaetar.Services.Services.FileService;
 using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.ProgramService.Dtos;
 using Aiaetar.Services.Services.StepUpService;
+using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.Services.Settings;
 
 namespace Aiaetar.Services.Services.ProgramService;
@@ -29,6 +30,7 @@ public class EnrollmentService(
     IStepUpService stepUp,
     IFileService fileService,
     INotificationService notifications,
+    IInAppNotificationService inApp,
     IOptions<UrlSettings> urls,
     IDistributedCache cache,
     TimeProvider timeProvider,
@@ -174,6 +176,9 @@ public class EnrollmentService(
         var applied = await ApplyReceiptAsync(enrollment, dto, receipt, callerId);
         if (!applied.Success)
             return applied.AsFailure<EnrollmentDetailsDto>();
+
+        // Someone has to confirm the transfer: the bell tells whoever holds payments.confirm.
+        await inApp.QueueAsync(InAppNotificationEvents.ReceiptSubmitted(enrollment, callerId));
         return await SaveAsync(enrollment, localizer["Enrollments.ReceiptRecorded"]);
     }
 
@@ -488,6 +493,7 @@ public class EnrollmentService(
             return Fail(localizer["Common.ChangedConcurrently"], "Common.ChangedConcurrently", 409);
         }
 
+        await inApp.PublishAsync();
         return ServiceResult<EnrollmentDetailsDto>.Ok(enrollment.ToDetailsDto(), message);
     }
 

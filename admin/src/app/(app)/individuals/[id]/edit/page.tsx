@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHead } from "@/components/ui";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
-import { PersonForm, type Person } from "../../person-form";
+import { PersonForm, type Person } from "./person-edit-form";
 
 // Editing needs the full ID number and phone, so it needs people.view-sensitive as well as people.manage.
 export default async function EditPersonPage({ params }: { params: Promise<{ id: string }> }) {

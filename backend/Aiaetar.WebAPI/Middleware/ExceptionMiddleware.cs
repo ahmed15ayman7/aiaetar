@@ -44,7 +44,16 @@ public class ExceptionMiddleware(
             else
                 logger.LogWarning("{ExceptionType} on {Method} {Path}", ex.GetType().Name, context.Request.Method, context.Request.Path);
 
+            // Keep the headers the pipeline already put on this response (HSTS from UseHsts, and anything else an
+            // outer middleware set): Clear() drops them, and an error must not be less protected than a success.
+            var headers = context.Response.Headers
+                .Where(header => !string.IsNullOrEmpty(header.Value.ToString()))
+                .ToArray();
+
             context.Response.Clear();
+            foreach (var header in headers)
+                context.Response.Headers[header.Key] = header.Value;
+
             context.Response.StatusCode = result.StatusCode;
             context.Response.ContentType = "application/json";
             await context.Response.WriteAsync(JsonSerializer.Serialize(result, JsonOptions));

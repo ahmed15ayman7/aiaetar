@@ -1,5 +1,5 @@
-using System.Net;
 using System.Text.Json.Nodes;
+using System.Net;
 
 using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.WebAPI.Helpers;
@@ -79,6 +79,60 @@ public class CertificateLifecycleTests
         var (status, _) = await client.SendAsync(HttpMethod.Get, $"{Certificates}/stats", token: editor);
 
         status.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task The_qr_downloads_as_the_design_svg_and_a_png_named_by_serial()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (officer, _) = await SignInWithTwoFactorAsync(client, "certificates@dev.aiaetar.local");
+        var (ceo, _) = await client.LoginCeoAsync();
+        var id = await SubmittedQualificationAsync(client, officer);
+
+        // The download endpoints stream a file, so they are called directly with the officer's token.
+        async Task<HttpResponseMessage> DownloadAsync(string url)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", officer);
+            return await client.SendAsync(request);
+        }
+
+        // A draft has no verification code yet, and the QR carries the code, so there is nothing to download.
+        var draft = await DownloadAsync($"{Certificates}/{id}/qr");
+        draft.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        var (_, approved) = await client.SendAsync(HttpMethod.Post, $"{Certificates}/{id}/approve", new { twoFactorCode = CeoCode() }, ceo);
+        var serial = approved["data"]!["serial"]!.GetValue<string>();
+
+        var svg = await DownloadAsync($"{Certificates}/{id}/qr?format=svg");
+        svg.StatusCode.Should().Be(HttpStatusCode.OK);
+        svg.Content.Headers.ContentType!.MediaType.Should().Be("image/svg+xml");
+        svg.Content.Headers.ContentDisposition!.FileName.Should().Be($"{serial}-qr.svg");
+        var markup = await svg.Content.ReadAsStringAsync();
+        markup.Should().Contain("<svg").And.Contain("width=\"27.66mm\"");
+
+        var png = await DownloadAsync($"{Certificates}/{id}/qr?format=png");
+        png.StatusCode.Should().Be(HttpStatusCode.OK);
+        png.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
+        png.Content.Headers.ContentDisposition!.FileName.Should().Be($"{serial}-qr.png");
+    }
+
+    [Fact]
+    public async Task The_executive_director_may_approve_what_they_prepared_and_the_record_says_so()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        var id = await SubmittedQualificationAsync(client, ceo);
+
+        var (status, body) = await client.SendAsync(HttpMethod.Post, $"{Certificates}/{id}/approve", new { twoFactorCode = CeoCode() }, ceo);
+
+        status.Should().Be(HttpStatusCode.OK);
+        body["data"]!["status"]!.GetValue<string>().Should().Be("Issued");
+        var approved = body["data"]!["events"]!.AsArray().Single(e => e!["type"]!.GetValue<string>() == "Approved")!;
+        approved["note"]!.GetValue<string>().Should().Be("prepared and approved by the same person (executive director)",
+            "the history must say the same person did both, not imply a second reviewer");
     }
 
     [Fact]

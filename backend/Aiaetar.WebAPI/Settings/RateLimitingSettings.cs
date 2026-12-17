@@ -12,4 +12,8 @@ public class RateLimitingSettings
 
     public int VerifyPermitLimit { get; set; } = 30;
     public int VerifyWindowSeconds { get; set; } = 60;
+
+    // The public contact form: a person writes once, so the window is the day rather than the minute.
+    public int ContactPermitLimit { get; set; } = 5;
+    public int ContactWindowSeconds { get; set; } = 600;
 }

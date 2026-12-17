@@ -13,6 +13,10 @@ public class EmailMessageDto
     public int Attempts { get; set; }
     public DateTime NextAttemptAt { get; set; }
     public string? LastError { get; set; }
+
+    // A short code for the same failure (StorageUnavailable, CredentialsRejected, MailServerUnreachable, NotAccepted),
+    // so the screen can say what to do instead of showing an exception to an admin.
+    public string? FailureReason { get; set; }
     public DateTime? SentAt { get; set; }
     public bool HasAttachment { get; set; }
     public Guid? PersonId { get; set; }

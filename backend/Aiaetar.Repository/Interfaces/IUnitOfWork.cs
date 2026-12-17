@@ -32,10 +32,22 @@ public interface IUnitOfWork : IAsyncDisposable
     // The next serial for a template in a year, atomically: two approvals at once never get the same number.
     Task<int> NextCertificateSerialAsync(string templateCode, int year, CancellationToken cancellationToken = default);
 
+    // The next expense reference number for a year: one atomic upsert, like the certificate counter.
+    Task<int> NextExpenseSerialAsync(int year, CancellationToken cancellationToken = default);
+
     // The next badge number for a standard and year: one atomic upsert, like the certificate counter.
     Task<int> NextBadgeSerialAsync(string standard, int year, CancellationToken cancellationToken = default);
-    Task<int> NextDocumentSerialAsync(string kind, int year, CancellationToken cancellationToken = default);
+    // floor is only used the first time a kind/year counter is created: it starts above any number already issued
+    // before the counter existed, so an old number is never handed out twice.
+    Task<int> NextDocumentSerialAsync(string kind, int year, int floor = 0, CancellationToken cancellationToken = default);
     Task IncrementMagazineMetricAsync(string subject, Guid? issueId, Guid? articleId, string kind, DateOnly day, CancellationToken cancellationToken = default);
+
+    // Files a stranger uploaded through the public magazine form (no uploader) that no submission or version uses,
+    // created before the cutoff: the writer never sent the form.
+    Task<List<Aiaetar.Data.Entities.StoredFile>> ListOrphanSubmissionUploadsAsync(DateTime cutoff, int limit, CancellationToken cancellationToken = default);
+
+    // Deletes one file row. False when something still points at it (the foreign key refuses) or it is gone.
+    Task<bool> TryDeleteFileRowAsync(Guid fileId, CancellationToken cancellationToken = default);
 
     // Claims a pending certificate PDF for rendering by counting the attempt, only if no other worker counted it
     // first. Lets more than one API instance run the PDF job without rendering the same version twice.
@@ -45,7 +57,16 @@ public interface IUnitOfWork : IAsyncDisposable
     // if no other worker claimed it first. Lets more than one API instance send mail without sending twice.
     Task<bool> TryClaimEmailAsync(Guid messageId, int expectedAttempts, DateTime leaseUntil, DateTime now, CancellationToken cancellationToken = default);
 
+    // Puts a failed message back in the outbox, only if it is still failed: two clicks cannot queue it twice.
+    Task<bool> TryRequeueFailedEmailAsync(Guid messageId, DateTime now, CancellationToken cancellationToken = default);
+
     Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default);
+
+    // The whole bell in one statement, rather than a query and a save per row.
+    Task<int> MarkInAppNotificationsReadAsync(Guid userId, DateTime now, CancellationToken cancellationToken = default);
+
+    // Retention: read rows go after readBefore, unread ones after unreadBefore (both configured).
+    Task<int> DeleteInAppNotificationsAsync(DateTime readBefore, DateTime unreadBefore, CancellationToken cancellationToken = default);
 
     // Moves a confirmed bulk issue (or one interrupted before staleBefore) to Running, only if no other worker took it first.
     Task<bool> TryClaimBulkIssueAsync(Guid jobId, DateTime now, DateTime staleBefore, CancellationToken cancellationToken = default);

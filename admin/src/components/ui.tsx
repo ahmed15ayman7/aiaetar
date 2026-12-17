@@ -28,10 +28,13 @@ const statusTone: Record<string, string> = {
   Completed: "valid",
   Succeeded: "valid",
   Ready: "valid",
+  Handled: "valid",
+  New: "pending",
   PendingApproval: "pending",
   Pending: "pending",
   Scheduled: "pending",
   Received: "pending",
+  ReceiptSubmitted: "pending",
   InReview: "pending",
   Queued: "pending",
   Running: "pending",
@@ -46,6 +49,7 @@ const statusTone: Record<string, string> = {
   Draft: "draft",
   Returned: "draft",
   Inactive: "draft",
+  Unpaid: "draft",
   Validated: "draft",
   Superseded: "superseded",
   Withdrawn: "superseded",
@@ -55,38 +59,65 @@ export function StatusBadge({ status, label }: { status: string; label: string }
   return <span className={`ai-badge ai-badge-${statusTone[status] ?? "draft"}`}>{label}</span>;
 }
 
-type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; error?: boolean };
+// What an input points at with aria-describedby: the error when there is one, otherwise the hint. The id comes
+// from the field's name, so the message and the input are bound even before anyone touches the form.
+export const describedBy = (id: string | undefined, hasError: boolean, hasHint: boolean) =>
+  !id ? undefined : hasError ? `${id}-error` : hasHint ? `${id}-hint` : undefined;
 
-export function Field({ label, hint, error, className = "", ...props }: FieldProps) {
-  return (
-    <label className={`ai-field${error ? " ai-field-error" : ""} ${className}`}>
-      <span className="ai-field-label">{label}{props.required ? <span className="ai-req" aria-hidden>*</span> : null}</span>
-      <input {...props} className={`ai-input${props.dir === "ltr" || props.type === "email" ? " ai-mono" : ""}`} />
-      {hint ? <span className="ai-field-hint">{hint}</span> : null}
-    </label>
-  );
+// The message for an input that is not one of the three below (a bare checkbox, a file input, a select written by
+// hand): same wording, same place under the field, same wiring.
+export function FieldError({ name, error }: { name: string; error?: string }) {
+  return error ? <span id={`f-${name}-error`} className="ai-field-hint" style={{ color: "var(--status-revoked)" }}>{error}</span> : null;
 }
 
-const label = (text: string, required?: boolean) => (
+const fieldLabel = (text: string, required?: boolean) => (
   <span className="ai-field-label">{text}{required ? <span className="ai-req" aria-hidden>*</span> : null}</span>
 );
 
-export function Select({ label: text, hint, children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: string }) {
+// The hint says what a field needs before anyone types; the API's refusal replaces it under the field itself.
+function FieldNote({ id, hint, error }: { id?: string; hint?: string; error?: string }) {
+  return error ? <span id={`${id}-error`} className="ai-field-hint">{error}</span> : hint ? <span id={`${id}-hint`} className="ai-field-hint">{hint}</span> : null;
+}
+
+type Extra = { label: string; hint?: string; error?: string };
+
+export function Field({ label, hint, error, className = "", id, ...props }: InputHTMLAttributes<HTMLInputElement> & Extra) {
+  const fieldId = id ?? (props.name ? `f-${props.name}` : undefined);
   return (
-    <label className="ai-field">
-      {label(text, props.required)}
-      <select {...props} className="ai-select">{children}</select>
-      {hint ? <span className="ai-field-hint">{hint}</span> : null}
+    <label htmlFor={fieldId} className={`ai-field${error ? " ai-field-error" : ""} ${className}`}>
+      {fieldLabel(label, props.required)}
+      <input
+        {...props}
+        id={fieldId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(fieldId, Boolean(error), Boolean(hint))}
+        className={`ai-input${props.dir === "ltr" || props.type === "email" ? " ai-mono" : ""}`}
+      />
+      <FieldNote id={fieldId} hint={hint} error={error} />
     </label>
   );
 }
 
-export function Textarea({ label: text, hint, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; hint?: string }) {
+export function Select({ label, hint, error, id, children, ...props }: SelectHTMLAttributes<HTMLSelectElement> & Extra) {
+  const fieldId = id ?? (props.name ? `f-${props.name}` : undefined);
   return (
-    <label className="ai-field">
-      {label(text, props.required)}
-      <textarea {...props} className="ai-textarea" />
-      {hint ? <span className="ai-field-hint">{hint}</span> : null}
+    <label htmlFor={fieldId} className={`ai-field${error ? " ai-field-error" : ""}`}>
+      {fieldLabel(label, props.required)}
+      <select {...props} id={fieldId} aria-invalid={error ? true : undefined} aria-describedby={describedBy(fieldId, Boolean(error), Boolean(hint))} className="ai-select">
+        {children}
+      </select>
+      <FieldNote id={fieldId} hint={hint} error={error} />
+    </label>
+  );
+}
+
+export function Textarea({ label, hint, error, id, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & Extra) {
+  const fieldId = id ?? (props.name ? `f-${props.name}` : undefined);
+  return (
+    <label htmlFor={fieldId} className={`ai-field${error ? " ai-field-error" : ""}`}>
+      {fieldLabel(label, props.required)}
+      <textarea {...props} id={fieldId} aria-invalid={error ? true : undefined} aria-describedby={describedBy(fieldId, Boolean(error), Boolean(hint))} className="ai-textarea" />
+      <FieldNote id={fieldId} hint={hint} error={error} />
     </label>
   );
 }

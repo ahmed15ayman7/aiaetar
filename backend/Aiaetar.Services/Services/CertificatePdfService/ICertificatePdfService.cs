@@ -11,6 +11,9 @@ public interface ICertificatePdfService
     // The signed PDF of an approved version: the current one when version is null.
     Task<ServiceResult<FileDownload>> GetPdfAsync(Guid certificateId, int? version);
 
+    // The certificate's QR on its own, as SVG or PNG, for artwork that is not printed from this system.
+    Task<ServiceResult<FileDownload>> GetQrAsync(Guid certificateId, string format, CancellationToken cancellationToken = default);
+
     // Sends a version whose PDF failed back to the job.
     Task<ServiceResult> RetryAsync(Guid callerId, Guid certificateId, int? version);
 }

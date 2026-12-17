@@ -78,7 +78,41 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
                     .SetProperty(x => x.UpdatedAt, now),
                 cancellationToken) == 1;
 
+    public async Task<bool> TryRequeueFailedEmailAsync(Guid messageId, DateTime now, CancellationToken cancellationToken = default) =>
+        await context.EmailMessages
+            .Where(x => x.Id == messageId && x.Status == EmailStatus.Failed)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(x => x.Status, EmailStatus.Pending)
+                    .SetProperty(x => x.Attempts, 0)
+                    .SetProperty(x => x.NextAttemptAt, now)
+                    .SetProperty(x => x.UpdatedAt, now),
+                cancellationToken) == 1;
+
     public void ClearTracking() => context.ChangeTracker.Clear();
+
+    public Task<List<Aiaetar.Data.Entities.StoredFile>> ListOrphanSubmissionUploadsAsync(DateTime cutoff, int limit, CancellationToken cancellationToken = default) =>
+        context.Files.AsNoTracking()
+            .Where(f => f.Bucket == FileBucket.Documents
+                && f.UploadedById == Guid.Empty
+                && f.CreatedAt < cutoff
+                && !context.MagazineSubmissions.Any(s => s.FileId == f.Id)
+                && !context.MagazineSubmissionVersions.Any(v => v.FileId == f.Id))
+            .OrderBy(f => f.CreatedAt)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+
+    public async Task<bool> TryDeleteFileRowAsync(Guid fileId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await context.Files.Where(f => f.Id == fileId).ExecuteDeleteAsync(cancellationToken) == 1;
+        }
+        catch (DbUpdateException)
+        {
+            return false;
+        }
+    }
 
     public async Task<bool> TryClaimPdfRenderAsync(Guid versionId, int expectedAttempts, DateTime now, CancellationToken cancellationToken = default) =>
         await context.CertificateVersions
@@ -109,6 +143,13 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
             RETURNING "LastValue" AS "Value"
             """).ToListAsync(cancellationToken)).Single();
 
+    public async Task<int> NextExpenseSerialAsync(int year, CancellationToken cancellationToken = default) =>
+        (await context.Database.SqlQuery<int>($"""
+            INSERT INTO "ExpenseSerialCounters" ("Year", "LastValue") VALUES ({year}, 1)
+            ON CONFLICT ("Year") DO UPDATE SET "LastValue" = "ExpenseSerialCounters"."LastValue" + 1
+            RETURNING "LastValue" AS "Value"
+            """).ToListAsync(cancellationToken)).Single();
+
     public async Task<int> NextBadgeSerialAsync(string standard, int year, CancellationToken cancellationToken = default) =>
         (await context.Database.SqlQuery<int>($"""
             INSERT INTO "BadgeSerialCounters" ("Standard", "Year", "LastValue") VALUES ({standard}, {year}, 1)
@@ -116,9 +157,10 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
             RETURNING "LastValue" AS "Value"
             """).ToListAsync(cancellationToken)).Single();
 
-    public async Task<int> NextDocumentSerialAsync(string kind, int year, CancellationToken cancellationToken = default) =>
+    public async Task<int> NextDocumentSerialAsync(string kind, int year, int floor = 0, CancellationToken cancellationToken = default) =>
         (await context.Database.SqlQuery<int>($"""
-            INSERT INTO "DocumentSerialCounters" ("Kind", "Year", "LastValue") VALUES ({kind}, {year}, 1)
+            INSERT INTO "DocumentSerialCounters" ("Kind", "Year", "LastValue")
+            VALUES ({kind}, {year}, CASE WHEN {floor} > 1 THEN {floor} ELSE 1 END)
             ON CONFLICT ("Kind", "Year") DO UPDATE SET "LastValue" = "DocumentSerialCounters"."LastValue" + 1
             RETURNING "LastValue" AS "Value"
             """).ToListAsync(cancellationToken)).Single();
@@ -146,6 +188,16 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
         context.Set<Certificate>().Where(c => c.IssuedAt >= fromUtc).Select(c => c.IssuedAt!.Value).ToListAsync(cancellationToken);
 
     public Task<bool> CanConnectAsync(CancellationToken cancellationToken = default) => context.Database.CanConnectAsync(cancellationToken);
+
+    public Task<int> MarkInAppNotificationsReadAsync(Guid userId, DateTime now, CancellationToken cancellationToken = default) =>
+        context.InAppNotifications
+            .Where(x => x.UserId == userId && x.ReadAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.ReadAt, now), cancellationToken);
+
+    public Task<int> DeleteInAppNotificationsAsync(DateTime readBefore, DateTime unreadBefore, CancellationToken cancellationToken = default) =>
+        context.InAppNotifications
+            .Where(x => (x.ReadAt != null && x.CreatedAt < readBefore) || (x.ReadAt == null && x.CreatedAt < unreadBefore))
+            .ExecuteDeleteAsync(cancellationToken);
 
     public Task<int> RevokeUserSessionsAsync(Guid userId, DateTime now, Guid? exceptSessionId = null, CancellationToken cancellationToken = default) =>
         context.UserSessions

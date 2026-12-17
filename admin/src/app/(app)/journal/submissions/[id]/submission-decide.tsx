@@ -2,10 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
 
-import { Alert, Button, Select, Textarea } from "@/components/ui";
+import { FormFooter, useForm, type Values } from "@/components/form";
+import { Select, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
+import * as rules from "@/lib/rules";
 
 const DECISIONS = ["InReview", "Accepted", "RevisionsRequested", "Rejected"];
 
@@ -14,33 +15,30 @@ const DECISIONS = ["InReview", "Accepted", "RevisionsRequested", "Rejected"];
 export function SubmissionDecide({ id, status }: { id: string; status: string }) {
   const t = useTranslations("journal.submission");
   const journal = useTranslations("journal");
-  const common = useTranslations("common");
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setBusy(true);
-    setError(null);
-    const result = await api.post(`magazine/submissions/${id}/decide`, {
-      status: String(form.get("status") ?? ""),
-      note: String(form.get("note") ?? "").trim() || null,
-    });
-    setBusy(false);
-    if (!result.success) return setError(Object.values(result.errors ?? {}).flat()[0] ?? result.message ?? common("error"));
-    router.refresh();
-  }
+  // DecideSubmissionDto: the note is optional and capped at 2000 characters.
+  const check = (values: Values): Record<string, rules.RuleError> => ({ note: rules.maxLength(values.note, 2000) });
+  const form = useForm<unknown>({ fields: ["note", "status"], check, success: t("decided") });
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <Select name="status" label={t("decision")} defaultValue={status === "Received" ? "InReview" : "Accepted"}>
+    <form
+      className="flex flex-col gap-4"
+      noValidate
+      onSubmit={form.handle(async (values) => {
+        const result = await api.post(`magazine/submissions/${id}/decide`, {
+          status: values.status ?? "",
+          note: (values.note ?? "").trim() || null,
+        });
+        if (result.success) router.refresh();
+        return result;
+      })}
+    >
+      <Select name="status" label={t("decision")} hint={t("decisionHint")} defaultValue={status === "Received" ? "InReview" : "Accepted"}>
         {DECISIONS.map((s) => <option key={s} value={s}>{journal(`status.${s}`)}</option>)}
       </Select>
-      <Textarea name="note" label={t("note")} hint={t("noteHint")} maxLength={2000} />
-      {error ? <Alert>{error}</Alert> : null}
-      <Button type="submit" disabled={busy}>{busy ? common("loading") : t("decide")}</Button>
+      <Textarea label={t("note")} hint={t("noteHint")} maxLength={2000} {...form.field("note")} />
+      <FormFooter form={form} submit={t("decide")} className="flex justify-end gap-3" />
     </form>
   );
 }
@@ -48,30 +46,26 @@ export function SubmissionDecide({ id, status }: { id: string; status: string })
 // An accepted piece goes into an issue: the backend creates the article from it and links the two.
 export function SubmissionSchedule({ id, issues }: { id: string; issues: { id: string; label: string }[] }) {
   const t = useTranslations("journal.submission");
-  const common = useTranslations("common");
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setBusy(true);
-    setError(null);
-    const result = await api.post(`magazine/submissions/${id}/schedule`, { issueId: String(form.get("issueId") ?? "") });
-    setBusy(false);
-    if (!result.success) return setError(Object.values(result.errors ?? {}).flat()[0] ?? result.message ?? common("error"));
-    router.refresh();
-  }
+  const check = (values: Values): Record<string, rules.RuleError> => ({ issueId: rules.required(values.issueId) });
+  const form = useForm<unknown>({ fields: ["issueId"], check, success: t("scheduled") });
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <Select name="issueId" label={t("issue")} required defaultValue="">
+    <form
+      className="flex flex-col gap-4"
+      noValidate
+      onSubmit={form.handle(async (values) => {
+        const result = await api.post(`magazine/submissions/${id}/schedule`, { issueId: values.issueId ?? "" });
+        if (result.success) router.refresh();
+        return result;
+      })}
+    >
+      <Select label={t("issue")} hint={t("issueHint")} required defaultValue="" {...form.field("issueId")}>
         <option value="" disabled>{t("chooseIssue")}</option>
         {issues.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
       </Select>
-      {error ? <Alert>{error}</Alert> : null}
-      <Button type="submit" disabled={busy}>{busy ? common("loading") : t("schedule")}</Button>
+      <FormFooter form={form} submit={t("schedule")} className="flex justify-end gap-3" />
     </form>
   );
 }

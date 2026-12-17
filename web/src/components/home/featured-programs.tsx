@@ -1,38 +1,44 @@
 "use client";
 
-import { ArrowRight, Clock, MapPin, Monitor } from "lucide-react";
-import Image from "next/image";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
+import { FeaturedCard } from "@/components/programs/featured-card";
+import { buttonVariants } from "@/components/ui/button";
 import { GoldDivider } from "@/components/ui/gold-divider";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/motion";
-import { programs } from "@/lib/data";
-import { buttonVariants } from "@/components/ui/button";
+import { featuredCards, type Catalogue, type SiteCategory } from "@/lib/programs";
 import { cn } from "@/lib/utils";
 import { useLanguageStore } from "@/stores/useLanguageStore";
 
-const categoryColors: Record<string, string> = {
-  management: "#1a56db",
-  hospitality: "#c4854a",
-  quality: "#0d9488",
-  training: "#7c3aed",
+// The home page's four programs, drawn from the same catalogue as the programs page. Nothing here carries its own
+// list: the four are the head of the catalogue the API answered with, so the two pages cannot show the same program
+// with two different durations. If the catalogue is empty or did not answer, the section says so instead of falling
+// back to a list of its own.
+
+const categoryLabelKey: Record<SiteCategory, string> = {
+  diploma: "categoryDiploma",
+  short: "categoryShort",
+  elearning: "categoryElearning",
+  leadership: "categoryLeadership",
+  engineering: "categoryEngineering",
 };
 
-export function FeaturedPrograms() {
+const deliveryLabelKey = { onsite: "modeOnsite", online: "modeOnline", blended: "modeBlended" } as const;
+const levelLabelKey = { basic: "levelBasic", intermediate: "levelIntermediate", advanced: "levelAdvanced" } as const;
+
+export function FeaturedPrograms({ catalogue }: { catalogue: Catalogue | null }) {
   const t = useTranslations("home");
   const tProg = useTranslations("programs");
   const tSec = useTranslations("sections");
   const locale = useLanguageStore((s) => s.locale);
-  const featured = programs.slice(0, 4);
+
+  const featured = catalogue ? featuredCards(catalogue, locale) : [];
 
   return (
     <section className="relative border-y border-[#c4854a]/15 py-20">
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{ background: "rgba(12,44,89,0.5)" }}
-        aria-hidden
-      />
+      <div className="pointer-events-none absolute inset-0" style={{ background: "rgba(12,44,89,0.5)" }} aria-hidden />
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <FadeIn className="mb-12">
@@ -42,9 +48,7 @@ export function FeaturedPrograms() {
               <h2 className="font-heading mt-4 text-3xl font-bold text-white sm:text-4xl lg:text-5xl">
                 {t("programsTitle")}
               </h2>
-              <p className="mt-3 max-w-xl text-sm text-slate-400">
-                {t("programsSubtitle")}
-              </p>
+              <p className="mt-3 max-w-xl text-sm text-slate-400">{t("programsSubtitle")}</p>
               <GoldDivider className="mt-5 max-w-xs" />
             </div>
             <Link
@@ -60,70 +64,28 @@ export function FeaturedPrograms() {
           </div>
         </FadeIn>
 
-        <StaggerContainer className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
-          {featured.map((p) => {
-            const localData = p[locale];
-            const accentColor = categoryColors[p.category] ?? "#c4854a";
-            return (
-              <StaggerItem key={p.id}>
-                <article className="glass-card group flex h-full flex-col overflow-hidden">
-                  {/* Image */}
-                  <div className="relative aspect-[4/3] overflow-hidden">
-                    <Image
-                      src={p.image}
-                      alt={localData.title}
-                      fill
-                      className="object-cover transition duration-700 group-hover:scale-110"
-                      sizes="(max-width: 640px) 100vw, 25vw"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0c2c59] via-[#0c2c59]/30 to-transparent" />
-                    {/* Category badge */}
-                    <span
-                      className="absolute start-3 top-3 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider backdrop-blur-sm"
-                      style={{ borderColor: `${accentColor}60`, color: accentColor, background: "rgba(12,44,89,0.85)" }}
-                    >
-                      {tProg(`category${p.category.charAt(0).toUpperCase() + p.category.slice(1)}` as "categoryManagement")}
-                    </span>
-                  </div>
-
-                  {/* Body */}
-                  <div className="flex flex-1 flex-col gap-3 p-5">
-                    <h3 className="font-heading text-base font-bold leading-snug text-white group-hover:text-[#ebd190]">
-                      {localData.title}
-                    </h3>
-                    <p className="line-clamp-2 text-xs leading-relaxed text-slate-400">
-                      {localData.description}
-                    </p>
-
-                    {/* Meta row */}
-                    <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-white/10 pt-3 text-[11px] text-slate-400">
-                      <span className="flex items-center gap-1">
-                        <Clock className="size-3 text-[#c4854a]" aria-hidden />
-                        {p.duration} {t("weeksSuffix")}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        {p.mode === "online" ? (
-                          <Monitor className="size-3 text-[#c4854a]" aria-hidden />
-                        ) : (
-                          <MapPin className="size-3 text-[#c4854a]" aria-hidden />
-                        )}
-                        {p.mode === "online" ? tProg("modeOnline") : tProg("modeOnsite")}
-                      </span>
-                    </div>
-
-                    <Link
-                      href="/programs"
-                      className="mt-1 flex items-center gap-1 text-sm font-semibold text-[#ebd190] hover:underline"
-                    >
-                      {tProg("learnMore")}
-                      <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden />
-                    </Link>
-                  </div>
-                </article>
+        {featured.length === 0 ? (
+          <p className="rounded-2xl border border-white/10 bg-white/[0.04] p-8 text-center text-sm text-slate-400">
+            {catalogue ? tProg("empty") : tProg("unavailableBody")}
+          </p>
+        ) : (
+          <StaggerContainer className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+            {featured.map((card) => (
+              <StaggerItem key={card.code}>
+                <FeaturedCard
+                  card={card}
+                  labels={{
+                    category: tProg(categoryLabelKey[card.category]),
+                    delivery: tProg(deliveryLabelKey[card.delivery]),
+                    level: card.level ? tProg(levelLabelKey[card.level]) : null,
+                    hours: card.hours === null ? null : tProg("hoursCount", { hours: card.hours }),
+                    link: tProg("learnMore"),
+                  }}
+                />
               </StaggerItem>
-            );
-          })}
-        </StaggerContainer>
+            ))}
+          </StaggerContainer>
+        )}
       </div>
     </section>
   );

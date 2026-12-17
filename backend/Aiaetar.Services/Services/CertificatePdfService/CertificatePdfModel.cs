@@ -2,6 +2,7 @@ namespace Aiaetar.Services.Services.CertificatePdfService;
 
 // Everything printed on a certificate, already resolved: the builder only lays it out.
 public sealed record CertificatePdfModel(
+    string TemplateCode,
     string TemplateNameAr,
     string TemplateName,
     string? Intro,
@@ -16,5 +17,6 @@ public sealed record CertificatePdfModel(
     DateTime? ExpiresAt,
     int Version,
     string VerifyUrl,
+    string InstituteNameAr,
     string SignatoryTitle,
     string SignatoryName);

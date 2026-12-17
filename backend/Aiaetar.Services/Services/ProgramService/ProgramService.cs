@@ -191,6 +191,10 @@ public class ProgramService(
             Hours = program.Hours,
             ValidityMonths = program.ValidityMonths,
             Fee = program.Fee,
+            SiteCategory = program.SiteCategoryForSite().ToString(),
+            Delivery = (program.Delivery ?? ProgramDelivery.Onsite).ToString(),
+            Level = program.Level?.ToString(),
+            ImagePath = program.ImagePath,
             Modules = program.Modules.OrderBy(m => m.Order).Select(m => new PublicModuleDto
             {
                 Title = LocalizedText.Pick(m.Title, m.TitleAr),
@@ -226,6 +230,10 @@ public class ProgramService(
         program.Hours = dto.Hours;
         program.ValidityMonths = dto.ValidityMonths;
         program.Fee = dto.Fee;
+        program.Delivery = dto.Delivery is null ? null : Enum.Parse<ProgramDelivery>(dto.Delivery, true);
+        program.Level = dto.Level is null ? null : Enum.Parse<ProgramLevel>(dto.Level, true);
+        program.SiteCategory = dto.SiteCategory is null ? null : Enum.Parse<ProgramSiteCategory>(dto.SiteCategory, true);
+        program.ImagePath = dto.ImagePath?.Trim();
         program.UpdatedAt = Now;
     }
 

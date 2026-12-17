@@ -14,6 +14,7 @@ using Aiaetar.Data.Auditing;
 using Aiaetar.Data.Contexts;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Services.BulkIssueService;
+using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.Services.Settings;
 using Aiaetar.WebAPI.Extensions;
 using Aiaetar.WebAPI.Helpers;
@@ -63,14 +64,21 @@ builder.Services.AddCors(options => options.AddPolicy(CorsSettings.PolicyName, p
 
 // Behind Coolify's reverse proxy the client IP arrives in X-Forwarded-For; rate limiting depends on it.
 // Only private networks (the proxy's docker network) are trusted to set it.
+var trustedProxies = builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [];
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
     options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
-    foreach (var network in builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [])
+    foreach (var network in trustedProxies)
         options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+
+    // One hop is trusted: Coolify's proxy. Anything a client puts in X-Forwarded-For before it is ignored, because
+    // the address taken is the one the proxy appended. The site's own server-to-server calls are handled by
+    // ClientAddress, which trusts a header only from inside these networks.
+    options.ForwardLimit = 1;
 });
+ClientAddress.Initialize(trustedProxies);
 
 builder.Services.AddFieldEncryption(builder.Configuration);
 var connectionString = ConnectionStringResolver.Resolve(builder.Configuration);
@@ -81,9 +89,23 @@ builder.Services.AddScoped<IAuditContext, HttpAuditContext>();
 builder.Services.AddDbContext<AiaetarDbContext>(options => options.UseNpgsql(connectionString));
 
 builder.Services.AddCaching(builder.Configuration, out var redis);
-builder.Services.AddDataProtection()
-    .SetApplicationName("Aiaetar")
-    .PersistKeysToStackExchangeRedis(redis, "aiaetar-dataprotection-keys");
+if (redis is null)
+{
+    // No Redis (end-to-end stack, CI): keys live beside the storage root instead of in the cache.
+    builder.Services.AddDataProtection()
+        .SetApplicationName("Aiaetar")
+        .PersistKeysToFileSystem(new DirectoryInfo(
+            builder.Configuration["DataProtection:KeyPath"]
+            ?? Path.Combine(builder.Configuration["Storage:RootPath"] ?? "storage", "data-protection-keys")));
+}
+else
+{
+    // Permission sets are cached per user in Redis; a deploy can change the role templates, so they are cleared on boot.
+    builder.Services.AddHostedService<PermissionCachePurger>();
+    builder.Services.AddDataProtection()
+        .SetApplicationName("Aiaetar")
+        .PersistKeysToStackExchangeRedis(redis, "aiaetar-dataprotection-keys");
+}
 
 // Where links in QR codes and emails point; checked at startup (a broken URL would go out in every certificate).
 builder.Services.AddOptions<UrlSettings>().Bind(builder.Configuration.GetSection(UrlSettings.SectionName))
@@ -92,6 +114,7 @@ builder.Services.AddOptions<UrlSettings>().Bind(builder.Configuration.GetSection
 builder.Services.AddApplicationServices();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<IBulkIssueProgress, BulkIssueHubProgress>();
+builder.Services.AddSingleton<IInAppNotificationPusher, NotificationsHubPusher>();
 builder.Services.AddFilesAndPdf(builder.Configuration, builder.Environment);
 builder.Services.AddVerification(builder.Configuration);
 builder.Services.AddNotifications(builder.Configuration);
@@ -104,6 +127,13 @@ builder.Services.AddHealthChecks().AddCheck<ReadinessHealthCheck>("ready");
 
 if (builder.Environment.IsDevelopment())
     builder.Services.AddHttpLogging(_ => { });
+
+builder.Services.AddHsts(options =>
+{
+    options.MaxAge = TimeSpan.FromDays(365);
+    options.IncludeSubDomains = true;
+});
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 
 var app = builder.Build();
 
@@ -138,12 +168,23 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<BulkIssueHub>(BulkIssueHub.Path);
+app.MapHub<NotificationsHub>(NotificationsHub.Path);
 
 // Probes for Coolify/Docker, public on purpose: they answer only "Healthy" or "Unhealthy".
 // live: the process is up. ready: the database, Redis and file storage answer too.
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous().DisableRateLimiting();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous().DisableRateLimiting();
 app.MapHealthChecks("/health/ready").AllowAnonymous().DisableRateLimiting();
+
+// A production instance on the Pickup provider writes .eml files to disk instead of sending them: the outbox looks
+// healthy and nobody receives the email. That is how a security alert failed, so say it at startup.
+if (app.Environment.IsProduction()
+    && !string.Equals(app.Configuration[$"{EmailSettings.SectionName}:{nameof(EmailSettings.Provider)}"], "Smtp", StringComparison.OrdinalIgnoreCase))
+{
+    app.Logger.LogWarning(
+        "Email provider is not Smtp in Production: messages are written as .eml files under {PickupDirectory} and are never delivered. Set Email__Provider=Smtp.",
+        app.Configuration[$"{EmailSettings.SectionName}:{nameof(EmailSettings.PickupDirectory)}"]);
+}
 
 await app.RunAsync();
 

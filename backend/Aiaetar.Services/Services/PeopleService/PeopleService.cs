@@ -153,7 +153,11 @@ public class PeopleService(
         person.FullNameAr = string.IsNullOrWhiteSpace(dto.FullNameAr) ? null : dto.FullNameAr.Trim();
         person.IdDocumentType = type;
         person.IdNumber = idNumber;
-        person.IdNumberHash = encryptor.Hash(PersonalDataRules.IdHashInput(type, idNumber));
+        // The hash is what the unique index and the duplicate check are built on, so a person with no ID document gets
+        // a random one instead: two recipients without IDs must not collide with each other.
+        person.IdNumberHash = string.IsNullOrWhiteSpace(idNumber)
+            ? encryptor.Hash($"none:{Guid.NewGuid():N}")
+            : encryptor.Hash(PersonalDataRules.IdHashInput(type, idNumber));
         person.Nationality = dto.Nationality.ToUpperInvariant();
 
         // A national ID carries the birth date and gender; it wins over anything typed.

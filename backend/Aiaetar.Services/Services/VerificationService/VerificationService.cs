@@ -24,8 +24,10 @@ using Aiaetar.Services.Services.CertificateService;
 using Aiaetar.Services.Services.FileService;
 using Aiaetar.Services.Services.FileService.Dtos;
 using Aiaetar.Services.Services.NotificationService;
+using Aiaetar.Services.Services.SettingsService;
 using Aiaetar.Services.Services.PeopleService.Rules;
 using Aiaetar.Services.Services.VerificationService.Dtos;
+using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.Services.Settings;
 
 namespace Aiaetar.Services.Services.VerificationService;
@@ -36,10 +38,12 @@ public class VerificationService(
     IFieldEncryptor encryptor,
     ITurnstileVerifier turnstile,
     INotificationService notifications,
+    IInAppNotificationService inApp,
     LinkTokens linkTokens,
     IDistributedCache cache,
     IOptions<VerificationSettings> settings,
     IOptions<UrlSettings> urls,
+    ISystemSettingsService systemSettings,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<VerificationService> logger) : IVerificationService
@@ -60,7 +64,7 @@ public class VerificationService(
         var result = snapshot is null ? VerificationResult.NotFound : StatusOf(snapshot);
 
         await RecordAsync(VerificationMethod.Code, result, snapshot?.CertificateId, Truncate(code), nameMismatch: false, context);
-        return ServiceResult<VerificationResultDto>.Ok(ToResult(result, snapshot));
+        return ServiceResult<VerificationResultDto>.Ok(ToResult(result, snapshot, await systemSettings.GetEffectiveAsync()));
     }
 
     public async Task<ServiceResult<VerificationSearchResultDto>> SearchAsync(VerificationSearchDto dto, VerificationContext context)
@@ -93,7 +97,7 @@ public class VerificationService(
             result = VerificationResult.OlderVersion;
 
         await RecordAsync(VerificationMethod.Pdf, result, snapshot?.CertificateId, query: null, nameMismatch: false, context);
-        return ServiceResult<VerificationResultDto>.Ok(ToResult(result, snapshot));
+        return ServiceResult<VerificationResultDto>.Ok(ToResult(result, snapshot, await systemSettings.GetEffectiveAsync()));
     }
 
     public Task<ServiceResult<FileDownload>> GetPdfAsync(string code) => DownloadAsync(code, s => s.PdfFileId, "pdf");
@@ -136,12 +140,13 @@ public class VerificationService(
         }
 
         var certificates = await unitOfWork.Repository<Certificate, Guid>().ListAllWithSpecAsync(CertificateWithSpecs.AllIssuedForPerson(personId));
+        var system = await systemSettings.GetEffectiveAsync();
         return ServiceResult<VerificationSearchResultDto>.Ok(new VerificationSearchResultDto
         {
             Results = certificates.OrderByDescending(c => c.IssuedAt).Select(c =>
             {
                 var snapshot = ToSnapshot(c);
-                return ToResult(StatusOf(snapshot), snapshot);
+                return ToResult(StatusOf(snapshot), snapshot, system);
             }).ToList(),
         });
     }
@@ -172,7 +177,9 @@ public class VerificationService(
             UpdatedAt = now,
         };
         await unitOfWork.Repository<VerificationReport, Guid>().AddAsync(report);
+        await inApp.QueueAsync(InAppNotificationEvents.VerificationReportReceived(report));
         await unitOfWork.SaveChangesAsync();
+        await inApp.PublishAsync();
 
         // The CEO's and quality manager's dashboards list it (scope). No email: the scope doesn't ask for one.
         logger.LogInformation("Verification report {ReportId} received (file attached: {HasFile})", report.Id, fileId is not null);
@@ -266,7 +273,7 @@ public class VerificationService(
         await RecordAsync(VerificationMethod.Serial, result, certificate?.Id, Truncate(serial), nameMismatch, context);
         return ServiceResult<VerificationSearchResultDto>.Ok(new VerificationSearchResultDto
         {
-            Results = result == VerificationResult.NotFound ? [] : [ToResult(result, snapshot)],
+            Results = result == VerificationResult.NotFound ? [] : [ToResult(result, snapshot, await systemSettings.GetEffectiveAsync())],
         });
     }
 
@@ -282,7 +289,8 @@ public class VerificationService(
             : await unitOfWork.Repository<Certificate, Guid>().ListAllWithSpecAsync(CertificateWithSpecs.ValidForPerson(person.Id, Now));
 
         // Scope: only currently valid certificates, and the ID number never appears in the answer or the log.
-        var results = certificates.Select(c => ToResult(VerificationResult.Valid, ToSnapshot(c))).ToList();
+        var system = await systemSettings.GetEffectiveAsync();
+        var results = certificates.Select(c => ToResult(VerificationResult.Valid, ToSnapshot(c), system)).ToList();
         await RecordAsync(VerificationMethod.IdNumber, results.Count == 0 ? VerificationResult.NotFound : VerificationResult.Valid,
             results.Count == 1 ? certificates[0].Id : null, query: null, nameMismatch, context);
         return ServiceResult<VerificationSearchResultDto>.Ok(new VerificationSearchResultDto { Results = results });
@@ -300,7 +308,7 @@ public class VerificationService(
         var download = await fileService.OpenTrustedAsync(fileId);
         return download is null
             ? ServiceResult<FileDownload>.NotFound(localizer["Verification.FileUnavailable"], "Verification.FileUnavailable")
-            : ServiceResult<FileDownload>.Ok(download with { FileName = $"{snapshot.Serial}.{extension}" });
+            : ServiceResult<FileDownload>.Ok(download with { FileName = $"AIAETAR-{snapshot.Serial}.{extension}" });
     }
 
     // Cached per code; the certificate service and the PDF job clear the entry whenever what it shows changes.
@@ -350,12 +358,12 @@ public class VerificationService(
     };
 
     // The scope's table: what each status shows and hides.
-    private VerificationResultDto ToResult(VerificationResult result, VerificationSnapshot? s)
+    private VerificationResultDto ToResult(VerificationResult result, VerificationSnapshot? s, EffectiveSettings system)
     {
         if (s is null || result == VerificationResult.NotFound)
             return new VerificationResultDto { Status = nameof(VerificationResult.NotFound) };
 
-        var verifyUrl = urls.Value.SiteLink($"verify/{s.VerifyCode}");
+        var verifyUrl = system.VerifyUrl(s.VerifyCode);
         var certificate = new VerifiedCertificateDto
         {
             VerifyCode = s.VerifyCode,
@@ -372,8 +380,8 @@ public class VerificationService(
             case VerificationResult.Valid or VerificationResult.Expired:
                 certificate.IssuedAt = s.IssuedAt;
                 certificate.ExpiresAt = s.ExpiresAt;
-                certificate.PdfUrl = s.PdfFileId is null ? null : $"{ApiBase}/{s.VerifyCode}/pdf";
-                certificate.PreviewUrl = s.PreviewFileId is null ? null : $"{ApiBase}/{s.VerifyCode}/preview";
+                certificate.PdfUrl = s.PdfFileId is null ? null : $"{urls.Value.Api.TrimEnd('/')}{ApiBase}/{s.VerifyCode}/pdf";
+                certificate.PreviewUrl = s.PreviewFileId is null ? null : $"{urls.Value.Api.TrimEnd('/')}{ApiBase}/{s.VerifyCode}/preview";
                 if (result == VerificationResult.Valid)
                     certificate.LinkedInUrl = LinkedInUrl(s, verifyUrl);
                 break;

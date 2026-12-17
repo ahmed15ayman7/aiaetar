@@ -17,7 +17,16 @@ public static class ProgramMappings
         Hours = p.Hours,
         ValidityMonths = p.ValidityMonths,
         Fee = p.Fee,
+        Delivery = p.Delivery?.ToString(),
+        Level = p.Level?.ToString(),
+        SiteCategory = p.SiteCategoryForSite().ToString(),
+        ImagePath = p.ImagePath,
     };
+
+    // The site's bucket: what was set by hand, or the catalogue category's default. One place, so a program is never
+    // unplaceable on the site and the fallback is not repeated at each call site.
+    public static ProgramSiteCategory SiteCategoryForSite(this TrainingProgram p) =>
+        p.SiteCategory ?? ProgramSiteCategories.For(p.Category);
 
     public static ProgramDetailsDto ToDetailsDto(this TrainingProgram p) => new()
     {
@@ -33,6 +42,10 @@ public static class ProgramMappings
         Hours = p.Hours,
         ValidityMonths = p.ValidityMonths,
         Fee = p.Fee,
+        Delivery = p.Delivery?.ToString(),
+        Level = p.Level?.ToString(),
+        SiteCategory = p.SiteCategoryForSite().ToString(),
+        ImagePath = p.ImagePath,
         Modules = p.Modules.OrderBy(m => m.Order).Select(m => new ProgramModuleDetailsDto
         {
             Order = m.Order,

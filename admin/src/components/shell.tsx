@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, ChevronDown, LayoutDashboard, LogOut, Menu, Search, Settings } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, Menu, Search, Settings } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -14,25 +14,24 @@ import { ThemeSwitch } from "./theme-switch";
 import type { Theme } from "@/lib/theme";
 
 type User = { name: string; email: string; role: string };
-export type Waiting = { label: string; count: number; href: string };
 
 // The prototype's dashboard shell (docs/design/prototype app.js "Shell", "Header"; ds "Sidebar"), class for class.
 // The UI hides what a role can't use; the backend is what enforces it (admin/CLAUDE.md).
-export function Shell({ permissions, user, theme, waiting, children }: { permissions: string[]; user: User; theme: Theme; waiting: Waiting[]; children: ReactNode }) {
+// `bell` is the server-rendered notifications menu (its feed is pushed live); `counts` feed the sidebar badges.
+export function Shell({ permissions, user, theme, bell, demo, counts = {}, children }: { permissions: string[]; user: User; theme: Theme; bell: ReactNode; demo?: ReactNode; counts?: Partial<Record<"approvals", number>>; children: ReactNode }) {
   const t = useTranslations("nav");
   const app = useTranslations("app");
   const auth = useTranslations("auth");
   const search = useTranslations("search");
   const pathname = usePathname();
   const [menu, setMenu] = useState(false);
-  const [pop, setPop] = useState<"user" | "notes" | null>(null);
+  const [pop, setPop] = useState<"user" | null>(null);
   const [finding, setFinding] = useState(false);
   const actions = useRef<HTMLDivElement>(null);
 
   const items = [{ id: "home", href: "/", icon: LayoutDashboard }, ...visibleSections(permissions)];
   const active = [...items].reverse().find((i) => (i.href === "/" ? pathname === "/" : pathname.startsWith(i.href)));
   const initial = user.name.trim().charAt(0) || "?";
-  const unread = waiting.reduce((a, w) => a + w.count, 0);
 
   useEffect(() => {
     const out = (e: MouseEvent) => { if (!actions.current?.contains(e.target as Node)) setPop(null); };
@@ -58,12 +57,17 @@ export function Shell({ permissions, user, theme, waiting, children }: { permiss
             <span className="ai-side-tag">{app("tag")}</span>
           </div>
           <nav aria-label={t("sections")} onClick={() => setMenu(false)}>
-            {items.map(({ id, href, icon: Icon }) => (
-              <Link key={id} href={href} className="ai-side-item" aria-current={active?.id === id ? "page" : undefined}>
-                <Icon className="ai-icon" aria-hidden />
-                {t(id)}
-              </Link>
-            ))}
+            {items.map((item) => {
+              const Icon = item.icon;
+              const n = "count" in item && item.count ? counts[item.count] : undefined;
+              return (
+                <Link key={item.id} href={item.href} className="ai-side-item" aria-current={active?.id === item.id ? "page" : undefined}>
+                  <Icon className="ai-icon" aria-hidden />
+                  {t(item.id)}
+                  {n ? <span className="ai-badge ai-badge-pending ai-mono" style={{ marginInlineStart: "auto" }}>{n}</span> : null}
+                </Link>
+              );
+            })}
           </nav>
           <div className="ai-side-user">
             <span className="ai-avatar" aria-hidden>{initial}</span>
@@ -93,34 +97,14 @@ export function Shell({ permissions, user, theme, waiting, children }: { permiss
             </button>
             <LanguageSwitch />
             <ThemeSwitch theme={theme} />
-            <button type="button" className="hbtn" aria-label={unread ? `${t("notifications")} (${unread})` : t("notifications")} title={t("notifications")}
-              aria-expanded={pop === "notes"} onClick={() => setPop(pop === "notes" ? null : "notes")}>
-              <Bell className="ai-icon" aria-hidden />
-              {unread ? <span className="hbadge ai-mono" aria-hidden>{unread}</span> : null}
-            </button>
+            {demo}
+            {bell}
             <span className="hdr-sep" aria-hidden />
             <button type="button" className="user-chip" aria-expanded={pop === "user"} aria-haspopup="menu" aria-label={t("account")} onClick={() => setPop(pop === "user" ? null : "user")}>
               <span className="av">{initial}</span>
               <span className="uc-t"><b>{user.name}</b><small>{user.role}</small></span>
               <ChevronDown className="ai-icon" aria-hidden />
             </button>
-            {pop === "notes" ? (
-              <div className="pop">
-                <section className="ai-notes" aria-label={t("notifications")}>
-                  <div className="ai-notes-head">
-                    <span className="ai-row"><Bell className="ai-icon" aria-hidden />{t("notifications")}</span>
-                    {unread ? <span className="ai-badge ai-badge-pending">{t("waitingCount", { count: unread })}</span> : null}
-                  </div>
-                  {waiting.filter((w) => w.count).map((w) => (
-                    <Link key={w.href} href={w.href} className="ai-note ai-note-unread ai-note-btn" onClick={() => setPop(null)}>
-                      <span className="ai-note-dot" aria-hidden />
-                      <div><b>{w.label}</b><p>{t("waitingCount", { count: w.count })}</p></div>
-                    </Link>
-                  ))}
-                  {unread ? null : <div className="ai-note"><span className="ai-note-dot" aria-hidden /><div><p>{t("nothingWaiting")}</p></div></div>}
-                </section>
-              </div>
-            ) : null}
             {pop === "user" ? (
               <div className="pop menu" role="menu">
                 <div className="menu-h">

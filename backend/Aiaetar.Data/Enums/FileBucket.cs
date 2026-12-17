@@ -17,4 +17,7 @@ public enum FileBucket
 
     // Excel files uploaded for bulk certificate issue.
     Imports,
+
+    // The institute's own guides, policies, forms and reports, as the library shows them.
+    Library,
 }

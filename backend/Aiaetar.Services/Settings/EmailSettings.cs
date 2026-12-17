@@ -25,6 +25,7 @@ public class EmailSettings
 
     public string FromName { get; set; } = "AIAETAR";
 
+
     // Replies go to the institute's contact address, not to no-reply.
     public string? ReplyTo { get; set; }
 

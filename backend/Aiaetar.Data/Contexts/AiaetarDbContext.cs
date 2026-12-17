@@ -50,9 +50,15 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
     public DbSet<VerificationReport> VerificationReports => Set<VerificationReport>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
+    public DbSet<InAppNotification> InAppNotifications => Set<InAppNotification>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+    public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
+    public DbSet<Expense> Expenses => Set<Expense>();
+    public DbSet<ExpenseSerialCounter> ExpenseSerialCounters => Set<ExpenseSerialCounter>();
+    public DbSet<LibraryItem> LibraryItems => Set<LibraryItem>();
     public DbSet<BulkIssueJob> BulkIssueJobs => Set<BulkIssueJob>();
     public DbSet<BulkIssueRow> BulkIssueRows => Set<BulkIssueRow>();
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
 
     // Every SaveChanges records what it changed, whoever built the options (the API, the tests, dotnet ef).
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>

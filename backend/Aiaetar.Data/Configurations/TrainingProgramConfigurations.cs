@@ -17,6 +17,10 @@ public class TrainingProgramConfigurations : IEntityTypeConfiguration<TrainingPr
         builder.Property(x => x.DescriptionAr).HasMaxLength(4000);
         builder.Property(x => x.Category).HasConversion<string>().HasMaxLength(16);
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+        builder.Property(x => x.ImagePath).HasMaxLength(400);
+        builder.Property(x => x.Delivery).HasConversion<string>().HasMaxLength(16);
+        builder.Property(x => x.Level).HasConversion<string>().HasMaxLength(16);
+        builder.Property(x => x.SiteCategory).HasConversion<string>().HasMaxLength(16);
 
         builder.HasIndex(x => x.Code).IsUnique();
         builder.HasIndex(x => new { x.Status, x.Category });

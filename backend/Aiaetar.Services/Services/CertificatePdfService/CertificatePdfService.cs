@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Localization;
@@ -14,6 +15,7 @@ using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.CertificateService;
 using Aiaetar.Services.Services.FileService;
+using Aiaetar.Services.Services.SettingsService;
 using Aiaetar.Services.Services.FileService.Dtos;
 using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.VerificationService;
@@ -30,10 +32,18 @@ public class CertificatePdfService(
     INotificationService notifications,
     IOptions<PdfSettings> settings,
     IOptions<UrlSettings> urls,
+    ISystemSettingsService systemSettings,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<CertificatePdfService> logger) : ICertificatePdfService
 {
+    // The QR the PDF draws is 27.66mm square (49 modules: 37 of code and six of quiet zone each side); the standalone
+    // PNG is the same drawing at 800px, which is 16.3 pixels per module - enough for print, and a size the decoder
+    // actually reads (see CertificateQrSvgTests: the drawing decodes at some raster sizes and not others, so the file
+    // ships at a size that is checked).
+    private const double QrPrintMillimetres = 27.66;
+    private const int QrPngPixels = 800;
+
     // After this many failed attempts a version stays Failed until someone retries it.
     public const int MaxAttempts = 5;
 
@@ -80,6 +90,33 @@ public class CertificatePdfService(
             : ServiceResult<FileDownload>.Ok(download with { FileName = $"{certificate.Serial}-v{target.Number}.pdf" });
     }
 
+    public async Task<ServiceResult<FileDownload>> GetQrAsync(Guid certificateId, string format, CancellationToken cancellationToken = default)
+    {
+        var certificate = await unitOfWork.Repository<Certificate, Guid>().GetByIdWithSpecAsync(new CertificateWithSpecs(certificateId));
+        if (certificate is null)
+            return ServiceResult<FileDownload>.NotFound(localizer["Certificates.NotFound", certificateId], "Certificates.NotFound");
+
+        // A draft has no code yet, so it has no QR: the code is minted at approval, and the QR carries it.
+        if (certificate.VerifyCode is not { } code || certificate.Serial is not { } serial)
+            return ServiceResult<FileDownload>.Conflict(localizer["Certificates.QrNotIssued"], "Certificates.QrNotIssued");
+
+        var verifyUrl = (await systemSettings.GetEffectiveAsync()).VerifyUrl(code);
+        var svg = CertificateQrSvg.Build(verifyUrl, CertificateAssets.Seal.Value, sizeMm: QrPrintMillimetres);
+        var stem = $"{serial}-qr";
+
+        if (string.Equals(format, "png", StringComparison.OrdinalIgnoreCase))
+        {
+            var html = "<!doctype html><html><head><meta charset=\"utf-8\"><style>html,body{margin:0;padding:0;background:#fff}"
+                + $"svg{{display:block;width:{QrPngPixels}px;height:{QrPngPixels}px}}</style></head><body>"
+                + svg + "</body></html>";
+            var png = await renderer.RenderSquareAsync(html, QrPngPixels, cancellationToken);
+            return ServiceResult<FileDownload>.Ok(new FileDownload(new MemoryStream(png), "image/png", $"{stem}.png"));
+        }
+
+        var bytes = Encoding.UTF8.GetBytes(svg);
+        return ServiceResult<FileDownload>.Ok(new FileDownload(new MemoryStream(bytes), "image/svg+xml", $"{stem}.svg"));
+    }
+
     public async Task<ServiceResult> RetryAsync(Guid callerId, Guid certificateId, int? version)
     {
         var certificate = await unitOfWork.Repository<Certificate, Guid>().GetByIdWithSpecAsync(new CertificateWithSpecs(certificateId));
@@ -112,9 +149,9 @@ public class CertificatePdfService(
         var certificate = version.Certificate;
         try
         {
-            var model = BuildModel(certificate, version);
-            var pdf = await signer.SignAsync(await renderer.RenderAsync(CertificateHtmlBuilder.Build(model), cancellationToken));
-            var png = await renderer.RenderPreviewAsync(CertificateHtmlBuilder.Build(model, preview: true), cancellationToken);
+            var model = BuildModel(certificate, version, await systemSettings.GetEffectiveAsync());
+            var pdf = await signer.SignAsync(await renderer.RenderAsync(CertificateHtml.For(model), cancellationToken));
+            var png = await renderer.RenderPreviewAsync(CertificateHtml.For(model, preview: true), cancellationToken);
 
             var stem = $"{certificate.Serial}/v{version.Number}-{Guid.CreateVersion7():N}";
             var name = $"{certificate.Serial}-v{version.Number}";
@@ -167,7 +204,7 @@ public class CertificatePdfService(
         await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
-    private CertificatePdfModel BuildModel(Certificate certificate, CertificateVersion version)
+    private CertificatePdfModel BuildModel(Certificate certificate, CertificateVersion version, EffectiveSettings system)
     {
         var template = certificate.Template!;
         var values = new Dictionary<string, string>();
@@ -185,6 +222,7 @@ public class CertificatePdfService(
         var pdf = settings.Value;
         var hasArabicName = !string.IsNullOrWhiteSpace(version.HolderNameAr);
         return new CertificatePdfModel(
+            TemplateCode: template.TypeCode,
             TemplateNameAr: template.NameAr ?? template.Name,
             TemplateName: template.Name,
             Intro: template.Intro,
@@ -198,7 +236,8 @@ public class CertificatePdfService(
             IssuedAt: certificate.IssuedAt ?? version.DecidedAt ?? Now,
             ExpiresAt: certificate.ExpiresAt,
             Version: version.Number,
-            VerifyUrl: urls.Value.SiteLink($"verify/{certificate.VerifyCode}"),
+            VerifyUrl: system.VerifyUrl(certificate.VerifyCode!),
+            InstituteNameAr: system.InstituteNameAr,
             SignatoryTitle: pdf.SignatoryTitle,
             SignatoryName: pdf.SignatoryName);
     }

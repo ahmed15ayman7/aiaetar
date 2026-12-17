@@ -10,6 +10,9 @@
   <data name="Auth.Unauthorized" xml:space="preserve"><value>يجب تسجيل الدخول أولاً.</value></data>
   <data name="Auth.Forbidden" xml:space="preserve"><value>ليس لديك صلاحية لتنفيذ هذا الإجراء.</value></data>
   <data name="RateLimit.Exceeded" xml:space="preserve"><value>طلبات كثيرة جداً. انتظر قليلاً ثم حاول مرة أخرى.</value></data>
+  <data name="Contact.Sent" xml:space="preserve"><value>شكراً لك، رسالتك وصلت للمعهد وهيرد عليك حد من الفريق.</value></data>
+  <data name="Contact.NotFound" xml:space="preserve"><value>الرسالة دي مش موجودة.</value></data>
+  <data name="Contact.Handled" xml:space="preserve"><value>اتعلم عليها إنها اتعالجت.</value></data>
   <data name="Validation.Required" xml:space="preserve"><value>هذا الحقل مطلوب.</value></data>
   <data name="Validation.InvalidEmail" xml:space="preserve"><value>أدخل بريداً إلكترونياً صحيحاً.</value></data>
   <data name="Validation.MaxLength" xml:space="preserve"><value>يجب ألا يزيد عن {0} حرفاً.</value></data>
@@ -70,6 +73,10 @@
   <data name="Validation.ProgramCode" xml:space="preserve"><value>استخدم من 3 إلى 32 حرفاً ورقماً وشرطة، مثل PRG-DIP-001.</value></data>
   <data name="Validation.UnknownValue" xml:space="preserve"><value>قيمة غير معروفة.</value></data>
   <data name="Validation.Range" xml:space="preserve"><value>يجب أن تكون القيمة بين {0} و{1}.</value></data>
+  <data name="Validation.EmailSubjectRequired" xml:space="preserve"><value>اكتب عنوان الإيميل؛ القالب من غير عنوان مينفعش يتبعت.</value></data>
+  <data name="Validation.EmailBodyRequired" xml:space="preserve"><value>اكتب نص الإيميل؛ القالب من غير نص بيبعت رسالة فاضية.</value></data>
+  <data name="Validation.ArticleBodyRequired" xml:space="preserve"><value>اكتب نص المقال قبل الحفظ؛ الصفحة العامة بتعرضه كمقال.</value></data>
+  <data name="Validation.ArticleBodyTooLong" xml:space="preserve"><value>نص المقال طويل أوي؛ خليه أقل من 200,000 حرف.</value></data>
   <data name="Validation.EndBeforeStart" xml:space="preserve"><value>تاريخ النهاية لا يمكن أن يسبق تاريخ البداية.</value></data>
   <data name="Validation.FacilityRequired" xml:space="preserve"><value>دفعة المنشأة تحتاج اسم المنشأة.</value></data>
   <data name="Validation.DiscountReasonRequired" xml:space="preserve"><value>اكتب سبب الخصم.</value></data>
@@ -514,4 +521,15 @@
   <data name="Magazine.Unsubscribed" xml:space="preserve">
     <value>تم إلغاء الاشتراك. مش هيوصلك أعداد تانية.</value>
   </data>
+  <data name="Expenses.Created" xml:space="preserve"><value>تم تسجيل المصروف {0}.</value></data>
+  <data name="Expenses.Paid" xml:space="preserve"><value>تم تسجيل سداد المصروف {0}.</value></data>
+  <data name="Expenses.NotFound" xml:space="preserve"><value>المصروف غير موجود.</value></data>
+  <data name="Expenses.AlreadyPaid" xml:space="preserve"><value>المصروف ده مسجل مسدد بالفعل.</value></data>
+  <data name="Library.Added" xml:space="preserve"><value>تمت إضافة {0} للمكتبة.</value></data>
+  <data name="Library.NotFound" xml:space="preserve"><value>المستند غير موجود في المكتبة.</value></data>
+  <data name="Validation.InvalidUrl" xml:space="preserve"><value>أدخل رابطًا كاملًا يبدأ بـ https ويشمل النطاق.</value></data>
+  <data name="Validation.SessionMinutes" xml:space="preserve"><value>مدة الجلسة يجب أن تكون بين {0} و{1} دقيقة.</value></data>
+  <data name="Settings.Updated" xml:space="preserve"><value>تم حفظ الإعدادات.</value></data>
+  <data name="Notifications.InAppNotFound" xml:space="preserve"><value>الإشعار ده مش موجود.</value></data>
+  <data name="Certificates.QrNotIssued" xml:space="preserve"><value>لا يوجد رمز QR لهذه الشهادة بعد: يُولَّد رمز التحقق عند اعتمادها.</value></data>
 </root>

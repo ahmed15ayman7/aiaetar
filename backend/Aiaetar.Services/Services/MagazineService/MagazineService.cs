@@ -13,6 +13,8 @@ using Aiaetar.Repository.Specifications.MagazineSpecifications;
 using Aiaetar.Repository.Specifications.Paginated;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
+using Aiaetar.Services.Services.FileService;
+using Aiaetar.Services.Services.FileService.Dtos;
 using Aiaetar.Services.Services.MagazineService.Dtos;
 using Aiaetar.Services.Settings;
 
@@ -42,6 +44,9 @@ public interface IMagazineService
     Task<ServiceResult<PaginatedResultDto<MagazineIssueProfileDto>>> GetPublicIssuesAsync(int? year, int pageIndex, int pageSize);
     Task<ServiceResult<PublicMagazineIssueDto>> GetPublicIssueAsync(int year, int month);
     Task<ServiceResult<PublicMagazineArticleDto>> GetPublicArticleAsync(string slug);
+
+    // The bytes behind a public magazine URL: only for a file that belongs to published content.
+    Task<FileDownload?> OpenPublicAssetAsync(Guid fileId);
 }
 
 // The magazine: issues designed outside and uploaded as a PDF, their page renditions, the articles that get their own
@@ -51,6 +56,7 @@ public partial class MagazineService(
     TimeProvider timeProvider,
     IOptions<UrlSettings> urls,
     IStringLocalizer<SharedResource> localizer,
+    IFileService files,
     ILogger<MagazineService> logger) : IMagazineService
 {
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
@@ -303,8 +309,8 @@ public partial class MagazineService(
             Author = dto.Author.Trim(),
             Summary = dto.Summary?.Trim(),
             SummaryAr = dto.SummaryAr?.Trim(),
-            BodyHtml = dto.BodyHtml,
-            BodyHtmlAr = dto.BodyHtmlAr,
+            BodyHtml = ArticleHtml.Clean(dto.BodyHtml),
+            BodyHtmlAr = ArticleHtml.Clean(dto.BodyHtmlAr),
             ImageFileId = dto.ImageFileId,
             PageNumber = dto.PageNumber,
             Status = MagazineArticleStatus.Draft,
@@ -348,8 +354,8 @@ public partial class MagazineService(
         article.Author = dto.Author?.Trim() ?? article.Author;
         article.Summary = dto.Summary?.Trim() ?? article.Summary;
         article.SummaryAr = dto.SummaryAr?.Trim() ?? article.SummaryAr;
-        article.BodyHtml = dto.BodyHtml ?? article.BodyHtml;
-        article.BodyHtmlAr = dto.BodyHtmlAr ?? article.BodyHtmlAr;
+        article.BodyHtml = ArticleHtml.Clean(dto.BodyHtml) ?? article.BodyHtml;
+        article.BodyHtmlAr = ArticleHtml.Clean(dto.BodyHtmlAr) ?? article.BodyHtmlAr;
         article.ImageFileId = dto.ImageFileId ?? article.ImageFileId;
         article.PageNumber = dto.PageNumber ?? article.PageNumber;
         article.UpdatedAt = Now;
@@ -548,7 +554,28 @@ public partial class MagazineService(
             .OrderBy(a => a.PageNumber).Select(ToArticleProfileDto).ToList(),
     };
 
-    private string? FileUrl(Guid? fileId) => fileId is null ? null : urls.Value.SiteLink($"api/v1/files/{fileId}");
+    // Public magazine files are read through the API's own public asset endpoint: the dashboard's file route needs a
+    // signed-in user, and a reader has none.
+    private string? FileUrl(Guid? fileId) =>
+        fileId is null ? null : $"{urls.Value.Api.TrimEnd('/')}/api/v1/public/magazine/assets/{fileId}";
+
+    public async Task<FileDownload?> OpenPublicAssetAsync(Guid fileId)
+    {
+        var issue = await unitOfWork.Repository<MagazineIssue, Guid>()
+            .GetByIdWithSpecAsync(new PublishedMagazineAssetSpecs(fileId));
+        if (issue is null)
+        {
+            var article = await unitOfWork.Repository<MagazineArticle, Guid>()
+                .GetByIdWithSpecAsync(new PublishedArticleAssetSpecs(fileId));
+            if (article is null)
+            {
+                logger.LogWarning("Refused a public read of file {FileId}: it belongs to no published magazine content", fileId);
+                return null;
+            }
+        }
+
+        return await files.OpenTrustedAsync(fileId);
+    }
 
     // The dashboard sends Cairo wall-clock time; everything stored is UTC.
     private static DateTime ToUtc(DateTime localCairo)
@@ -558,30 +585,29 @@ public partial class MagazineService(
         return TimeZoneInfo.ConvertTimeToUtc(unspecified, zone);
     }
 
+    // Asking the database whether one slug is taken, rather than loading every category and every article on each
+    // save. Usually one question; a second only when the first answer is yes.
     private async Task<string> UniqueCategorySlugAsync(string candidate)
     {
         var baseSlug = Slugify(candidate) ?? "category";
-        var existing = await unitOfWork.Repository<MagazineCategory, Guid>().ListAllAsync();
-        return Unique(baseSlug, existing.Select(c => c.Slug));
+        var repo = unitOfWork.Repository<MagazineCategory, Guid>();
+        for (var i = 1; ; i++)
+        {
+            var slug = i == 1 ? baseSlug : $"{baseSlug}-{i}";
+            if (await repo.CountWithSpecAsync(MagazineCategoryWithSpecs.BySlug(slug)) == 0)
+                return slug;
+        }
     }
 
     private async Task<string> UniqueArticleSlugAsync(string candidate)
     {
         var baseSlug = Slugify(candidate) ?? "article";
-        var existing = await unitOfWork.Repository<MagazineArticle, Guid>().ListAllAsync();
-        return Unique(baseSlug, existing.Select(a => a.Slug));
-    }
-
-    private static string Unique(string baseSlug, IEnumerable<string> taken)
-    {
-        var used = taken.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (!used.Contains(baseSlug))
-            return baseSlug;
-        for (var i = 2; ; i++)
+        var repo = unitOfWork.Repository<MagazineArticle, Guid>();
+        for (var i = 1; ; i++)
         {
-            var candidate = $"{baseSlug}-{i}";
-            if (!used.Contains(candidate))
-                return candidate;
+            var slug = i == 1 ? baseSlug : $"{baseSlug}-{i}";
+            if (await repo.CountWithSpecAsync(MagazineArticleWithSpecs.SlugTaken(slug)) == 0)
+                return slug;
         }
     }
 
