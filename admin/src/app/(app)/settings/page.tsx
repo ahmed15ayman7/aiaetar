@@ -42,6 +42,16 @@ export default async function SettingsPage() {
         <span className="text-[13px] text-accent-ink">{t("messages.open")}</span>
       </Link>
       <Link
+        href="/settings/integrations"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4 shadow-card transition hover:bg-surface-raised"
+      >
+        <span className="flex flex-col gap-1">
+          <span className="text-[15px] font-semibold text-ink">{t("integrations.title")}</span>
+          <span className="text-[13px] text-ink-muted">{t("integrations.subtitle")}</span>
+        </span>
+        <span className="text-[13px] text-accent-ink">{t("integrations.title")}</span>
+      </Link>
+      <Link
         href="/settings/emails"
         className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4 shadow-card transition hover:bg-surface-raised"
       >

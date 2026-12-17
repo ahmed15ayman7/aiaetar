@@ -1144,7 +1144,56 @@
     },
     "orgNameHint": "The institute's name in Arabic, as it appears on documents.",
     "orgNameEnHint": "The same name in English, as it appears on documents.",
-    "contactEmailHint": "Where replies to the institute's emails go. One address."
+    "contactEmailHint": "Where replies to the institute's emails go. One address.",
+    "integrations": {
+      "title": "Integrations",
+      "subtitle": "The parties that call the system with a key, their webhooks, and what those webhooks received.",
+      "loadFailed": "The integrations could not be loaded. Try again in a moment.",
+      "actionFailed": "That did not go through.",
+      "dismiss": "Hide",
+      "tabs": "Integrations sections",
+      "parties": {
+        "tab": "Parties and keys",
+        "name": "Name (English)",
+        "nameAr": "Name (Arabic)",
+        "email": "Contact email",
+        "create": "Add a party",
+        "empty": "No party yet. Add the first one above.",
+        "active": "Active",
+        "retired": "Retired",
+        "keys": "Keys",
+        "noKeys": "No key yet for this party.",
+        "usable": "Working",
+        "revoked": "Revoked",
+        "revoke": "Revoke",
+        "keyLabel": "Key label",
+        "scopes": "What the key may do",
+        "createKey": "Create a key",
+        "keyOnce": "Copy the key now. It is not shown again."
+      },
+      "webhooks": {
+        "tab": "Webhooks",
+        "party": "Party",
+        "url": "Address we post to",
+        "events": "Events",
+        "create": "Add a webhook",
+        "empty": "No webhook yet.",
+        "active": "Sending",
+        "paused": "Paused",
+        "deliveries": "Delivery log",
+        "noDeliveries": "Nothing sent yet.",
+        "retry": "Send again",
+        "secretOnce": "Copy the signing secret now. It is not shown again.",
+        "columns": {
+          "event": "Event",
+          "status": "Status",
+          "attempts": "Attempts",
+          "response": "Response",
+          "body": "What came back",
+          "when": "When"
+        }
+      }
+    }
   },
   "register": {
     "all": "All",
