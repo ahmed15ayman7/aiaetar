@@ -7,18 +7,17 @@ const nextConfig: NextConfig = {
   // The server does not announce what it runs on.
   poweredByHeader: false,
   async headers() {
+    const shared = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+      { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+    ];
     return [
-      {
-        source: "/:path*",
-        headers: [
-          { key: "X-Frame-Options", value: "DENY" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
-          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-        ],
-      },
+      { source: "/((?!api/backend/).*)", headers: [{ key: "X-Frame-Options", value: "DENY" }, ...shared] },
+      // A file from the backend (a certificate's PDF) is previewed in an iframe on the admin's own pages.
+      { source: "/api/backend/:path*", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }, ...shared] },
     ];
   },
 };

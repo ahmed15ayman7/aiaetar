@@ -78,6 +78,7 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: P
           const state = t(x.isActive ? "state.active" : "state.retired");
           return {
             id: x.id,
+            actions: [{ kind: "open", href: `/facilities/${x.id}` }, ...(canManage ? [{ kind: "delete", path: `facilities/${x.id}` } as const] : [])],
             texts: [x.name, x.commercialRegister ?? "", x.activity ?? "", x.email ?? "", state],
             cells: [
               <Link key="n" href={`/facilities/${x.id}`} className="font-semibold text-accent-ink hover:underline">{x.name}</Link>,

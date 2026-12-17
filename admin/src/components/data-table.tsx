@@ -1,10 +1,17 @@
 "use client";
 
-import { ChevronDown, Columns3, Filter } from "lucide-react";
+import { ChevronDown, Columns3, Download, EllipsisVertical, Eye, Filter, Pencil } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
-export type TableRow = { id: string; cells: ReactNode[]; texts: string[] };
+import { DeleteButton } from "@/components/delete-button";
+
+// A row's ⋮ menu (the prototype's rowActions). Plain data, so a server page can build it; the labels are the table's.
+export type RowAction = { kind: "open" | "edit" | "pdf"; href: string } | { kind: "delete"; path: string };
+export type TableRow = { id: string; cells: ReactNode[]; texts: string[]; actions?: RowAction[] };
+
+const actionIcon = { open: Eye, edit: Pencil, pdf: Download };
 
 // The register's table controls: show or hide columns (remembered per table in this browser), a text filter on each
 // column, and a row expand that lists every column in full. Filters apply to the rows on the current page only, and
@@ -29,6 +36,19 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
   const [filtering, setFiltering] = useState(false);
   const [open, setOpen] = useState<string[]>([]);
   const [colMenu, setColMenu] = useState(false);
+  const [rowMenu, setRowMenu] = useState<string | null>(null);
+  const common = useTranslations("common");
+
+  // A row menu closes on Escape or a press outside it. The delete confirmation is a <dialog> inside the menu, so a
+  // press in it keeps the menu (and the dialog) open.
+  useEffect(() => {
+    if (!rowMenu) return;
+    const outside = (e: PointerEvent) => { if (!(e.target as Element).closest?.(".ai-rowmenu-wrap, dialog")) setRowMenu(null); };
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) setRowMenu(null); };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
+  }, [rowMenu]);
 
   useEffect(() => {
     try {
@@ -57,6 +77,8 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
   const visible = useMemo(() => columns.map((_, i) => i).filter((i) => !hidden.includes(i)), [columns, hidden]);
   const shown = rows.filter((r) => filters.every((f, i) => !f.trim() || r.texts[i]?.toLowerCase().includes(f.trim().toLowerCase())));
   const anyFilter = filters.some((f) => f.trim());
+  const hasActions = rows.some((r) => r.actions?.length);
+  const span = visible.length + 1 + (hasActions ? 1 : 0);
 
   return (
     <section className="ai-table" aria-label={label}>
@@ -102,6 +124,7 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
               {visible.map((i) => (
                 <th key={columns[i]} scope="col">{columns[i]}</th>
               ))}
+              {hasActions ? <th className="ai-th-icon"><span className="sr-only">{t("actions")}</span></th> : null}
             </tr>
             {filtering ? (
               <tr>
@@ -118,13 +141,14 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
                     />
                   </th>
                 ))}
+                {hasActions ? <th /> : null}
               </tr>
             ) : null}
           </thead>
           <tbody>
             {shown.length === 0 ? (
               <tr>
-                <td colSpan={visible.length + 1} className="ai-table-empty">
+                <td colSpan={span} className="ai-table-empty">
                   <div>{rows.length ? t("noMatchOnPage") : empty}</div>
                 </td>
               </tr>
@@ -148,10 +172,36 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
                     {visible.map((i) => (
                       <td key={columns[i]}>{r.cells[i]}</td>
                     ))}
+                    {hasActions ? (
+                      <td className="ai-td-icon ai-td-act">
+                        {r.actions?.length ? (
+                          <div className="ai-pop-wrap ai-rowmenu-wrap">
+                            <button type="button" className="ai-tbtn sm" aria-label={t("rowActions")} title={t("rowActions")} aria-haspopup="menu" aria-expanded={rowMenu === r.id}
+                              onClick={() => setRowMenu(rowMenu === r.id ? null : r.id)}>
+                              <EllipsisVertical className="ai-icon" aria-hidden />
+                            </button>
+                            {rowMenu === r.id ? (
+                              <div className="ai-menu ai-rowmenu" role="menu">
+                                {r.actions.map((a) => {
+                                  if (a.kind === "delete") return <DeleteButton key="delete" path={a.path} item />;
+                                  const Icon = actionIcon[a.kind];
+                                  const label = a.kind === "edit" ? common("edit") : t(a.kind);
+                                  return a.kind === "pdf" ? (
+                                    <a key={a.kind} role="menuitem" className="ai-menu-i" href={a.href} download><Icon className="ai-icon" aria-hidden />{label}</a>
+                                  ) : (
+                                    <Link key={a.kind} role="menuitem" className="ai-menu-i" href={a.href}><Icon className="ai-icon" aria-hidden />{label}</Link>
+                                  );
+                                })}
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </td>
+                    ) : null}
                   </tr>
                   {isOpen ? (
                     <tr className="ai-tr-detail">
-                      <td colSpan={visible.length + 1}>
+                      <td colSpan={span}>
                         <dl className="ai-detail kv">
                           {columns.map((c, i) => (
                             <div key={c} style={{ display: "contents" }}>

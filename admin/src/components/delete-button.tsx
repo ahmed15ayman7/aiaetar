@@ -12,7 +12,8 @@ import { api } from "@/lib/api";
 
 // Deletes a record after one confirmation. The backend decides: a record that has gone out, or that others point
 // at, is refused with its reason, which the dialog shows.
-export function DeleteButton({ path, back, size = "md" }: { path: string; back?: string; size?: "sm" | "md" | "lg" }) {
+// `item` draws it as an entry of a table row's actions menu instead of a button.
+export function DeleteButton({ path, back, size = "md", item = false }: { path: string; back?: string; size?: "sm" | "md" | "lg"; item?: boolean }) {
   const t = useTranslations("common");
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -20,10 +21,17 @@ export function DeleteButton({ path, back, size = "md" }: { path: string; back?:
 
   return (
     <>
-      <Button variant="danger" size={size} onClick={() => { action.reset(); setOpen(true); }}>
-        <Trash2 size={16} aria-hidden />
-        {t("delete")}
-      </Button>
+      {item ? (
+        <button type="button" role="menuitem" className="ai-menu-i danger" onClick={() => { action.reset(); setOpen(true); }}>
+          <Trash2 className="ai-icon" aria-hidden />
+          {t("delete")}
+        </button>
+      ) : (
+        <Button variant="danger" size={size} onClick={() => { action.reset(); setOpen(true); }}>
+          <Trash2 size={16} aria-hidden />
+          {t("delete")}
+        </Button>
+      )}
       <Dialog
         open={open}
         onClose={() => setOpen(false)}

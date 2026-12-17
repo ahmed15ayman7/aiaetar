@@ -62,6 +62,7 @@ export default async function SubmissionsPage({ searchParams }: { searchParams: 
         columns={[t("tracking"), t("writer"), t("titleCol"), journal("category"), t("versions"), t("received"), journal("statusCol")]}
         rows={page.items.map((s) => ({
           id: s.id,
+          actions: [{ kind: "open", href: `/journal/submissions/${s.id}` }],
           texts: [s.trackingNumber, `${s.fullName} ${s.email}`, s.title, s.categoryName ?? "", String(s.versionCount), dateTime(s.createdAt), journal(`status.${s.status}`)],
           cells: [
             <span key="n" className="ai-mono" dir="ltr">{s.trackingNumber}</span>,

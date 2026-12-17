@@ -103,6 +103,11 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
           const status = t(`status.${c.status}`);
           return {
             id: c.id,
+            actions: [
+              { kind: "open", href: `/certificates/${c.id}` },
+              ...(c.serial ? [{ kind: "pdf", href: `/api/backend/certificates/${c.id}/pdf` } as const] : []),
+              ...(me.permissions.includes("certificates.draft") && !["Issued", "Suspended", "Revoked"].includes(c.status) ? [{ kind: "delete", path: `certificates/${c.id}` } as const] : []),
+            ],
             texts: [c.serial ?? "", c.holderName, `${c.templateCode} ${c.templateName}`, day(c.issuedAt), status],
             cells: [
               <span key="n" className="ai-mono" dir="ltr">{c.serial ?? "—"}</span>,

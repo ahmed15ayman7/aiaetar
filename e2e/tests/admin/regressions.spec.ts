@@ -182,3 +182,30 @@ test("the certificate's PDF downloads from the site's own route", async ({ page 
   const bytes = await readFile(saved!);
   expect(bytes.subarray(0, 4).toString("latin1")).toBe("%PDF");
 });
+
+// The certificate preview frames the PDF from /api/backend; the admin answered DENY and frame-ancestors 'none' there,
+// so the browser showed a broken frame. Files may be framed by the admin itself, pages by nothing.
+test("a certificate's PDF can be framed by the admin's own pages, and its pages by nothing", async ({ page }) => {
+  test.setTimeout(180_000);
+  await signInAsCeo(page);
+  await page.goto("/certificates?status=Revoked");
+  await page.getByRole("button", { name: "إجراءات الصف" }).first().click();
+  await expect(page.getByRole("menuitem", { name: "تحميل PDF" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "فتح الصفحة" }).click();
+  await page.waitForURL(/certificates\/[0-9a-f-]{36}/);
+  const src = (await page.locator("iframe").getAttribute("src"))!;
+  const headers = await page.evaluate(async (url) => {
+    const pdf = await fetch(url);
+    const self = await fetch(location.pathname);
+    return { type: pdf.headers.get("content-type"), frame: pdf.headers.get("x-frame-options"), csp: pdf.headers.get("content-security-policy"), page: self.headers.get("x-frame-options") };
+  }, src);
+  expect(headers).toEqual({ type: "application/pdf", frame: "SAMEORIGIN", csp: "script-src 'none'; frame-ancestors 'self'", page: "DENY" });
+
+  // The row menu's delete asks first; cancelling leaves the row.
+  await page.goto("/programs");
+  await page.getByRole("button", { name: "إجراءات الصف" }).first().click();
+  await page.getByRole("menuitem", { name: "مسح" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "إلغاء" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

@@ -85,6 +85,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
         columns={[journal("titleCol"), journal("author"), journal("category"), journal("issue"), journal("pageNo"), journal("statusCol")]}
         rows={page.items.map((a) => ({
           id: a.id,
+          actions: [{ kind: "open", href: `/journal/articles/${a.id}` }, ...(a.status === "Draft" ? [{ kind: "delete", path: `magazine/articles/${a.id}` } as const] : [])],
           texts: [a.title, a.author, a.categoryName ?? "", a.issueRef ?? "", String(a.pageNumber ?? ""), journal(`status.${a.status}`)],
           cells: [
             <span key="t">

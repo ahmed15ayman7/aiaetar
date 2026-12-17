@@ -67,7 +67,11 @@ export async function proxy(request: NextRequest) {
   request.headers.set("x-nonce", nonce);
   request.headers.set("content-security-policy", csp);
   const response = await session(request);
-  response.headers.set("content-security-policy", csp);
+  // The backend's answers are JSON and files, not pages. A certificate's PDF is previewed in an iframe on the admin's
+  // own pages, and Chrome's PDF viewer inherits the file's CSP and stops under object-src (or default-src) 'none'. So a
+  // file may be framed by the admin itself and may run no script (a QR comes as SVG), and nothing more is said.
+  const file = request.nextUrl.pathname.startsWith("/api/backend/");
+  response.headers.set("content-security-policy", file ? "script-src 'none'; frame-ancestors 'self'" : csp);
   return response;
 }
 

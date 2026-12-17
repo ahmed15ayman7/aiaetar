@@ -36,6 +36,7 @@ export default async function ContactMessagesPage({ searchParams }: { searchPara
       }]}
       emptyText={t("empty")}
       rowKey={(r) => r.id}
+      rowActions={(r) => [{ kind: "open", href: `/settings/messages/${r.id}` }]}
       actions={<Link href="/settings" className={buttonClass("outline")}>{nav("settings")}</Link>}
       columns={[
         { label: t("received"), cell: (r) => <bdi className="font-mono text-[13px]">{dateTime(r.createdAt)}</bdi> },

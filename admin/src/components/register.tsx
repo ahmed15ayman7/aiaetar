@@ -3,7 +3,7 @@ import { isValidElement, type ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 
 import { ActiveFilters } from "@/components/active-filters";
-import { DataTable } from "@/components/data-table";
+import { DataTable, type RowAction } from "@/components/data-table";
 import { FilterChips, PageHead, Pagination } from "@/components/ui";
 import { buttonClass } from "@/components/ui";
 import { filterHref, pageHref, pageNumber } from "@/lib/format";
@@ -38,6 +38,7 @@ export async function Register<T extends { id?: string }>({
   columns,
   emptyText,
   rowKey,
+  rowActions,
   actions,
   searchable = true,
 }: {
@@ -52,6 +53,8 @@ export async function Register<T extends { id?: string }>({
   columns: Column<T>[];
   emptyText: string;
   rowKey: (row: T) => string;
+  // The row's ⋮ menu, from what the signed-in user may do (the backend still decides).
+  rowActions?: (row: T) => RowAction[];
   // A control beside the page title (an invite button, for instance).
   actions?: ReactNode;
   // False when the backend list has no text search, so the box is not shown doing nothing.
@@ -127,7 +130,7 @@ export async function Register<T extends { id?: string }>({
           }
           empty={emptyText}
           columns={columns.map((col) => col.label)}
-          rows={page.items.map((row) => ({ id: rowKey(row), cells: columns.map((col) => col.cell(row)), texts: columns.map((col) => plain(col.cell(row))) }))}
+          rows={page.items.map((row) => ({ id: rowKey(row), cells: columns.map((col) => col.cell(row)), texts: columns.map((col) => plain(col.cell(row))), actions: rowActions?.(row) }))}
           foot={pager}
         />
       )}

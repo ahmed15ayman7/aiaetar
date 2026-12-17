@@ -26,6 +26,11 @@ export default async function IndividualsPage({ searchParams }: { searchParams: 
       chips={[{ param: "complete", label: t("completeFilter"), options: [{ value: "incomplete", label: t("incomplete") }] }]}
       emptyText={t("empty")}
       rowKey={(r) => r.id}
+      rowActions={(r) => [
+        { kind: "open", href: `/individuals/${r.id}` },
+        ...(me.permissions.includes("people.manage") && me.permissions.includes("people.view-sensitive") ? [{ kind: "edit", href: `/individuals/${r.id}/edit` } as const] : []),
+        ...(me.permissions.includes("people.manage") ? [{ kind: "delete", path: `people/${r.id}` } as const] : []),
+      ]}
       columns={[
         { label: t("name"), cell: (r) => <Link href={`/individuals/${r.id}`} className="font-semibold text-ink">{r.fullName}</Link> },
         { label: t("idNumber"), cell: (r) => <span className="font-mono" dir="ltr">{r.idNumberMasked}</span> },

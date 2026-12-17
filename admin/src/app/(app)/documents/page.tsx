@@ -97,6 +97,10 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
               const status = t(`status.${d.status}`);
               return {
                 id: d.id,
+                actions: [
+                  { kind: "open", href: `/documents/${d.id}` },
+                  ...(canDraft && d.status === "Draft" ? [{ kind: "delete", path: `documents/${d.id}` } as const] : []),
+                ],
                 texts: [d.number ?? "", d.title, kind, d.holderName, day(d.issuedAt), status],
                 cells: [
                   <span key="n" className="whitespace-nowrap font-mono" dir="ltr">{d.number ?? "—"}</span>,

@@ -29,6 +29,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       chips={[{ param: "state", label: t("stateFilter"), options: [{ value: "active", label: t("active") }, { value: "inactive", label: t("inactive") }] }]}
       emptyText={t("empty")}
       rowKey={(r) => r.id}
+      rowActions={(r) => [{ kind: "open", href: `/users/${r.id}` }]}
       columns={[
         { label: t("name"), cell: (r) => <Link href={`/users/${r.id}`} className="font-semibold text-ink">{r.fullName}</Link> },
         { label: t("email"), cell: (r) => <bdi>{r.email}</bdi> },

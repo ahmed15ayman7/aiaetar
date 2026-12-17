@@ -1619,7 +1619,11 @@
     "filterPlaceholder": "Filter",
     "noMatchOnPage": "No row on this page matches the column filters.",
     "pageOnly": "Column filters apply to the rows on this page. Use the search box to search every page.",
-    "pageOnlyNoSearch": "Column filters apply to the rows on this page."
+    "pageOnlyNoSearch": "Column filters apply to the rows on this page.",
+    "actions": "Actions",
+    "rowActions": "Row actions",
+    "open": "Open page",
+    "pdf": "Download PDF"
   },
   "emails": {
     "title": "Send log",

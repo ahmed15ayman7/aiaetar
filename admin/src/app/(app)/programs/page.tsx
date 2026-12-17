@@ -26,6 +26,11 @@ export default async function ProgramsPage({ searchParams }: { searchParams: Pro
       chips={[{ param: "status", label: t("statusFilter"), options: ["Draft", "Published", "Archived"].map((s) => ({ value: s, label: t.has(`status.${s}`) ? t(`status.${s}`) : s })) }]}
       emptyText={t("empty")}
       rowKey={(r) => r.id}
+      rowActions={(r) => [
+        { kind: "open", href: `/programs/${r.id}` },
+        { kind: "edit", href: `/programs/${r.id}/edit` },
+        { kind: "delete", path: `programs/${r.id}` },
+      ]}
       columns={[
         { label: t("code"), cell: (r) => <span className="font-mono" dir="ltr">{r.code}</span> },
         { label: t("title"), cell: (r) => <Link href={`/programs/${r.id}`} className="font-semibold text-ink">{r.title}</Link> },
