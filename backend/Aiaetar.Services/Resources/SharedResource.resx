@@ -532,4 +532,40 @@
   <data name="Settings.Updated" xml:space="preserve"><value>Settings saved.</value></data>
   <data name="Notifications.InAppNotFound" xml:space="preserve"><value>That notification no longer exists.</value></data>
   <data name="Certificates.QrNotIssued" xml:space="preserve"><value>This certificate has no QR yet: the verification code is minted when it is approved.</value></data>
+  <data name="Integrations.NameRequired" xml:space="preserve">
+    <value>A party needs a name in both languages.</value>
+  </data>
+  <data name="Integrations.ClientExists" xml:space="preserve">
+    <value>A party with this name already exists.</value>
+  </data>
+  <data name="Integrations.ClientCreated" xml:space="preserve">
+    <value>Party created.</value>
+  </data>
+  <data name="Integrations.ClientUpdated" xml:space="preserve">
+    <value>Party updated.</value>
+  </data>
+  <data name="Integrations.ClientNotFound" xml:space="preserve">
+    <value>This party was not found.</value>
+  </data>
+  <data name="Integrations.LabelRequired" xml:space="preserve">
+    <value>A key needs a label so it can be recognised later.</value>
+  </data>
+  <data name="Integrations.ScopeRequired" xml:space="preserve">
+    <value>Choose at least one scope for the key.</value>
+  </data>
+  <data name="Integrations.ScopeUnknown" xml:space="preserve">
+    <value>One of the scopes is not one this system knows.</value>
+  </data>
+  <data name="Integrations.ExpiryInPast" xml:space="preserve">
+    <value>The expiry date has already passed.</value>
+  </data>
+  <data name="Integrations.KeyCreated" xml:space="preserve">
+    <value>Key created. Copy it now: it is not shown again.</value>
+  </data>
+  <data name="Integrations.KeyNotFound" xml:space="preserve">
+    <value>This key was not found.</value>
+  </data>
+  <data name="Integrations.KeyRevoked" xml:space="preserve">
+    <value>Key revoked.</value>
+  </data>
 </root>

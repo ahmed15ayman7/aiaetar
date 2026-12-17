@@ -532,4 +532,40 @@
   <data name="Settings.Updated" xml:space="preserve"><value>تم حفظ الإعدادات.</value></data>
   <data name="Notifications.InAppNotFound" xml:space="preserve"><value>الإشعار ده مش موجود.</value></data>
   <data name="Certificates.QrNotIssued" xml:space="preserve"><value>لا يوجد رمز QR لهذه الشهادة بعد: يُولَّد رمز التحقق عند اعتمادها.</value></data>
+  <data name="Integrations.NameRequired" xml:space="preserve">
+    <value>الجهة محتاجة اسم بالعربي والإنجليزي.</value>
+  </data>
+  <data name="Integrations.ClientExists" xml:space="preserve">
+    <value>فيه جهة بنفس الاسم بالفعل.</value>
+  </data>
+  <data name="Integrations.ClientCreated" xml:space="preserve">
+    <value>اتضافت الجهة.</value>
+  </data>
+  <data name="Integrations.ClientUpdated" xml:space="preserve">
+    <value>اتحدّثت الجهة.</value>
+  </data>
+  <data name="Integrations.ClientNotFound" xml:space="preserve">
+    <value>الجهة دي مش موجودة.</value>
+  </data>
+  <data name="Integrations.LabelRequired" xml:space="preserve">
+    <value>المفتاح محتاج اسم يبان بيه بعدين.</value>
+  </data>
+  <data name="Integrations.ScopeRequired" xml:space="preserve">
+    <value>اختار صلاحية واحدة على الأقل للمفتاح.</value>
+  </data>
+  <data name="Integrations.ScopeUnknown" xml:space="preserve">
+    <value>فيه صلاحية مش معروفة في النظام.</value>
+  </data>
+  <data name="Integrations.ExpiryInPast" xml:space="preserve">
+    <value>تاريخ الانتهاء عدّى بالفعل.</value>
+  </data>
+  <data name="Integrations.KeyCreated" xml:space="preserve">
+    <value>اتعمل المفتاح. انسخه دلوقتي: مش هيتعرض تاني.</value>
+  </data>
+  <data name="Integrations.KeyNotFound" xml:space="preserve">
+    <value>المفتاح ده مش موجود.</value>
+  </data>
+  <data name="Integrations.KeyRevoked" xml:space="preserve">
+    <value>اتلغى المفتاح.</value>
+  </data>
 </root>

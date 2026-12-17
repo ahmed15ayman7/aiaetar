@@ -33,6 +33,8 @@ public static class Permissions
     public const string MagazinePublish = "magazine.publish";
     public const string ContentManage = "content.manage";
     public const string InboxView = "inbox.view";
+    public const string IntegrationsView = "integrations.view";
+    public const string IntegrationsManage = "integrations.manage";
 
     // Sensitive: only a holder of users.grant-sensitive (the CEO) may grant or remove it.
     // RequiresTwoFactor: the permission is only honoured on a session that passed 2FA.
@@ -67,6 +69,8 @@ public static class Permissions
         new(MagazineEdit, "Edit magazine issues and articles", "تحرير أعداد ومقالات المجلة", Sensitive: false, RequiresTwoFactor: false),
         new(MagazinePublish, "Schedule and publish magazine issues", "جدولة ونشر أعداد المجلة", Sensitive: false, RequiresTwoFactor: false),
         new(ContentManage, "Manage public site content", "إدارة محتوى الموقع العام", Sensitive: false, RequiresTwoFactor: false),
+        new(IntegrationsView, "View integration parties and keys", "عرض جهات التكامل ومفاتيحها", Sensitive: false, RequiresTwoFactor: false),
+        new(IntegrationsManage, "Create parties, keys and webhooks", "إنشاء الجهات والمفاتيح والـ webhooks", Sensitive: true, RequiresTwoFactor: true),
         new(InboxView, "Handle the inbox", "متابعة صندوق الوارد", Sensitive: false, RequiresTwoFactor: false),
     ];
 

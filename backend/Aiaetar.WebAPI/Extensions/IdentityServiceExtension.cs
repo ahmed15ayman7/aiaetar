@@ -62,7 +62,10 @@ public static class IdentityServiceExtension
 
         services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer();
+            .AddJwtBearer()
+            // The partner scheme: a bearer key instead of a token. Separate on purpose, so a key can never stand in
+            // for a staff session and a staff token can never reach a partner endpoint.
+            .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, Aiaetar.WebAPI.Authentication.ApiKeyAuthenticationHandler>(Aiaetar.Services.Services.IntegrationService.ApiKeyFormat.Scheme, null);
 
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptions<JwtSettings>>((options, jwtOptions) =>
@@ -101,6 +104,12 @@ public static class IdentityServiceExtension
             authorization.AddPolicy(permission.Code, policy => policy
                 .RequireAuthenticatedUser()
                 .AddRequirements(new PermissionRequirement(permission.Code)));
+
+        // One policy per partner scope: [Authorize(AuthenticationSchemes = ApiKeyFormat.Scheme, Policy = ApiScopes.Policy(...))].
+        foreach (var scope in Aiaetar.Services.Authorization.ApiScopes.All)
+            authorization.AddPolicy(Aiaetar.Services.Authorization.ApiScopes.Policy(scope.Code), policy => policy
+                .RequireAuthenticatedUser()
+                .RequireClaim(Aiaetar.WebAPI.Authentication.ApiKeyAuthenticationHandler.ScopeClaim, scope.Code));
 
         services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
         services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, ServiceResultAuthorizationResultHandler>();

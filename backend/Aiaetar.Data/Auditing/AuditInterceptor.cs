@@ -26,7 +26,7 @@ public sealed class AuditInterceptor(IAuditContext context) : SaveChangesInterce
     [
         typeof(AuditEntry), typeof(EmailMessage), typeof(VerificationAttempt), typeof(UserSession), typeof(RefreshToken),
         typeof(CertificateSerialCounter), typeof(IdentityUserToken<Guid>), typeof(IdentityUserClaim<Guid>),
-        typeof(IdentityUserLogin<Guid>), typeof(IdentityRoleClaim<Guid>), typeof(BulkIssueRow),
+        typeof(IdentityUserLogin<Guid>), typeof(IdentityRoleClaim<Guid>), typeof(BulkIssueRow), typeof(WebhookDelivery),
     ];
 
     // Change on every save, or derived from other fields: noise, not history.

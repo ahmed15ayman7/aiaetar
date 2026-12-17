@@ -18,6 +18,7 @@ using Aiaetar.Services.Services.DocumentService;
 using Aiaetar.Services.Services.ContactMessageService;
 using Aiaetar.Services.Services.MagazineService;
 using Aiaetar.Services.Services.FacilityService;
+using Aiaetar.Services.Services.IntegrationService;
 using Aiaetar.Services.Services.SettingsService;
 using Aiaetar.Services.Services.PeopleService;
 using Aiaetar.Services.Services.PermissionService;
@@ -71,6 +72,10 @@ public static class ServiceRegistration
 
         // The institute's own settings (one row) and the environment values it falls back to
         services.AddScoped<ISystemSettingsService, SystemSettingsService>();
+        services.AddScoped<IntegrationService>();
+        services.AddScoped<IIntegrationService>(sp => sp.GetRequiredService<IntegrationService>());
+        // The key authenticator is the same object as the service, so a key's LastUsedAt write happens once per request.
+        services.AddScoped<IApiKeyAuthenticator>(sp => sp.GetRequiredService<IntegrationService>());
 
         // Expenses and the library (R1b): new tables, merged behind the demo flag until the migration is applied
         services.AddScoped<IExpenseService, ExpenseService>();
