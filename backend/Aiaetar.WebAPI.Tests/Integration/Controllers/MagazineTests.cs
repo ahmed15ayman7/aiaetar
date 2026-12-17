@@ -17,6 +17,13 @@ public class MagazineTests
         return category["data"]!["id"]!.GetValue<string>();
     }
 
+    // A cover or PDF uploaded the way the dashboard does it, before the issue that refers to it.
+    private static async Task<Guid> UploadAsync(HttpClient client, string ceo, byte[] content, string name)
+    {
+        var (_, uploaded) = await client.SendFormAsync($"{Magazine}/files", new Dictionary<string, string>(), content, name, ceo);
+        return Guid.Parse(uploaded["data"]!["id"]!.GetValue<string>());
+    }
+
     private static async Task<string> DraftIssueAsync(HttpClient client, string ceo, int year, int month, int number, Guid? pdfFileId = null)
     {
         var (_, issue) = await client.SendAsync(HttpMethod.Post, $"{Magazine}/issues", new
@@ -39,7 +46,7 @@ public class MagazineTests
         await using var factory = new ApiFactory();
         var client = factory.CreateClient();
         var (ceo, _) = await client.LoginCeoAsync();
-        var id = await DraftIssueAsync(client, ceo, 2027, 3, 15, Guid.NewGuid());
+        var id = await DraftIssueAsync(client, ceo, 2027, 3, 15, await UploadAsync(client, ceo, SampleFiles.Pdf, "issue.pdf"));
         var (_, draft) = await client.SendAsync(HttpMethod.Get, $"{Magazine}/issues/{id}", token: ceo);
         var (beforePublish, _) = await client.SendAsync(HttpMethod.Get, $"{Public}/issues/2027-03");
 
@@ -55,6 +62,36 @@ public class MagazineTests
         page["data"]!["number"]!.GetValue<int>().Should().Be(15);
         page["data"]!["titleAr"]!.GetValue<string>().Should().Be("مجلة الضيافة والإدارة");
         page["data"]!["readUrl"]!.GetValue<string>().Should().EndWith("/magazine/issues/2027-03/read");
+    }
+
+    [Fact]
+    public async Task A_cover_is_uploaded_for_the_magazine_and_no_other_file_can_stand_in_for_it()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        var id = await DraftIssueAsync(client, ceo, 2027, 5, 17);
+        var cover = await UploadAsync(client, ceo, SampleFiles.Png, "cover.png");
+        var pdf = await UploadAsync(client, ceo, SampleFiles.Pdf, "issue.pdf");
+        var (_, document) = await client.SendFormAsync("/api/v1/documents/files", new Dictionary<string, string>(), SampleFiles.Png, "evidence.png", ceo);
+        var foreign = document["data"]!["id"]!.GetValue<string>();
+
+        var (setStatus, issue) = await client.SendAsync(HttpMethod.Put, $"{Magazine}/issues/{id}", new { coverFileId = cover }, ceo);
+        var (pdfAsCover, pdfBody) = await client.SendAsync(HttpMethod.Put, $"{Magazine}/issues/{id}", new { coverFileId = pdf }, ceo);
+        var (foreignAsCover, _) = await client.SendAsync(HttpMethod.Put, $"{Magazine}/issues/{id}", new { coverFileId = foreign }, ceo);
+        var (unknownAsPdf, _) = await client.SendAsync(HttpMethod.Post, $"{Magazine}/issues",
+            new { number = 18, year = 2027, month = 6, title = "June", pdfFileId = Guid.NewGuid() }, ceo);
+        using var coverRequest = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/files/{cover}");
+        coverRequest.Headers.Authorization = new("Bearer", ceo);
+        var coverStatus = (await client.SendAsync(coverRequest, TestContext.Current.CancellationToken)).StatusCode;
+
+        setStatus.Should().Be(HttpStatusCode.OK);
+        issue["data"]!["coverFileId"]!.GetValue<string>().Should().Be(cover.ToString());
+        pdfAsCover.Should().Be(HttpStatusCode.UnprocessableEntity);
+        pdfBody.ErrorCode().Should().Be("Magazine.FileInvalid");
+        foreignAsCover.Should().Be(HttpStatusCode.UnprocessableEntity, "a file from another bucket would go public with the issue");
+        unknownAsPdf.Should().Be(HttpStatusCode.UnprocessableEntity);
+        coverStatus.Should().Be(HttpStatusCode.OK, "the dashboard shows a draft's cover through the signed-in file route");
     }
 
     [Fact]

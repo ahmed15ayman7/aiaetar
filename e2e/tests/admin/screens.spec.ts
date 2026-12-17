@@ -73,7 +73,8 @@ test("the registers show the seeded rows, not an empty state", async ({ page }) 
   await expect(page.getByRole("row", { name: /EXP-2026-00116/ })).toContainText("مسدد");
 
   await page.goto("/journal");
-  await expect(page.getByText("Issue 1 — Training that outlives the course")).toBeVisible();
+  // The card prints the title on the cover and again in its caption.
+  await expect(page.getByText("Issue 1 — Training that outlives the course").first()).toBeVisible();
 
   await page.goto("/journal/articles");
   await expect(page.getByText("Why the quality file starts with the trainer")).toBeVisible();

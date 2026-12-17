@@ -422,6 +422,9 @@
   <data name="Magazine.IssueNotFound" xml:space="preserve">
     <value>العدد ده مش موجود.</value>
   </data>
+  <data name="Magazine.FileInvalid" xml:space="preserve">
+    <value>الغلاف لازم يكون صورة JPEG أو PNG والملف PDF، والاتنين مرفوعين للمجلة.</value>
+  </data>
   <data name="Magazine.IssuePublished" xml:space="preserve">
     <value>العدد منشور بالفعل ومينفعش يتعدل.</value>
   </data>

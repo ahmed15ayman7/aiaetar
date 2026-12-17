@@ -2,8 +2,11 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using Aiaetar.Data.Enums;
 using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
+using Aiaetar.Services.Services.FileService;
+using Aiaetar.Services.Services.FileService.Dtos;
 using Aiaetar.Services.Services.MagazineService;
 using Aiaetar.Services.Services.MagazineService.Dtos;
 using Aiaetar.WebAPI.Helpers;
@@ -15,8 +18,20 @@ namespace Aiaetar.WebAPI.Controllers;
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/magazine")]
-public class MagazineController(IMagazineService magazine) : ControllerBase
+public class MagazineController(IMagazineService magazine, IFileService fileService) : ControllerBase
 {
+    // A cover (JPEG or PNG) or an issue PDF is uploaded here first, then its id is sent with the issue.
+    [HttpPost("files")]
+    [Authorize(Policy = Permissions.MagazineEdit)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
+    [ProducesResponseType(StatusCodes.Status415UnsupportedMediaType)]
+    public async Task<IActionResult> UploadFile(IFormFile file)
+    {
+        await using var content = file.OpenReadStream();
+        return new ResultActionResult<StoredFileDto>(await fileService.UploadAsync(FileBucket.Magazine, content, file.FileName, User.GetUserId()));
+    }
+
     [HttpGet("categories")]
     [Authorize(Policy = Permissions.MagazineEdit)]
     [ProducesResponseType(StatusCodes.Status200OK)]

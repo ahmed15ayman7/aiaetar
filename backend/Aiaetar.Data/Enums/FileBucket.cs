@@ -20,4 +20,7 @@ public enum FileBucket
 
     // The institute's own guides, policies, forms and reports, as the library shows them.
     Library,
+
+    // Magazine covers and issue PDFs, uploaded from the dashboard and public once their issue is published.
+    Magazine,
 }

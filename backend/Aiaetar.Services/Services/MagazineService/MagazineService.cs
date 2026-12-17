@@ -130,12 +130,21 @@ public partial class MagazineService(
         return issue is null ? IssueNotFound(id) : ServiceResult<MagazineIssueDetailsDto>.Ok(ToIssueDetailsDto(issue));
     }
 
+    // An issue's cover and PDF must be files uploaded for the magazine: once the issue is published they are served
+    // publicly, so an id from another bucket (a certificate, a receipt) would publish that file.
+    private async Task<bool> IsIssueFileAsync(Guid? fileId, string contentType) =>
+        fileId is null
+        || await unitOfWork.Repository<StoredFile, Guid>().GetByIdAsync(fileId.Value) is { Bucket: FileBucket.Magazine } file
+            && file.ContentType.StartsWith(contentType, StringComparison.Ordinal);
+
     public async Task<ServiceResult<MagazineIssueDetailsDto>> CreateIssueAsync(Guid callerId, CreateMagazineIssueDto dto)
     {
         if (dto.Month is < 1 or > 12)
             return IssueFail(localizer["Magazine.BadMonth"], "Magazine.BadMonth", 400);
         if (dto.Number <= 0 || dto.Year < 2000)
             return IssueFail(localizer["Magazine.BadNumber"], "Magazine.BadNumber", 400);
+        if (!await IsIssueFileAsync(dto.CoverFileId, "image/") || !await IsIssueFileAsync(dto.PdfFileId, "application/pdf"))
+            return IssueFail(localizer["Magazine.FileInvalid"], "Magazine.FileInvalid", 422);
 
         var repo = unitOfWork.Repository<MagazineIssue, Guid>();
         var existing = await repo.ListAllWithSpecAsync(new MagazineIssueWithSpecs(
@@ -175,6 +184,8 @@ public partial class MagazineService(
             return IssueNotFound(id);
         if (issue.Status == MagazineIssueStatus.Published)
             return IssueFail(localizer["Magazine.IssuePublished"], "Magazine.IssuePublished", 409);
+        if (!await IsIssueFileAsync(dto.CoverFileId, "image/") || !await IsIssueFileAsync(dto.PdfFileId, "application/pdf"))
+            return IssueFail(localizer["Magazine.FileInvalid"], "Magazine.FileInvalid", 422);
 
         issue.Title = dto.Title?.Trim() ?? issue.Title;
         issue.TitleAr = dto.TitleAr?.Trim() ?? issue.TitleAr;

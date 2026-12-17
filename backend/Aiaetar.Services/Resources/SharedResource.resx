@@ -422,6 +422,9 @@
   <data name="Magazine.IssueNotFound" xml:space="preserve">
     <value>That issue was not found.</value>
   </data>
+  <data name="Magazine.FileInvalid" xml:space="preserve">
+    <value>The cover must be a JPEG or PNG and the PDF a PDF, both uploaded for the magazine.</value>
+  </data>
   <data name="Magazine.IssuePublished" xml:space="preserve">
     <value>The issue is already published and cannot be changed.</value>
   </data>

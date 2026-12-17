@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 
 import { FormFooter, useForm, type Values } from "@/components/form";
-import { Field, Select, Textarea } from "@/components/ui";
+import { Alert, Field, Select, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
 import * as rules from "@/lib/rules";
 
@@ -17,12 +17,13 @@ export type Issue = {
   titleAr?: string | null;
   coverTopic?: string | null;
   coverTopicAr?: string | null;
+  coverFileId?: string | null;
 };
 
 const months = Array.from({ length: 12 }, (_, i) => i + 1);
 
 // An issue's identity: its printed number, its year and month (one issue per month and one per number), and the
-// cover topic in both languages. The cover, the PDF and the page renditions are files, not text; see the note.
+// cover topic in both languages, and the cover image (uploaded to the magazine first, then linked by id).
 export function IssueForm({ issue }: { issue?: Issue }) {
   const t = useTranslations("journal.issueForm");
   const common = useTranslations("common");
@@ -44,7 +45,7 @@ export function IssueForm({ issue }: { issue?: Issue }) {
   }
 
   const form = useForm<Issue>({
-    fields: ["title", "titleAr", "coverTopic", "coverTopicAr", "month", "year", "number"],
+    fields: ["title", "titleAr", "coverTopic", "coverTopicAr", "month", "year", "number", "cover"],
     check,
     success: editing ? t("saved") : t("created"),
   });
@@ -53,7 +54,7 @@ export function IssueForm({ issue }: { issue?: Issue }) {
     <form
       className="flex flex-col gap-5"
       noValidate
-      onSubmit={form.handle(async (values) => {
+      onSubmit={form.handle(async (values, data) => {
         const text = (name: string) => (values[name] ?? "").trim();
         const body: Record<string, unknown> = {
           title: text("title"),
@@ -61,6 +62,14 @@ export function IssueForm({ issue }: { issue?: Issue }) {
           coverTopic: text("coverTopic") || null,
           coverTopicAr: text("coverTopicAr") || null,
         };
+        const cover = data.get("cover");
+        if (cover instanceof File && cover.size > 0) {
+          const upload = new FormData();
+          upload.append("file", cover);
+          const uploaded = await api.upload<{ id: string }>("magazine/files", upload);
+          if (!uploaded.success) return uploaded;
+          body.coverFileId = uploaded.data?.id;
+        }
         if (!editing) {
           body.number = Number(text("number"));
           body.year = Number(text("year"));
@@ -84,7 +93,8 @@ export function IssueForm({ issue }: { issue?: Issue }) {
       <Field label={t("titleAr")} hint={t("titleArHint")} dir="rtl" maxLength={200} defaultValue={issue?.titleAr ?? ""} {...form.field("titleAr")} />
       <Field label={t("coverTopic")} hint={t("coverTopicHint")} maxLength={300} defaultValue={issue?.coverTopic ?? ""} {...form.field("coverTopic")} />
       <Textarea label={t("coverTopicAr")} hint={t("coverTopicHint")} dir="rtl" maxLength={300} defaultValue={issue?.coverTopicAr ?? ""} {...form.field("coverTopicAr")} />
-      <p className="rounded-lg bg-surface-sunken px-4 py-3 text-sm text-ink-muted">{t("filesNote")}</p>
+      <Field label={t("cover")} hint={issue?.coverFileId ? t("coverReplaceHint") : t("coverHint")} type="file" accept="image/jpeg,image/png" {...form.field("cover")} />
+      <Alert tone="info">{t("filesNote")}</Alert>
       <FormFooter form={form} submit={editing ? t("save") : t("create")}
         cancel={{ label: common("cancel"), onClick: () => router.push(editing ? `/journal/issues/${issue?.id}` : "/journal") }}
         className="flex flex-wrap justify-end gap-3" />

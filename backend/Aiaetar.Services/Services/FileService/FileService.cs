@@ -34,6 +34,7 @@ public class FileService(
         [FileBucket.Reports] = [Permissions.QualityView],
         [FileBucket.Imports] = [Permissions.CertificatesDraft],
         [FileBucket.Library] = [Permissions.QualityView],
+        [FileBucket.Magazine] = [Permissions.MagazineEdit],
     };
 
     public async Task<ServiceResult<StoredFile>> StageUploadAsync(FileBucket bucket, Stream content, string? originalName, Guid? uploadedById)
@@ -60,10 +61,13 @@ public class FileService(
         return ServiceResult<StoredFile>.Ok(file);
     }
 
-    public async Task<ServiceResult<StoredFileDto>> UploadDocumentAsync(Stream content, string? originalName, Guid uploadedById)
+    public Task<ServiceResult<StoredFileDto>> UploadDocumentAsync(Stream content, string? originalName, Guid uploadedById) =>
+        UploadAsync(FileBucket.Documents, content, originalName, uploadedById);
+
+    public async Task<ServiceResult<StoredFileDto>> UploadAsync(FileBucket bucket, Stream content, string? originalName, Guid uploadedById)
     {
-        logger.LogInformation("User {UserId} uploading a supporting document", uploadedById);
-        var staged = await StageUploadAsync(FileBucket.Documents, content, originalName, uploadedById);
+        logger.LogInformation("User {UserId} uploading a file to {Bucket}", uploadedById, bucket);
+        var staged = await StageUploadAsync(bucket, content, originalName, uploadedById);
         if (!staged.Success)
             return staged.AsFailure<StoredFileDto>();
 

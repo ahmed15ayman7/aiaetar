@@ -14,6 +14,9 @@ public interface IFileService
     // A standalone upload (a correction's supporting document), saved at once; the caller then refers to its id.
     Task<ServiceResult<StoredFileDto>> UploadDocumentAsync(Stream content, string? originalName, Guid uploadedById);
 
+    // The same standalone upload into another bucket (a magazine cover).
+    Task<ServiceResult<StoredFileDto>> UploadAsync(FileBucket bucket, Stream content, string? originalName, Guid uploadedById);
+
     // Stores bytes the system made itself (certificate PDFs). Same staging rule.
     Task<StoredFile> StageGeneratedAsync(FileBucket bucket, string key, byte[] content, string contentType, string fileName);
 
