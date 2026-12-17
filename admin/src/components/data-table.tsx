@@ -41,6 +41,12 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
   const [open, setOpen] = useState<string[]>([]);
   const [colMenu, setColMenu] = useState(false);
   const [rowMenu, setRowMenu] = useState<string | null>(null);
+  // A save or a delete in the menu ends in router.refresh(), which sends new rows: the menu closes once that lands.
+  const [menuRows, setMenuRows] = useState(rows);
+  if (menuRows !== rows) {
+    setMenuRows(rows);
+    setRowMenu(null);
+  }
   const common = useTranslations("common");
 
   // A row menu closes on Escape or a press outside it. The delete confirmation is a <dialog> inside the menu, so a
