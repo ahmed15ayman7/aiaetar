@@ -85,27 +85,6 @@ html[lang="en"] :is(h1, h2, h3, .card-h) { font-family: var(--font-heading); }
   * { transition: none !important; }
 }
 
-/* Light-theme tables: a tinted header band and a hover row, so a white card still reads as a ledger.
-   Dark keeps the flat navy table of the walkthrough. */
-:root[data-theme="light"] table thead th {
-  background: var(--color-surface-sunken);
-  color: var(--color-heading);
-  font-weight: 700;
-}
-:root[data-theme="light"] table tbody tr:hover {
-  background: var(--color-surface-sunken);
-}
-@media (prefers-color-scheme: light) {
-  :root[data-theme="auto"] table thead th {
-    background: var(--color-surface-sunken);
-    color: var(--color-heading);
-    font-weight: 700;
-  }
-  :root[data-theme="auto"] table tbody tr:hover {
-    background: var(--color-surface-sunken);
-  }
-}
-
 /* The toast (prototype "toast"): one message at a time, bottom centre, navy with a gold icon. On the navy theme it
    steps one shade up and takes a hairline, because navy on navy would not read as something that just appeared. */
 .toast {

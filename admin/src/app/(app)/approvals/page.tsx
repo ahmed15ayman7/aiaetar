@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import { StatusBadge, buttonClass } from "@/components/ui";
+import { PageHead, Pagination, StatusBadge } from "@/components/ui";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { ApprovalQueue, type QueueItem } from "./approval-queue";
@@ -84,24 +84,14 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-[30px] font-bold leading-[42px] text-heading">{nav("approvals")}</h1>
-        <p className="text-sm text-ink-muted">{t("subtitle")}</p>
-      </div>
-
-      {delegations ? <DelegationPanel delegations={delegations.data ?? []} delegates={delegates} /> : null}
+      <PageHead title={nav("approvals")} subtitle={t("subtitle")} />
 
       {tabs.length > 1 ? (
-        <nav aria-label={t("tabs")} className="flex flex-wrap gap-2 text-sm">
+        <nav aria-label={t("tabs")} className="tabs">
           {tabs.map((x) => (
-            <Link
-              key={x}
-              href={`/approvals?tab=${x}`}
-              aria-current={tab === x ? "page" : undefined}
-              className={`flex items-center gap-2 rounded-full px-3 py-1 ${tab === x ? "bg-navy text-on-navy" : "bg-surface-sunken text-ink hover:bg-line"}`}
-            >
+            <Link key={x} href={`/approvals?tab=${x}`} aria-current={tab === x ? "page" : undefined} className="tab">
               {t(`${x}.tab`)}
-              <span className="font-mono">{(x === "docs" ? docPage : payPage).totalItems}</span>
+              <span className="n">{(x === "docs" ? docPage : payPage).totalItems}</span>
             </Link>
           ))}
         </nav>
@@ -113,15 +103,18 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
         <ApprovalQueue key="pay" kind="pay" title={t("pay.title")} rows={payRows} headers={[t("pay.trainee"), t("pay.program"), t("pay.amount"), t("pay.against"), t("pay.ref"), t("pay.receipt"), t("pay.uploaded")]} />
       )}
 
-      {current.totalPages > 1 ? (
-        <div className="flex items-center justify-between gap-3 text-sm text-ink-muted">
-          <span>{t("page", { page: current.pageIndex, pages: current.totalPages, total: current.totalItems })}</span>
-          <div className="flex gap-2">
-            {current.pageIndex > 1 ? <Link href={`/approvals?tab=${tab}&page=${current.pageIndex - 1}`} className={buttonClass("outline")}>{list("prev")}</Link> : null}
-            {current.pageIndex < current.totalPages ? <Link href={`/approvals?tab=${tab}&page=${current.pageIndex + 1}`} className={buttonClass("outline")}>{list("next")}</Link> : null}
-          </div>
-        </div>
-      ) : null}
+      <Pagination
+        pageIndex={current.pageIndex}
+        totalPages={current.totalPages}
+        totalItems={current.totalItems}
+        label={t("page", { page: current.pageIndex, pages: current.totalPages, total: current.totalItems })}
+        prev={list("prev")}
+        next={list("next")}
+        hrefFor={(n) => `/approvals?tab=${tab}&page=${n}`}
+      />
+
+      {/* The prototype keeps delegation behind its own button; here it sits under the queue it hands over. */}
+      {delegations ? <DelegationPanel delegations={delegations.data ?? []} delegates={delegates} /> : null}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { QrCode as DesignQr } from "@/components/qr-code";
-import { Alert, Card, StatusBadge, buttonClass } from "@/components/ui";
+import { Alert, Card, PageHead, StatusBadge, buttonClass } from "@/components/ui";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { CertificateActions } from "./certificate-actions";
@@ -46,26 +46,24 @@ export default async function CertificatePage({ params, searchParams }: { params
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm text-ink-muted">
-            <Link href="/certificates" className="hover:underline">{nav("certificates")}</Link> / <bdi className="font-mono">{c.serial ?? "—"}</bdi>
-          </p>
-          <h1 className="text-[30px] font-bold leading-[42px] text-heading">{`${c.templateName} · ${shown.holderName}`}</h1>
-        </div>
-        <div className="flex flex-wrap justify-end gap-3">
-          {can("certificates.draft") && c.status === "Issued" && !pending ? (
-            <Link href={`/certificates/${c.id}/correct`} className={buttonClass("outline")}>{correction("open", { version: c.currentVersion + 1 })}</Link>
-          ) : null}
-          {can("certificates.draft") && !["Issued", "Suspended", "Revoked"].includes(c.status) ? <DeleteButton path={`certificates/${c.id}`} back="/certificates" /> : null}
-          <CertificateActions
-            id={c.id}
-            status={c.status}
-            pendingVersion={pending?.number ?? null}
-            can={{ draft: can("certificates.draft"), approve: can("certificates.approve"), revoke: can("certificates.revoke") }}
-          />
-        </div>
-      </div>
+      <PageHead
+        title={`${c.templateName} · ${shown.holderName}`}
+        crumbs={[[nav("certificates"), "/certificates"], [c.serial ?? "—"]]}
+        actions={
+          <>
+            {can("certificates.draft") && c.status === "Issued" && !pending ? (
+              <Link href={`/certificates/${c.id}/correct`} className={buttonClass("outline")}>{correction("open", { version: c.currentVersion + 1 })}</Link>
+            ) : null}
+            {can("certificates.draft") && !["Issued", "Suspended", "Revoked"].includes(c.status) ? <DeleteButton path={`certificates/${c.id}`} back="/certificates" /> : null}
+            <CertificateActions
+              id={c.id}
+              status={c.status}
+              pendingVersion={pending?.number ?? null}
+              can={{ draft: can("certificates.draft"), approve: can("certificates.approve"), revoke: can("certificates.revoke") }}
+            />
+          </>
+        }
+      />
 
       {correcting ? <Alert tone="warning">{t("correctionPending", { version: pending.number, current: c.currentVersion })}</Alert> : null}
       {c.status === "PendingApproval" && !can("certificates.approve") ? <Alert tone="info">{t("awaiting")}</Alert> : null}
@@ -145,12 +143,8 @@ export default async function CertificatePage({ params, searchParams }: { params
         </div>
 
         <div className="flex flex-col gap-4">
-          <Card>
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <h2 className="text-[22px] font-bold leading-8 text-heading">{t("details")}</h2>
-              <StatusBadge status={c.status} label={list(`status.${c.status}`)} />
-            </div>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+          <Card title={t("details")} extra={<StatusBadge status={c.status} label={list(`status.${c.status}`)} />}>
+            <dl className="kv">
               {([
                 [list("serial"), c.serial ?? "—", true],
                 [t("template"), `${c.templateCode} · ${c.templateName}`],
@@ -167,8 +161,8 @@ export default async function CertificatePage({ params, searchParams }: { params
                 .filter((x): x is [string, string, boolean?] => x !== null)
                 .map(([k, v, mono]) => (
                   <div key={k} className="contents">
-                    <dt className="text-ink-muted">{k}</dt>
-                    <dd className={mono ? "font-mono" : ""}>{v}</dd>
+                    <dt>{k}</dt>
+                    <dd className={mono ? "ai-mono" : ""}>{v}</dd>
                   </div>
                 ))}
             </dl>

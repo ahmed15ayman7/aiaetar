@@ -65,49 +65,48 @@ export function ApprovalQueue({ kind, title, headers, rows }: { kind: QueueKind;
     setPreview(null);
   }
 
-  if (rows.length === 0) return <Card>{done ? <Alert tone="success">{done}</Alert> : <p className="text-ink-muted">{t(`${kind}.empty`)}</p>}</Card>;
+  if (rows.length === 0) return <Card>{done ? <Alert tone="success">{done}</Alert> : <p className="muted" style={{ margin: 0 }}>{t(`${kind}.empty`)}</p>}</Card>;
   const skipped = preview?.items.filter((x) => x.outcome === "Skipped").map((x) => rows.find((r) => r.id === (x.certificateId ?? x.enrollmentId))) ?? [];
 
   return (
     <Card title={title}>
       <div className="flex flex-col gap-4">
         {done ? <Alert tone="success">{done}</Alert> : null}
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-ink-muted">
+        <div className="ai-table">
+          <div className="ai-table-scroll">
+          <table>
+            <thead>
               <tr>
-                <th className="w-8 px-2 py-2">
+                <th className="ai-td-icon">
                   <input
                     type="checkbox"
+                    className="ai-check"
                     aria-label={t("selectAll")}
                     checked={selected.length === rows.length}
                     onChange={(ev) => { setSelected(ev.target.checked ? rows.map((r) => r.id) : []); setPreview(null); }}
                   />
                 </th>
-                {headers.map((h) => <th key={h} className="whitespace-nowrap px-2 py-2 text-start font-semibold">{h}</th>)}
-                <th className="px-2 py-2"><span className="sr-only">{t("actions")}</span></th>
+                {headers.map((h) => <th key={h}>{h}</th>)}
+                <th><span className="sr-only">{t("actions")}</span></th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id} className="border-t border-line align-top">
-                  <td className="px-2 py-2">
-                    <input type="checkbox" aria-label={t("select", { name: r.label })} checked={selected.includes(r.id)} onChange={(ev) => toggle(r.id, ev.target.checked)} />
+                <tr key={r.id}>
+                  <td className="ai-td-icon">
+                    <input type="checkbox" className="ai-check" aria-label={t("select", { name: r.label })} checked={selected.includes(r.id)} onChange={(ev) => toggle(r.id, ev.target.checked)} />
                   </td>
-                  {r.cells.map((c, i) => <td key={i} className="px-2 py-2">{c}</td>)}
-                  <td className="px-2 py-2 text-end">
-                    <button
-                      type="button"
-                      onClick={() => { setReturning(r); setPreview(null); backForm.reset(); }}
-                      className="whitespace-nowrap text-sm font-semibold text-revoked hover:underline"
-                    >
+                  {r.cells.map((c, i) => <td key={i}>{c}</td>)}
+                  <td>
+                    <Button type="button" variant="danger" size="sm" onClick={() => { setReturning(r); setPreview(null); backForm.reset(); }}>
                       {t(`${kind}.back`)}
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
         </div>
 
         {reviewing.failure ? <Alert>{reviewing.failure}</Alert> : null}
@@ -120,11 +119,11 @@ export function ApprovalQueue({ kind, title, headers, rows }: { kind: QueueKind;
               setReturning(null);
               router.refresh();
             })}
-            className="flex w-full max-w-xl flex-col gap-3 self-end rounded-lg border border-line p-5"
+            className="ai-card stack"
             noValidate
           >
-            <h2 className="text-lg font-bold text-heading">{t(`${kind}.backTitle`, { name: returning.label })}</h2>
-            <p className="text-sm text-ink-muted">{t(`${kind}.backNote`)}</p>
+            <h2 className="card-h">{t(`${kind}.backTitle`, { name: returning.label })}</h2>
+            <p className="small muted" style={{ margin: 0 }}>{t(`${kind}.backNote`)}</p>
             <Field label={t("reason")} required autoFocus hint={t("reasonHint")} {...backForm.field("reason")} />
             <FormFooter
               form={backForm}
@@ -141,17 +140,17 @@ export function ApprovalQueue({ kind, title, headers, rows }: { kind: QueueKind;
               setPreview(null);
               router.refresh();
             })}
-            className="flex w-full max-w-xl flex-col gap-3 self-end rounded-lg border border-line p-5"
+            className="ai-card stack"
             noValidate
           >
-            <h2 className="text-lg font-bold text-heading">{t("review")}</h2>
+            <h2 className="card-h">{t("review")}</h2>
             <Alert tone="info">
               {kind === "docs"
                 ? t("docs.will", { count: passing, templates: (preview.templates ?? []).join("، ") })
                 : t("pay.will", { count: passing, total: (preview.totalAmount ?? 0).toLocaleString("en-US"), differs: preview.amountDiffersCount ?? 0 })}
             </Alert>
             {skipped.length ? (
-              <div className="text-sm text-ink">
+              <div className="small">
                 <p>{t(`${kind}.skipped`, { count: skipped.length })}</p>
                 <ul className="mt-1 list-disc ps-5">
                   {skipped.map((r, i) => <li key={r?.id ?? i}>{r?.href ? <Link href={r.href} className="text-accent-ink hover:underline">{r.label}</Link> : r?.label}</li>)}

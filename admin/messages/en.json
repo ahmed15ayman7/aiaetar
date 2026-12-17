@@ -143,7 +143,12 @@
       "badges": "Facility badges, their conditions and each badge's scope.",
       "facilities": "The register of facilities the institute works with and their qualification scope.",
       "journal": "Journal issues, articles and authors' submissions.",
-      "users": "Accounts, roles, permissions and two-step verification."
+      "users": "Accounts, roles, permissions and two-step verification.",
+      "payments": "InstaPay transfers awaiting confirmation, with their receipts.",
+      "expenses": "The institute's expenses, due and paid.",
+      "reports": "Issue and verification figures across the year.",
+      "library": "The institute's books, guides and reference files.",
+      "settings": "System settings, email templates and integrations."
     },
     "morning": "Good morning, {name}",
     "evening": "Good evening, {name}",

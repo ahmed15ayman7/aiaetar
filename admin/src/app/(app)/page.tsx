@@ -135,6 +135,8 @@ export default async function HomePage() {
         </>
       ) : null}
 
+      {/* The prototype's home has no section grid; it stays only for a role with no figures to show. */}
+      {stats ? null : (
       <section aria-labelledby="sections" className="stack">
         <h2 id="sections" className="card-h" style={{ margin: 0 }}>{nav("sections")}</h2>
         <div className="grid-3">
@@ -147,6 +149,7 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+      )}
     </>
   );
 }

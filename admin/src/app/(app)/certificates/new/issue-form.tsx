@@ -17,7 +17,7 @@ export type IssueTemplate = { code: string; typeCode: string; name: string; requ
 type Person = { id: string; fullName: string; idNumberMasked: string };
 type Enrollment = { id: string; cohortCode: string; programTitle: string; paymentStatus: string; status: string };
 
-const selectClass = "h-11 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-ink";
+const selectClass = "ai-select";
 const STEPS = ["data", "review", "send"] as const;
 
 // The prototype's issue journey, cut to what the backend does: numbers, QR and the signed PDF come at approval,
@@ -124,16 +124,13 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Card>
-        <ol className="flex flex-wrap gap-2 text-sm">
-          {STEPS.map((s, i) => (
-            <li key={s} aria-current={i === step ? "step" : undefined} className={`flex items-center gap-2 rounded-full px-3 py-1 ${i === step ? "bg-navy text-on-navy" : i < step ? "bg-gold-pale text-navy" : "bg-surface-sunken text-ink-muted"}`}>
-              <span className="font-mono">{i < step ? "✓" : i + 1}</span>
-              {t(`step.${s}`)}
-            </li>
-          ))}
-        </ol>
-      </Card>
+      <ol className="steps-mini" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+        {STEPS.map((s, i) => (
+          <li key={s} aria-current={i === step ? "step" : undefined} style={{ display: "contents" }}>
+            <span className={i < step ? "done" : i === step ? "on" : ""}>{i < step ? "✓ " : ""}{t(`step.${s}`)}</span>
+          </li>
+        ))}
+      </ol>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Card title={t(`step.${STEPS[step]}`)}>
@@ -174,16 +171,16 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
             noValidate
           >
             <div hidden={step !== 0} className="flex flex-col gap-5">
-              <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-semibold text-ink">{t("template")}</span>
+              <label className="ai-field">
+                <span className="ai-field-label">{t("template")}</span>
                 <select value={typeCode} onChange={(e) => setTypeCode(e.target.value)} className={selectClass}>
                   {templates.map((x) => <option key={x.typeCode} value={x.typeCode}>{`${x.code} · ${x.name}`}</option>)}
                 </select>
-                <span className="text-[13px] text-ink-muted">{t("templateHint")}</span>
+                <span className="ai-field-hint">{t("templateHint")}</span>
               </label>
 
               <fieldset className="flex flex-col gap-2">
-                <legend className="mb-1.5 text-sm font-semibold text-ink">{t("person")}</legend>
+                <legend className="ai-field-label">{t("person")}</legend>
                 {person ? (
                   <div className="flex items-center justify-between gap-3 rounded-md bg-surface-sunken px-3 py-2">
                     <span>{person.fullName} · <bdi className="font-mono text-[13px] text-ink-muted">{person.idNumberMasked}</bdi></span>
@@ -200,14 +197,14 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
                         aria-invalid={personError ? true : undefined}
                         aria-describedby={personError ? "person-search-error" : "person-search-hint"}
                         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void find(e.currentTarget.value); } }}
-                        className="h-11 flex-1 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-ink placeholder:text-ink-muted"
+                        className="ai-input" style={{ flex: 1 }}
                       />
                       <Button type="button" variant="navy" onClick={() => void find((document.getElementById("person-search") as HTMLInputElement).value)}>{t("find")}</Button>
                     </div>
                     {personError ? (
                       <span id="person-search-error" className="text-[13px] text-revoked">{personError}</span>
                     ) : (
-                      <span id="person-search-hint" className="text-[13px] text-ink-muted">{t("searchHint")}</span>
+                      <span id="person-search-hint" className="ai-field-hint">{t("searchHint")}</span>
                     )}
                     {people?.length === 0 ? <p className="text-sm text-ink-muted">{t("noPeople")}</p> : null}
                     {people?.length ? (
@@ -231,7 +228,7 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
                   template?.requiresEnrollment ? <Alert tone="warning">{t("noEnrollments")}</Alert> : null
                 ) : (
                   <fieldset className="flex flex-col gap-2">
-                    <legend className="mb-1.5 text-sm font-semibold text-ink">{t("enrollment")}</legend>
+                    <legend className="ai-field-label">{t("enrollment")}</legend>
                     {enrollments.map((e, i) => (
                       <label key={e.id} className="flex items-center gap-3 rounded-md border border-line px-3 py-2">
                         <input type="radio" id={i === 0 ? "f-enrollmentId" : undefined} name="enrollmentId" value={e.id} defaultChecked={i === 0} onBlur={form.field("enrollmentId").onBlur} />
@@ -239,7 +236,7 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
                         <StatusBadge status={e.paymentStatus === "Confirmed" ? "Issued" : e.paymentStatus === "Rejected" ? "Revoked" : "PendingApproval"} label={t(`payment.${e.paymentStatus}`)} />
                       </label>
                     ))}
-                    <span className="text-[13px] text-ink-muted">{t("enrollmentHint")}</span>
+                    <span className="ai-field-hint">{t("enrollmentHint")}</span>
                     <FieldError name="enrollmentId" error={form.errors.enrollmentId} />
                   </fieldset>
                 )

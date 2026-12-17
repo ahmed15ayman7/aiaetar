@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { DataTable } from "@/components/data-table";
 import { FilterBar } from "@/components/filters";
 import { FilterChips, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
 import { filterHref, pageHref, pageNumber } from "@/lib/format";
@@ -51,74 +52,64 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
         }
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <FilterChips
+      <FilterChips
           label={journal("statusFilter")}
           options={[
             { label: journal("all"), href: filterHref(PATH, f, { status: undefined }), current: !f.status },
             ...["Draft", "Published"].map((s) => ({ label: journal(`status.${s}`), href: filterHref(PATH, f, { status: s }), current: f.status === s })),
           ]}
         />
-        <FilterBar
-          path={PATH}
-          initial={{ ...f }}
-          carry={["status"]}
-          submit={journal("filter")}
-          fields={[
-            {
-              kind: "select",
-              name: "issue",
-              label: journal("issue"),
-              allLabel: journal("allIssues"),
-              options: (issues.data?.items ?? []).map((x) => ({ value: x.id, label: `#${x.number} · ${x.year}-${String(x.month).padStart(2, "0")}` })),
-            },
-            { kind: "search", name: "q", label: t("search"), placeholder: t("search") },
-          ]}
-        />
-      </div>
-
-      <section className="rounded-lg bg-surface p-6 shadow-card" aria-labelledby="register">
-        <h2 id="register" className="mb-4 text-[22px] font-bold leading-8 text-heading">{t("register")}</h2>
-        {page.items.length === 0 ? (
-          <p className="text-ink-muted">{t("empty")}</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-ink-muted">
-                <tr>
-                  {[journal("titleCol"), journal("author"), journal("category"), journal("issue"), journal("pageNo"), journal("statusCol")].map((h) => (
-                    <th key={h} className="whitespace-nowrap px-2 py-2 text-start font-semibold">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {page.items.map((a) => (
-                  <tr key={a.id} className="border-t border-line hover:bg-surface-sunken">
-                    <td className="max-w-96 px-2 py-2">
-                      <Link href={`/journal/articles/${a.id}`} className="font-semibold text-accent-ink hover:underline">{a.title}</Link>
-                      <span className="ms-2 font-mono text-[12px] text-ink-muted" dir="ltr">{a.slug}</span>
-                    </td>
-                    <td className="px-2 py-2">{a.author}</td>
-                    <td className="px-2 py-2">{a.categoryName ?? "—"}</td>
-                    <td className="whitespace-nowrap px-2 py-2 font-mono">{a.issueRef ?? "—"}</td>
-                    <td className="whitespace-nowrap px-2 py-2 font-mono">{a.pageNumber ?? "—"}</td>
-                    <td className="px-2 py-2"><StatusBadge status={a.status} label={journal(`status.${a.status}`)} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <Pagination
-          pageIndex={page.pageIndex}
-          totalPages={page.totalPages}
-          totalItems={page.totalItems}
-          label={journal("page", { page: page.pageIndex, pages: page.totalPages, total: page.totalItems })}
-          prev={journal("prev")}
-          next={journal("next")}
-          hrefFor={(n) => pageHref(PATH, { q: f.q, status: f.status, issue: f.issue }, n)}
-        />
-      </section>
+      <DataTable
+        tableId={PATH}
+        label={t("register")}
+        title={<h2 className="ai-table-title">{t("register")}<span className="ai-table-n ai-mono">{page.totalItems}</span></h2>}
+        tools={
+          <FilterBar
+            path={PATH}
+            initial={{ ...f }}
+            carry={["status"]}
+            submit={journal("filter")}
+            fields={[
+              {
+                kind: "select",
+                name: "issue",
+                label: journal("issue"),
+                allLabel: journal("allIssues"),
+                options: (issues.data?.items ?? []).map((x) => ({ value: x.id, label: `#${x.number} · ${x.year}-${String(x.month).padStart(2, "0")}` })),
+              },
+              { kind: "search", name: "q", label: t("search"), placeholder: t("search") },
+            ]}
+          />
+        }
+        empty={t("empty")}
+        columns={[journal("titleCol"), journal("author"), journal("category"), journal("issue"), journal("pageNo"), journal("statusCol")]}
+        rows={page.items.map((a) => ({
+          id: a.id,
+          texts: [a.title, a.author, a.categoryName ?? "", a.issueRef ?? "", String(a.pageNumber ?? ""), journal(`status.${a.status}`)],
+          cells: [
+            <span key="t">
+              <Link href={`/journal/articles/${a.id}`} className="font-semibold text-accent-ink hover:underline">{a.title}</Link>{" "}
+              <span className="small muted ai-mono" dir="ltr">{a.slug}</span>
+            </span>,
+            a.author,
+            a.categoryName ?? "—",
+            <span key="i" className="ai-mono">{a.issueRef ?? "—"}</span>,
+            <span key="p" className="ai-mono">{a.pageNumber ?? "—"}</span>,
+            <StatusBadge key="s" status={a.status} label={journal(`status.${a.status}`)} />,
+          ],
+        }))}
+        foot={
+          <Pagination
+            pageIndex={page.pageIndex}
+            totalPages={page.totalPages}
+            totalItems={page.totalItems}
+            label={journal("page", { page: page.pageIndex, pages: page.totalPages, total: page.totalItems })}
+            prev={journal("prev")}
+            next={journal("next")}
+            hrefFor={(n) => pageHref(PATH, { q: f.q, status: f.status, issue: f.issue }, n)}
+          />
+        }
+      />
     </div>
   );
 }

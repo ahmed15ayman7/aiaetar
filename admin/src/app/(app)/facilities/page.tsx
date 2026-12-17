@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { DataTable } from "@/components/data-table";
 import { FilterBar } from "@/components/filters";
 import { FilterChips, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
 import { filterHref, pageHref, pageNumber } from "@/lib/format";
@@ -50,66 +51,55 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: P
         }
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <FilterChips
-          label={t("stateFilter")}
-          options={[
-            { label: t("all"), href: filterHref(PATH, f, { state: undefined }), current: !f.state },
-            { label: t("state.active"), href: filterHref(PATH, f, { state: "active" }), current: f.state === "active" },
-            { label: t("state.retired"), href: filterHref(PATH, f, { state: "retired" }), current: f.state === "retired" },
-          ]}
-        />
-        <FilterBar
-          path={PATH}
-          initial={{ ...f }}
-          carry={["state"]}
-          submit={t("filter")}
-          fields={[{ kind: "search", name: "q", label: t("search"), placeholder: t("search") }]}
-        />
-      </div>
-
-      <section className="rounded-lg bg-surface p-6 shadow-card" aria-labelledby="register">
-        <h2 id="register" className="mb-4 text-[22px] font-bold leading-8 text-heading">{t("register")}</h2>
-        {page.items.length === 0 ? (
-          <p className="text-ink-muted">{t("empty")}</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-ink-muted">
-                <tr>
-                  {[t("name"), t("registerNumber"), t("activity"), t("email"), t("stateCol")].map((h) => (
-                    <th key={h} className="whitespace-nowrap px-2 py-2 text-start font-semibold">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {page.items.map((x) => (
-                  <tr key={x.id} className="border-t border-line hover:bg-surface-sunken">
-                    <td className="max-w-80 px-2 py-2">
-                      <Link href={`/facilities/${x.id}`} className="font-semibold text-accent-ink hover:underline">{x.name}</Link>
-                    </td>
-                    <td className="whitespace-nowrap px-2 py-2 font-mono" dir="ltr">{x.commercialRegister ?? "—"}</td>
-                    <td className="px-2 py-2">{x.activity ?? "—"}</td>
-                    <td className="px-2 py-2"><bdi>{x.email ?? "—"}</bdi></td>
-                    <td className="px-2 py-2">
-                      <StatusBadge status={x.isActive ? "Active" : "Inactive"} label={t(x.isActive ? "state.active" : "state.retired")} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <Pagination
-          pageIndex={page.pageIndex}
-          totalPages={page.totalPages}
-          totalItems={page.totalItems}
-          label={t("page", { page: page.pageIndex, pages: page.totalPages, total: page.totalItems })}
-          prev={t("prev")}
-          next={t("next")}
-          hrefFor={(n) => pageHref(PATH, { q: f.q, state: f.state }, n)}
-        />
-      </section>
+      <FilterChips
+        label={t("stateFilter")}
+        options={[
+          { label: t("all"), href: filterHref(PATH, f, { state: undefined }), current: !f.state },
+          { label: t("state.active"), href: filterHref(PATH, f, { state: "active" }), current: f.state === "active" },
+          { label: t("state.retired"), href: filterHref(PATH, f, { state: "retired" }), current: f.state === "retired" },
+        ]}
+      />
+      <DataTable
+        tableId={PATH}
+        label={t("register")}
+        title={<h2 className="ai-table-title">{t("register")}<span className="ai-table-n ai-mono">{page.totalItems}</span></h2>}
+        tools={
+          <FilterBar
+            path={PATH}
+            initial={{ ...f }}
+            carry={["state"]}
+            submit={t("filter")}
+            fields={[{ kind: "search", name: "q", label: t("search"), placeholder: t("search") }]}
+          />
+        }
+        empty={t("empty")}
+        columns={[t("name"), t("registerNumber"), t("activity"), t("email"), t("stateCol")]}
+        rows={page.items.map((x) => {
+          const state = t(x.isActive ? "state.active" : "state.retired");
+          return {
+            id: x.id,
+            texts: [x.name, x.commercialRegister ?? "", x.activity ?? "", x.email ?? "", state],
+            cells: [
+              <Link key="n" href={`/facilities/${x.id}`} className="font-semibold text-accent-ink hover:underline">{x.name}</Link>,
+              <span key="r" className="ai-mono" dir="ltr">{x.commercialRegister ?? "—"}</span>,
+              x.activity ?? "—",
+              <bdi key="e">{x.email ?? "—"}</bdi>,
+              <StatusBadge key="s" status={x.isActive ? "Active" : "Inactive"} label={state} />,
+            ],
+          };
+        })}
+        foot={
+          <Pagination
+            pageIndex={page.pageIndex}
+            totalPages={page.totalPages}
+            totalItems={page.totalItems}
+            label={t("page", { page: page.pageIndex, pages: page.totalPages, total: page.totalItems })}
+            prev={t("prev")}
+            next={t("next")}
+            hrefFor={(n) => pageHref(PATH, { q: f.q, state: f.state }, n)}
+          />
+        }
+      />
     </div>
   );
 }
