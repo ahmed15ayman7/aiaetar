@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsCeo } from "../../support/session";
 
+const WEB = process.env.WEB_URL ?? "http://127.0.0.1:3000";
+
 test("an article body formatted in the editor keeps its bold, colour and centring once saved", async ({ page }) => {
   test.setTimeout(120_000);
   await signInAsCeo(page);
@@ -31,4 +33,26 @@ test("an article body formatted in the editor keeps its bold, colour and centrin
   expect(html).toMatch(/font-weight:\s*(bold|700)/);
   expect(html).toMatch(/text-align:\s*center/);
   expect(html).toMatch(/color:\s*rgba?\(192,\s*0,\s*0/);
+
+  // Published, the public article page shows the same styles.
+  await page.getByRole("button", { name: "نشر المقال" }).click();
+  await expect(page.getByText("منشور").first()).toBeVisible({ timeout: 15_000 });
+  const slug = (await page.locator("span.font-mono[dir=ltr]").first().textContent())?.trim();
+  await page.goto(`${WEB}/magazine/articles/${slug}`);
+  const published = page.locator("span", { hasText: "نص منسق" }).last();
+  await expect(published).toHaveCSS("color", "rgb(192, 0, 0)");
+  await expect(published).toHaveCSS("font-weight", "700");
+});
+
+test("discarding a new article's draft empties the editor too", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signInAsCeo(page);
+  await page.goto("/journal/articles/new");
+  const body = page.getByRole("textbox", { name: "النص بالعربية" });
+  await body.click();
+  await page.keyboard.type("مسودة المحرر");
+  await page.reload();
+  await expect(body).toContainText("مسودة المحرر");
+  await page.getByRole("button", { name: "امسحها" }).click();
+  await expect(body).toHaveText("");
 });

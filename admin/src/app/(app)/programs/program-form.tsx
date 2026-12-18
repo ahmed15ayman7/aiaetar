@@ -17,9 +17,9 @@ export type Program = {
   delivery?: string | null; level?: string | null; siteCategory?: string | null; imagePath?: string | null;
 };
 
-// A picture uploaded here lives behind the API's public route; the admin shows it through the BFF (its CSP allows
-// only its own origin). A link to another site has no preview.
-const IMAGE_ROUTE = /\/api\/v1\/(public\/programs\/images\/[0-9a-f-]{36})$/;
+// A picture uploaded here lives behind the API's public route, which serves it only once the programme is published;
+// the admin shows it through the signed-in file route (its CSP allows only its own origin). A link elsewhere has no preview.
+const IMAGE_ROUTE = /\/api\/v1\/public\/programs\/images\/([0-9a-f-]{36})$/;
 const preview = (url: string) => url.match(IMAGE_ROUTE)?.[1];
 
 
@@ -109,7 +109,7 @@ export function ProgramForm({ program }: { program?: Program }) {
               {...form.field("imagePath")} onInput={(e) => { form.field("imagePath").onInput(e); setImage(e.currentTarget.value); }} />
             <Field label={t("imageUpload")} hint={t("imageUploadHint")} name="image" id="f-image" type="file" accept="image/jpeg,image/png" onInput={form.field("image").onInput} />
             {/* eslint-disable-next-line @next/next/no-img-element -- a BFF-served upload, not a build-time asset */}
-            {preview(image) ? <img src={`/api/backend/${preview(image)}`} alt={t("imagePreview")} className="max-h-48 rounded-lg object-cover" style={{ inlineSize: "fit-content" }} /> : null}
+            {preview(image) ? <img src={`/api/backend/files/${preview(image)}`} alt={t("imagePreview")} className="max-h-48 rounded-lg object-cover" style={{ inlineSize: "fit-content" }} /> : null}
           </div>
         </div>
       </section>

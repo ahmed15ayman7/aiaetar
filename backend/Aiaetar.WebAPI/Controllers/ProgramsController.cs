@@ -37,7 +37,8 @@ public class ProgramsController(IProgramService programService) : ControllerBase
     public async Task<IActionResult> Create([FromBody] CreateProgramDto dto) =>
         new ResultActionResult<ProgramDetailsDto>(await programService.CreateAsync(dto));
 
-    // A picture is uploaded first; the URL it returns is then saved as the programme's image.
+    // A picture is uploaded first; the URL it returns is then saved as the programme's image. It goes public once a
+    // published programme uses it.
     [HttpPost("images")]
     [Authorize(Policy = Permissions.ProgramsManage)]
     [ProducesResponseType(StatusCodes.Status201Created)]

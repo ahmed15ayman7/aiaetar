@@ -123,7 +123,11 @@ main { grid-template-columns: minmax(0, 1fr); }
    escaped the scroll box to the left, so a phone could scroll the whole screen sideways. The scroll box holds it. */
 .ai-table-scroll { position: relative; }
 
-/* The article editor shows the body as the public page will: Tailwind's reset takes list markers and heading sizes away. */
+/* The article editor shows the body as the public page will: its navy page and light text (web magazine article page),
+   so a colour that would vanish there vanishes here too. Tailwind's reset takes list markers and heading sizes away. */
+.ai-textarea.rich-body { background: #0c2c59; color: #e2e8f0; }
+.rich-body h2, .rich-body h3 { color: #fff; }
+.rich-body a { color: #ebd190; }
 .rich-body ul { list-style: disc; padding-inline-start: 1.5rem; }
 .rich-body ol { list-style: decimal; padding-inline-start: 1.5rem; }
 .rich-body h2 { font-size: 1.25rem; font-weight: 700; }

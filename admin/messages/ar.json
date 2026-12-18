@@ -1224,10 +1224,7 @@
     "checks": "{count, plural, one {فحص واحد} two {فحصين} few {# فحوصات} other {# فحص}}",
     "when": "التاريخ",
     "certificate": "الشهادة",
-    "holder": "صاحبها",
     "method": "الطريقة",
-    "typed": "اللي اتكتب",
-    "where": "المكان",
     "methods": {
       "Code": "رمز QR",
       "Serial": "الرقم التسلسلي",

@@ -13,7 +13,7 @@ namespace Aiaetar.WebAPI.Tests.Integration.Controllers;
 public class ProgramsAndCohortsTests
 {
     [Fact]
-    public async Task A_programme_picture_is_uploaded_and_read_by_anyone_and_nothing_else_passes_for_one()
+    public async Task A_programme_picture_goes_public_only_with_a_published_programme_and_nothing_else_passes_for_one()
     {
         await using var factory = new ApiFactory();
         var client = factory.CreateClient();
@@ -22,18 +22,34 @@ public class ProgramsAndCohortsTests
         var (status, picture) = await client.SendFormAsync("/api/v1/programs/images", new Dictionary<string, string>(), SampleFiles.Png, "course.png", ceo);
         var (pdfStatus, pdf) = await client.SendFormAsync("/api/v1/programs/images", new Dictionary<string, string>(), SampleFiles.Pdf, "course.pdf", ceo);
         var (_, document) = await client.SendFormAsync("/api/v1/documents/files", new Dictionary<string, string>(), SampleFiles.Png, "evidence.png", ceo);
+        var id = picture["data"]!["id"]!.GetValue<string>();
         var url = picture["data"]!["url"]!.GetValue<string>();
         var path = new Uri(url).AbsolutePath;
+        var ct = TestContext.Current.CancellationToken;
 
-        var anonymous = await client.GetAsync(path, TestContext.Current.CancellationToken);
-        var otherBucket = await client.GetAsync($"/api/v1/public/programs/images/{document["data"]!["id"]!.GetValue<string>()}", TestContext.Current.CancellationToken);
+        var unused = await client.GetAsync(path, ct);
+        using var signedIn = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/files/{id}");
+        signedIn.Headers.Authorization = new("Bearer", ceo);
+        var dashboard = await client.SendAsync(signedIn, ct);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AiaetarDbContext>();
+            var published = await db.Programs.FirstAsync(p => p.Status == ProgramStatus.Published, ct);
+            published.ImagePath = url;
+            await db.SaveChangesAsync(ct);
+        }
+        var shown = await client.GetAsync(path, ct);
+        var otherBucket = await client.GetAsync($"/api/v1/public/programs/images/{document["data"]!["id"]!.GetValue<string>()}", ct);
 
         status.Should().Be(HttpStatusCode.Created);
-        path.Should().Be($"/api/v1/public/programs/images/{picture["data"]!["id"]!.GetValue<string>()}");
+        path.Should().Be($"/api/v1/public/programs/images/{id}");
         pdfStatus.Should().Be(HttpStatusCode.UnsupportedMediaType);
         pdf.ErrorCode().Should().Be("Programs.ImageNotPicture");
-        anonymous.StatusCode.Should().Be(HttpStatusCode.OK);
-        anonymous.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
+        unused.StatusCode.Should().Be(HttpStatusCode.NotFound, "no published programme shows it yet");
+        dashboard.StatusCode.Should().Be(HttpStatusCode.OK, "the dashboard previews a draft's picture through the signed-in route");
+        shown.StatusCode.Should().Be(HttpStatusCode.OK);
+        shown.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
         otherBucket.StatusCode.Should().Be(HttpStatusCode.NotFound, "a supporting document must not go public through this route");
     }
 

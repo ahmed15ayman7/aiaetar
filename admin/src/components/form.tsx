@@ -159,6 +159,8 @@ export function useForm<T>({ fields, toField = {}, check, success, idPrefix, dra
       const input = document.querySelector(`[name="${CSS.escape(name)}"]`);
       if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) input.value = input.defaultValue;
       if (input instanceof HTMLSelectElement) input.value = [...input.options].find((o) => o.defaultSelected)?.value ?? input.options[0]?.value ?? "";
+      // A field that draws its value elsewhere (the article editor) hears that its value went back.
+      input?.dispatchEvent(new Event("draftdiscarded"));
     }
     writeDraft(draftKey, null);
   }

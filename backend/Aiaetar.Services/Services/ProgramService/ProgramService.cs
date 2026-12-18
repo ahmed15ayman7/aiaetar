@@ -57,11 +57,18 @@ public class ProgramService(
             localizer["Files.Uploaded"]);
     }
 
-    // Only files in the programmes' bucket: every other bucket keeps its own read rule.
-    public async Task<FileDownload?> OpenPublicImageAsync(Guid fileId) =>
-        await unitOfWork.Repository<StoredFile, Guid>().GetByIdAsync(fileId) is { Bucket: FileBucket.Programs }
-            ? await files.OpenTrustedAsync(fileId)
-            : null;
+    // Public only once a published programme shows it, and only from the programmes' bucket: a draft's picture is seen
+    // in the dashboard through the signed-in file route, and every other bucket keeps its own read rule.
+    public async Task<FileDownload?> OpenPublicImageAsync(Guid fileId)
+    {
+        if (await unitOfWork.Repository<StoredFile, Guid>().GetByIdAsync(fileId) is not { Bucket: FileBucket.Programs }
+            || await unitOfWork.Repository<TrainingProgram, Guid>().CountWithSpecAsync(ProgramWithSpecs.PublishedWithImage($"/public/programs/images/{fileId}")) == 0)
+        {
+            logger.LogWarning("Refused a public read of programme image {FileId}", fileId);
+            return null;
+        }
+        return await files.OpenTrustedAsync(fileId);
+    }
 
     // One key per language, because the cached DTOs are already resolved to it.
     public static string PublicCatalogKey(string language) => $"aiaetar:programs:public-catalog:{language}";

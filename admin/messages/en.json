@@ -1224,10 +1224,7 @@
     "checks": "{count, plural, one {# check} other {# checks}}",
     "when": "Date",
     "certificate": "Certificate",
-    "holder": "Holder",
     "method": "Method",
-    "typed": "Typed",
-    "where": "Where",
     "methods": {
       "Code": "QR code",
       "Serial": "Serial number",

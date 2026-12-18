@@ -32,7 +32,11 @@ export function RichText({ label, hint, dir, defaultValue, ...field }: Wiring & 
 
   // The form's ref may already have put a saved draft into the textarea; the page shows whatever it holds.
   useEffect(() => {
-    if (editor.current && store.current) editor.current.innerHTML = store.current.value;
+    const textarea = store.current;
+    const show = () => { if (editor.current && textarea) editor.current.innerHTML = textarea.value; };
+    show();
+    textarea?.addEventListener("draftdiscarded", show);
+    return () => textarea?.removeEventListener("draftdiscarded", show);
   }, []);
 
   // React hears a native event on the textarea as its onInput/onBlur, so the form sees an ordinary field change.

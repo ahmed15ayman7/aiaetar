@@ -115,23 +115,33 @@ export default async function VerificationsPage({ searchParams }: { searchParams
           title={<h2 className="ai-table-title">{quality("log")}<span className="ai-table-n ai-mono">{log.totalItems}</span></h2>}
           empty={quality("logEmpty")}
           lead={1}
-          columns={[t("when"), t("certificate"), t("holder"), t("result"), t("method"), t("typed"), t("where")]}
-          rows={log.items.map((a) => ({
-            id: a.id,
-            texts: [dateTime(a.at), a.certificateSerial ?? "", a.holderName ?? "", quality(`result.${a.result}`), t(`methods.${a.method}`), a.query ?? "", [a.city, a.country].filter(Boolean).join(", ")],
-            cells: [
-              <bdi key="w" className="whitespace-nowrap font-mono text-[13px]">{dateTime(a.at)}</bdi>,
-              <span key="c">{certificate(a.certificateId, a.certificateSerial)}</span>,
-              <bdi key="h" className="block max-w-[14rem] truncate" title={a.holderName ?? undefined}>{a.holderName ?? "—"}</bdi>,
-              <span key="r" className="flex flex-wrap gap-1">
-                <StatusBadge status={a.result} label={quality(`result.${a.result}`)} />
-                {a.nameMismatch ? <StatusBadge status="Warning" label={quality("nameMismatch")} /> : null}
-              </span>,
-              <span key="m" className="text-ink-muted">{t(`methods.${a.method}`)}</span>,
-              <bdi key="q" className="ai-mono" dir="ltr">{a.query ?? "—"}</bdi>,
-              <span key="p" className="text-ink-muted">{[a.city, a.country].filter(Boolean).join(", ") || "—"}</span>,
-            ],
-          }))}
+          columns={[t("when"), t("certificate"), t("result"), t("method")]}
+          rows={log.items.map((a) => {
+            const where = [a.city, a.country].filter(Boolean).join(", ");
+            return {
+              id: a.id,
+              texts: [`${dateTime(a.at)} ${where}`, `${a.certificateSerial ?? ""} ${a.holderName ?? ""}`, quality(`result.${a.result}`), `${t(`methods.${a.method}`)} ${a.query ?? ""}`],
+              // Four columns, each with its detail underneath, so the log stays a table on a laptop screen.
+              cells: [
+                <span key="w" className="flex flex-col">
+                  <bdi className="whitespace-nowrap font-mono text-[13px]">{dateTime(a.at)}</bdi>
+                  <span className="text-[13px] text-ink-muted">{where || "—"}</span>
+                </span>,
+                <span key="c" className="flex min-w-0 flex-col">
+                  {certificate(a.certificateId, a.certificateSerial)}
+                  <bdi className="block max-w-[14rem] truncate text-[13px] text-ink-muted" title={a.holderName ?? undefined}>{a.holderName ?? "—"}</bdi>
+                </span>,
+                <span key="r" className="flex flex-wrap gap-1">
+                  <StatusBadge status={a.result} label={quality(`result.${a.result}`)} />
+                  {a.nameMismatch ? <StatusBadge status="Warning" label={quality("nameMismatch")} /> : null}
+                </span>,
+                <span key="m" className="flex flex-col">
+                  <span>{t(`methods.${a.method}`)}</span>
+                  <bdi className="ai-mono block max-w-[12rem] truncate text-[13px] text-ink-muted" dir="ltr" title={a.query ?? undefined}>{a.query ?? "—"}</bdi>
+                </span>,
+              ],
+            };
+          })}
           foot={
             <Pagination
               pageIndex={log.pageIndex}

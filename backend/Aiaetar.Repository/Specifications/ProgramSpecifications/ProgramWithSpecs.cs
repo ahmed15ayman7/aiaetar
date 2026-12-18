@@ -25,6 +25,10 @@ public class ProgramWithSpecs : BaseSpecification<TrainingProgram>
 
     public static ProgramWithSpecs ByCode(string code) => new(x => x.Code == code);
 
+    // A published programme whose picture is the uploaded file at this URL ending (/public/programs/images/{id}).
+    public static ProgramWithSpecs PublishedWithImage(string urlEnding) =>
+        new(x => x.Status == ProgramStatus.Published && x.ImagePath != null && x.ImagePath.EndsWith(urlEnding));
+
     // A course typed by hand on the group issue screen: matched to a program by its English or Arabic title,
     // ignoring case. Expects the title already trimmed and lower-cased.
     public static ProgramWithSpecs ByTitle(string lowerTitle) =>
