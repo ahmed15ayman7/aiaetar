@@ -227,3 +227,15 @@ test("every page names itself in the browser tab and the icon loads without a se
   await page.goto("/certificates/bulk-issues");
   await expect(page).toHaveTitle("الشهادات · لوحة التحكم · AIAETAR");
 });
+
+test("revoking a certificate asks in a dialog over the page, not a form pushed into its header", async ({ page }) => {
+  await signInAsCeo(page);
+  await page.goto("/certificates?status=Issued");
+  await page.locator("tbody tr a").first().click();
+  await page.getByRole("button", { name: "إلغاء الوثيقة" }).click();
+  const dialog = page.getByRole("dialog", { name: "إلغاء الوثيقة" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("كود التحقق بخطوتين")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});

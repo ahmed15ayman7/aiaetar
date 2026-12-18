@@ -199,6 +199,7 @@ test("the CEO finds a document waiting in the register, approves it with a 2FA c
   await page.locator("tbody tr a").first().click();
 
   await page.getByRole("button", { name: "اعتماد وإتاحة" }).first().click();
+  await expect(page.getByRole("dialog", { name: "اعتماد وإتاحة" })).toBeVisible();
   await page.locator("input[name=code]").fill(await ceoCode(page));
   await page.locator("form button[type=submit]").click();
 

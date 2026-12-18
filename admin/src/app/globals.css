@@ -134,3 +134,6 @@ main { grid-template-columns: minmax(0, 1fr); }
 .rich-body h3 { font-size: 1.1rem; font-weight: 700; }
 .rich-body a { text-decoration: underline; }
 .rich-body blockquote { border-inline-start: 2px solid var(--color-line-strong); padding-inline-start: 1rem; }
+
+/* A long form in a dialog (revoke: reason, note, acknowledgement, code) scrolls inside it on a short screen. */
+dialog.ai-dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }

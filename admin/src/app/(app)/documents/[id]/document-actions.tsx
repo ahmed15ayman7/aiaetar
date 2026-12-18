@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { FormFooter, useAction, useForm, type Values } from "@/components/form";
 import { Alert, Button, Field } from "@/components/ui";
+import { Dialog } from "@/components/dialog";
 import { api } from "@/lib/api";
 import * as rules from "@/lib/rules";
 
@@ -77,9 +78,14 @@ export function DocumentActions({ id, status, can }: { id: string; status: strin
       </div>
       {sending.failure && !mode ? <Alert>{sending.failure}</Alert> : null}
 
+      <Dialog
+        open={mode !== null}
+        onClose={() => { setMode(null); setPending(null); withdrawing.reset(); }}
+        tone={mode === "withdraw" ? "danger" : "info"}
+        title={pending ? t("confirmTitle") : buttons.find(([k]) => k === mode)?.[1] ?? ""}
+      >
       {pending ? (
-        <div role="alertdialog" aria-labelledby="confirm-withdraw" className="flex w-full max-w-xl flex-col gap-4 rounded-lg border border-revoked bg-surface p-5 shadow-card">
-          <h2 id="confirm-withdraw" className="text-lg font-bold text-heading">{t("confirmTitle")}</h2>
+        <div className="flex flex-col gap-4">
           <p className="text-sm text-ink">{t("confirmBody")}</p>
           <p className="rounded-md bg-surface-sunken px-3 py-2 text-sm text-ink-muted">{pending.reason}</p>
           {withdrawing.failure ? <Alert>{withdrawing.failure}</Alert> : null}
@@ -111,10 +117,9 @@ export function DocumentActions({ id, status, can }: { id: string; status: strin
             }
             return api.post(`documents/${id}/approve`, { twoFactorCode: values.code });
           }, () => { if (mode === "approve") { setMode(null); router.refresh(); } })}
-          className="flex w-full max-w-xl flex-col gap-4 rounded-lg border border-line bg-surface p-5 shadow-card"
+          className="flex flex-col gap-4"
           noValidate
         >
-          <h2 className="text-lg font-bold text-heading">{buttons.find(([k]) => k === mode)?.[1]}</h2>
           {mode === "withdraw" ? <Alert>{t("withdrawNotice")}</Alert> : null}
           {mode === "withdraw" ? <Field label={t("reason")} required hint={t("reasonHint")} {...form.field("reason")} /> : null}
           <Field label={t("code")} required inputMode="numeric" autoComplete="one-time-code" hint={t("codeHint")} {...form.field("code")} />
@@ -126,6 +131,7 @@ export function DocumentActions({ id, status, can }: { id: string; status: strin
           />
         </form>
       ) : null}
+      </Dialog>
     </div>
   );
 }

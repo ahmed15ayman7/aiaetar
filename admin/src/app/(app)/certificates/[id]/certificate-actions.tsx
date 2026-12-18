@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { FormFooter, useAction, useForm, type Values } from "@/components/form";
 import { Alert, Button, Field, FieldError } from "@/components/ui";
+import { Dialog } from "@/components/dialog";
 import { api } from "@/lib/api";
 import * as rules from "@/lib/rules";
 
@@ -99,7 +100,13 @@ export function CertificateActions({ id, status, pendingVersion, can }: {
       </div>
       {action.failure && !mode ? <Alert>{action.failure}</Alert> : null}
 
-      {mode ? (
+      <Dialog
+        open={mode !== null}
+        onClose={() => setMode(null)}
+        tone={mode === "revoke" || mode === "suspend" ? "danger" : "info"}
+        title={buttons.find(([k]) => k === mode)?.[1] ?? ""}
+      >
+        {mode ? (
         <form
           onSubmit={form.handle(async (values) => {
             if (mode === "approve") return api.post(`certificates/${id}/approve`, { twoFactorCode: values.code });
@@ -107,10 +114,9 @@ export function CertificateActions({ id, status, pendingVersion, can }: {
             if (mode === "reinstate") return api.post(`certificates/${id}/reinstate`, { note: values.note, twoFactorCode: values.code });
             return api.post(`certificates/${id}/${mode}`, { reason: values.reason, note: values.note, twoFactorCode: values.code });
           }, () => { setMode(null); router.refresh(); })}
-          className="flex w-full max-w-xl flex-col gap-4 rounded-lg border border-line bg-surface p-5 shadow-card"
+          className="flex flex-col gap-4"
           noValidate
         >
-          <h2 className="text-lg font-bold text-heading">{buttons.find(([k]) => k === mode)?.[1]}</h2>
           {mode === "revoke" ? <Alert>{t("action.revokeNotice")}</Alert> : mode === "suspend" ? <Alert tone="warning">{t("action.suspendNotice")}</Alert> : null}
           {mode === "return" ? (
             <Field label={t("action.returnReason")} hint={t("action.returnHint")} required {...form.field("reason")} />
@@ -177,7 +183,8 @@ export function CertificateActions({ id, status, pendingVersion, can }: {
             cancel={{ label: common("cancel"), onClick: () => setMode(null) }}
           />
         </form>
-      ) : null}
+        ) : null}
+      </Dialog>
     </div>
   );
 }
