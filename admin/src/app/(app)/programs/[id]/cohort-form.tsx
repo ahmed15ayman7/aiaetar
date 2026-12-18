@@ -48,7 +48,7 @@ export function CohortForm({ programId }: { programId: string }) {
           <option value="Open">{t("cohortTypes.Open")}</option>
           <option value="Contract">{t("cohortTypes.Contract")}</option>
         </Select>
-        <Select name="status" label={t("status")} defaultValue="Planned">
+        <Select name="status" label={t("statusCol")} defaultValue="Planned">
           {["Planned", "Open", "InProgress", "Completed", "Cancelled"].map((s) => <option key={s} value={s}>{t(`cohortStatuses.${s}`)}</option>)}
         </Select>
         <Field name="startDate" label={t("start")} type="date" required dir="ltr" />

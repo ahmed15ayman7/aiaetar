@@ -66,7 +66,7 @@ export function ProgramForm({ program }: { program?: Program }) {
       descriptionAr: text("descriptionAr") || null,
       category: text("category"),
       status: text("status"),
-      hours: Number(text("hours")) || 0,
+      hours: text("hours") ? Number(text("hours")) : null,
       validityMonths: text("validityMonths") ? Number(text("validityMonths")) : null,
       fee: Number(text("fee")) || 0,
       imagePath,
@@ -96,10 +96,10 @@ export function ProgramForm({ program }: { program?: Program }) {
           <Select label={t("category")} defaultValue={program?.category ?? "Course"} {...form.field("category")}>
             {CATEGORIES.map((c) => <option key={c} value={c}>{t(`categories.${c}`)}</option>)}
           </Select>
-          <Field label={t("hours")} type="number" min={0} defaultValue={program?.hours ?? 0} dir="ltr" {...form.field("hours")} />
+          <Field label={t("hours")} type="number" min={1} defaultValue={program?.hours ?? ""} dir="ltr" {...form.field("hours")} />
           <Field label={t("fee")} type="number" min={0} step="0.01" defaultValue={program?.fee ?? 0} dir="ltr" {...form.field("fee")} />
           <Field label={t("validity")} type="number" min={1} defaultValue={program?.validityMonths ?? ""} dir="ltr" hint={t("validityHint")} {...form.field("validityMonths")} />
-          <Select label={t("status")} defaultValue={program?.status ?? "Draft"} {...form.field("status")}>
+          <Select label={t("statusCol")} defaultValue={program?.status ?? "Draft"} {...form.field("status")}>
             {STATUSES.map((s) => <option key={s} value={s}>{t(`statuses.${s}`)}</option>)}
           </Select>
           <Textarea label={t("descriptionAr")} defaultValue={program?.descriptionAr ?? ""} dir="rtl" rows={3} maxLength={4000} {...form.field("descriptionAr")} />

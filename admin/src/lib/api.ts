@@ -9,18 +9,16 @@ export type ApiResult<T> = {
 };
 
 async function call<T>(url: string, method: string, body?: unknown): Promise<ApiResult<T>> {
-  try {
-    // A FormData body (file upload) sets its own multipart content type.
-    const form = body instanceof FormData;
-    const response = await fetch(url, {
-      method,
-      headers: body === undefined || form ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : form ? body : JSON.stringify(body),
-    });
-    return (await response.json()) as ApiResult<T>;
-  } catch {
-    return { success: false, statusCode: 0 };
-  }
+  // A FormData body (file upload) sets its own multipart content type.
+  const form = body instanceof FormData;
+  const response = await fetch(url, {
+    method,
+    headers: body === undefined || form ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : form ? body : JSON.stringify(body),
+  }).catch(() => null);
+  if (!response) return { success: false, statusCode: 0 };
+  // An answer with no body of ours (a proxy's error page, an empty 401/403) still says which status it was.
+  return ((await response.json().catch(() => null)) as ApiResult<T> | null) ?? { success: false, statusCode: response.status };
 }
 
 export const api = {

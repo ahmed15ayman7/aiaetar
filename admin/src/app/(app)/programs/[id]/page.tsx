@@ -88,7 +88,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
             {cohorts.data?.items.length ? (
               <div className="ai-table-scroll">
                 <table className="w-full">
-                  <thead><tr>{[t("cohort"), t("cohortType"), t("dates"), t("enrolled"), t("status")].map((h) => <th key={h} scope="col">{h}</th>)}<th className="ai-th-icon"><span className="sr-only">{t("cohortActions")}</span></th></tr></thead>
+                  <thead><tr>{[t("cohort"), t("cohortType"), t("dates"), t("enrolled"), t("statusCol")].map((h) => <th key={h} scope="col">{h}</th>)}<th className="ai-th-icon"><span className="sr-only">{t("cohortActions")}</span></th></tr></thead>
                   <tbody>
                     {cohorts.data.items.map((c) => (
                       <tr key={c.id}>

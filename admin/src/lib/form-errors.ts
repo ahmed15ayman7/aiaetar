@@ -5,7 +5,7 @@ import type { ApiResult } from "./api";
 // message: the first the API gives is the one the field shows.
 
 export const firstError = (result: ApiResult<unknown>, fallback: string): string =>
-  Object.values(result.errors ?? {}).flat()[0] ?? result.message ?? fallback;
+  Object.values(result.errors ?? {}).flat()[0] || result.message || (result.statusCode ? `${fallback} (${result.statusCode})` : fallback);
 
 // Only the fields this form knows about, so an error the form cannot show is never swallowed silently: the caller
 // falls back to the toast when nothing maps.
