@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Amiri, Cairo, IBM_Plex_Mono, Montserrat, Open_Sans } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 
 import { Toaster, ToastProvider } from "@/components/ui/toast";
@@ -17,10 +17,16 @@ const openSans = Open_Sans({ subsets: ["latin"], variable: "--font-open-sans" })
 const amiri = Amiri({ subsets: ["arabic"], weight: ["400", "700"], variable: "--font-amiri" });
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono" });
 
-export const metadata: Metadata = {
-  title: "AIAETAR",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("app");
+  const name = `${t("console")} · ${t("name")}`;
+  return {
+    title: { default: name, template: `%s · ${name}` },
+    description: t("staffOnly"),
+    applicationName: t("name"),
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = (await getLocale()) as Locale;

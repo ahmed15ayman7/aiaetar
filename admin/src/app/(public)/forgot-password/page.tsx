@@ -2,6 +2,9 @@ import { getTranslations } from "next-intl/server";
 
 import { AuthCard } from "@/components/auth-card";
 import { RequestForm } from "@/components/request-form";
+import { titled } from "@/lib/metadata";
+
+export const generateMetadata = titled("auth", "forgotTitle");
 
 export default async function ForgotPasswordPage() {
   const t = await getTranslations("auth");

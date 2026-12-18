@@ -4,6 +4,9 @@ import { AuthCard } from "@/components/auth-card";
 import { currentUser } from "@/lib/server/current-user";
 
 import { TwoFactorSetup } from "./two-factor-setup";
+import { titled } from "@/lib/metadata";
+
+export const generateMetadata = titled("twoFactor", "title");
 
 // Outside the dashboard layout on purpose: a session that must enrol can do nothing else until it has.
 export default async function TwoFactorPage() {

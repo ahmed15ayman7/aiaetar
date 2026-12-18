@@ -216,3 +216,14 @@ test("a certificate's PDF can be framed by the admin's own pages, and its pages 
   await page.getByRole("menuitem", { name: "مراجعة في طابور الاعتماد" }).click();
   await page.waitForURL(/approvals\?tab=pay/);
 });
+
+test("every page names itself in the browser tab and the icon loads without a session", async ({ page, request }) => {
+  await page.goto("/login");
+  await expect(page).toHaveTitle("تسجيل الدخول · لوحة التحكم · AIAETAR");
+  for (const icon of ["/favicon.ico", "/icon.png", "/apple-icon.png"]) expect((await request.get(icon, { maxRedirects: 0 })).status()).toBe(200);
+
+  await signInAsCeo(page);
+  await expect(page).toHaveTitle("الرئيسية · لوحة التحكم · AIAETAR");
+  await page.goto("/certificates/bulk-issues");
+  await expect(page).toHaveTitle("الشهادات · لوحة التحكم · AIAETAR");
+});

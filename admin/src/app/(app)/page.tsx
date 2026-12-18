@@ -9,6 +9,9 @@ import { visibleSections } from "@/lib/navigation";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { waitingFor } from "@/lib/server/waiting";
+import { titled } from "@/lib/metadata";
+
+export const generateMetadata = titled("nav", "home");
 
 type Stats = { byStatus: Record<string, number>; issuedThisYear: number[]; issuedLastYear: number[]; issuedToday: number; verificationsThisMonth: number };
 

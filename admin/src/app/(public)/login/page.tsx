@@ -3,6 +3,9 @@ import { getTranslations } from "next-intl/server";
 import { AuthCard } from "@/components/auth-card";
 
 import { LoginForm } from "./login-form";
+import { titled } from "@/lib/metadata";
+
+export const generateMetadata = titled("auth", "signInTitle");
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const t = await getTranslations("auth");
