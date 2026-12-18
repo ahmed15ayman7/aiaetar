@@ -209,9 +209,28 @@ test("a certificate's PDF can be framed by the admin's own pages, and its pages 
   await page.getByRole("dialog").getByRole("button", { name: "إلغاء" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  // A payment's menu opens the trainee and, for a submitted receipt, the receipt and its review in the queue.
-  await page.goto("/payments?status=ReceiptSubmitted");
-  await page.getByRole("button", { name: "إجراءات الصف" }).first().click();
+  // A payment's menu opens the trainee and, for a submitted receipt, the receipt and its review in the queue. Other
+  // tests decide the seeded receipts, so this one records its own on an open-cohort registration still unpaid (or sent
+  // back), with a file, as staff do for a transfer that came another way.
+  const ref = `E2E${Date.now()}`;
+  const recorded = await page.evaluate(async (paymentRef) => {
+    for (const paymentStatus of ["Unpaid", "Rejected"]) {
+      const list = await (await fetch(`/api/backend/enrollments?paymentStatus=${paymentStatus}&cohortType=Open&status=Registered&pageSize=1`)).json();
+      const enrollment = list.data?.items?.[0];
+      if (!enrollment) continue;
+      const form = new FormData();
+      form.set("paymentRef", paymentRef);
+      form.set("paidAmount", String(enrollment.amountDue || 1));
+      form.set("file", new Blob([Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0))], { type: "image/png" }), "receipt.png");
+      return (await fetch(`/api/backend/enrollments/${enrollment.id}/receipt`, { method: "POST", body: form })).status;
+    }
+    return 0;
+  }, ref);
+  expect(recorded).toBe(200);
+  // Oldest first, 20 a page: the receipt just recorded is on the last page.
+  const waiting = await page.evaluate(async () => (await (await fetch("/api/backend/enrollments?paymentStatus=ReceiptSubmitted&pageSize=1")).json()).data.totalItems as number);
+  await page.goto(`/payments?status=ReceiptSubmitted&page=${Math.ceil(waiting / 20)}`);
+  await page.locator("tbody tr", { hasText: ref }).getByRole("button", { name: "إجراءات الصف" }).click();
   await expect(page.getByRole("menuitem", { name: "عرض الإيصال" })).toBeVisible();
   await page.getByRole("menuitem", { name: "مراجعة في طابور الاعتماد" }).click();
   await page.waitForURL(/approvals\?tab=pay/);

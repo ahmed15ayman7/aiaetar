@@ -141,16 +141,21 @@ test("the certificates officer bulk-issues from Excel and follows the issuing li
   const ceo = await (await browser.newContext()).newPage();
   await signInAsCeo(ceo);
   const code = await ceoCode(ceo);
-  const cohortId = await ceo.evaluate(async (twoFactorCode) => {
-    const cohorts = await (await fetch("/api/backend/cohorts?type=Contract")).json();
-    const id: string = cohorts.data.items[0].id;
-    await fetch(`/api/backend/cohorts/${id}/contract-payment/confirm`, {
+  // Other tests add contract cohorts and fill seats, so take one still open with a seat, and pay it if it isn't yet.
+  const { cohortId, paid } = await ceo.evaluate(async (twoFactorCode) => {
+    const cohorts = await (await fetch("/api/backend/cohorts?type=Contract&pageSize=50")).json();
+    type Cohort = { id: string; status: string; capacity: number | null; enrolledCount: number; contractPaid: boolean };
+    const open = (cohorts.data.items as Cohort[]).filter((c) => !["Completed", "Cancelled"].includes(c.status) && (c.capacity === null || c.enrolledCount < c.capacity));
+    const cohort = open.find((c) => c.contractPaid) ?? open[0];
+    if (cohort.contractPaid) return { cohortId: cohort.id, paid: true };
+    const confirm = await fetch(`/api/backend/cohorts/${cohort.id}/contract-payment/confirm`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ paymentRef: "E2E-BULK", twoFactorCode }),
-    }); // already paid on a rerun: that answer doesn't matter
-    return id;
+    });
+    return { cohortId: cohort.id, paid: confirm.ok };
   }, code);
+  expect(paid).toBe(true);
   await ceo.context().close();
   await signInAsOfficer(page, browser);
 
