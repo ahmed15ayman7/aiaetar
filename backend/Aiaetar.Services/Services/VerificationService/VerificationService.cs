@@ -340,8 +340,14 @@ public class VerificationService(
         var download = await fileService.OpenTrustedAsync(fileId);
         return download is null
             ? ServiceResult<FileDownload>.NotFound(localizer["Verification.FileUnavailable"], "Verification.FileUnavailable")
-            : ServiceResult<FileDownload>.Ok(download with { FileName = $"AIAETAR-{snapshot.Serial}.{extension}" });
+            : ServiceResult<FileDownload>.Ok(download with { FileName = FileNameFor(snapshot.Serial, extension) });
     }
+
+    // The institute's prefix, once. An award's serial already carries it ("AIAETAR-QLE-2026-0001") and the older
+    // numbering does not ("QLF-004-2026-00001"), so the prefix is added only when the serial lacks it: otherwise the
+    // visitor downloads "AIAETAR-AIAETAR-QLE-2026-0001.pdf".
+    public static string FileNameFor(string? serial, string extension) =>
+        (serial is not null && serial.StartsWith("AIAETAR-", StringComparison.OrdinalIgnoreCase) ? serial : $"AIAETAR-{serial}") + $".{extension}";
 
     // Cached per code; the certificate service and the PDF job clear the entry whenever what it shows changes.
     private async Task<VerificationSnapshot?> GetSnapshotAsync(string code)
