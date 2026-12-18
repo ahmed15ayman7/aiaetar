@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
-import { EDITOR, eligibleTrainee, pickEligibleTrainee, signIn, signInAsCeo, signInAsOfficer } from "../../support/session";
+import { EDITOR, INVITED_ACCOUNT, eligibleTrainee, pickEligibleTrainee, signIn, signInAsCeo, signInAsOfficer } from "../../support/session";
 
 // The admin's regressions: each one is a bug a staff member hit, written to fail on the code before its fix.
 const WEB = process.env.WEB_URL ?? "http://127.0.0.1:3000";
@@ -20,8 +20,14 @@ test("the quality section the sidebar offers is a page, not a 404", async ({ pag
 test("resending an invitation leaves the button again, in one state or the other", async ({ page }) => {
   // Before 59aaf15 the button set itself to Loading and never left it: the toast said sent, the button said loading.
   await signInAsCeo(page);
-  await page.goto("/users");
-  const resend = page.getByRole("button", { name: "ابعت الدعوة تاني" }).first();
+
+  // The list is 20 rows of a 31-account seed ordered by name, and the faker accounts in it are named at random on every
+  // seed, so the invited account lands on the first page only by luck: the test asks the list for it by name instead,
+  // the way "an account still waiting on its invitation" already does.
+  await page.goto(`/users?q=${encodeURIComponent(INVITED_ACCOUNT)}`);
+  const row = page.getByRole("row", { name: new RegExp(INVITED_ACCOUNT.replace(".", "\\.")) });
+  await expect(row).toBeVisible();
+  const resend = row.getByRole("button", { name: "ابعت الدعوة تاني" });
   await expect(resend).toBeVisible();
 
   await resend.click();
