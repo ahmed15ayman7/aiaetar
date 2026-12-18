@@ -132,7 +132,7 @@
     "waitingCount": "{count} awaiting your decision",
     "nothingWaiting": "Nothing awaits your decision.",
     "recycleBin": "Recycle bin",
-    "passkeys": "Passkeys"
+    "passkeys": "Account security"
   },
   "home": {
     "welcome": "Welcome, {name}",
@@ -1955,7 +1955,7 @@
     }
   },
   "passkeys": {
-    "title": "Passkeys",
+    "title": "Account security",
     "subtitle": "Sign in with your fingerprint, face or device PIN instead of a password and a code. Add one on each phone or computer you use.",
     "empty": "No passkeys yet.",
     "addedOn": "Added {date}",
