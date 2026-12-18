@@ -42,8 +42,9 @@ export type FormOptions<T> = {
   autosave?: boolean;
 };
 
-// Passwords and one-time codes never go into a draft.
-const SECRET_FIELD = /password|code|confirm|token|secret/i;
+// Passwords, one-time codes and a person's ID number and phone never go into a draft: it sits in this browser's
+// storage, readable by whoever uses the machine next.
+const SECRET_FIELD = /password|token|secret|^confirm|^(code|twoFactorCode|recoveryCode|idNumber|phone)$/i;
 const DRAFT_EVENT = "aiaetar-draft";
 
 function readDraft(key: string): Values | null {
@@ -131,7 +132,7 @@ export function useForm<T>({ fields, toField = {}, check, success, idPrefix, dra
   function onInput(event: InputEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     const target = event.currentTarget;
     const form = target.form;
-    if (draftKey && !SECRET_FIELD.test(target.name) && !["password", "file", "checkbox", "radio"].includes(target.type)) {
+    if (draftKey && target.name && !SECRET_FIELD.test(target.name) && !["password", "file", "checkbox", "radio"].includes(target.type)) {
       writeDraft(draftKey, { ...readDraft(draftKey), [target.name]: target.value });
     }
     if (!autosave || !form) return;
@@ -143,7 +144,10 @@ export function useForm<T>({ fields, toField = {}, check, success, idPrefix, dra
       const found = check ? messages(check(entered)) : {};
       if (Object.keys(found).length) return setErrors(found);
       const result = await submitRef.current?.(entered, data);
-      if (!result?.success) return;
+      if (!result) return;
+      if (!result.success) return refused(result, false);
+      setErrors({});
+      setFailure(null);
       if (draftKey) writeDraft(draftKey, null);
       setAutoSavedAt(new Date());
     }, 2000);
@@ -161,6 +165,22 @@ export function useForm<T>({ fields, toField = {}, check, success, idPrefix, dra
 
   // The field's wiring for an input: its error, the blur that produces one, and the draft it feeds.
   const field = (name: string) => ({ name, error: errors[name], onBlur, onInput, ref: restore, ...(idPrefix ? { id: `${idPrefix}-${name}` } : {}) });
+
+  // The API refused: its reasons go under the fields they name, anything else to the footer, and the toast says so.
+  // An auto save doesn't move the focus out of the field being typed in.
+  function refused(result: ApiResult<T>, focus: boolean) {
+    const placed: Record<string, string> = {};
+    for (const [apiField, message] of Object.entries(errorsFor(result, fields))) placed[toField[apiField] ?? apiField] = message;
+    if (Object.keys(placed).length) {
+      setErrors(placed);
+      if (focus) focusFirst(placed, idPrefix);
+      toast(v("checkFields"), "error");
+    } else {
+      const message = firstError(result, v("failed"));
+      setFailure(message);
+      toast(message, "error");
+    }
+  }
 
   // Wraps a submit: mirror the rules, refuse before the request, then place the API's own refusals under the same
   // fields, and confirm the save in the toast. Everything a form used to do by hand, done the same way every time.
@@ -189,21 +209,7 @@ export function useForm<T>({ fields, toField = {}, check, success, idPrefix, dra
       const result = await submit(entered, data);
       setBusy(false);
       if (result === null) return;
-      if (!result.success) {
-        const mapped = errorsFor(result, fields);
-        const placed: Record<string, string> = {};
-        for (const [apiField, message] of Object.entries(mapped)) placed[toField[apiField] ?? apiField] = message;
-        if (Object.keys(placed).length) {
-          setErrors(placed);
-          focusFirst(placed, idPrefix);
-          toast(v("checkFields"), "error");
-        } else {
-          const message = firstError(result, v("failed"));
-          setFailure(message);
-          toast(message, "error");
-        }
-        return;
-      }
+      if (!result.success) return refused(result, true);
       setErrors({});
       setFailure(null);
       if (draftKey) writeDraft(draftKey, null);

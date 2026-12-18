@@ -32,6 +32,11 @@ public class EnrollmentWithSpecs : BaseSpecification<Enrollment>
     public static EnrollmentWithSpecs ForCohorts(IReadOnlyCollection<Guid> cohortIds) =>
         new(x => cohortIds.Contains(x.CohortId) && x.Status != EnrollmentStatus.Withdrawn);
 
+    // Group issue: each person's registrations in a program that already make them eligible, in one query.
+    public static EnrollmentWithSpecs EligibleInProgram(Guid programId, IReadOnlyCollection<Guid> personIds) =>
+        new(x => personIds.Contains(x.PersonId) && x.Cohort!.ProgramId == programId
+            && x.PaymentStatus == PaymentStatus.Confirmed && x.Status != EnrollmentStatus.Withdrawn);
+
     public static EnrollmentWithSpecs ForCohortAndPerson(Guid cohortId, Guid personId) =>
         new(x => x.CohortId == cohortId && x.PersonId == personId);
 

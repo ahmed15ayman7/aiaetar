@@ -2,9 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
 
-import { Alert, Button, Field, Select } from "@/components/ui";
+import { FormFooter, useForm, type Values } from "@/components/form";
+import { Field, Select } from "@/components/ui";
 import { api } from "@/lib/api";
 
 export type Catalog = { permissions: { code: string; name: string; sensitive: boolean; requiresTwoFactor: boolean }[]; roles: { name: string; displayName: string; permissions: string[] }[] };
@@ -16,56 +16,51 @@ export function UserForm({ user, roles }: { user?: User; roles: { name: string; 
   const t = useTranslations("users");
   const common = useTranslations("common");
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const editing = Boolean(user?.id);
+  // Draft kept, no auto save: a role or a suspension takes effect the moment it saves, so it waits for the button.
+  const form = useForm<{ id: string }>({
+    fields: ["email", "fullName", "fullNameAr", "role", "preferredLanguage", "isActive"],
+    success: editing ? common("saved") : t("added"),
+  });
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const text = (name: string) => String(form.get(name) ?? "").trim();
+  async function submit(values: Values) {
+    const text = (name: string) => (values[name] ?? "").trim();
     const body = {
       fullName: text("fullName"),
       fullNameAr: text("fullNameAr") || null,
       role: text("role"),
       preferredLanguage: text("preferredLanguage"),
-      ...(editing ? { isActive: form.get("isActive") === "true" } : { email: text("email") }),
+      ...(editing ? { isActive: values.isActive === "true" } : { email: text("email") }),
     };
-    setBusy(true);
-    setError(null);
-    const result = editing ? await api.put<{ id: string }>(`users/${user?.id}`, body) : await api.post<{ id: string }>("users", body);
-    setBusy(false);
-    if (!result.success) return setError(Object.values(result.errors ?? {}).flat()[0] ?? result.message ?? common("error"));
-    router.push(`/users/${result.data?.id ?? user?.id}`);
-    router.refresh();
+    return editing ? api.put<{ id: string }>(`users/${user?.id}`, body) : api.post<{ id: string }>("users", body);
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5">
+    <form onSubmit={form.handle(submit, (data) => {
+      router.push(`/users/${data?.id ?? user?.id}`);
+      router.refresh();
+    })} className="flex flex-col gap-5">
       <div className="grid gap-5 sm:grid-cols-2">
-        {editing ? null : <Field name="email" label={t("email")} type="email" required dir="ltr" hint={t("inviteHint")} />}
-        <Field name="fullName" label={t("fullName")} defaultValue={user?.fullName} required maxLength={200} />
-        <Field name="fullNameAr" label={t("fullNameAr")} defaultValue={user?.fullNameAr ?? ""} maxLength={200} dir="rtl" />
-        <Select name="role" label={t("role")} defaultValue={user?.role ?? ""} required>
+        {editing ? null : <Field label={t("email")} type="email" required dir="ltr" hint={t("inviteHint")} {...form.field("email")} />}
+        <Field label={t("fullName")} defaultValue={user?.fullName} required maxLength={200} {...form.field("fullName")} />
+        <Field label={t("fullNameAr")} defaultValue={user?.fullNameAr ?? ""} maxLength={200} dir="rtl" {...form.field("fullNameAr")} />
+        <Select label={t("role")} defaultValue={user?.role ?? ""} required {...form.field("role")}>
           <option value="" disabled>{t("pickRole")}</option>
           {roles.map((r) => <option key={r.name} value={r.name}>{r.displayName}</option>)}
         </Select>
-        <Select name="preferredLanguage" label={t("language")} defaultValue={user?.preferredLanguage ?? "ar"}>
+        <Select label={t("language")} defaultValue={user?.preferredLanguage ?? "ar"} {...form.field("preferredLanguage")}>
           <option value="ar">العربية</option>
           <option value="en">English</option>
         </Select>
         {editing ? (
-          <Select name="isActive" label={t("stateCol")} defaultValue={user?.isActive === false ? "false" : "true"}>
+          <Select label={t("stateCol")} defaultValue={user?.isActive === false ? "false" : "true"} {...form.field("isActive")}>
             <option value="true">{t("active")}</option>
             <option value="false">{t("suspended")}</option>
           </Select>
         ) : null}
       </div>
-      {error ? <Alert>{error}</Alert> : null}
-      <div className="flex flex-wrap justify-end gap-3">
-        <Button type="button" variant="outline" onClick={() => router.back()}>{common("cancel")}</Button>
-        <Button type="submit" disabled={busy}>{busy ? common("loading") : editing ? t("save") : t("create")}</Button>
-      </div>
+      <FormFooter form={form} submit={editing ? t("save") : t("create")} className="flex flex-wrap justify-end gap-3"
+        cancel={{ label: common("cancel"), onClick: () => router.back() }} />
     </form>
   );
 }

@@ -54,7 +54,8 @@ export default async function CertificatePage({ params, searchParams }: { params
             {can("certificates.draft") && c.status === "Issued" && !pending ? (
               <Link href={`/certificates/${c.id}/correct`} className={buttonClass("outline")}>{correction("open", { version: c.currentVersion + 1 })}</Link>
             ) : null}
-            {can("certificates.draft") && !["Issued", "Suspended", "Revoked"].includes(c.status) ? <DeleteButton path={`certificates/${c.id}`} back="/certificates" /> : null}
+            {/* A revoked certificate can leave the registers too, for whoever may revoke; its QR still says revoked. */}
+            {can("certificates.draft") && (!["Issued", "Suspended", "Revoked"].includes(c.status) || (c.status === "Revoked" && can("certificates.revoke"))) ? <DeleteButton path={`certificates/${c.id}`} back="/certificates" /> : null}
             <CertificateActions
               id={c.id}
               status={c.status}

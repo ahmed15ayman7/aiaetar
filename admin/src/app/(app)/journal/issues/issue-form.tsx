@@ -49,6 +49,7 @@ export function IssueForm({ issue }: { issue?: Issue }) {
     fields: ["title", "titleAr", "coverTopic", "coverTopicAr", "month", "year", "number", "cover", "pdf"],
     check,
     success: editing ? t("saved") : t("created"),
+    autosave: editing,
   });
 
   return (
@@ -71,16 +72,17 @@ export function IssueForm({ issue }: { issue?: Issue }) {
           const uploaded = await api.upload<{ id: string }>("magazine/files", upload);
           if (!uploaded.success) return uploaded;
           body[key] = uploaded.data?.id;
+          // Uploaded once: an auto save that follows must not send the same file again.
+          const input = document.getElementById(`f-${field}`);
+          if (input instanceof HTMLInputElement) input.value = "";
         }
         if (!editing) {
           body.number = Number(text("number"));
           body.year = Number(text("year"));
           body.month = Number(text("month"));
         }
-        const result = editing ? await api.put<Issue>(`magazine/issues/${issue?.id}`, body) : await api.post<Issue>("magazine/issues", body);
-        if (result.success) router.push(`/journal/issues/${result.data?.id ?? issue?.id}`);
-        return result;
-      })}
+        return editing ? api.put<Issue>(`magazine/issues/${issue?.id}`, body) : api.post<Issue>("magazine/issues", body);
+      }, (data) => router.push(`/journal/issues/${data?.id ?? issue?.id}`))}
     >
       {editing ? null : (
         <div className="grid gap-5 sm:grid-cols-3">

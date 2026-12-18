@@ -74,6 +74,18 @@ public class SettingsTests
         read["data"]!["verificationBaseUrl"]!.GetValue<string>().Should().Be("https://aiaetar.com/verify");
     }
 
+    [Fact]
+    public async Task A_local_http_verification_base_is_accepted_for_the_dev_stack()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+
+        var (status, _) = await client.SendAsync(HttpMethod.Put, Settings, Valid(url: "http://127.0.0.1:3000/verify"), ceo);
+
+        status.Should().Be(HttpStatusCode.OK);
+    }
+
     [Theory]
     [InlineData("name")]
     [InlineData("email")]

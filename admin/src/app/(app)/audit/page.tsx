@@ -32,7 +32,10 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         { label: t("action"), cell: (r) => action(r.action) },
         { label: t("entity"), cell: (r) => <span className="font-mono" dir="ltr">{r.entity}</span> },
         { label: t("record"), cell: (r) => <span className="font-mono text-[12px]" dir="ltr">{r.entityId?.slice(0, 8) ?? "—"}</span> },
-        { label: t("fields"), cell: (r) => <span className="text-[13px] text-ink-muted" dir="ltr">{Object.keys(r.changes ?? {}).join(", ") || "—"}</span> },
+        { label: t("fields"), cell: (r) => {
+          const fields = Object.keys(r.changes ?? {}).join(", ") || "—";
+          return <span className="inline-block max-w-[280px] truncate align-bottom text-[13px] text-ink-muted" dir="ltr" title={fields}>{fields}</span>;
+        } },
         { label: t("ip"), cell: (r) => <span className="font-mono text-[12px]" dir="ltr">{r.ipAddress ?? "—"}</span> },
       ]}
     />

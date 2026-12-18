@@ -13,6 +13,7 @@ using Aiaetar.Services.Services.AuditService;
 using Aiaetar.Services.Services.AuthService;
 using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.Services.Services.CertificateService;
+using Aiaetar.Services.Services.GroupIssueService;
 using Aiaetar.Services.Services.BadgeService;
 using Aiaetar.Services.Services.DocumentService;
 using Aiaetar.Services.Services.ContactMessageService;
@@ -71,6 +72,7 @@ public static class ServiceRegistration
         services.AddScoped<ICertificateService, CertificateService>();
         services.AddScoped<IDelegationService, DelegationService>();
         services.AddScoped<IBulkIssueService, BulkIssueService>();
+        services.AddScoped<IGroupIssueService, GroupIssueService>();
         services.AddHostedService<BulkIssueProcessingJob>();
         services.AddHostedService<WebhookDispatchJob>();
 

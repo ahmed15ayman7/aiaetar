@@ -12,6 +12,7 @@
 
 export type NotificationTranslator = {
   has(key: string): boolean;
+  raw(key: string): unknown;
   (key: string, values?: Record<string, string>): string;
 };
 
@@ -23,5 +24,11 @@ export function notificationLabel(
   item: { type: string; payload: Record<string, string> },
 ): string {
   const key = notificationLabelKey(item.type);
-  return t.has(key) ? t(key, item.payload) : item.type;
+  if (!t.has(key)) return item.type;
+  // The API leaves out a value it doesn't have yet (a draft has no serial). A sentence asking for it would fail to
+  // format and the bell would show the key, so every value it asks for and didn't get reads "—".
+  const raw = t.raw(key);
+  const asked = typeof raw === "string" ? [...raw.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!) : [];
+  const values = Object.fromEntries(asked.map((name) => [name, item.payload[name] || "—"]));
+  return t(key, { ...item.payload, ...values });
 }

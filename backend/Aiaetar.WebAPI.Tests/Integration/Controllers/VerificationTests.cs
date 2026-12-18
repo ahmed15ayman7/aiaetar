@@ -70,6 +70,26 @@ public class VerificationTests
     }
 
     [Fact]
+    public async Task A_revoked_certificate_can_be_deleted_and_its_QR_still_says_revoked()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (_, officer, id, code, officerKey) = await IssuedQualificationAsync(factory, client);
+        var (issuedDelete, _) = await client.SendAsync(HttpMethod.Delete, $"{Certificates}/{id}", token: officer);
+        await client.SendAsync(HttpMethod.Post, $"{Certificates}/{id}/revoke",
+            new { reason = "MaterialError", note = "Wrong program", twoFactorCode = Totp.Now(officerKey) }, officer);
+
+        var (deleted, _) = await client.SendAsync(HttpMethod.Delete, $"{Certificates}/{id}", token: officer);
+        var (gone, _) = await client.SendAsync(HttpMethod.Get, $"{Certificates}/{id}", token: officer);
+        var (_, verified) = await client.SendAsync(HttpMethod.Get, $"{Verify}/{code}");
+
+        issuedDelete.Should().Be(HttpStatusCode.Conflict, "an issued certificate is never deleted");
+        deleted.Should().Be(HttpStatusCode.OK);
+        gone.Should().Be(HttpStatusCode.NotFound);
+        verified["data"]!["status"]!.GetValue<string>().Should().Be("Revoked");
+    }
+
+    [Fact]
     public async Task Expired_and_suspended_certificates_say_so()
     {
         await using var factory = new ApiFactory();

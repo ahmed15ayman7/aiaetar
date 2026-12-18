@@ -115,6 +115,9 @@ describe("the rest of the mirrors", () => {
     expect(httpsUrl("https://aiaetar.com")).toBeNull();
     expect(httpsUrl("http://aiaetar.com")).not.toBeNull();
     expect(httpsUrl("aiaetar.com")).not.toBeNull();
+    expect(httpsUrl("http://127.0.0.1:3000/verify")).toBeNull();
+    expect(httpsUrl("http://localhost/verify")).toBeNull();
+    expect(httpsUrl("http://localhost.aiaetar.com/verify")).not.toBeNull();
   });
 
   it("range is inclusive and lets an empty value through", () => {

@@ -93,6 +93,15 @@ describe("notification labels", () => {
         expect(filed.sort()).toEqual([...backendTypes].sort());
       });
 
+      it("still reads as a sentence when the API left a value out (a draft has no serial yet)", () => {
+        for (const type of backendTypes) {
+          const label = notificationLabel(t, { type, payload: { name: "Mona Adel" } });
+          expect(label).not.toBe(type);
+          expect(label).not.toContain("types");
+          expect(label).not.toMatch(/\{\w+\}/);
+        }
+      });
+
       it("shows the type itself when there is no sentence for it", () => {
         expect(notificationLabel(t, { type: "certificate.approved", payload })).toBe("certificate.approved");
       });

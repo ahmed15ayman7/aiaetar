@@ -57,31 +57,27 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
         </div>
       </section>
 
-      <div className="grid-2">
-        <div className="stack">
-          <Card title={t("account")}>
-            <Detail
-              items={[
-                [t("role"), u.roleDisplayName ?? "—"],
-                [t("twoFactor"), t(u.twoFactorEnabled ? "on" : u.twoFactorRequired ? "required" : "off")],
-                [t("permissionsCount"), <span className="ai-mono">{u.effectivePermissions.length} / {catalog.data.permissions.length}</span>],
-                [t("created"), <span className="ai-mono">{dateTime(u.createdAt)}</span>],
-                [t("lastLogin"), <span className="ai-mono">{dateTime(u.lastLoginAt)}</span>],
-              ]}
-            />
+      {/* Full width, one under the other: the account, its permissions, then what changed. */}
+      <div className="stack">
+        <Card title={t("account")}>
+          <Detail
+            items={[
+              [t("role"), u.roleDisplayName ?? "—"],
+              [t("twoFactor"), t(u.twoFactorEnabled ? "on" : u.twoFactorRequired ? "required" : "off")],
+              [t("permissionsCount"), <span className="ai-mono">{u.effectivePermissions.length} / {catalog.data.permissions.length}</span>],
+              [t("created"), <span className="ai-mono">{dateTime(u.createdAt)}</span>],
+              [t("lastLogin"), <span className="ai-mono">{dateTime(u.lastLoginAt)}</span>],
+            ]}
+          />
+        </Card>
+        {locked ? null : (
+          <Card title={t("editTitle")}>
+            <UserForm user={u} roles={catalog.data.roles} />
           </Card>
-          {locked ? null : (
-            <Card title={t("editTitle")}>
-              <UserForm user={u} roles={catalog.data.roles} />
-            </Card>
-          )}
-        </div>
-        <div className="stack">
-          {me.permissions.includes("audit.view") ? <RecordHistory entity="User" id={u.id} /> : null}
-        </div>
+        )}
+        <UserPermissions id={u.id} effective={u.effectivePermissions} role={u.role} catalog={catalog.data} locked={locked} />
+        {me.permissions.includes("audit.view") ? <RecordHistory entity="User" id={u.id} /> : null}
       </div>
-
-      <UserPermissions id={u.id} effective={u.effectivePermissions} role={u.role} catalog={catalog.data} locked={locked} />
     </>
   );
 }

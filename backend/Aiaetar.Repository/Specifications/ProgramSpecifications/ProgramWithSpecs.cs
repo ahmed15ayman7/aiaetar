@@ -25,6 +25,11 @@ public class ProgramWithSpecs : BaseSpecification<TrainingProgram>
 
     public static ProgramWithSpecs ByCode(string code) => new(x => x.Code == code);
 
+    // A course typed by hand on the group issue screen: matched to a program by its English or Arabic title,
+    // ignoring case. Expects the title already trimmed and lower-cased.
+    public static ProgramWithSpecs ByTitle(string lowerTitle) =>
+        new(x => x.Title.ToLower() == lowerTitle || (x.TitleAr != null && x.TitleAr.ToLower() == lowerTitle));
+
     // The public site: published programs with their modules.
     public static ProgramWithSpecs PublishedByCode(string code) =>
         new(x => x.Code == code && x.Status == ProgramStatus.Published, includeModules: true);

@@ -8,6 +8,8 @@ using Aiaetar.Services.Services.CertificateService;
 using Aiaetar.Services.Services.CertificatePdfService;
 using Aiaetar.Services.Services.CertificateService.Dtos;
 using Aiaetar.Services.Services.FileService;
+using Aiaetar.Services.Services.GroupIssueService;
+using Aiaetar.Services.Services.GroupIssueService.Dtos;
 using Aiaetar.Services.Services.FileService.Dtos;
 using Aiaetar.WebAPI.Helpers;
 
@@ -16,7 +18,7 @@ namespace Aiaetar.WebAPI.Controllers;
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/certificates")]
-public class CertificatesController(ICertificateService certificateService, ICertificatePdfService pdfService, IFileService fileService) : ControllerBase
+public class CertificatesController(ICertificateService certificateService, IGroupIssueService groupIssueService, ICertificatePdfService pdfService, IFileService fileService) : ControllerBase
 {
     [HttpGet("templates")]
     [Authorize(Policy = Permissions.CertificatesView)]
@@ -66,6 +68,13 @@ public class CertificatesController(ICertificateService certificateService, ICer
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> CreateDraft([FromBody] CreateCertificateDraftDto dto) =>
         new ResultActionResult<CertificateDetailsDto>(await certificateService.CreateDraftAsync(User.GetUserId(), dto));
+
+    // One certificate each for several people; a typed course that matches no program becomes a draft program.
+    [HttpPost("group")]
+    [Authorize(Policy = Permissions.CertificatesDraft)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> IssueGroup([FromBody] GroupIssueDto dto) =>
+        new ResultActionResult<GroupIssueResultDto>(await groupIssueService.IssueAsync(User.GetUserId(), dto));
 
     [HttpPut("{id:guid}")]
     [Authorize(Policy = Permissions.CertificatesDraft)]
@@ -172,6 +181,7 @@ public class CertificatesController(ICertificateService certificateService, ICer
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Delete(Guid id) =>
-        new ResultActionResult(await certificateService.DeleteAsync(id));
+    public async Task<IActionResult> Delete(Guid id, [FromServices] IAuthorizationService authorization) =>
+        new ResultActionResult(await certificateService.DeleteAsync(id,
+            (await authorization.AuthorizeAsync(User, Permissions.CertificatesRevoke)).Succeeded));
 }

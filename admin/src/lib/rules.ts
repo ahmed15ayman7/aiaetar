@@ -66,7 +66,9 @@ export function programCode(value: string): RuleError {
 export function httpsUrl(value: string): RuleError {
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && Boolean(url.hostname) ? null : fail("invalidUrl");
+    // Plain http only on this machine, the local stack's public site (the API's rule, mirrored).
+    const local = url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    return (url.protocol === "https:" || local) && Boolean(url.hostname) ? null : fail("invalidUrl");
   } catch {
     return fail("invalidUrl");
   }

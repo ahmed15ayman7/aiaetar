@@ -88,6 +88,9 @@ public class CertificateWithSpecs : BaseSpecification<Certificate>
     {
         var spec = new CertificateWithSpecs(criteria);
         spec.AddInclude("Enrollment.Cohort");
+        // A revoked certificate moved to the recycle bin still answers "revoked" to whoever scans its QR, never
+        // "not found". Only drafts (no serial) and revoked certificates can be binned, so nothing else surfaces.
+        spec.IncludeDeleted();
         return spec;
     }
 

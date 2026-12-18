@@ -3,9 +3,10 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 
-import { Alert, Button, Field, Select, Textarea } from "@/components/ui";
+import { FormFooter, useForm, type Values } from "@/components/form";
+import { Button, Field, Select, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
 import { CATEGORIES, STATUSES } from "./options";
 
@@ -24,15 +25,16 @@ export function ProgramForm({ program }: { program?: Program }) {
   const router = useRouter();
   const editing = Boolean(program?.id);
   const [modules, setModules] = useState<Module[]>(program?.modules ?? []);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const form = useForm<{ id: string }>({
+    fields: ["code", "title", "titleAr", "description", "descriptionAr", "category", "status", "hours", "validityMonths", "fee", "modules"],
+    success: editing ? common("saved") : t("created"),
+    autosave: editing,
+  });
 
   const edit = (i: number, change: Partial<Module>) => setModules(modules.map((m, j) => (j === i ? { ...m, ...change } : m)));
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const text = (name: string) => String(form.get(name) ?? "").trim();
+  async function submit(values: Values) {
+    const text = (name: string) => (values[name] ?? "").trim();
     const body = {
       code: text("code"),
       title: text("title"),
@@ -45,36 +47,35 @@ export function ProgramForm({ program }: { program?: Program }) {
       validityMonths: text("validityMonths") ? Number(text("validityMonths")) : null,
       fee: Number(text("fee")) || 0,
     };
-    setBusy(true);
-    setError(null);
     const saved = editing ? await api.put<{ id: string }>(`programs/${program?.id}`, body) : await api.post<{ id: string }>("programs", body);
     const id = saved.data?.id ?? program?.id;
-    const done = saved.success && id ? await api.put(`programs/${id}/modules`, { modules }) : saved;
-    setBusy(false);
-    if (!done.success) return setError(Object.values(done.errors ?? {}).flat()[0] ?? done.message ?? common("error"));
-    router.push(`/programs/${id}`);
-    router.refresh();
+    if (!saved.success || !id) return saved;
+    const done = await api.put(`programs/${id}/modules`, { modules });
+    return done.success ? { ...done, data: { id } } : { ...done, data: null };
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5">
+    <form onSubmit={form.handle(submit, (data) => {
+      router.push(`/programs/${data?.id ?? program?.id}`);
+      router.refresh();
+    })} className="flex flex-col gap-5">
       <section className="ai-card form-sec">
         <div className="form-sec-h"><span className="step-n ai-mono">1</span><h2>{t("basics")}</h2></div>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field name="titleAr" label={t("titleAr")} defaultValue={program?.titleAr ?? ""} dir="rtl" maxLength={200} />
-          <Field name="title" label={t("titleEn")} defaultValue={program?.title} required dir="ltr" maxLength={200} />
-          <Field name="code" label={t("code")} defaultValue={program?.code} required dir="ltr" maxLength={30} hint={t("codeHint")} />
-          <Select name="category" label={t("category")} defaultValue={program?.category ?? "Course"}>
+          <Field label={t("titleAr")} defaultValue={program?.titleAr ?? ""} dir="rtl" maxLength={200} {...form.field("titleAr")} />
+          <Field label={t("titleEn")} defaultValue={program?.title} required dir="ltr" maxLength={200} {...form.field("title")} />
+          <Field label={t("code")} defaultValue={program?.code} required dir="ltr" maxLength={30} hint={t("codeHint")} {...form.field("code")} />
+          <Select label={t("category")} defaultValue={program?.category ?? "Course"} {...form.field("category")}>
             {CATEGORIES.map((c) => <option key={c} value={c}>{t(`categories.${c}`)}</option>)}
           </Select>
-          <Field name="hours" label={t("hours")} type="number" min={0} defaultValue={program?.hours ?? 0} dir="ltr" />
-          <Field name="fee" label={t("fee")} type="number" min={0} step="0.01" defaultValue={program?.fee ?? 0} dir="ltr" />
-          <Field name="validityMonths" label={t("validity")} type="number" min={1} defaultValue={program?.validityMonths ?? ""} dir="ltr" hint={t("validityHint")} />
-          <Select name="status" label={t("status")} defaultValue={program?.status ?? "Draft"}>
+          <Field label={t("hours")} type="number" min={0} defaultValue={program?.hours ?? 0} dir="ltr" {...form.field("hours")} />
+          <Field label={t("fee")} type="number" min={0} step="0.01" defaultValue={program?.fee ?? 0} dir="ltr" {...form.field("fee")} />
+          <Field label={t("validity")} type="number" min={1} defaultValue={program?.validityMonths ?? ""} dir="ltr" hint={t("validityHint")} {...form.field("validityMonths")} />
+          <Select label={t("status")} defaultValue={program?.status ?? "Draft"} {...form.field("status")}>
             {STATUSES.map((s) => <option key={s} value={s}>{t(`statuses.${s}`)}</option>)}
           </Select>
-          <Textarea name="descriptionAr" label={t("descriptionAr")} defaultValue={program?.descriptionAr ?? ""} dir="rtl" rows={3} maxLength={4000} />
-          <Textarea name="description" label={t("descriptionEn")} defaultValue={program?.description ?? ""} dir="ltr" rows={3} maxLength={4000} />
+          <Textarea label={t("descriptionAr")} defaultValue={program?.descriptionAr ?? ""} dir="rtl" rows={3} maxLength={4000} {...form.field("descriptionAr")} />
+          <Textarea label={t("descriptionEn")} defaultValue={program?.description ?? ""} dir="ltr" rows={3} maxLength={4000} {...form.field("description")} />
         </div>
       </section>
       <section className="ai-card form-sec">
@@ -90,11 +91,8 @@ export function ProgramForm({ program }: { program?: Program }) {
         ))}
         <div><Button type="button" variant="outline" size="sm" onClick={() => setModules([...modules, { title: "", hours: 0 }])}><Plus size={16} aria-hidden />{t("addModule")}</Button></div>
       </section>
-      {error ? <Alert>{error}</Alert> : null}
-      <div className="flex flex-wrap justify-end gap-3">
-        <Button type="button" variant="outline" onClick={() => router.back()}>{common("cancel")}</Button>
-        <Button type="submit" disabled={busy}>{busy ? common("loading") : editing ? t("save") : t("create")}</Button>
-      </div>
+      <FormFooter form={form} submit={editing ? t("save") : t("create")} className="flex flex-wrap justify-end gap-3"
+        cancel={{ label: common("cancel"), onClick: () => router.back() }} />
     </form>
   );
 }

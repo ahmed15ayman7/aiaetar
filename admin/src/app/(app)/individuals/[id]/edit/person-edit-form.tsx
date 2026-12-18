@@ -2,9 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 
-import { Alert, Button, Field, Select, Textarea } from "@/components/ui";
+import { FormFooter, useForm, type Values } from "@/components/form";
+import { Alert, Field, Select, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type Role = { role: string; specialty?: string | null; specialtyAr?: string | null; bio?: string | null; bioAr?: string | null };
@@ -22,12 +23,16 @@ export function PersonForm({ person }: { person?: Person }) {
   const common = useTranslations("common");
   const router = useRouter();
   const editing = Boolean(person?.id);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [secret, setSecret] = useState<{ idNumber: string; phone?: string | null } | null>(editing ? null : { idNumber: "" });
   const [docType, setDocType] = useState(person?.idDocumentType ?? "NationalId");
   const [roles, setRoles] = useState<string[]>(person?.roles?.map((r) => r.role) ?? ["Trainee"]);
   const trainer = person?.roles?.find((r) => r.role === "Trainer");
+  const form = useForm<{ id: string }>({
+    fields: ["fullName", "fullNameAr", "idDocumentType", "idNumber", "nationality", "gender", "birthDate", "phone", "email", "roles", "specialty", "specialtyAr", "bio", "bioAr"],
+    success: common("saved"),
+    autosave: editing,
+  });
 
   useEffect(() => {
     if (!editing) return;
@@ -36,10 +41,8 @@ export function PersonForm({ person }: { person?: Person }) {
     );
   }, [editing, person?.id, common]);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const text = (name: string) => String(form.get(name) ?? "").trim();
+  async function submit(values: Values) {
+    const text = (name: string) => (values[name] ?? "").trim();
     const body = {
       fullName: text("fullName"),
       fullNameAr: text("fullNameAr") || null,
@@ -56,38 +59,35 @@ export function PersonForm({ person }: { person?: Person }) {
           : { role },
       ),
     };
-    setBusy(true);
-    setError(null);
-    const result = editing ? await api.put<{ id: string }>(`people/${person?.id}`, body) : await api.post<{ id: string }>("people", body);
-    setBusy(false);
-    if (!result.success) return setError(Object.values(result.errors ?? {}).flat()[0] ?? result.message ?? common("error"));
-    router.push(`/individuals/${result.data?.id ?? person?.id}`);
-    router.refresh();
+    return editing ? api.put<{ id: string }>(`people/${person?.id}`, body) : api.post<{ id: string }>("people", body);
   }
 
   if (!secret) return error ? <Alert>{error}</Alert> : <p className="muted">{common("loading")}</p>;
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5">
+    <form onSubmit={form.handle(submit, (data) => {
+      router.push(`/individuals/${data?.id ?? person?.id}`);
+      router.refresh();
+    })} className="flex flex-col gap-5">
       <section className="ai-card form-sec">
         <div className="form-sec-h"><span className="step-n ai-mono">1</span><h2>{t("identity")}</h2></div>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field name="fullNameAr" label={t("fullNameAr")} defaultValue={person?.fullNameAr ?? ""} maxLength={200} dir="rtl" />
-          <Field name="fullName" label={t("fullName")} defaultValue={person?.fullName} required maxLength={200} dir="ltr" />
+          <Field label={t("fullNameAr")} defaultValue={person?.fullNameAr ?? ""} maxLength={200} dir="rtl" {...form.field("fullNameAr")} />
+          <Field label={t("fullName")} defaultValue={person?.fullName} required maxLength={200} dir="ltr" {...form.field("fullName")} />
           <Select name="idDocumentType" label={t("idType")} value={docType} onChange={(e) => setDocType(e.target.value)}>
             <option value="NationalId">{t("idTypes.NationalId")}</option>
             <option value="Passport">{t("idTypes.Passport")}</option>
           </Select>
-          <Field name="idNumber" label={t("idNumber")} defaultValue={secret.idNumber} required dir="ltr" inputMode={docType === "NationalId" ? "numeric" : undefined} maxLength={docType === "NationalId" ? 14 : 20} hint={docType === "NationalId" ? t("nidHint") : undefined} />
-          <Field name="nationality" label={t("nationality")} defaultValue={person?.nationality ?? "EG"} required maxLength={2} dir="ltr" hint={t("nationalityHint")} />
+          <Field label={t("idNumber")} defaultValue={secret.idNumber} required dir="ltr" inputMode={docType === "NationalId" ? "numeric" : undefined} maxLength={docType === "NationalId" ? 14 : 20} hint={docType === "NationalId" ? t("nidHint") : undefined} {...form.field("idNumber")} />
+          <Field label={t("nationality")} defaultValue={person?.nationality ?? "EG"} required maxLength={2} dir="ltr" hint={t("nationalityHint")} {...form.field("nationality")} />
           {docType === "Passport" ? (
             <>
-              <Select name="gender" label={t("gender")} defaultValue={person?.gender ?? ""}>
+              <Select label={t("gender")} defaultValue={person?.gender ?? ""} {...form.field("gender")}>
                 <option value="">—</option>
                 <option value="Male">{t("genders.Male")}</option>
                 <option value="Female">{t("genders.Female")}</option>
               </Select>
-              <Field name="birthDate" label={t("birthDate")} type="date" defaultValue={person?.birthDate ?? ""} dir="ltr" />
+              <Field label={t("birthDate")} type="date" defaultValue={person?.birthDate ?? ""} dir="ltr" {...form.field("birthDate")} />
             </>
           ) : null}
         </div>
@@ -95,8 +95,8 @@ export function PersonForm({ person }: { person?: Person }) {
       <section className="ai-card form-sec">
         <div className="form-sec-h"><span className="step-n ai-mono">2</span><h2>{t("contact")}</h2></div>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field name="phone" label={t("phone")} type="tel" defaultValue={secret.phone ?? ""} dir="ltr" />
-          <Field name="email" label={t("email")} type="email" defaultValue={person?.email ?? ""} dir="ltr" />
+          <Field label={t("phone")} type="tel" defaultValue={secret.phone ?? ""} dir="ltr" {...form.field("phone")} />
+          <Field label={t("email")} type="email" defaultValue={person?.email ?? ""} dir="ltr" {...form.field("email")} />
         </div>
       </section>
       <section className="ai-card form-sec">
@@ -110,18 +110,15 @@ export function PersonForm({ person }: { person?: Person }) {
         </div>
         {roles.includes("Trainer") ? (
           <div className="grid gap-5 sm:grid-cols-2" style={{ marginTop: 16 }}>
-            <Field name="specialtyAr" label={t("specialtyAr")} defaultValue={trainer?.specialtyAr ?? ""} dir="rtl" maxLength={200} />
-            <Field name="specialty" label={t("specialty")} defaultValue={trainer?.specialty ?? ""} dir="ltr" maxLength={200} />
-            <Textarea name="bioAr" label={t("bioAr")} defaultValue={trainer?.bioAr ?? ""} dir="rtl" rows={3} maxLength={2000} />
-            <Textarea name="bio" label={t("bio")} defaultValue={trainer?.bio ?? ""} dir="ltr" rows={3} maxLength={2000} />
+            <Field label={t("specialtyAr")} defaultValue={trainer?.specialtyAr ?? ""} dir="rtl" maxLength={200} {...form.field("specialtyAr")} />
+            <Field label={t("specialty")} defaultValue={trainer?.specialty ?? ""} dir="ltr" maxLength={200} {...form.field("specialty")} />
+            <Textarea label={t("bioAr")} defaultValue={trainer?.bioAr ?? ""} dir="rtl" rows={3} maxLength={2000} {...form.field("bioAr")} />
+            <Textarea label={t("bio")} defaultValue={trainer?.bio ?? ""} dir="ltr" rows={3} maxLength={2000} {...form.field("bio")} />
           </div>
         ) : null}
       </section>
-      {error ? <Alert>{error}</Alert> : null}
-      <div className="flex flex-wrap justify-end gap-3">
-        <Button type="button" variant="outline" onClick={() => router.back()}>{common("cancel")}</Button>
-        <Button type="submit" disabled={busy || roles.length === 0}>{busy ? common("loading") : editing ? t("save") : t("create")}</Button>
-      </div>
+      <FormFooter form={form} submit={editing ? t("save") : t("create")} className="flex flex-wrap justify-end gap-3"
+        cancel={{ label: common("cancel"), onClick: () => router.back() }} />
     </form>
   );
 }

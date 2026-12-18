@@ -31,3 +31,20 @@ test("an edit saves itself, and a half-typed new record comes back after a reloa
   await page.reload();
   await expect(facility).toHaveValue("");
 });
+
+test("a programme being edited saves itself too", async ({ page }) => {
+  test.setTimeout(120_000);
+  await signInAsCeo(page);
+  await page.goto("/programs");
+  const hrefs = await page.locator('a[href^="/programs/"]').evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""));
+  const programme = hrefs.find((href) => /^\/programs\/[0-9a-f-]{36}$/.test(href));
+  await page.goto(`${programme}/edit`);
+  const title = page.getByRole("textbox", { name: /^الاسم بالإنجليزية/ });
+  const original = await title.inputValue();
+  await title.fill(`${original} E2E`);
+  await expect(page.getByText(/اتحفظ تلقائيًا/)).toBeVisible({ timeout: 10_000 });
+  await page.reload();
+  await expect(title).toHaveValue(`${original} E2E`);
+  await title.fill(original);
+  await expect(page.getByText(/اتحفظ تلقائيًا/)).toBeVisible({ timeout: 10_000 });
+});

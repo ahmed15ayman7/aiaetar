@@ -1465,7 +1465,8 @@
       "Completed": "Completed",
       "Cancelled": "Cancelled"
     },
-    "cohortActions": "Cohort actions"
+    "cohortActions": "Cohort actions",
+    "created": "Programme added."
   },
   "users": {
     "subtitle": "Staff accounts, their roles and two-factor status.",
@@ -1553,7 +1554,8 @@
       "reports": "Reports",
       "content": "Website content",
       "inbox": "Inbox"
-    }
+    },
+    "added": "Account added. An invitation is on its way."
   },
   "auditPage": {
     "subtitle": "Every change and sign-in, newest first. The log cannot be edited. Sensitive values are masked.",
@@ -1587,7 +1589,7 @@
     "emails": "Emails that failed to send",
     "types": {
       "certificate": {
-        "submitted": "A draft is waiting for your approval: {name} ({serial}).",
+        "submitted": "A draft is waiting for your approval: {name}.",
         "returned": "A draft came back to you: {name} ({serial}). {reason}",
         "bulk-issue-finished": "Your bulk issue finished: {count} issued, {failed} failed."
       },
@@ -1930,5 +1932,26 @@
     "cancelled": "The passkey prompt was closed. Nothing was added.",
     "failed": "This browser couldn't create a passkey.",
     "unsupported": "This browser can't use passkeys."
+  },
+  "groupIssue": {
+    "title": "Issue to a group",
+    "subtitle": "Pick people from the registry, choose or type the course, and each gets their own certificate.",
+    "people": "People",
+    "selectAll": "Select all ({count})",
+    "selected": "{count} selected, {max} at most.",
+    "remove": "Remove {name}",
+    "choosePeople": "Choose at least one person.",
+    "certificate": "Certificate",
+    "course": "Course",
+    "courseHint": "Pick it from the list or type its name. If it doesn't exist it is created as a draft programme, and the registration in it is recorded as paid.",
+    "eligibility": "I confirm all these people attended and met the certificate's requirements.",
+    "send": "Issue and send for approval ({count})",
+    "saveDrafts": "Save as drafts",
+    "done": "{issued} issued, {failed} not issued.",
+    "programCreated": "The course didn't exist, so it was created as a draft programme.",
+    "openProgram": "Open the programme",
+    "openCertificate": "Open the certificate",
+    "again": "Issue to another group",
+    "open": "Issue to a group"
   }
 }

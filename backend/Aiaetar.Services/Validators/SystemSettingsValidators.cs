@@ -28,8 +28,10 @@ public class UpdateSystemSettingsDtoValidator : AbstractValidator<UpdateSystemSe
             .WithMessage(localizer["Validation.Required"]);
     }
 
+    // Plain http only on this machine (localhost, 127.0.0.1): the local stack serves the public site over http, and
+    // a loopback link printed on a certificate reaches nobody anyway.
     private static bool BeAnAbsoluteHttpsUrl(string value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var uri)
-        && uri.Scheme == Uri.UriSchemeHttps
+        && (uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback))
         && !string.IsNullOrWhiteSpace(uri.Host);
 }

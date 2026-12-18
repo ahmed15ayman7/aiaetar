@@ -44,7 +44,8 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
   const [open, setOpen] = useState<string[]>([]);
   const [colMenu, setColMenu] = useState(false);
   const [rowMenu, setRowMenu] = useState<string | null>(null);
-  // Cards below 640px, or when the table's natural width does not fit (remembered while in card mode).
+  // Cards below 640px, or below 1024px when the table's natural width does not fit (remembered while in card mode).
+  // From 1024px up a table stays a table and scrolls sideways: a desktop reads registers as rows.
   const section = useRef<HTMLElement>(null);
   const natural = useRef(0);
   const [cards, setCards] = useState(false);
@@ -54,7 +55,7 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
     const check = () => {
       const table = el.querySelector("table");
       if (!el.classList.contains("ai-cards") && table) natural.current = table.scrollWidth;
-      setCards(el.clientWidth < 640 || natural.current > el.clientWidth + 1);
+      setCards(el.clientWidth < 640 || (el.clientWidth < 1024 && natural.current > el.clientWidth + 1));
     };
     check();
     const observer = new ResizeObserver(check);

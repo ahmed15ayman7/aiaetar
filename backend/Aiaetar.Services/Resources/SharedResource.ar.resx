@@ -602,4 +602,13 @@
   <data name="Passkeys.NotFound" xml:space="preserve"><value>مفتاح المرور ده مش على حسابك.</value></data>
   <data name="Passkeys.Expired" xml:space="preserve"><value>طلب مفتاح المرور خلص وقته. جرّب تاني.</value></data>
   <data name="Passkeys.Refused" xml:space="preserve"><value>مقدرناش نتأكد من مفتاح المرور. جرّب تاني أو ادخل بكلمة السر.</value></data>
+  <data name="GroupIssue.NoPeople" xml:space="preserve">
+    <value>اختار شخص واحد على الأقل.</value>
+  </data>
+  <data name="GroupIssue.CourseRequired" xml:space="preserve">
+    <value>اختار الدورة أو اكتب اسمها.</value>
+  </data>
+  <data name="GroupIssue.Done" xml:space="preserve">
+    <value>اتصدر {0} شهادة، و{1} ما اتصدرتش.</value>
+  </data>
 </root>
