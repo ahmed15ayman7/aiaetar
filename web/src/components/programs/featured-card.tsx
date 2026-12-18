@@ -2,7 +2,7 @@ import { BookOpen, Clock, Compass, GraduationCap, Layers, MapPin, Monitor, Monit
 import Image from "next/image";
 import Link from "next/link";
 
-import type { ProgramCard as Card, SiteCategory } from "@/lib/programs";
+import { unoptimisedImage, type ProgramCard as Card, type SiteCategory } from "@/lib/programs";
 
 // The home page's compact version of the same card, drawing the same rules: hours when the catalogue recorded them, no
 // duration at all when it did not, and no price anywhere. It is a separate file only because the home page's row of
@@ -42,6 +42,7 @@ export function FeaturedCard({ card, labels }: { card: Card; labels: FeaturedLab
         {card.image ? (
           <Image
             src={card.image}
+            unoptimized={unoptimisedImage(card.image)}
             alt={card.title}
             fill
             className="object-cover transition duration-700 group-hover:scale-110"

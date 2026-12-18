@@ -14,7 +14,14 @@ export type Module = { title: string; titleAr?: string | null; hours: number; ob
 export type Program = {
   id?: string; code?: string; title?: string; titleAr?: string | null; description?: string | null; descriptionAr?: string | null;
   category?: string; status?: string; hours?: number | null; validityMonths?: number | null; fee?: number; modules?: Module[];
+  delivery?: string | null; level?: string | null; siteCategory?: string | null; imagePath?: string | null;
 };
+
+// A picture uploaded here lives behind the API's public route; the admin shows it through the BFF (its CSP allows
+// only its own origin). A link to another site has no preview.
+const IMAGE_ROUTE = /\/api\/v1\/(public\/programs\/images\/[0-9a-f-]{36})$/;
+const preview = (url: string) => url.match(IMAGE_ROUTE)?.[1];
+
 
 
 // Add or edit a programme (prototype ProgramForm): details, price and validity, then its modules in order.
@@ -25,16 +32,32 @@ export function ProgramForm({ program }: { program?: Program }) {
   const router = useRouter();
   const editing = Boolean(program?.id);
   const [modules, setModules] = useState<Module[]>(program?.modules ?? []);
+  const [image, setImage] = useState(program?.imagePath ?? "");
   const form = useForm<{ id: string }>({
-    fields: ["code", "title", "titleAr", "description", "descriptionAr", "category", "status", "hours", "validityMonths", "fee", "modules"],
+    fields: ["code", "title", "titleAr", "description", "descriptionAr", "category", "status", "hours", "validityMonths", "fee", "modules", "imagePath"],
     success: editing ? common("saved") : t("created"),
     autosave: editing,
   });
 
   const edit = (i: number, change: Partial<Module>) => setModules(modules.map((m, j) => (j === i ? { ...m, ...change } : m)));
 
-  async function submit(values: Values) {
+  async function submit(values: Values, data: FormData) {
     const text = (name: string) => (values[name] ?? "").trim();
+    let imagePath = text("imagePath") || null;
+    const file = data.get("image");
+    if (file instanceof File && file.size > 0) {
+      const upload = new FormData();
+      upload.append("file", file);
+      const uploaded = await api.upload<{ url: string }>("programs/images", upload);
+      if (!uploaded.success) return { ...uploaded, data: null };
+      imagePath = uploaded.data?.url ?? null;
+      // Uploaded once: the link field now holds it, and an auto save that follows doesn't send the file again.
+      const link = document.getElementById("f-imagePath");
+      if (link instanceof HTMLInputElement) link.value = imagePath ?? "";
+      const input = document.getElementById("f-image");
+      if (input instanceof HTMLInputElement) input.value = "";
+      setImage(imagePath ?? "");
+    }
     const body = {
       code: text("code"),
       title: text("title"),
@@ -46,6 +69,11 @@ export function ProgramForm({ program }: { program?: Program }) {
       hours: Number(text("hours")) || 0,
       validityMonths: text("validityMonths") ? Number(text("validityMonths")) : null,
       fee: Number(text("fee")) || 0,
+      imagePath,
+      // The API replaces every field on save; these are set on the public site's side, so they go back as they came.
+      delivery: program?.delivery ?? null,
+      level: program?.level ?? null,
+      siteCategory: program?.siteCategory ?? null,
     };
     const saved = editing ? await api.put<{ id: string }>(`programs/${program?.id}`, body) : await api.post<{ id: string }>("programs", body);
     const id = saved.data?.id ?? program?.id;
@@ -76,6 +104,13 @@ export function ProgramForm({ program }: { program?: Program }) {
           </Select>
           <Textarea label={t("descriptionAr")} defaultValue={program?.descriptionAr ?? ""} dir="rtl" rows={3} maxLength={4000} {...form.field("descriptionAr")} />
           <Textarea label={t("descriptionEn")} defaultValue={program?.description ?? ""} dir="ltr" rows={3} maxLength={4000} {...form.field("description")} />
+          <div className="flex flex-col gap-3 sm:col-span-2">
+            <Field label={t("imagePath")} hint={t("imagePathHint")} defaultValue={program?.imagePath ?? ""} dir="ltr" maxLength={400}
+              {...form.field("imagePath")} onInput={(e) => { form.field("imagePath").onInput(e); setImage(e.currentTarget.value); }} />
+            <Field label={t("imageUpload")} hint={t("imageUploadHint")} name="image" id="f-image" type="file" accept="image/jpeg,image/png" onInput={form.field("image").onInput} />
+            {/* eslint-disable-next-line @next/next/no-img-element -- a BFF-served upload, not a build-time asset */}
+            {preview(image) ? <img src={`/api/backend/${preview(image)}`} alt={t("imagePreview")} className="max-h-48 rounded-lg object-cover" style={{ inlineSize: "fit-content" }} /> : null}
+          </div>
         </div>
       </section>
       <section className="ai-card form-sec">

@@ -37,6 +37,18 @@ public class ProgramsController(IProgramService programService) : ControllerBase
     public async Task<IActionResult> Create([FromBody] CreateProgramDto dto) =>
         new ResultActionResult<ProgramDetailsDto>(await programService.CreateAsync(dto));
 
+    // A picture is uploaded first; the URL it returns is then saved as the programme's image.
+    [HttpPost("images")]
+    [Authorize(Policy = Permissions.ProgramsManage)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
+    [ProducesResponseType(StatusCodes.Status415UnsupportedMediaType)]
+    public async Task<IActionResult> UploadImage(IFormFile file)
+    {
+        await using var content = file.OpenReadStream();
+        return new ResultActionResult<ProgramImageDto>(await programService.UploadImageAsync(content, file.FileName, User.GetUserId()));
+    }
+
     [HttpPut("{id:guid}")]
     [Authorize(Policy = Permissions.ProgramsManage)]
     [ProducesResponseType(StatusCodes.Status200OK)]

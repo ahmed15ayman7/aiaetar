@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildCatalogue, cardsFor, featuredCards, siteCategories, type ApiProgram } from "@/lib/programs";
+import { buildCatalogue, cardsFor, featuredCards, siteCategories, unoptimisedImage, type ApiProgram } from "@/lib/programs";
 
 // The catalogue the page draws, apart from the page: what the API's rows become as cards, and what the filter does to
 // them. The important cases are the ones the old hardcoded list could not have: hours nobody recorded, a level nobody
@@ -123,5 +123,14 @@ describe("the public catalogue", () => {
     expect(featured).toHaveLength(4);
     expect(featured.map((card) => card.code)).toEqual(cardsFor(catalogue, "en", "all").slice(0, 4).map((c) => c.code));
     expect(featuredCards({ en: [], ar: [] }, "en")).toEqual([]);
+  });
+});
+
+describe("programme pictures", () => {
+  it("are optimised only from the hosts next.config lists, or from the site itself", () => {
+    expect(unoptimisedImage("https://images.unsplash.com/photo-1")).toBe(false);
+    expect(unoptimisedImage("/images/course.jpg")).toBe(false);
+    expect(unoptimisedImage("https://api.aiaetar.com/api/v1/public/programs/images/0193")).toBe(true);
+    expect(unoptimisedImage("https://images.unsplash.com.evil.example/x")).toBe(true);
   });
 });

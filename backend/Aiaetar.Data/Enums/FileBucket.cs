@@ -23,4 +23,7 @@ public enum FileBucket
 
     // Magazine covers and issue PDFs, uploaded from the dashboard and public once their issue is published.
     Magazine,
+
+    // A programme's picture on the public catalogue. Public by nature: anyone may read a file in this bucket.
+    Programs,
 }

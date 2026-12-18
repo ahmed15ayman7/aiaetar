@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
@@ -11,13 +12,18 @@ using Aiaetar.Repository.Specifications.Paginated;
 using Aiaetar.Repository.Specifications.ProgramSpecifications;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
+using Aiaetar.Services.Services.FileService;
+using Aiaetar.Services.Services.FileService.Dtos;
 using Aiaetar.Services.Services.ProgramService.Dtos;
+using Aiaetar.Services.Settings;
 
 namespace Aiaetar.Services.Services.ProgramService;
 
 public class ProgramService(
     IUnitOfWork unitOfWork,
     IDistributedCache cache,
+    IFileService files,
+    IOptions<UrlSettings> urls,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<ProgramService> logger) : IProgramService
@@ -29,6 +35,33 @@ public class ProgramService(
     };
 
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
+
+    // A picture for the catalogue: JPEG or PNG only (the shared upload also takes PDFs). Its public URL is what the
+    // programme's ImagePath holds, so the website shows it like any other image.
+    public async Task<ServiceResult<ProgramImageDto>> UploadImageAsync(Stream content, string? originalName, Guid uploadedById)
+    {
+        logger.LogInformation("User {UserId} uploading a programme image", uploadedById);
+        var staged = await files.StageUploadAsync(FileBucket.Programs, content, originalName, uploadedById);
+        if (!staged.Success)
+            return staged.AsFailure<ProgramImageDto>();
+        if (!staged.Data!.ContentType.StartsWith("image/", StringComparison.Ordinal))
+        {
+            logger.LogWarning("Programme image refused: {ContentType} is not a picture", staged.Data.ContentType);
+            return ServiceResult<ProgramImageDto>.Fail(localizer["Programs.ImageNotPicture"], "Programs.ImageNotPicture", 415);
+        }
+
+        await unitOfWork.SaveChangesAsync();
+        var id = staged.Data.Id;
+        return ServiceResult<ProgramImageDto>.Created(
+            new ProgramImageDto { Id = id, Url = $"{urls.Value.Api.TrimEnd('/')}/api/v1/public/programs/images/{id}" },
+            localizer["Files.Uploaded"]);
+    }
+
+    // Only files in the programmes' bucket: every other bucket keeps its own read rule.
+    public async Task<FileDownload?> OpenPublicImageAsync(Guid fileId) =>
+        await unitOfWork.Repository<StoredFile, Guid>().GetByIdAsync(fileId) is { Bucket: FileBucket.Programs }
+            ? await files.OpenTrustedAsync(fileId)
+            : null;
 
     // One key per language, because the cached DTOs are already resolved to it.
     public static string PublicCatalogKey(string language) => $"aiaetar:programs:public-catalog:{language}";

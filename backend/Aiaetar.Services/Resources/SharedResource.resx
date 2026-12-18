@@ -611,4 +611,5 @@
   <data name="GroupIssue.Done" xml:space="preserve">
     <value>{0} certificates issued, {1} not issued.</value>
   </data>
+  <data name="Programs.ImageNotPicture" xml:space="preserve"><value>Only a JPEG or PNG picture is accepted.</value></data>
 </root>

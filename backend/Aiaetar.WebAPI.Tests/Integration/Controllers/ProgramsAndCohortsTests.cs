@@ -13,6 +13,31 @@ namespace Aiaetar.WebAPI.Tests.Integration.Controllers;
 public class ProgramsAndCohortsTests
 {
     [Fact]
+    public async Task A_programme_picture_is_uploaded_and_read_by_anyone_and_nothing_else_passes_for_one()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+
+        var (status, picture) = await client.SendFormAsync("/api/v1/programs/images", new Dictionary<string, string>(), SampleFiles.Png, "course.png", ceo);
+        var (pdfStatus, pdf) = await client.SendFormAsync("/api/v1/programs/images", new Dictionary<string, string>(), SampleFiles.Pdf, "course.pdf", ceo);
+        var (_, document) = await client.SendFormAsync("/api/v1/documents/files", new Dictionary<string, string>(), SampleFiles.Png, "evidence.png", ceo);
+        var url = picture["data"]!["url"]!.GetValue<string>();
+        var path = new Uri(url).AbsolutePath;
+
+        var anonymous = await client.GetAsync(path, TestContext.Current.CancellationToken);
+        var otherBucket = await client.GetAsync($"/api/v1/public/programs/images/{document["data"]!["id"]!.GetValue<string>()}", TestContext.Current.CancellationToken);
+
+        status.Should().Be(HttpStatusCode.Created);
+        path.Should().Be($"/api/v1/public/programs/images/{picture["data"]!["id"]!.GetValue<string>()}");
+        pdfStatus.Should().Be(HttpStatusCode.UnsupportedMediaType);
+        pdf.ErrorCode().Should().Be("Programs.ImageNotPicture");
+        anonymous.StatusCode.Should().Be(HttpStatusCode.OK);
+        anonymous.Content.Headers.ContentType!.MediaType.Should().Be("image/png");
+        otherBucket.StatusCode.Should().Be(HttpStatusCode.NotFound, "a supporting document must not go public through this route");
+    }
+
+    [Fact]
     public async Task The_public_catalog_is_anonymous_and_shows_only_published_programs_and_open_cohorts()
     {
         await using var factory = new ApiFactory();

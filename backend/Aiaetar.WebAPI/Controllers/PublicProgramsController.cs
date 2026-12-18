@@ -27,4 +27,14 @@ public class PublicProgramsController(IProgramService programService) : Controll
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetByCode(string code) =>
         new ResultActionResult<PublicProgramDto>(await programService.GetPublishedByCodeAsync(code));
+
+    [HttpGet("images/{fileId:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Image(Guid fileId)
+    {
+        var file = await programService.OpenPublicImageAsync(fileId);
+        if (file is null) return NotFound();
+        return File(file.Content, file.ContentType, file.FileName);
+    }
 }

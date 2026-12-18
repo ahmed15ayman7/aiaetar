@@ -103,3 +103,8 @@ export function cardsFor(catalogue: Catalogue, locale: "en" | "ar", bucket: Site
 export function featuredCards(catalogue: Catalogue, locale: "en" | "ar", count = 4): ProgramCard[] {
   return cardsFor(catalogue, locale, "all").slice(0, count);
 }
+
+// next/image only optimises the hosts listed in next.config.ts; it throws on any other. A programme picture uploaded
+// in the dashboard comes from the API (and a pasted link may come from anywhere), so those are shown as they are.
+const OPTIMISED_HOSTS = /^https:\/\/(images\.unsplash\.com|picsum\.photos|fastly\.picsum\.photos|res\.cloudinary\.com)\//;
+export const unoptimisedImage = (src: string) => !src.startsWith("/") && !OPTIMISED_HOSTS.test(src);

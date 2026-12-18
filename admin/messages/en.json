@@ -1466,7 +1466,12 @@
       "Cancelled": "Cancelled"
     },
     "cohortActions": "Cohort actions",
-    "created": "Programme added."
+    "created": "Programme added.",
+    "imagePath": "Image link",
+    "imagePathHint": "The programme's picture on the public site. Upload one below or paste a link.",
+    "imageUpload": "Upload a picture",
+    "imageUploadHint": "JPEG or PNG, up to 10 MB. Replaces the link above.",
+    "imagePreview": "Programme picture"
   },
   "users": {
     "subtitle": "Staff accounts, their roles and two-factor status.",

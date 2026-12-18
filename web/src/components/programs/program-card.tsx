@@ -12,7 +12,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 
-import type { ProgramCard as Card, SiteCategory } from "@/lib/programs";
+import { unoptimisedImage, type ProgramCard as Card, type SiteCategory } from "@/lib/programs";
 import { cn } from "@/lib/utils";
 
 // One program, as the catalogue draws it. The words arrive already resolved (the page owns the language), so this
@@ -64,6 +64,7 @@ export function ProgramCard({ card, labels }: { card: Card; labels: CardLabels }
         {card.image ? (
           <Image
             src={card.image}
+            unoptimized={unoptimisedImage(card.image)}
             alt={card.title}
             fill
             className="object-cover transition duration-700 group-hover:scale-110"

@@ -611,4 +611,5 @@
   <data name="GroupIssue.Done" xml:space="preserve">
     <value>اتصدر {0} شهادة، و{1} ما اتصدرتش.</value>
   </data>
+  <data name="Programs.ImageNotPicture" xml:space="preserve"><value>تُقبل الصور بصيغة JPEG أو PNG فقط.</value></data>
 </root>
