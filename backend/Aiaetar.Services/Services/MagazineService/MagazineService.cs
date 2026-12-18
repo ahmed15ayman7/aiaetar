@@ -35,7 +35,7 @@ public interface IMagazineService
     Task<ServiceResult<MagazineIssueDetailsDto>> SetIssuePagesAsync(Guid callerId, Guid id, SetMagazineIssuePagesDto dto);
 
     Task<ServiceResult<PaginatedResultDto<MagazineArticleProfileDto>>> GetArticlesAsync(MagazineArticleQueryDto query);
-    Task<ServiceResult<MagazineArticleProfileDto>> GetArticleAsync(Guid id);
+    Task<ServiceResult<MagazineArticleDetailsDto>> GetArticleAsync(Guid id);
     Task<ServiceResult<MagazineArticleProfileDto>> CreateArticleAsync(Guid callerId, CreateMagazineArticleDto dto);
     Task<ServiceResult<MagazineArticleProfileDto>> UpdateArticleAsync(Guid callerId, Guid id, UpdateMagazineArticleDto dto);
     Task<ServiceResult<MagazineArticleProfileDto>> PublishArticleAsync(Guid callerId, Guid id);
@@ -292,12 +292,20 @@ public partial class MagazineService(
             articles.Select(ToArticleProfileDto).ToList(), paging.PageIndex, paging.PageSize, total));
     }
 
-    public async Task<ServiceResult<MagazineArticleProfileDto>> GetArticleAsync(Guid id)
+    public async Task<ServiceResult<MagazineArticleDetailsDto>> GetArticleAsync(Guid id)
     {
         var article = await unitOfWork.Repository<MagazineArticle, Guid>().GetByIdWithSpecAsync(new MagazineArticleWithSpecs(id));
-        return article is null
-            ? ServiceResult<MagazineArticleProfileDto>.NotFound(localizer["Magazine.ArticleNotFound"], "Magazine.ArticleNotFound")
-            : ServiceResult<MagazineArticleProfileDto>.Ok(ToArticleProfileDto(article));
+        if (article is null)
+            return ServiceResult<MagazineArticleDetailsDto>.NotFound(localizer["Magazine.ArticleNotFound"], "Magazine.ArticleNotFound");
+
+        var row = ToArticleProfileDto(article);
+        return ServiceResult<MagazineArticleDetailsDto>.Ok(new MagazineArticleDetailsDto
+        {
+            Id = row.Id, Slug = row.Slug, Title = row.Title, TitleAr = row.TitleAr, Author = row.Author,
+            CategoryId = row.CategoryId, CategoryName = row.CategoryName, IssueId = row.IssueId, IssueRef = row.IssueRef,
+            PageNumber = row.PageNumber, Status = row.Status, PublishedAt = row.PublishedAt,
+            Summary = article.Summary, SummaryAr = article.SummaryAr, BodyHtml = article.BodyHtml, BodyHtmlAr = article.BodyHtmlAr,
+        });
     }
 
     public async Task<ServiceResult<MagazineArticleProfileDto>> CreateArticleAsync(Guid callerId, CreateMagazineArticleDto dto)

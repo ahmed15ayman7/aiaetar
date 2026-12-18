@@ -16,12 +16,34 @@ public class ArticleHtmlTests
     }
 
     [Fact]
-    public void An_event_handler_and_a_style_are_removed()
+    public void An_event_handler_and_a_class_are_removed()
     {
-        var cleaned = ArticleHtml.Clean("<p onclick=\"steal()\" style=\"color:red\" class=\"x\">text</p>")!;
+        var cleaned = ArticleHtml.Clean("<p onclick=\"steal()\" class=\"x\">text</p>")!;
 
-        cleaned.Should().NotContain("onclick").And.NotContain("style").And.NotContain("class");
+        cleaned.Should().NotContain("onclick").And.NotContain("class");
         cleaned.Should().Contain("text");
+    }
+
+    [Fact]
+    public void The_editor_text_styles_stay_and_any_other_style_goes()
+    {
+        var cleaned = ArticleHtml.Clean(
+            "<p style=\"text-align:center;position:fixed\"><span style=\"color:rgb(200, 0, 0);font-size:24px;font-family:Tahoma\">t</span></p>")!;
+
+        cleaned.Should().Contain("text-align: center").And.Contain("font-size: 24px").And.Contain("Tahoma").And.Contain("color");
+        cleaned.Should().NotContain("position");
+    }
+
+    [Theory]
+    [InlineData("<span style=\"background-color:url(https://evil.example/x)\">t</span>")]
+    [InlineData("<span style=\"color:expression(alert(1))\">t</span>")]
+    [InlineData("<span style=\"font-family:x;background:url(javascript:alert(1))\">t</span>")]
+    public void A_style_that_fetches_or_runs_something_is_removed(string html)
+    {
+        var cleaned = ArticleHtml.Clean(html)!;
+
+        cleaned.Should().NotContain("url(").And.NotContain("expression").And.NotContain("javascript");
+        cleaned.Should().Contain("t");
     }
 
     [Fact]

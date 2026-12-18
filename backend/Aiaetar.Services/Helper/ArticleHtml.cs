@@ -3,11 +3,17 @@ using Ganss.Xss;
 namespace Aiaetar.Services.Helper;
 
 // Article bodies are authored HTML and the public site renders them. They are cleaned when written, to the same
-// allow-list the admin applies when it renders: no scripts, event handlers or styles, links only to http(s) and mailto,
+// allow-list the admin applies when it renders: no scripts or event handlers, only the text styles the editor writes
+// (colour, font, size, alignment), links only to http(s) and mailto,
 // always opened without a referrer. The two lists are kept in step on purpose - the admin is not the only guard,
 // because the public article page renders the stored body as it is.
 public static class ArticleHtml
 {
+    // The admin's article editor sets these and nothing else; a url() inside any of them is refused below.
+    private static readonly string[] CssProperties =
+        ["color", "background-color", "font-size", "font-family", "font-weight", "font-style", "text-decoration", "text-decoration-line", "text-align"];
+
+    // Declared after the lists it reads: static fields initialise in order.
     private static readonly HtmlSanitizer Sanitizer = Build();
 
     // The attributes each tag may carry. A tag not listed here keeps none of them.
@@ -18,7 +24,8 @@ public static class ArticleHtml
     };
 
     // Allowed on every tag.
-    private static readonly string[] AttributesOnEveryTag = ["dir", "lang"];
+    private static readonly string[] AttributesOnEveryTag = ["dir", "lang", "style"];
+
 
     // An image may only be fetched over http or https; a mailto image is not a thing.
     private static readonly string[] ImageSchemes = ["http", "https"];
@@ -38,7 +45,7 @@ public static class ArticleHtml
 
         // The union of every tag's list; which tag may carry which is settled below, per element.
         s.AllowedAttributes.Clear();
-        foreach (var attr in new[] { "href", "title", "rel", "target", "src", "alt", "width", "height", "dir", "lang" })
+        foreach (var attr in new[] { "href", "title", "rel", "target", "src", "alt", "width", "height", "dir", "lang", "style" })
             s.AllowedAttributes.Add(attr);
 
         s.AllowedSchemes.Clear();
@@ -47,6 +54,8 @@ public static class ArticleHtml
         s.AllowedSchemes.Add("mailto");
 
         s.AllowedCssProperties.Clear();
+        foreach (var property in CssProperties)
+            s.AllowedCssProperties.Add(property);
 
         // A tag outside the list goes and its text stays: the article keeps its words, not the markup.
         s.KeepChildNodes = true;
@@ -66,6 +75,11 @@ public static class ArticleHtml
                     continue;
                 element.RemoveAttribute(attribute);
             }
+
+            // A colour or font never needs to fetch anything, so a style that names a URL goes whole.
+            if (element.GetAttribute("style") is { } style
+                && (style.Contains("url(", StringComparison.OrdinalIgnoreCase) || style.Contains("expression", StringComparison.OrdinalIgnoreCase)))
+                element.RemoveAttribute("style");
 
             // No protocol-relative URL: //host/path would inherit whatever scheme the page was served over, and the
             // admin refuses it too, so a link has to name its scheme. A relative URL is still a relative URL.

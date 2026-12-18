@@ -1045,9 +1045,9 @@
       "pageNumber": "Page number",
       "summary": "Summary",
       "summaryAr": "Summary (Arabic)",
-      "bodyHtml": "Text (HTML)",
-      "bodyHtmlAr": "Text, Arabic (HTML)",
-      "bodyHint": "Simple HTML: paragraphs, headings, lists.",
+      "bodyHtml": "Text",
+      "bodyHtmlAr": "Text, Arabic",
+      "bodyHint": "Write and format as in Word: the font, size, colour and alignment show the same on the public site.",
       "save": "Save",
       "create": "Create the article",
       "editTitle": "Edit the article",
@@ -1953,5 +1953,34 @@
     "openCertificate": "Open the certificate",
     "again": "Issue to another group",
     "open": "Issue to a group"
+  },
+  "richText": {
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "heading": "Heading",
+    "subheading": "Subheading",
+    "paragraph": "Paragraph",
+    "bullets": "Bulleted list",
+    "numbers": "Numbered list",
+    "alignRight": "Align right",
+    "alignCenter": "Center",
+    "alignLeft": "Align left",
+    "justify": "Justify",
+    "link": "Link",
+    "linkPrompt": "Link address (https:// or mailto:)",
+    "clear": "Clear formatting",
+    "font": "Font",
+    "size": "Size",
+    "color": "Colour",
+    "highlight": "Highlight",
+    "sizes": {
+      "2": "Small",
+      "3": "Normal",
+      "4": "Medium",
+      "5": "Large",
+      "6": "Extra large",
+      "7": "Huge"
+    }
   }
 }

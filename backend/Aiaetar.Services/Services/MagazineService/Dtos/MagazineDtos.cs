@@ -152,6 +152,15 @@ public class MagazineArticleProfileDto
     public DateTime? PublishedAt { get; set; }
 }
 
+// The single article the admin opens to edit: the row plus the text the list leaves out.
+public class MagazineArticleDetailsDto : MagazineArticleProfileDto
+{
+    public string? Summary { get; set; }
+    public string? SummaryAr { get; set; }
+    public string? BodyHtml { get; set; }
+    public string? BodyHtmlAr { get; set; }
+}
+
 public class PublicMagazineArticleDto
 {
     public string Slug { get; set; } = string.Empty;

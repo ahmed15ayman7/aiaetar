@@ -135,6 +135,30 @@ public class MagazineTests
         sameNumberBody.ErrorCode().Should().Be("Magazine.NumberTaken");
     }
 
+    // The edit screen fills its fields from this GET; it used to return the list row, so the body always opened empty.
+    [Fact]
+    public async Task An_article_opened_for_editing_carries_its_summary_and_styled_body()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+
+        var (_, draft) = await client.SendAsync(HttpMethod.Post, $"{Magazine}/articles", new
+        {
+            title = "A styled article",
+            author = "Nour Adel",
+            summary = "Short",
+            bodyHtml = "<p>Body</p>",
+            bodyHtmlAr = "<p style=\"text-align:center\"><span style=\"color:#c00000;font-weight:bold\">نص</span></p>",
+        }, ceo);
+        var (status, article) = await client.SendAsync(HttpMethod.Get, $"{Magazine}/articles/{draft["data"]!["id"]!.GetValue<string>()}", token: ceo);
+
+        status.Should().Be(HttpStatusCode.OK);
+        article["data"]!["summary"]!.GetValue<string>().Should().Be("Short");
+        article["data"]!["bodyHtml"]!.GetValue<string>().Should().Be("<p>Body</p>");
+        article["data"]!["bodyHtmlAr"]!.GetValue<string>().Should().Contain("text-align: center").And.Contain("font-weight: bold").And.Contain("نص");
+    }
+
     [Fact]
     public async Task An_article_gets_its_slug_and_is_only_public_once_published()
     {

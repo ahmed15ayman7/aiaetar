@@ -111,7 +111,7 @@ public class MagazineController(IMagazineService magazine, IFileService fileServ
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetArticle(Guid id) =>
-        new ResultActionResult<MagazineArticleProfileDto>(await magazine.GetArticleAsync(id));
+        new ResultActionResult<MagazineArticleDetailsDto>(await magazine.GetArticleAsync(id));
 
     [HttpPost("articles")]
     [Authorize(Policy = Permissions.MagazineEdit)]

@@ -122,3 +122,11 @@ main { grid-template-columns: minmax(0, 1fr); }
 /* An absolutely placed child of a table (a screen-reader label in a header cell) took the page as its box and, in RTL,
    escaped the scroll box to the left, so a phone could scroll the whole screen sideways. The scroll box holds it. */
 .ai-table-scroll { position: relative; }
+
+/* The article editor shows the body as the public page will: Tailwind's reset takes list markers and heading sizes away. */
+.rich-body ul { list-style: disc; padding-inline-start: 1.5rem; }
+.rich-body ol { list-style: decimal; padding-inline-start: 1.5rem; }
+.rich-body h2 { font-size: 1.25rem; font-weight: 700; }
+.rich-body h3 { font-size: 1.1rem; font-weight: 700; }
+.rich-body a { text-decoration: underline; }
+.rich-body blockquote { border-inline-start: 2px solid var(--color-line-strong); padding-inline-start: 1rem; }

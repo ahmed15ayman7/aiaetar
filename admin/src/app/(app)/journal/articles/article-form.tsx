@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 
 import { FormFooter, useForm, type Values } from "@/components/form";
+import { RichText } from "@/components/rich-text";
 import { Field, Select, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
 import * as rules from "@/lib/rules";
@@ -93,8 +94,8 @@ export function ArticleForm({ article, issues, categories }: { article?: Article
       </div>
       <Textarea label={t("summary")} hint={t("summaryHint")} maxLength={1000} defaultValue={article?.summary ?? ""} {...form.field("summary")} />
       <Textarea label={t("summaryAr")} hint={t("summaryHint")} dir="rtl" maxLength={1000} defaultValue={article?.summaryAr ?? ""} {...form.field("summaryAr")} />
-      <Textarea label={t("bodyHtml")} hint={t("bodyHint")} defaultValue={article?.bodyHtml ?? ""} className="min-h-40" {...form.field("bodyHtml")} />
-      <Textarea label={t("bodyHtmlAr")} hint={t("bodyHint")} dir="rtl" defaultValue={article?.bodyHtmlAr ?? ""} className="min-h-40" {...form.field("bodyHtmlAr")} />
+      <RichText label={t("bodyHtml")} hint={t("bodyHint")} dir="ltr" defaultValue={article?.bodyHtml ?? ""} {...form.field("bodyHtml")} />
+      <RichText label={t("bodyHtmlAr")} hint={t("bodyHint")} dir="rtl" defaultValue={article?.bodyHtmlAr ?? ""} {...form.field("bodyHtmlAr")} />
       <FormFooter form={form} submit={editing ? t("save") : t("create")}
         cancel={{ label: common("cancel"), onClick: () => router.push(editing ? `/journal/articles/${article?.id}` : "/journal/articles") }}
         className="flex flex-wrap justify-end gap-3" />
