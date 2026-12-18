@@ -1340,6 +1340,11 @@
           "when": "When"
         }
       }
+    },
+    "security": {
+      "title": "Your account security",
+      "subtitle": "Passkeys, and resetting two-step verification for a new phone.",
+      "open": "Open"
     }
   },
   "register": {
@@ -1965,7 +1970,16 @@
     "removed": "Passkey removed.",
     "cancelled": "The passkey prompt was closed. Nothing was added.",
     "failed": "This browser couldn't create a passkey.",
-    "unsupported": "This browser can't use passkeys."
+    "unsupported": "This browser can't use passkeys.",
+    "twoFactor": "Authenticator app (two-step verification)",
+    "twoFactorOn": "On. If you changed phones, reset it and link the new phone.",
+    "twoFactorOff": "Not on for your account.",
+    "twoFactorSetup": "Turn on two-step verification",
+    "reset": "Reset for a new phone",
+    "resetCode": "Code from the app, or a recovery code",
+    "resetHint": "The old app stops working, you link the new phone right away, and your other devices are signed out.",
+    "resetSubmit": "Reset",
+    "resetDone": "Reset done. Link your new phone."
   },
   "groupIssue": {
     "title": "Issue to a group",

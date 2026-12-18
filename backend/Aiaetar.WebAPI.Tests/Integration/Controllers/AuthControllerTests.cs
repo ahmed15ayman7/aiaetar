@@ -288,4 +288,42 @@ public class AuthControllerTests
         otherAfter.Should().Be(HttpStatusCode.Unauthorized);
         currentAfter.Should().Be(HttpStatusCode.OK);
     }
+
+    [Fact]
+    public async Task A_new_phone_resets_two_factor_even_where_it_is_mandatory_and_the_old_key_stops_working()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (access, _) = await client.LoginCeoAsync();
+
+        var (wrong, wrongBody) = await client.SendAsync(HttpMethod.Post, "/api/v1/auth/2fa/reset", new { code = "000000" }, access);
+        var (reset, _) = await client.SendAsync(HttpMethod.Post, "/api/v1/auth/2fa/reset",
+            new { code = Totp.Now(MockDataSeeder.DevAuthenticatorKey) }, access);
+        var (_, me) = await client.SendAsync(HttpMethod.Get, "/api/v1/auth/me", token: access);
+        var (_, setup) = await client.SendAsync(HttpMethod.Get, "/api/v1/auth/2fa/setup", token: access);
+
+        wrong.Should().Be(HttpStatusCode.BadRequest);
+        wrongBody.ErrorCode().Should().Be("Auth.InvalidTwoFactorCode");
+        reset.Should().Be(HttpStatusCode.OK);
+        me["data"]!["twoFactorEnabled"]!.GetValue<bool>().Should().BeFalse();
+        setup["data"]!["sharedKey"]!.GetValue<string>().Replace(" ", string.Empty)
+            .Should().NotBe(MockDataSeeder.DevAuthenticatorKey.Replace(" ", string.Empty));
+    }
+
+    [Fact]
+    public async Task A_lost_phone_resets_two_factor_with_a_recovery_code()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (access, _) = await client.LoginAsync("it@dev.aiaetar.local");
+        var (_, setup) = await client.SendAsync(HttpMethod.Get, "/api/v1/auth/2fa/setup", token: access);
+        var (_, enabled) = await client.SendAsync(HttpMethod.Post, "/api/v1/auth/2fa/enable",
+            new { code = Totp.Now(setup["data"]!["sharedKey"]!.GetValue<string>()) }, access);
+        var session = enabled["data"]!["tokens"]!["accessToken"]!.GetValue<string>();
+
+        var (reset, _) = await client.SendAsync(HttpMethod.Post, "/api/v1/auth/2fa/reset",
+            new { code = enabled["data"]!["recoveryCodes"]![0]!.GetValue<string>() }, session);
+
+        reset.Should().Be(HttpStatusCode.OK);
+    }
 }

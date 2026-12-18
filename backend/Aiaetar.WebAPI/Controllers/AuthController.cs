@@ -163,6 +163,14 @@ public class AuthController(IAuthService authService, IPasskeyService passkeySer
     public async Task<IActionResult> DisableTwoFactor([FromBody] TwoFactorCodeDto dto) =>
         new ResultActionResult(await authService.DisableTwoFactorAsync(User.GetUserId(), User.GetSessionId(), dto));
 
+    [HttpPost("2fa/reset")]
+    [Authorize]
+    [EnableRateLimiting(RateLimitingExtension.AuthPolicy)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResetTwoFactor([FromBody] ResetTwoFactorDto dto) =>
+        new ResultActionResult(await authService.ResetTwoFactorAsync(User.GetUserId(), User.GetSessionId(), dto));
+
     [HttpPost("2fa/recovery-codes")]
     [Authorize]
     [EnableRateLimiting(RateLimitingExtension.AuthPolicy)]

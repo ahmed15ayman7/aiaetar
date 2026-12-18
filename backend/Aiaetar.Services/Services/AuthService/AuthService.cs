@@ -425,6 +425,36 @@ public class AuthService(
         return ServiceResult.Ok(localizer["Auth.TwoFactorDisabled"]);
     }
 
+    // A new phone: the old authenticator stops working and the account enrols again at once. Allowed even where the
+    // second factor is mandatory (disabling is not), because the session goes straight back to enrolment. Proven with
+    // the current app's code or, for a lost phone, a recovery code.
+    public async Task<ServiceResult> ResetTwoFactorAsync(Guid userId, Guid sessionId, ResetTwoFactorDto dto)
+    {
+        logger.LogInformation("User {UserId} resetting two-factor authentication", userId);
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+            return ServiceResult.Unauthorized(localizer[ErrorCodes.Unauthorized], ErrorCodes.Unauthorized);
+
+        if (!user.TwoFactorEnabled)
+            return ServiceResult.Conflict(localizer["Auth.TwoFactorNotEnabled"], "Auth.TwoFactorNotEnabled");
+
+        var proven = !await userManager.IsLockedOutAsync(user)
+            && (await VerifyAuthenticatorCodeAsync(user, dto.Code)
+                || (await userManager.RedeemTwoFactorRecoveryCodeAsync(user, NormalizeRecoveryCode(dto.Code))).Succeeded);
+        if (!proven)
+        {
+            await userManager.AccessFailedAsync(user);
+            logger.LogWarning("Wrong code on a two-factor reset for user {UserId}", userId);
+            return ServiceResult.Fail(localizer["Auth.InvalidTwoFactorCode"], "Auth.InvalidTwoFactorCode");
+        }
+
+        await userManager.SetTwoFactorEnabledAsync(user, false);
+        await userManager.ResetAuthenticatorKeyAsync(user);
+        var ended = await unitOfWork.RevokeUserSessionsAsync(userId, Now, exceptSessionId: sessionId);
+        logger.LogInformation("Two-factor reset for user {UserId}; {Count} other sessions ended", userId, ended);
+        return ServiceResult.Ok(localizer["Auth.TwoFactorReset"]);
+    }
+
     public async Task<ServiceResult<RecoveryCodesDto>> RegenerateRecoveryCodesAsync(Guid userId, TwoFactorCodeDto dto)
     {
         logger.LogInformation("User {UserId} regenerating recovery codes", userId);

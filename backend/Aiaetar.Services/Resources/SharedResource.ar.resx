@@ -612,4 +612,5 @@
     <value>اتصدر {0} شهادة، و{1} ما اتصدرتش.</value>
   </data>
   <data name="Programs.ImageNotPicture" xml:space="preserve"><value>تُقبل الصور بصيغة JPEG أو PNG فقط.</value></data>
+  <data name="Auth.TwoFactorReset" xml:space="preserve"><value>تمت إعادة تعيين التحقق بخطوتين. أعد إعداد تطبيق المصادقة.</value></data>
 </root>

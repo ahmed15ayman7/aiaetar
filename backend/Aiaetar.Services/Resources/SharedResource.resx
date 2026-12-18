@@ -612,4 +612,5 @@
     <value>{0} certificates issued, {1} not issued.</value>
   </data>
   <data name="Programs.ImageNotPicture" xml:space="preserve"><value>Only a JPEG or PNG picture is accepted.</value></data>
+  <data name="Auth.TwoFactorReset" xml:space="preserve"><value>Two-factor authentication was reset. Set up your authenticator app again.</value></data>
 </root>

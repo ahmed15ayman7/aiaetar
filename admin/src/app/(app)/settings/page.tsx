@@ -24,13 +24,13 @@ export default async function SettingsPage() {
       <PageHead title={t("title")} subtitle={t("subtitle")} />
       {result.success && result.data ? <SettingsForm settings={result.data} /> : <Alert>{t("loadFailed")}</Alert>}
       <Card>
-        {(["templates", "messages", "integrations", "emails"] as const).map((key) => (
+        {(["security", "templates", "messages", "integrations", "emails"] as const).map((key) => (
           <div key={key} className="list-row">
             <div>
               <div style={{ fontWeight: 600 }}>{t(`${key}.title`)}</div>
               <div className="small muted">{t(`${key}.subtitle`)}</div>
             </div>
-            <Link href={`/settings/${key}`} className="card-link">
+            <Link href={key === "security" ? "/passkeys" : `/settings/${key}`} className="card-link">
               {t(key === "integrations" ? "integrations.title" : `${key}.open`)}
               <ChevronLeft className="ai-icon ltr:-scale-x-100" aria-hidden />
             </Link>

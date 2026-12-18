@@ -84,9 +84,22 @@ test("an account whose permissions need 2FA must enrol first, then gets recovery
   await page.locator("input[name=code]").fill(totp(key));
   await page.locator("button[type=submit]").click();
   await expect(page.locator("main ul li")).toHaveCount(10);
+  const recoveryCode = (await page.locator("main ul li").first().innerText()).trim();
   await page.getByRole("button", { name: "تم، إلى لوحة التحكم" }).click();
   await expect(page).toHaveURL("/");
   await expect(page.getByRole("navigation").getByRole("link", { name: "المستخدمون والصلاحيات" })).toBeVisible();
+
+  // A lost phone: the person resets 2FA themselves with a recovery code and links the new phone at once.
+  await page.goto("/passkeys");
+  await page.getByRole("button", { name: "إعادة تعيين على موبايل جديد" }).click();
+  await page.locator("input[name=code]").fill(recoveryCode);
+  await page.getByRole("button", { name: "أعد التعيين" }).click();
+  await expect(page).toHaveURL("/two-factor");
+  const newKey = (await page.locator("code").innerText()).replace(/\s/g, "");
+  expect(newKey).not.toBe(key);
+  await page.locator("input[name=code]").fill(totp(newKey));
+  await page.locator("button[type=submit]").click();
+  await expect(page.locator("main ul li")).toHaveCount(10);
 });
 
 test("the email-link pages work without a session", async ({ page }) => {
