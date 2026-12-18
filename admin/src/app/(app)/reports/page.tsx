@@ -26,6 +26,8 @@ export default async function ReportsPage() {
   if (!me.permissions.includes("reports.view")) notFound();
   const [t, locale, summary] = await Promise.all([getTranslations("reports"), getLocale(), backendGet<Summary>("reports/summary")]);
   const data = summary.success ? summary.data : null;
+  // The verification log and reports are quality.view records; the cards open them only for someone who may read them.
+  const quality = me.permissions.includes("quality.view");
 
   if (!data) {
     return (
@@ -47,9 +49,12 @@ export default async function ReportsPage() {
     <div className="flex flex-col gap-6">
       <PageHead title={t("title")} subtitle={t("subtitle")} />
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label={t("issued")} value={data.issuedThisYear} icon={Award} tone="gold" series={data.issuedByMonthThisYear} />
-        <StatCard label={t("verified")} value={data.verificationsThisYear} icon={ShieldCheck} tone="valid" />
-        <StatCard label={t("openIssues")} value={data.openVerificationReports} icon={BadgeCheck} tone="pending" />
+        <StatCard label={t("issued")} value={data.issuedThisYear} icon={Award} tone="gold" series={data.issuedByMonthThisYear}
+          href={me.permissions.includes("certificates.view") ? "/certificates" : undefined} />
+        <StatCard label={t("verified")} value={data.verificationsThisYear} icon={ShieldCheck} tone="valid"
+          href={quality ? `/reports/verifications?from=${data.year}-01-01` : undefined} />
+        <StatCard label={t("openIssues")} value={data.openVerificationReports} icon={BadgeCheck} tone="pending"
+          href={quality ? "/reports/verification-reports?status=New" : undefined} />
       </div>
       <Card title={t("monthlyYear", { year: data.year })}>
         {chartHasRows ? (

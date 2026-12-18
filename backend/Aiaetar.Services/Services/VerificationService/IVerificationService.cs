@@ -25,6 +25,7 @@ public interface IVerificationService
 
     // Staff (quality.view).
     Task<ServiceResult<PaginatedResultDto<VerificationAttemptDto>>> GetAttemptsAsync(VerificationAttemptQueryDto query);
+    Task<ServiceResult<IReadOnlyList<MostVerifiedCertificateDto>>> GetMostVerifiedAsync(VerifiedCertificatesQueryDto query);
     Task<ServiceResult<PaginatedResultDto<VerificationReportProfileDto>>> GetReportsAsync(VerificationReportQueryDto query);
     Task<ServiceResult<VerificationReportDetailsDto>> GetReportAsync(Guid id);
     Task<ServiceResult<VerificationReportDetailsDto>> ReviewReportAsync(Guid callerId, Guid id, ReviewVerificationReportDto dto);

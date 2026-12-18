@@ -46,6 +46,31 @@ public class VerificationTests
     }
 
     [Fact]
+    public async Task The_log_names_each_checked_certificate_and_the_chart_counts_the_most_checked()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (ceo, _, id, code, _) = await IssuedQualificationAsync(factory, client);
+        for (var i = 0; i < 3; i++)
+            await client.SendAsync(HttpMethod.Get, $"{Verify}/{code}");
+        var today = DateTime.UtcNow.ToString("yyyy-MM-dd");
+
+        var (_, log) = await client.SendAsync(HttpMethod.Get, $"/api/v1/verification/attempts?certificateId={id}", token: ceo);
+        var (status, top) = await client.SendAsync(HttpMethod.Get, $"/api/v1/verification/most-verified?from={today}&to={today}", token: ceo);
+        var (badRange, _) = await client.SendAsync(HttpMethod.Get, "/api/v1/verification/most-verified?from=2027-02-01&to=2027-01-01", token: ceo);
+
+        var row = log["data"]!["items"]!.AsArray()[0]!;
+        row["certificateSerial"]!.GetValue<string>().Should().StartWith("QLF-004-");
+        row["holderName"]!.GetValue<string>().Should().NotBeNullOrWhiteSpace();
+        status.Should().Be(HttpStatusCode.OK);
+        var first = top["data"]!.AsArray()[0]!;
+        first["certificateId"]!.GetValue<string>().Should().Be(id);
+        first["count"]!.GetValue<int>().Should().Be(3);
+        first["serial"]!.GetValue<string>().Should().StartWith("QLF-004-");
+        badRange.Should().Be(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
     public async Task Revocation_shows_at_once_despite_the_cache_and_hides_the_reason_and_the_files()
     {
         await using var factory = new ApiFactory();

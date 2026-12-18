@@ -197,6 +197,7 @@ public class VerificationService(
         var repo = unitOfWork.Repository<VerificationAttempt, Guid>();
         var items = await repo.ListAllWithSpecAsync(new VerificationAttemptWithSpecs(filter, paging));
         var total = await repo.CountWithSpecAsync(new VerificationAttemptWithSpecs(filter));
+        var labels = await CertificateLabelsAsync(items.Where(a => a.CertificateId != null).Select(a => a.CertificateId!.Value));
 
         return ServiceResult<PaginatedResultDto<VerificationAttemptDto>>.Ok(new PaginatedResultDto<VerificationAttemptDto>(
             items.Select(a => new VerificationAttemptDto
@@ -205,6 +206,8 @@ public class VerificationService(
                 Method = a.Method.ToString(),
                 Result = a.Result.ToString(),
                 CertificateId = a.CertificateId,
+                CertificateSerial = a.CertificateId is { } c && labels.TryGetValue(c, out var l) ? l.Serial : null,
+                HolderName = a.CertificateId is { } h && labels.TryGetValue(h, out var n) ? n.Holder : null,
                 Query = a.Query,
                 NameMismatch = a.NameMismatch,
                 IpMasked = a.IpMasked,
@@ -212,6 +215,35 @@ public class VerificationService(
                 City = a.City,
                 At = a.At,
             }).ToList(), paging.PageIndex, paging.PageSize, total));
+    }
+
+    public async Task<ServiceResult<IReadOnlyList<MostVerifiedCertificateDto>>> GetMostVerifiedAsync(VerifiedCertificatesQueryDto query)
+    {
+        logger.LogInformation("Reading the most verified certificates from {From} to {To}", query.From, query.To);
+        var top = await unitOfWork.TopVerifiedCertificatesAsync(
+            query.From?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+            query.To?.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+            query.Take);
+        var labels = await CertificateLabelsAsync(top.Select(t => t.CertificateId));
+        return ServiceResult<IReadOnlyList<MostVerifiedCertificateDto>>.Ok(top.Select(t => new MostVerifiedCertificateDto
+        {
+            CertificateId = t.CertificateId,
+            Serial = labels.GetValueOrDefault(t.CertificateId).Serial,
+            HolderName = labels.GetValueOrDefault(t.CertificateId).Holder,
+            Count = t.Count,
+        }).ToList());
+    }
+
+    // Serial and holder for each certificate id, in one query (Architecture rule 11).
+    private async Task<Dictionary<Guid, (string? Serial, string? Holder)>> CertificateLabelsAsync(IEnumerable<Guid> ids)
+    {
+        var distinct = ids.Distinct().ToList();
+        if (distinct.Count == 0)
+            return [];
+        var certificates = await unitOfWork.Repository<Certificate, Guid>().ListAllWithSpecAsync(CertificateWithSpecs.Labels(distinct));
+        return certificates.ToDictionary(c => c.Id, c => (c.Serial, c.Person is { } p
+            ? LocalizedText.Pick(p.FullName, p.FullNameAr)
+            : c.Facility is { } f ? LocalizedText.Pick(f.Name, f.NameAr) : null));
     }
 
     public async Task<ServiceResult<PaginatedResultDto<VerificationReportProfileDto>>> GetReportsAsync(VerificationReportQueryDto query)

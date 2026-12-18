@@ -11,7 +11,7 @@ test("on a phone every section fits the screen, and a register shows its rows as
   test.setTimeout(300_000);
   await signInAsCeo(page);
   const paths = ["/", "/individuals", "/facilities", "/programs", "/certificates", "/documents", "/badges", "/approvals", "/quality", "/journal",
-    "/journal/articles", "/journal/submissions", "/reports", "/payments", "/expenses", "/library", "/audit", "/users", "/settings", "/recycle-bin",
+    "/journal/articles", "/journal/submissions", "/reports", "/reports/verifications", "/reports/verification-reports", "/payments", "/expenses", "/library", "/audit", "/users", "/settings", "/recycle-bin",
     "/certificates/new", "/certificates/bulk", "/documents/new", "/individuals/new"];
   const wide: string[] = [];
   for (const path of paths) {

@@ -102,6 +102,20 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
             .Take(limit)
             .ToListAsync(cancellationToken);
 
+    // Grouped in the database (served by the CertificateId and At indexes); only the top rows come back.
+    public async Task<List<(Guid CertificateId, int Count)>> TopVerifiedCertificatesAsync(DateTime? from, DateTime? to, int take, CancellationToken cancellationToken = default)
+    {
+        var rows = await context.VerificationAttempts.AsNoTracking()
+            .Where(a => a.CertificateId != null && (from == null || a.At >= from) && (to == null || a.At < to))
+            .GroupBy(a => a.CertificateId!.Value)
+            .Select(g => new { CertificateId = g.Key, Count = g.Count() })
+            .OrderByDescending(g => g.Count)
+            .ThenBy(g => g.CertificateId)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+        return rows.Select(r => (r.CertificateId, r.Count)).ToList();
+    }
+
     public async Task<bool> TryDeleteFileRowAsync(Guid fileId, CancellationToken cancellationToken = default)
     {
         try

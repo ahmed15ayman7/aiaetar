@@ -23,6 +23,12 @@ public class VerificationController(IVerificationService verificationService) : 
     public async Task<IActionResult> GetAttempts([FromQuery] VerificationAttemptQueryDto query) =>
         new ResultActionResult<PaginatedResultDto<VerificationAttemptDto>>(await verificationService.GetAttemptsAsync(query));
 
+    // The chart on the verifications page: the certificates checked most often in the period.
+    [HttpGet("most-verified")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMostVerified([FromQuery] VerifiedCertificatesQueryDto query) =>
+        new ResultActionResult<IReadOnlyList<MostVerifiedCertificateDto>>(await verificationService.GetMostVerifiedAsync(query));
+
     [HttpGet("reports")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetReports([FromQuery] VerificationReportQueryDto query) =>

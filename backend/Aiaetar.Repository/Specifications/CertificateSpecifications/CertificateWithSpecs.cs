@@ -62,6 +62,17 @@ public class CertificateWithSpecs : BaseSpecification<Certificate>
         return spec;
     }
 
+    // The verification log and its chart name each certificate checked: its serial and its holder, one query for
+    // the page. A binned revoked certificate was still checked, so it is named too.
+    public static CertificateWithSpecs Labels(IReadOnlyCollection<Guid> ids)
+    {
+        var spec = new CertificateWithSpecs(x => ids.Contains(x.Id));
+        spec.AddInclude(x => x.Person!);
+        spec.AddInclude(x => x.Facility!);
+        spec.IncludeDeleted();
+        return spec;
+    }
+
     // Public verification: an issued certificate (it has a serial) with what the page prints. Unique indexes on
     // VerifyCode and Serial serve both lookups.
     public static CertificateWithSpecs ByVerifyCode(string code) => ForVerification(x => x.Serial != null && x.VerifyCode == code);

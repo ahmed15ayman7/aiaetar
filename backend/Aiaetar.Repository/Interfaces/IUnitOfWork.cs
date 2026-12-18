@@ -46,6 +46,9 @@ public interface IUnitOfWork : IAsyncDisposable
     // created before the cutoff: the writer never sent the form.
     Task<List<Aiaetar.Data.Entities.StoredFile>> ListOrphanSubmissionUploadsAsync(DateTime cutoff, int limit, CancellationToken cancellationToken = default);
 
+    // The certificates checked most often on the public page between from and to (either may be open), most first.
+    Task<List<(Guid CertificateId, int Count)>> TopVerifiedCertificatesAsync(DateTime? from, DateTime? to, int take, CancellationToken cancellationToken = default);
+
     // Deletes one file row. False when something still points at it (the foreign key refuses) or it is gone.
     Task<bool> TryDeleteFileRowAsync(Guid fileId, CancellationToken cancellationToken = default);
 

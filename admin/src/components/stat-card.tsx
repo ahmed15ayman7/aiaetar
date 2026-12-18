@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
 
 import { Sparkline } from "@/components/sparkline";
 
@@ -16,6 +17,7 @@ export function StatCard({
   delta,
   series,
   caption,
+  href,
 }: {
   label: string;
   value: number | string;
@@ -24,10 +26,12 @@ export function StatCard({
   delta?: number;
   series?: number[];
   caption?: string;
+  // The prototype's kpi-card is a button; with a destination it is a link to the list behind the number.
+  href?: string;
 }) {
   const up = (delta ?? 0) >= 0;
-  return (
-    <div className="kpi-card">
+  const body = (
+    <>
       <div className="kpi-top">
         <span className={`kpi-ic ${tones[tone]}`}><Icon size={18} aria-hidden /></span>
         <span className="kpi-l">{label}</span>
@@ -36,6 +40,7 @@ export function StatCard({
       <div className="kpi-v">{value}</div>
       {series && series.length > 1 ? <Sparkline points={series} /> : null}
       {caption ? <div className="kpi-f">{caption}</div> : null}
-    </div>
+    </>
   );
+  return href ? <Link href={href} className="kpi-card">{body}</Link> : <div className="kpi-card">{body}</div>;
 }
