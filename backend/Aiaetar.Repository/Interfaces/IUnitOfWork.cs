@@ -81,4 +81,11 @@ public interface IUnitOfWork : IAsyncDisposable
 
     // For the readiness probe: can the database be reached right now.
     Task<bool> CanConnectAsync(CancellationToken cancellationToken = default);
+
+    // Writes records read from the other database (test → live): a row with the same Id is overwritten, the others are
+    // inserted. Only their own columns are copied, never what their navigations hold. Saved with SaveChangesAsync.
+    Task CopyInAsync<TEntity>(IReadOnlyCollection<TEntity> sources, CancellationToken cancellationToken = default) where TEntity : class;
+
+    // Deletes, in one statement, the child rows of these parents (a programme's modules, before its copy's go in).
+    Task<int> DeleteChildrenAsync<TEntity>(string foreignKey, IReadOnlyCollection<Guid> parentIds, CancellationToken cancellationToken = default) where TEntity : class;
 }

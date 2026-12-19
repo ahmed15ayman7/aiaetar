@@ -25,6 +25,7 @@ using Aiaetar.Services.Services.SettingsService;
 using Aiaetar.Services.Services.PeopleService;
 using Aiaetar.Services.Services.PermissionService;
 using Aiaetar.Services.Services.ProgramService;
+using Aiaetar.Services.Services.PromotionService;
 using Aiaetar.Services.Services.StepUpService;
 using Aiaetar.Services.Services.TokenService;
 using Aiaetar.Services.Services.ExpenseService;
@@ -67,6 +68,9 @@ public static class ServiceRegistration
         services.AddScoped<IProgramService, ProgramService>();
         services.AddScoped<ICohortService, CohortService>();
         services.AddScoped<IEnrollmentService, EnrollmentService>();
+
+        // The test environment's "activate in real data"
+        services.AddScoped<IPromotionService, PromotionService>();
 
         // Certificates
         services.AddScoped<ICertificateService, CertificateService>();

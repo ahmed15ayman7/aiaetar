@@ -2036,6 +2036,16 @@
     "test": "Test",
     "switchToTest": "Switch to the test environment",
     "switchToLive": "Back to live data",
-    "banner": "You are in the test environment: what you add or change here goes to a separate database, sends no email and never shows on the website. Your account and permissions are real."
+    "banner": "You are in the test environment: what you add or change here goes to a separate database, sends no email and never shows on the website. Your account and permissions are real.",
+    "promote": "Activate in live data",
+    "promoteTitle": "Activate in live data?",
+    "promoteConfirm": "Yes, activate",
+    "promoted": "Activated in live data.",
+    "promoteNotice": {
+      "programs": "This programme is copied to live data with its modules and picture. If it was activated before, the live copy is replaced by this one.",
+      "cohorts": "This cohort is copied to live data with its trainers, and with its programme and trainers if live data doesn't have them yet. Registrations and payments don't move.",
+      "people": "This person is copied to live data with their roles and photo. If live data has a person with the same ID number, activating is refused.",
+      "facilities": "This facility is copied to live data with its logo. If it was activated before, the live copy is replaced by this one."
+    }
   }
 }

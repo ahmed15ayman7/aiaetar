@@ -9,6 +9,8 @@ import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import type { Module } from "../program-form";
 import { CohortForm } from "./cohort-form";
+import { PromoteButton } from "@/components/promote-button";
+import { inTestEnvironment } from "@/lib/server/environment";
 import { DeleteButton } from "@/components/delete-button";
 
 type Details = {
@@ -25,11 +27,12 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
   if (!me.permissions.includes("programs.manage")) notFound();
 
   const { id } = await params;
-  const [t, nav, result, cohorts] = await Promise.all([
+  const [t, nav, result, cohorts, inTest] = await Promise.all([
     getTranslations("programs"),
     getTranslations("nav"),
     backendGet<Details>(`programs/${id}`),
     backendGet<{ items: Cohort[] }>(`cohorts?programId=${id}&pageSize=50`),
+    inTestEnvironment(),
   ]);
   if (!result.success || !result.data) notFound();
   const p = result.data;
@@ -41,6 +44,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
     <>
       <PageHead title={p.displayTitle} sub={<span className="ai-mono" dir="ltr">{p.code}</span>} crumbs={[[nav("home"), "/"], [nav("programs"), "/programs"], [p.displayTitle]]}>
         <Link href={`/programs/${p.id}/edit`} className={buttonClass("navy")}><Pencil size={16} aria-hidden />{t("editTitle")}</Link>
+        {inTest ? <PromoteButton kind="programs" id={p.id} /> : null}
         <DeleteButton path={`programs/${p.id}`} back="/programs" />
       </PageHead>
 
@@ -97,7 +101,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
                         <td className="ai-mono small">{c.startDate} → {c.endDate}</td>
                         <td className="ai-mono">{c.enrolledCount}{c.capacity ? ` / ${c.capacity}` : ""}</td>
                         <td>{t(`cohortStatuses.${c.status}`)}</td>
-                        <td className="ai-td-icon"><DeleteButton path={`cohorts/${c.id}`} size="sm" /></td>
+                        <td className="ai-td-icon">{inTest ? <PromoteButton kind="cohorts" id={c.id} size="sm" /> : null}<DeleteButton path={`cohorts/${c.id}`} size="sm" /></td>
                       </tr>
                     ))}
                   </tbody>

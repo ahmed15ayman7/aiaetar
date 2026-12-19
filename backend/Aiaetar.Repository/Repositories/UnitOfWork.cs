@@ -23,6 +23,40 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
         context.SaveChangesAsync(cancellationToken);
 
+    public async Task CopyInAsync<TEntity>(IReadOnlyCollection<TEntity> sources, CancellationToken cancellationToken = default) where TEntity : class
+    {
+        if (sources.Count == 0)
+            return;
+
+        var entityType = context.Model.FindEntityType(typeof(TEntity))!;
+        var key = entityType.FindPrimaryKey()!.Properties.Single().PropertyInfo!;
+        var ids = sources.Select(s => (Guid)key.GetValue(s)!).ToList();
+        // Ignoring filters: a row soft-deleted here comes back with the copy's values rather than colliding on its key.
+        var existing = await context.Set<TEntity>().IgnoreQueryFilters()
+            .Where(e => ids.Contains(EF.Property<Guid>(e, key.Name)))
+            .ToDictionaryAsync(e => (Guid)key.GetValue(e)!, cancellationToken);
+
+        foreach (var source in sources)
+        {
+            if (existing.TryGetValue((Guid)key.GetValue(source)!, out var row))
+            {
+                context.Entry(row).CurrentValues.SetValues(source);
+                continue;
+            }
+
+            var copy = Activator.CreateInstance<TEntity>();
+            foreach (var property in entityType.GetProperties())
+                if (property.PropertyInfo is { } info)
+                    info.SetValue(copy, info.GetValue(source));
+            context.Add(copy);
+        }
+    }
+
+    public Task<int> DeleteChildrenAsync<TEntity>(string foreignKey, IReadOnlyCollection<Guid> parentIds, CancellationToken cancellationToken = default) where TEntity : class =>
+        parentIds.Count == 0
+            ? Task.FromResult(0)
+            : context.Set<TEntity>().Where(e => parentIds.Contains(EF.Property<Guid>(e, foreignKey))).ExecuteDeleteAsync(cancellationToken);
+
     public async Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
     {
         _transaction = await context.Database.BeginTransactionAsync(cancellationToken);

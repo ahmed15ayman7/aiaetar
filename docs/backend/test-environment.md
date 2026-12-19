@@ -35,3 +35,16 @@ dotnet ef database update --project Aiaetar.Data --startup-project Aiaetar.WebAP
 ```
 
 Development migrates it on startup and seeds the certificate and email templates in both databases.
+
+## Activating in live data
+
+`POST /api/v1/promotions/{programs|cohorts|people|facilities}/{id}`, sent from test (the admin shows the button only
+there), copies the record into the live database with the same id, in one live transaction. Activating again
+overwrites the live copy.
+
+- A programme brings its modules; a cohort brings its programme (if live lacks it) and its trainers. Registrations and
+  payments stay in test.
+- A person brings their roles; a facility its fields. Referenced files are copied as rows (the stored bytes are shared).
+- Refused when live already has a different record with the same programme/cohort code (`Promotion.CodeTaken`), the
+  same national id (`Promotion.PersonTaken`) or the same commercial register (`Promotion.RegisterTaken`).
+- Articles, the journal, certificates and documents can't be activated yet.

@@ -2,12 +2,13 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsCeo } from "../../support/session";
 
-// The live/test switch beside the language picker: what is added in test lives in the test database only.
-test("a facility added in the test environment shows there and not in live data", async ({ page }) => {
+// The live/test switch beside the language picker: what is added in test lives in the test database only, until it is
+// activated in live data.
+test("a facility added in test stays out of live data until it is activated there", async ({ page }) => {
   await signInAsCeo(page);
 
-  await page.getByRole("button", { name: "التبديل إلى بيئة الاختبار" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "أنت في بيئة الاختبار" })).toBeVisible();
+  await page.getByRole("button", { name: "التبديل لبيئة الاختبار" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "بيئة الاختبار" })).toBeVisible();
 
   const name = `Test-only academy ${Date.now()}`;
   // Through the page, the way the facility form sends it: the BFF adds the session and the environment.
@@ -24,8 +25,23 @@ test("a facility added in the test environment shows there and not in live data"
   await page.goto(`/facilities/${id}`);
   await expect(page.getByText(name).first()).toBeVisible();
 
-  await page.getByRole("button", { name: "الرجوع إلى البيانات الحقيقية" }).click();
-  await expect(page.getByText("أنت في بيئة الاختبار")).toHaveCount(0);
+  // Not in live data yet.
+  await page.getByRole("button", { name: "الرجوع للبيانات الحقيقية" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "بيئة الاختبار" })).toHaveCount(0);
   await page.goto(`/facilities/${id}`);
   await expect(page.getByText(name)).toHaveCount(0);
+
+  // Back in test, activate it: now live data has it too.
+  await page.getByRole("button", { name: "التبديل لبيئة الاختبار" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "بيئة الاختبار" })).toBeVisible();
+  await page.goto(`/facilities/${id}`);
+  await page.getByRole("button", { name: "فعّل في البيانات الحقيقية" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "أيوه، فعّل" }).click();
+  await expect(page.getByText("اتفعّل في البيانات الحقيقية.")).toBeVisible();
+
+  await page.getByRole("button", { name: "الرجوع للبيانات الحقيقية" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "بيئة الاختبار" })).toHaveCount(0);
+  await page.goto(`/facilities/${id}`);
+  await expect(page.getByText(name).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "فعّل في البيانات الحقيقية" })).toHaveCount(0);
 });

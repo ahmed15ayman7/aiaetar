@@ -27,6 +27,14 @@ public class PersonWithSpecs : BaseSpecification<Person>
     // Live people by id, with roles, in one query (e.g. checking a cohort's trainers).
     public static PersonWithSpecs ByIds(IReadOnlyCollection<Guid> ids) => new(x => ids.Contains(x.Id) && x.DeletedAt == null);
 
+    // With their roles, to copy them whole (test → live).
+    public static PersonWithSpecs ByIdsWithRoles(IReadOnlyCollection<Guid> ids)
+    {
+        var spec = ByIds(ids);
+        spec.AddInclude(x => x.Roles);
+        return spec;
+    }
+
     // The duplicate check: soft-deleted people count too, because the unique index covers them.
     public static PersonWithSpecs ByIdNumberHash(string idNumberHash) => new(x => x.IdNumberHash == idNumberHash);
 

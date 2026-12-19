@@ -8,6 +8,8 @@ import { Card, Detail, PageHead, StatusBadge, buttonClass } from "@/components/u
 import { day } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
+import { inTestEnvironment } from "@/lib/server/environment";
+import { PromoteButton } from "@/components/promote-button";
 import { Reveal } from "./reveal";
 import { DeleteButton } from "@/components/delete-button";
 
@@ -28,11 +30,12 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const sensitive = me.permissions.includes("people.view-sensitive");
 
   const { id } = await params;
-  const [t, nav, result, enrollments] = await Promise.all([
+  const [t, nav, result, enrollments, inTest] = await Promise.all([
     getTranslations("people"),
     getTranslations("nav"),
     backendGet<Details>(`people/${id}`),
     backendGet<{ items: Enrollment[] }>(`enrollments?personId=${id}&pageSize=50`),
+    inTestEnvironment(),
   ]);
   if (!result.success || !result.data) notFound();
   const p = result.data;
@@ -46,6 +49,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         {me.permissions.includes("people.manage") && sensitive ? (
           <Link href={`/individuals/${p.id}/edit`} className={buttonClass("navy")}><Pencil size={16} aria-hidden />{t("editTitle")}</Link>
         ) : null}
+        {me.permissions.includes("people.manage") && inTest ? <PromoteButton kind="people" id={p.id} /> : null}
         {me.permissions.includes("people.manage") ? <DeleteButton path={`people/${p.id}`} back="/individuals" /> : null}
       </PageHead>
 

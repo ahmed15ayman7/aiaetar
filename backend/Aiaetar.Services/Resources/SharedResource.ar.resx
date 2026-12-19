@@ -615,4 +615,10 @@
   <data name="Auth.TwoFactorReset" xml:space="preserve"><value>تمت إعادة تعيين التحقق بخطوتين. أعد إعداد تطبيق المصادقة.</value></data>
   <data name="Environment.TestNotAllowed" xml:space="preserve"><value>بيانات الاختبار للموظفين المسجلين دخولهم فقط.</value></data>
   <data name="Environment.TestUnavailable" xml:space="preserve"><value>لا توجد بيئة اختبار على هذا الخادم. ارجع إلى البيانات الحقيقية.</value></data>
+  <data name="Promotion.NotInTest" xml:space="preserve"><value>انتقل إلى بيئة الاختبار لتفعيل سجل في البيانات الحقيقية.</value></data>
+  <data name="Promotion.Done" xml:space="preserve"><value>تم التفعيل في البيانات الحقيقية.</value></data>
+  <data name="Promotion.NotFound" xml:space="preserve"><value>السجل غير موجود في بيئة الاختبار.</value></data>
+  <data name="Promotion.CodeTaken" xml:space="preserve"><value>في البيانات الحقيقية سجل آخر بنفس الكود. غيّر الكود في الاختبار ثم فعّله مرة أخرى.</value></data>
+  <data name="Promotion.PersonTaken" xml:space="preserve"><value>في البيانات الحقيقية شخص بنفس رقم الهوية. استخدم الشخص الموجود بدل تفعيل هذا.</value></data>
+  <data name="Promotion.RegisterTaken" xml:space="preserve"><value>في البيانات الحقيقية منشأة بنفس السجل التجاري.</value></data>
 </root>

@@ -23,6 +23,8 @@ public class CohortWithSpecs : BaseSpecification<Cohort>
         ApplyOrderBy(x => x.StartDate);
     }
 
+    public static CohortWithSpecs ByCode(string code) => new(x => x.Code == code);
+
     public static CohortWithSpecs ForProgram(Guid programId) => new(x => x.ProgramId == programId);
 
     // Codes already used this year for a program, to number the next cohort.
