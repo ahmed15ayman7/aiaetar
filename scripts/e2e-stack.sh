@@ -15,6 +15,7 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 RUN_DIR=${E2E_RUN_DIR:-/tmp/aiaetar-e2e}
 DB=${E2E_DB:-aiaetar_e2e}
 WEB_DB=${E2E_WEB_DB:-aiaetar_e2e_web}
+TEST_DB=${E2E_TEST_DB:-aiaetar_e2e_test}
 PGHOST=${PGHOST:-127.0.0.1}
 PGPORT=${PGPORT:-5432}
 PGUSER=${PGUSER:-aiaetar}
@@ -98,6 +99,7 @@ start_api() {
   log "recreating $DB and $WEB_DB"
   psql_admin -c "DROP DATABASE IF EXISTS $DB;" -c "CREATE DATABASE $DB;" >/dev/null
   psql_admin -c "DROP DATABASE IF EXISTS $WEB_DB;" -c "CREATE DATABASE $WEB_DB;" >/dev/null
+  psql_admin -c "DROP DATABASE IF EXISTS $TEST_DB;" -c "CREATE DATABASE $TEST_DB;" >/dev/null
 
   # Loopback joins the trusted networks here only because this stack runs the site and the API on one machine: in
   # production the site's calls come from a container in the private networks, and here they come from 127.0.0.1. Without
@@ -108,6 +110,7 @@ start_api() {
     ASPNETCORE_ENVIRONMENT=Development \
     ASPNETCORE_URLS="$API_URL" \
     ConnectionStrings__AiaetarDB="Host=$PGHOST;Port=$PGPORT;Database=$DB;Username=$PGUSER;Password=$PGPASSWORD" \
+    ConnectionStrings__AiaetarTestDB="Host=$PGHOST;Port=$PGPORT;Database=$TEST_DB;Username=$PGUSER;Password=$PGPASSWORD" \
     Redis__UseInMemory=true \
     Jwt__Key="e2e-signing-key-that-is-at-least-32-bytes-long" \
     Encryption__Keys__1="AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=" \

@@ -21,15 +21,21 @@ public class CertificatePdfJob(IServiceScopeFactory scopeFactory, ILogger<Certif
             try
             {
                 // A full batch means more may be waiting (bulk approval of 200): keep going without waiting a tick.
-                int rendered;
-                do
+                // Test certificates get their PDFs too, or the test environment could never show one.
+                foreach (var test in new[] { false, true })
                 {
-                    await using var scope = scopeFactory.CreateAsyncScope();
-                    rendered = await scope.ServiceProvider.GetRequiredService<ICertificatePdfService>().RenderPendingAsync(BatchSize, stoppingToken);
-                    if (rendered > 0)
-                        logger.LogInformation("{Job} rendered {Count} certificate PDFs", nameof(CertificatePdfJob), rendered);
+                    int rendered;
+                    do
+                    {
+                        await using var scope = scopeFactory.CreateAsyncScope();
+                        if (!scope.ServiceProvider.UseEnvironment(test))
+                            break;
+                        rendered = await scope.ServiceProvider.GetRequiredService<ICertificatePdfService>().RenderPendingAsync(BatchSize, stoppingToken);
+                        if (rendered > 0)
+                            logger.LogInformation("{Job} rendered {Count} certificate PDFs (test: {Test})", nameof(CertificatePdfJob), rendered, test);
+                    }
+                    while (rendered == BatchSize && !stoppingToken.IsCancellationRequested);
                 }
-                while (rendered == BatchSize && !stoppingToken.IsCancellationRequested);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

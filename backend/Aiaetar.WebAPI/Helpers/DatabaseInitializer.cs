@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 
 using Aiaetar.Data.Contexts;
+using Aiaetar.Services.BackgroundJobs;
 using Aiaetar.Services.Services.FileService;
 using Aiaetar.Services.Services.SettingsService;
 
@@ -39,6 +40,24 @@ public class DatabaseInitializer(IServiceScopeFactory scopeFactory, IHostEnviron
         if (environment.IsDevelopment())
             await MockDataSeeder.SeedAsync(context, scope.ServiceProvider.GetRequiredService<Aiaetar.Data.Security.IFieldEncryptor>(),
                 scope.ServiceProvider.GetRequiredService<IFileStorage>());
+
+        await InitializeTestDatabaseAsync(cancellationToken);
+    }
+
+    // The test database gets the same templates, so certificates and emails can be tried there. Its data stays empty
+    // until staff add some; accounts are copied in on first use (TestUserMirror).
+    private async Task InitializeTestDatabaseAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        if (!scope.ServiceProvider.UseEnvironment(test: true))
+            return;
+
+        var context = scope.ServiceProvider.GetRequiredService<AiaetarDbContext>();
+        if (environment.IsDevelopment())
+            await context.Database.MigrateAsync(cancellationToken);
+
+        await CertificateTemplateSeeder.SeedAsync(context, logger);
+        await EmailTemplateSeeder.SeedAsync(context, logger);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

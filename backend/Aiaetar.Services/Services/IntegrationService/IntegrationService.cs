@@ -1,5 +1,7 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 
+using Aiaetar.Data.Contexts;
 using Aiaetar.Data.Entities;
 using Aiaetar.Repository.Interfaces;
 using Aiaetar.Repository.Specifications.IntegrationSpecifications;
@@ -13,7 +15,7 @@ namespace Aiaetar.Services.Services.IntegrationService;
 // The parties and their keys. A key is shown once, when it is made, and from then on only its prefix exists anywhere
 // outside the caller's own systems.
 public class IntegrationService(
-    IUnitOfWork unitOfWork,
+    [FromKeyedServices(DataEnvironment.Live)] IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer) : IIntegrationService, IApiKeyAuthenticator
 {

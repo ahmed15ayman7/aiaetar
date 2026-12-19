@@ -15,6 +15,7 @@ namespace Aiaetar.WebAPI.Controllers;
 // The integrations screen: which parties may call the system with a key, and which keys they hold. The key itself is
 // in the answer to the call that created it and nowhere else afterwards.
 [ApiController]
+[LiveData]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/integrations")]
 public class IntegrationsController(IIntegrationService integrations, IWebhookDispatchService deliveries) : ControllerBase

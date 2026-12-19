@@ -1,5 +1,7 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
+using Aiaetar.Data.Contexts;
 using Aiaetar.Data.Entities;
 using Aiaetar.Repository.Interfaces;
 using Aiaetar.Services.Helper;
@@ -12,7 +14,7 @@ namespace Aiaetar.Services.Services.SettingsService;
 // The one row of institute settings, and the environment values it falls back to. Reads never write: while the table
 // is empty the environment answers, and the first save (or the startup seed) creates the row.
 public class SystemSettingsService(
-    IUnitOfWork unitOfWork,
+    [FromKeyedServices(DataEnvironment.Live)] IUnitOfWork unitOfWork,
     IOptions<UrlSettings> urlOptions,
     IOptions<SessionSettings> sessionOptions,
     IOptions<EmailSettings> emailOptions,

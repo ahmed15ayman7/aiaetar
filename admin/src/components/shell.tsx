@@ -9,8 +9,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { visibleSections } from "@/lib/navigation";
 import { CommandSearch } from "./command-search";
+import { EnvironmentSwitch } from "./environment-switch";
 import { LanguageSwitch } from "./language-switch";
 import { ThemeSwitch } from "./theme-switch";
+import type { DataEnvironment } from "@/lib/environment";
 import type { Theme } from "@/lib/theme";
 
 type User = { name: string; email: string; role: string };
@@ -18,11 +20,13 @@ type User = { name: string; email: string; role: string };
 // The prototype's dashboard shell (docs/design/prototype app.js "Shell", "Header"; ds "Sidebar"), class for class.
 // The UI hides what a role can't use; the backend is what enforces it (admin/CLAUDE.md).
 // `bell` is the server-rendered notifications menu (its feed is pushed live); `counts` feed the sidebar badges.
-export function Shell({ permissions, user, theme, bell, demo, counts = {}, children }: { permissions: string[]; user: User; theme: Theme; bell: ReactNode; demo?: ReactNode; counts?: Partial<Record<"approvals", number>>; children: ReactNode }) {
+// `environment` is null when the deployment has no test database (and the user isn't still switched to one).
+export function Shell({ permissions, user, theme, bell, demo, environment = null, counts = {}, children }: { permissions: string[]; user: User; theme: Theme; bell: ReactNode; demo?: ReactNode; environment?: DataEnvironment | null; counts?: Partial<Record<"approvals", number>>; children: ReactNode }) {
   const t = useTranslations("nav");
   const app = useTranslations("app");
   const auth = useTranslations("auth");
   const search = useTranslations("search");
+  const env = useTranslations("environment");
   const pathname = usePathname();
   const [menu, setMenu] = useState(false);
   const [pop, setPop] = useState<"user" | null>(null);
@@ -95,6 +99,7 @@ export function Shell({ permissions, user, theme, bell, demo, counts = {}, child
             <button type="button" className="hbtn search-icon" aria-label={search("title")} title={search("title")} onClick={() => setFinding(true)}>
               <Search className="ai-icon" aria-hidden />
             </button>
+            {environment ? <EnvironmentSwitch current={environment} /> : null}
             <LanguageSwitch />
             <ThemeSwitch theme={theme} />
             {demo}
@@ -127,6 +132,7 @@ export function Shell({ permissions, user, theme, bell, demo, counts = {}, child
             ) : null}
           </div>
         </header>
+        {environment === "test" ? <p className="env-banner" role="status">{env("banner")}</p> : null}
         {children}
       </main>
       {finding ? <CommandSearch permissions={permissions} onClose={() => setFinding(false)} /> : null}

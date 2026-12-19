@@ -1,8 +1,10 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 
+using Aiaetar.Data.Contexts;
 using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
 using Aiaetar.Repository.Interfaces;
@@ -19,7 +21,7 @@ namespace Aiaetar.Services.Services.ProgramService;
 public class CohortService(
     IUnitOfWork unitOfWork,
     IStepUpService stepUp,
-    IDistributedCache cache,
+    [FromKeyedServices(DataEnvironment.DataCache)] IDistributedCache cache,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<CohortService> logger) : ICohortService

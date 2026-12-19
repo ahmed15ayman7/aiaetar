@@ -13,6 +13,7 @@ namespace Aiaetar.WebAPI.Controllers;
 
 // The institute's own settings, edited from the admin settings screen. settings.manage, like the email templates.
 [ApiController]
+[LiveData]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/settings")]
 public class SettingsController(ISystemSettingsService settingsService) : ControllerBase

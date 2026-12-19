@@ -2,9 +2,11 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
 
+using Aiaetar.Data.Contexts;
 using Aiaetar.Data.Entities;
 using Aiaetar.Repository.Interfaces;
 using Aiaetar.Repository.Specifications.CertificateSpecifications;
@@ -14,7 +16,7 @@ using Aiaetar.Services.Authorization;
 namespace Aiaetar.Services.Services.PermissionService;
 
 public class PermissionService(
-    IUnitOfWork unitOfWork,
+    [FromKeyedServices(DataEnvironment.Live)] IUnitOfWork unitOfWork,
     IDistributedCache cache,
     TimeProvider timeProvider,
     ILogger<PermissionService> logger) : IPermissionService

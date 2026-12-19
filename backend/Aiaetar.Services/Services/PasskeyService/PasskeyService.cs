@@ -1,11 +1,13 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 
+using Aiaetar.Data.Contexts;
 using Aiaetar.Data.Entities;
 using Aiaetar.Repository.Interfaces;
 using Aiaetar.Services.Helper;
@@ -18,7 +20,7 @@ namespace Aiaetar.Services.Services.PasskeyService;
 public class PasskeyService(
     UserManager<User> userManager,
     IPasskeyCeremony ceremony,
-    IUnitOfWork unitOfWork,
+    [FromKeyedServices(DataEnvironment.Live)] IUnitOfWork unitOfWork,
     IDistributedCache cache,
     ITokenService tokenService,
     IStringLocalizer<SharedResource> localizer,

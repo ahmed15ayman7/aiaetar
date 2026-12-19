@@ -18,10 +18,15 @@ public class BulkIssueProcessingJob(IServiceScopeFactory scopeFactory, ILogger<B
         {
             try
             {
-                await using var scope = scopeFactory.CreateAsyncScope();
-                var ran = await scope.ServiceProvider.GetRequiredService<IBulkIssueService>().RunQueuedAsync(stoppingToken);
-                if (ran > 0)
-                    logger.LogInformation("{Job} ran {Count} bulk-issue uploads", nameof(BulkIssueProcessingJob), ran);
+                foreach (var test in new[] { false, true })
+                {
+                    await using var scope = scopeFactory.CreateAsyncScope();
+                    if (!scope.ServiceProvider.UseEnvironment(test))
+                        continue;
+                    var ran = await scope.ServiceProvider.GetRequiredService<IBulkIssueService>().RunQueuedAsync(stoppingToken);
+                    if (ran > 0)
+                        logger.LogInformation("{Job} ran {Count} bulk-issue uploads (test: {Test})", nameof(BulkIssueProcessingJob), ran, test);
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

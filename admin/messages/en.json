@@ -2030,5 +2030,12 @@
       "6": "Extra large",
       "7": "Huge"
     }
+  },
+  "environment": {
+    "live": "Live",
+    "test": "Test",
+    "switchToTest": "Switch to the test environment",
+    "switchToLive": "Back to live data",
+    "banner": "You are in the test environment: what you add or change here goes to a separate database, sends no email and never shows on the website. Your account and permissions are real."
   }
 }

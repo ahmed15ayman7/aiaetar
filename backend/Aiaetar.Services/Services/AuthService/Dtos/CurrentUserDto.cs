@@ -11,4 +11,7 @@ public class CurrentUserDto
     public bool TwoFactorEnabled { get; set; }
     public bool TwoFactorRequired { get; set; }
     public required IReadOnlyList<string> Permissions { get; set; }
+
+    // A test database is configured: the admin shows its live/test switch.
+    public bool TestEnvironmentAvailable { get; set; }
 }

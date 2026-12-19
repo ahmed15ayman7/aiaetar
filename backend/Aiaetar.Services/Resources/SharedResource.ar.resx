@@ -613,4 +613,6 @@
   </data>
   <data name="Programs.ImageNotPicture" xml:space="preserve"><value>تُقبل الصور بصيغة JPEG أو PNG فقط.</value></data>
   <data name="Auth.TwoFactorReset" xml:space="preserve"><value>تمت إعادة تعيين التحقق بخطوتين. أعد إعداد تطبيق المصادقة.</value></data>
+  <data name="Environment.TestNotAllowed" xml:space="preserve"><value>بيانات الاختبار للموظفين المسجلين دخولهم فقط.</value></data>
+  <data name="Environment.TestUnavailable" xml:space="preserve"><value>لا توجد بيئة اختبار على هذا الخادم. ارجع إلى البيانات الحقيقية.</value></data>
 </root>

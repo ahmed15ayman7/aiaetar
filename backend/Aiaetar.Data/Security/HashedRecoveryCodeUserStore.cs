@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 using Aiaetar.Data.Contexts;
 using Aiaetar.Data.Entities;
@@ -7,8 +8,8 @@ using Aiaetar.Data.Entities;
 namespace Aiaetar.Data.Security;
 
 // Identity keeps 2FA recovery codes as plain text; this keeps only a keyed hash of each, so a copy of the
-// database can't be used to pass the second factor.
-public class HashedRecoveryCodeUserStore(AiaetarDbContext context, IFieldEncryptor encryptor, IdentityErrorDescriber? describer = null)
+// database can't be used to pass the second factor. Accounts always live in the real database, never the test one.
+public class HashedRecoveryCodeUserStore([FromKeyedServices(DataEnvironment.Live)] AiaetarDbContext context, IFieldEncryptor encryptor, IdentityErrorDescriber? describer = null)
     : UserStore<User, Role, AiaetarDbContext, Guid, IdentityUserClaim<Guid>, UserRole, IdentityUserLogin<Guid>, IdentityUserToken<Guid>, IdentityRoleClaim<Guid>, IdentityUserPasskey<Guid>>(context, describer)
 {
     public override Task ReplaceCodesAsync(User user, IEnumerable<string> recoveryCodes, CancellationToken cancellationToken) =>

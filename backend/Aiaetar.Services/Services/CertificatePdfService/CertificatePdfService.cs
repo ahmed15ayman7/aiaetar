@@ -1,11 +1,13 @@
 using System.Globalization;
 using System.Text;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using Aiaetar.Data.Contexts;
 using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
 using Aiaetar.Repository.Interfaces;
@@ -28,7 +30,7 @@ public class CertificatePdfService(
     IFileService fileService,
     IPdfRenderer renderer,
     IPdfSigner signer,
-    IDistributedCache cache,
+    [FromKeyedServices(DataEnvironment.DataCache)] IDistributedCache cache,
     INotificationService notifications,
     IOptions<PdfSettings> settings,
     IOptions<UrlSettings> urls,

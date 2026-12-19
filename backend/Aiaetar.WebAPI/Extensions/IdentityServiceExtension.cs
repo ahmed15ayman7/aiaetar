@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
-using Aiaetar.Data.Contexts;
 using Aiaetar.Data.Entities;
 using Aiaetar.Data.Security;
 using Aiaetar.Services.Authorization;
@@ -54,8 +53,8 @@ public static class IdentityServiceExtension
                 options.Password.RequiredUniqueChars = 4;
             })
             .AddRoles<Role>()
-            .AddEntityFrameworkStores<AiaetarDbContext>()
             .AddUserStore<HashedRecoveryCodeUserStore>()
+            .AddRoleStore<LiveRoleStore>()
             .AddDefaultTokenProviders()
             .AddTokenProvider<SingleUseAuthenticatorTokenProvider>(TokenOptions.DefaultAuthenticatorProvider);
 

@@ -6,12 +6,10 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 using Serilog;
 
 using Aiaetar.Data.Auditing;
-using Aiaetar.Data.Contexts;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.Services.Services.InAppNotificationService;
@@ -86,7 +84,7 @@ var connectionString = ConnectionStringResolver.Resolve(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<BackgroundAuditActor>();
 builder.Services.AddScoped<IAuditContext, HttpAuditContext>();
-builder.Services.AddDbContext<AiaetarDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddDatabases(builder.Configuration, connectionString);
 
 builder.Services.AddCaching(builder.Configuration, out var redis);
 if (redis is null)
@@ -165,6 +163,7 @@ app.UseRequestLocalization();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<TestEnvironmentMiddleware>();
 
 app.MapControllers();
 app.MapHub<BulkIssueHub>(BulkIssueHub.Path);

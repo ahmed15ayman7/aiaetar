@@ -1,12 +1,14 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using Aiaetar.Data.Contexts;
 using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
 using Aiaetar.Repository.Interfaces;
@@ -27,7 +29,7 @@ namespace Aiaetar.Services.Services.AuthService;
 
 public class AuthService(
     UserManager<User> userManager,
-    IUnitOfWork unitOfWork,
+    [FromKeyedServices(DataEnvironment.Live)] IUnitOfWork unitOfWork,
     ITokenService tokenService,
     IPermissionService permissionService,
     IPasskeyService passkeys,
@@ -37,6 +39,7 @@ public class AuthService(
     IOptions<SessionSettings> sessionOptions,
     ISystemSettingsService systemSettings,
     TimeProvider timeProvider,
+    DataEnvironment dataEnvironment,
     IStringLocalizer<SharedResource> localizer,
     ILogger<AuthService> logger) : IAuthService
 {
@@ -262,6 +265,7 @@ public class AuthService(
             TwoFactorEnabled = user.TwoFactorEnabled,
             TwoFactorRequired = PermissionCalculator.RequiresTwoFactor(permissions),
             Permissions = permissions.Order().ToList(),
+            TestEnvironmentAvailable = dataEnvironment.TestAvailable,
         });
     }
 

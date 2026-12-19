@@ -15,6 +15,7 @@ export type CurrentUser = {
   twoFactorEnabled: boolean;
   twoFactorRequired: boolean;
   permissions: string[];
+  testEnvironmentAvailable?: boolean;
 };
 
 // The signed-in user, once per request. No session (or a dead one) goes to sign-in.

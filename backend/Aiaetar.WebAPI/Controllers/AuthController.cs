@@ -14,6 +14,7 @@ using Aiaetar.WebAPI.Helpers;
 namespace Aiaetar.WebAPI.Controllers;
 
 [ApiController]
+[LiveData]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/auth")]
 public class AuthController(IAuthService authService, IPasskeyService passkeyService) : ControllerBase

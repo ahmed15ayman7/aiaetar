@@ -11,6 +11,7 @@ using Aiaetar.WebAPI.Helpers;
 namespace Aiaetar.WebAPI.Controllers;
 
 [ApiController]
+[LiveData]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/permissions")]
 [Authorize(Policy = Permissions.UsersManage)]

@@ -17,6 +17,11 @@ public static partial class ConnectionStringResolver
             : throw new InvalidOperationException(
                 "No database connection string. Set ConnectionStrings:AiaetarDB (dotnet user-secrets locally) or DATABASE_URL.");
 
+        return Pooled(raw);
+    }
+
+    private static string Pooled(string raw)
+    {
         var builder = new NpgsqlConnectionStringBuilder(raw);
         if (!raw.Contains("Minimum Pool Size", StringComparison.OrdinalIgnoreCase))
             builder.MinPoolSize = 5;
@@ -25,6 +30,10 @@ public static partial class ConnectionStringResolver
 
         return builder.ConnectionString;
     }
+
+    // The test environment's database (ConnectionStrings:AiaetarTestDB). Not set: there is no test environment.
+    public static string? ResolveTest(IConfiguration configuration) =>
+        configuration.GetConnectionString("AiaetarTestDB") is { Length: > 0 } test ? Pooled(test) : null;
 
     public static string Mask(string connectionString) => PasswordPattern().Replace(connectionString, "$1=*****");
 

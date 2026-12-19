@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 
 import { LOCALE_COOKIE, defaultLocale } from "@/i18n/config";
 import { backendUrl, forwardedHeaders, sameOrigin } from "@/lib/server/forward";
-import { ACCESS_COOKIE } from "@/lib/server/session";
+import { addSession } from "@/lib/server/backend";
 
 // Every call from the admin's pages to the backend goes through here: /api/backend/people → {BACKEND_URL}/api/v1/people,
 // with the session's access token added. Bodies (JSON or file uploads) and responses (JSON or file downloads) pass
@@ -19,8 +19,7 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
-  const token = cookieStore.get(ACCESS_COOKIE)?.value;
-  if (token) headers.set("Authorization", `Bearer ${token}`);
+  addSession(headers, cookieStore);
 
   const hasBody = !["GET", "HEAD"].includes(request.method);
   const upstream = await fetch(`${backendUrl()}/api/v1/${path.map(encodeURIComponent).join("/")}${request.nextUrl.search}`, {

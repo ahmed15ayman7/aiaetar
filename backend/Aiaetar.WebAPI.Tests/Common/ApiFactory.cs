@@ -33,6 +33,10 @@ namespace Aiaetar.WebAPI.Tests.Common;
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly SqliteConnection _testConnection = new("DataSource=:memory:");
+
+    // A second database for the admin's test environment (ConnectionStrings:AiaetarTestDB in a real deployment).
+    public bool WithTestDatabase { get; init; }
     private readonly string _storageRoot = Path.Combine(Path.GetTempPath(), "aiaetar-tests", Guid.NewGuid().ToString("N"));
 
     public FakePdfRenderer PdfRenderer { get; } = new();
@@ -63,7 +67,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         return await scope.ServiceProvider.GetRequiredService<IBulkIssueService>().RunQueuedAsync();
     }
 
-    public ApiFactory() => _connection.Open();
+    public ApiFactory()
+    {
+        _connection.Open();
+        _testConnection.Open();
+    }
 
     // Extra configuration for one test, e.g. a lower Email:DailyLimit. Read when the host starts.
     public IReadOnlyDictionary<string, string> Settings { get; init; } = new Dictionary<string, string>();
@@ -117,6 +125,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<AiaetarDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AiaetarDbContext>>();
             services.AddDbContext<AiaetarDbContext>(options => options.UseSqlite(_connection));
+            services.RemoveAllKeyed<DbContextOptions<AiaetarDbContext>>(DataEnvironment.Test);
+            if (WithTestDatabase)
+                services.AddKeyedSingleton(DataEnvironment.Test, (sp, _) =>
+                    Aiaetar.WebAPI.Extensions.DatabaseServiceExtension.TestOptions(sp, b => b.UseSqlite(_testConnection)));
 
             services.RemoveAll<IDistributedCache>();
             services.AddSingleton<IDistributedCache>(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())));
@@ -149,9 +161,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     }
 
     // Reads a column straight from the database, bypassing EF's decryption — to prove what is stored at rest.
-    public string? ReadRaw(string sql)
+    public string? ReadRaw(string sql, bool testDatabase = false)
     {
-        using var command = _connection.CreateCommand();
+        using var command = (testDatabase ? _testConnection : _connection).CreateCommand();
         command.CommandText = sql;
         return command.ExecuteScalar()?.ToString();
     }
@@ -162,6 +174,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         if (disposing)
         {
             _connection.Dispose();
+            _testConnection.Dispose();
             if (Directory.Exists(_storageRoot))
                 Directory.Delete(_storageRoot, recursive: true);
         }
@@ -202,6 +215,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             await MockDataSeeder.SeedInAppNotificationsAsync(context);
             await MockDataSeeder.SeedEmailsAsync(context);
             await MockDataSeeder.SeedAuditAsync(context);
+
+            await using var testScope = scopeFactory.CreateAsyncScope();
+            if (!testScope.ServiceProvider.UseEnvironment(test: true))
+                return;
+            var testContext = testScope.ServiceProvider.GetRequiredService<AiaetarDbContext>();
+            await testContext.Database.EnsureCreatedAsync(cancellationToken);
+            await CertificateTemplateSeeder.SeedAsync(testContext, logger);
+            await EmailTemplateSeeder.SeedAsync(testContext, logger);
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
