@@ -45,3 +45,45 @@ test("a facility added in test stays out of live data until it is activated ther
   await expect(page.getByText(name).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "فعّل في البيانات الحقيقية" })).toHaveCount(0);
 });
+
+test("an article written in test goes live with its issue when it is activated", async ({ page }) => {
+  await signInAsCeo(page);
+  await page.getByRole("button", { name: "التبديل لبيئة الاختبار" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "بيئة الاختبار" })).toBeVisible();
+
+  // A fresh number and month each run, so the run doesn't depend on what the databases already hold.
+  const stamp = Date.now();
+  const number = 1000 + (stamp % 100000);
+  const title = `Hotels after the season ${stamp}`;
+  const ids = await page.evaluate(async ({ number, title, stamp }) => {
+    const post = async (path: string, body: object) => {
+      const response = await fetch(`/api/backend/${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      return (await response.json()).data?.id as string;
+    };
+    const issue = await post("magazine/issues", { number, year: 2030 + (stamp % 70), month: 1 + (Math.floor(stamp / 70) % 12), title: `Issue ${number}` });
+    const article = await post("magazine/articles", {
+      issueId: issue,
+      slug: `hotels-${stamp}`,
+      title,
+      author: "Mona Adel",
+      bodyHtml: "<p>Occupancy after the summer.</p>",
+    });
+    return { issue, article };
+  }, { number, title, stamp });
+
+  await page.goto(`/journal/articles/${ids.article}`);
+  await page.getByRole("button", { name: "فعّل في البيانات الحقيقية" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "أيوه، فعّل" }).click();
+  await expect(page.getByText("اتفعّل في البيانات الحقيقية.")).toBeVisible();
+
+  await page.getByRole("button", { name: "الرجوع للبيانات الحقيقية" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "بيئة الاختبار" })).toHaveCount(0);
+  await page.goto(`/journal/articles/${ids.article}`);
+  await expect(page.getByText(title).first()).toBeVisible();
+  await page.goto(`/journal/issues/${ids.issue}`);
+  await expect(page.getByText(`Issue ${number}`).first()).toBeVisible();
+});

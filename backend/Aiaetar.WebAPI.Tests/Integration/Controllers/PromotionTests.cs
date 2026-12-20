@@ -136,4 +136,82 @@ public class PromotionTests
         status.Should().Be(HttpStatusCode.OK);
         live.Should().Be(HttpStatusCode.OK);
     }
+
+    private static object Issue(int number, int month) => new { number, year = 2031, month, title = $"Issue {number}", titleAr = "عدد" };
+
+    private static object Article(string slug, string? issueId = null, string? categoryId = null) =>
+        new { issueId, categoryId, slug, title = "Hotels after the season", titleAr = "الفنادق بعد الموسم", author = "Mona Adel", bodyHtml = "<p>Occupancy after the summer.</p>" };
+
+    [Fact]
+    public async Task An_issue_brings_its_articles_and_an_article_joins_the_live_category_with_the_same_slug()
+    {
+        await using var factory = new ApiFactory { WithTestDatabase = true };
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        var (_, liveCategory) = await client.SendAsync(HttpMethod.Post, "/api/v1/magazine/categories", new { slug = "research", name = "Research" }, ceo);
+        var (_, testCategory) = await client.SendAsync(HttpMethod.Post, "/api/v1/magazine/categories", new { slug = "research", name = "Research" }, ceo, InTest);
+        var (_, issue) = await client.SendAsync(HttpMethod.Post, "/api/v1/magazine/issues", Issue(31, 1), ceo, InTest);
+        var issueId = issue["data"]!["id"]!.GetValue<string>();
+        var (_, article) = await client.SendAsync(HttpMethod.Post, "/api/v1/magazine/articles",
+            Article("hotels-after-the-season", issueId, testCategory["data"]!["id"]!.GetValue<string>()), ceo, InTest);
+        var articleId = article["data"]!["id"]!.GetValue<string>();
+
+        var (status, body) = await client.SendAsync(HttpMethod.Post, $"/api/v1/promotions/issues/{issueId}", token: ceo, headers: InTest);
+        var (liveIssue, _) = await client.SendAsync(HttpMethod.Get, $"/api/v1/magazine/issues/{issueId}", token: ceo);
+        var (liveArticle, liveArticleBody) = await client.SendAsync(HttpMethod.Get, $"/api/v1/magazine/articles/{articleId}", token: ceo);
+
+        status.Should().Be(HttpStatusCode.OK, body.ToJsonString());
+        body["data"]!["records"]!.GetValue<int>().Should().Be(2, "the issue and its article");
+        liveIssue.Should().Be(HttpStatusCode.OK);
+        liveArticle.Should().Be(HttpStatusCode.OK);
+        liveArticleBody["data"]!["categoryId"]!.GetValue<string>().Should().Be(liveCategory["data"]!["id"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task An_article_brings_its_issue_along_into_live_data()
+    {
+        await using var factory = new ApiFactory { WithTestDatabase = true };
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        var (_, issue) = await client.SendAsync(HttpMethod.Post, "/api/v1/magazine/issues", Issue(32, 2), ceo, InTest);
+        var issueId = issue["data"]!["id"]!.GetValue<string>();
+        var (_, article) = await client.SendAsync(HttpMethod.Post, "/api/v1/magazine/articles", Article("alone", issueId), ceo, InTest);
+
+        var (status, body) = await client.SendAsync(HttpMethod.Post, $"/api/v1/promotions/articles/{article["data"]!["id"]}", token: ceo, headers: InTest);
+        var (liveIssue, _) = await client.SendAsync(HttpMethod.Get, $"/api/v1/magazine/issues/{issueId}", token: ceo);
+
+        status.Should().Be(HttpStatusCode.OK, body.ToJsonString());
+        body["data"]!["records"]!.GetValue<int>().Should().Be(2);
+        liveIssue.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task An_issue_whose_number_live_data_already_uses_is_refused()
+    {
+        await using var factory = new ApiFactory { WithTestDatabase = true };
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        await client.SendAsync(HttpMethod.Post, "/api/v1/magazine/issues", Issue(33, 3), ceo);
+        var (_, issue) = await client.SendAsync(HttpMethod.Post, "/api/v1/magazine/issues", Issue(33, 4), ceo, InTest);
+
+        var (status, body) = await client.SendAsync(HttpMethod.Post, $"/api/v1/promotions/issues/{issue["data"]!["id"]}", token: ceo, headers: InTest);
+
+        status.Should().Be(HttpStatusCode.Conflict);
+        body["errorCode"]!.GetValue<string>().Should().Be("Promotion.IssueTaken");
+    }
+
+    [Fact]
+    public async Task An_article_whose_link_live_data_already_uses_is_refused()
+    {
+        await using var factory = new ApiFactory { WithTestDatabase = true };
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        await client.SendAsync(HttpMethod.Post, "/api/v1/magazine/articles", Article("same-link"), ceo);
+        var (_, article) = await client.SendAsync(HttpMethod.Post, "/api/v1/magazine/articles", Article("same-link"), ceo, InTest);
+
+        var (status, body) = await client.SendAsync(HttpMethod.Post, $"/api/v1/promotions/articles/{article["data"]!["id"]}", token: ceo, headers: InTest);
+
+        status.Should().Be(HttpStatusCode.Conflict);
+        body["errorCode"]!.GetValue<string>().Should().Be("Promotion.SlugTaken");
+    }
 }

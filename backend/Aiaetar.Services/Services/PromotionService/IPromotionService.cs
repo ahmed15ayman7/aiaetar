@@ -10,4 +10,6 @@ public interface IPromotionService
     Task<ServiceResult<PromotionResultDto>> PromoteCohortAsync(Guid callerId, Guid id);
     Task<ServiceResult<PromotionResultDto>> PromotePersonAsync(Guid callerId, Guid id);
     Task<ServiceResult<PromotionResultDto>> PromoteFacilityAsync(Guid callerId, Guid id);
+    Task<ServiceResult<PromotionResultDto>> PromoteIssueAsync(Guid callerId, Guid id);
+    Task<ServiceResult<PromotionResultDto>> PromoteArticleAsync(Guid callerId, Guid id);
 }

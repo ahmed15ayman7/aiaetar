@@ -621,4 +621,6 @@
   <data name="Promotion.CodeTaken" xml:space="preserve"><value>في البيانات الحقيقية سجل آخر بنفس الكود. غيّر الكود في الاختبار ثم فعّله مرة أخرى.</value></data>
   <data name="Promotion.PersonTaken" xml:space="preserve"><value>في البيانات الحقيقية شخص بنفس رقم الهوية. استخدم الشخص الموجود بدل تفعيل هذا.</value></data>
   <data name="Promotion.RegisterTaken" xml:space="preserve"><value>في البيانات الحقيقية منشأة بنفس السجل التجاري.</value></data>
+  <data name="Promotion.IssueTaken" xml:space="preserve"><value>في البيانات الحقيقية عدد تاني بنفس الرقم أو نفس الشهر.</value></data>
+  <data name="Promotion.SlugTaken" xml:space="preserve"><value>في البيانات الحقيقية مقال تاني بنفس الرابط.</value></data>
 </root>

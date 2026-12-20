@@ -44,4 +44,19 @@ public class PromotionsController(IPromotionService promotions) : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Facility(Guid id) =>
         new ResultActionResult<PromotionResultDto>(await promotions.PromoteFacilityAsync(User.GetUserId(), id));
+
+    // Activating puts the issue or article in live data as it is in test, published or not, so it takes the right to publish.
+    [HttpPost("issues/{id:guid}")]
+    [Authorize(Policy = Permissions.MagazinePublish)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Issue(Guid id) =>
+        new ResultActionResult<PromotionResultDto>(await promotions.PromoteIssueAsync(User.GetUserId(), id));
+
+    [HttpPost("articles/{id:guid}")]
+    [Authorize(Policy = Permissions.MagazinePublish)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Article(Guid id) =>
+        new ResultActionResult<PromotionResultDto>(await promotions.PromoteArticleAsync(User.GetUserId(), id));
 }

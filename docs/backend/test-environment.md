@@ -47,4 +47,8 @@ overwrites the live copy.
 - A person brings their roles; a facility its fields. Referenced files are copied as rows (the stored bytes are shared).
 - Refused when live already has a different record with the same programme/cohort code (`Promotion.CodeTaken`), the
   same national id (`Promotion.PersonTaken`) or the same commercial register (`Promotion.RegisterTaken`).
-- Articles, the journal, certificates and documents can't be activated yet.
+- A journal issue brings its pages and all its articles; an article brings its issue (pages only) when live lacks it.
+  Both go live as they are in test, published or not, so they need `magazine.publish`. An article joins the live
+  category with the same slug, or brings its own. Refused when live has another issue with the same number or month
+  (`Promotion.IssueTaken`) or another article with the same slug (`Promotion.SlugTaken`).
+- Certificates and documents can't be activated yet.

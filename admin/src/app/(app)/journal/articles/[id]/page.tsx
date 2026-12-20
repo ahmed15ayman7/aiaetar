@@ -10,6 +10,8 @@ import { currentUser } from "@/lib/server/current-user";
 import { ArticleForm, type Article } from "../article-form";
 import { ArticlePublish } from "./article-publish";
 import { DeleteButton } from "@/components/delete-button";
+import { PromoteButton } from "@/components/promote-button";
+import { inTestEnvironment } from "@/lib/server/environment";
 
 
 type Details = Article & { id: string; slug: string; status: string; publishedAt?: string | null; categoryName?: string | null; issueRef?: string | null };
@@ -22,12 +24,13 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
   const canPublish = me.permissions.includes("magazine.publish");
 
   const { id } = await params;
-  const [t, journal, result, issues, categories] = await Promise.all([
+  const [t, journal, result, issues, categories, inTest] = await Promise.all([
     getTranslations("journal.articleForm"),
     getTranslations("journal"),
     backendGet<Details>(`magazine/articles/${id}`),
     backendGet<Issues>("magazine/issues?pageSize=100"),
     backendGet<Category[]>("magazine/categories"),
+    inTestEnvironment(),
   ]);
   if (!result.success || !result.data) notFound();
   const a = result.data;
@@ -37,7 +40,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
       <PageHead
         title={a.title ?? ""}
         subtitle={<span className="font-mono text-[13px]" dir="ltr">{a.slug}</span>}
-        actions={<>{a.status === "Draft" ? <DeleteButton path={`magazine/articles/${a.id}`} back="/journal/articles" /> : null}{canPublish ? <ArticlePublish id={a.id} status={a.status} /> : null}</>}
+        actions={<>{a.status === "Draft" ? <DeleteButton path={`magazine/articles/${a.id}`} back="/journal/articles" /> : null}{canPublish && inTest ? <PromoteButton kind="articles" id={a.id} /> : null}{canPublish ? <ArticlePublish id={a.id} status={a.status} /> : null}</>}
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">

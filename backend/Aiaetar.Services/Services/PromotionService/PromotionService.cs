@@ -8,6 +8,7 @@ using Aiaetar.Data.Entities;
 using Aiaetar.Repository.Interfaces;
 using Aiaetar.Repository.Specifications.FacilitySpecifications;
 using Aiaetar.Repository.Specifications.FileSpecifications;
+using Aiaetar.Repository.Specifications.MagazineSpecifications;
 using Aiaetar.Repository.Specifications.PeopleSpecifications;
 using Aiaetar.Repository.Specifications.ProgramSpecifications;
 using Aiaetar.Services.Helper;
@@ -52,6 +53,21 @@ public class PromotionService(
         RunAsync(callerId, nameof(Facility), id, catalogChanges: false, async () =>
             await testData.Repository<Facility, Guid>().GetByIdWithSpecAsync(new FacilityWithSpecs(id)) is { } facility
                 ? await CopyFacilityAsync(facility)
+                : NotFoundCode);
+
+    // An issue brings its pages and all its articles (drafts too).
+    public Task<ServiceResult<PromotionResultDto>> PromoteIssueAsync(Guid callerId, Guid id) =>
+        RunAsync(callerId, nameof(MagazineIssue), id, catalogChanges: false, async () =>
+            await testData.Repository<MagazineIssue, Guid>().GetByIdWithSpecAsync(new MagazineIssueWithSpecs(id)) is { } issue
+                ? await CopyIssueAsync(issue)
+                    ?? await CopyArticlesAsync(await testData.Repository<MagazineArticle, Guid>().ListAllWithSpecAsync(MagazineArticleWithSpecs.AllForIssue(id)))
+                : NotFoundCode);
+
+    // An article brings its issue (pages only, not the issue's other articles) when live doesn't have it yet.
+    public Task<ServiceResult<PromotionResultDto>> PromoteArticleAsync(Guid callerId, Guid id) =>
+        RunAsync(callerId, nameof(MagazineArticle), id, catalogChanges: false, async () =>
+            await testData.Repository<MagazineArticle, Guid>().ListAllWithSpecAsync(MagazineArticleWithSpecs.ById(id)) is [var article]
+                ? await CopyMissingIssueAsync(article.IssueId) ?? await CopyArticlesAsync([article])
                 : NotFoundCode);
 
     // The copy returns null when it wrote everything, or the code of what stopped it.
@@ -177,5 +193,63 @@ public class PromotionService(
             return;
         var files = await testData.Repository<StoredFile, Guid>().ListAllWithSpecAsync(StoredFileWithSpecs.ByIds(ids));
         await live.CopyInAsync(files);
+    }
+
+    private async Task<string?> CopyIssueAsync(MagazineIssue issue)
+    {
+        if ((await live.Repository<MagazineIssue, Guid>().ListAllWithSpecAsync(
+                MagazineIssueWithSpecs.Clashing(issue.Id, issue.Number, issue.Year, issue.Month))).Count > 0)
+            return "Promotion.IssueTaken";
+
+        await CopyFilesAsync([issue.CoverFileId, issue.PdfFileId, .. issue.Pages.SelectMany(p => new[] { p.ImageFileId, p.LargeImageFileId })]);
+        await live.CopyInAsync([issue]);
+        await live.SaveChangesAsync();
+        await live.DeleteChildrenAsync<MagazineIssuePage>(nameof(MagazineIssuePage.IssueId), [issue.Id]);
+        await live.CopyInAsync(issue.Pages.ToList());
+        await live.SaveChangesAsync();
+        _records++;
+        return null;
+    }
+
+    private async Task<string?> CopyMissingIssueAsync(Guid? issueId)
+    {
+        if (issueId is not { } id || await live.Repository<MagazineIssue, Guid>().ExistsAsync(id))
+            return null;
+        return await testData.Repository<MagazineIssue, Guid>().GetByIdWithSpecAsync(new MagazineIssueWithSpecs(id)) is { } issue
+            ? await CopyIssueAsync(issue)
+            : NotFoundCode;
+    }
+
+    // The articles come from a no-tracking query, so pointing one at a live category below changes nothing in test.
+    private async Task<string?> CopyArticlesAsync(IReadOnlyList<MagazineArticle> articles)
+    {
+        if (articles.Count == 0)
+            return null;
+
+        var ids = articles.Select(a => a.Id).ToHashSet();
+        var sameSlug = await live.Repository<MagazineArticle, Guid>().ListAllWithSpecAsync(
+            MagazineArticleWithSpecs.BySlugs(articles.Select(a => a.Slug.ToLowerInvariant()).Distinct().ToList()));
+        if (sameSlug.Any(a => !ids.Contains(a.Id)))
+            return "Promotion.SlugTaken";
+
+        // A live category with the same slug is the same category: the article joins it instead of bringing a copy.
+        var categories = articles.Select(a => a.Category).OfType<MagazineCategory>().DistinctBy(c => c.Id).ToList();
+        if (categories.Count > 0)
+        {
+            var liveBySlug = (await live.Repository<MagazineCategory, Guid>().ListAllWithSpecAsync(
+                    MagazineCategoryWithSpecs.BySlugs(categories.Select(c => c.Slug.ToLowerInvariant()).Distinct().ToList())))
+                .DistinctBy(c => c.Slug.ToLowerInvariant())
+                .ToDictionary(c => c.Slug.ToLowerInvariant());
+            await live.CopyInAsync(categories.Where(c => !liveBySlug.ContainsKey(c.Slug.ToLowerInvariant())).ToList());
+            await live.SaveChangesAsync();
+            foreach (var article in articles)
+                if (article.Category is { } category && liveBySlug.TryGetValue(category.Slug.ToLowerInvariant(), out var same))
+                    article.CategoryId = same.Id;
+        }
+
+        await CopyFilesAsync(articles.Select(a => a.ImageFileId).ToArray());
+        await live.CopyInAsync(articles.ToList());
+        _records += articles.Count;
+        return null;
     }
 }

@@ -2045,7 +2045,9 @@
       "programs": "This programme is copied to live data with its modules and picture. If it was activated before, the live copy is replaced by this one.",
       "cohorts": "This cohort is copied to live data with its trainers, and with its programme and trainers if live data doesn't have them yet. Registrations and payments don't move.",
       "people": "This person is copied to live data with their roles and photo. If live data has a person with the same ID number, activating is refused.",
-      "facilities": "This facility is copied to live data with its logo. If it was activated before, the live copy is replaced by this one."
+      "facilities": "This facility is copied to live data with its logo. If it was activated before, the live copy is replaced by this one.",
+      "issues": "This issue is copied to live data with its pages and all its articles, as it is (published or draft). If live data has another issue with the same number or month, activating is refused.",
+      "articles": "This article is copied to live data as it is, with its issue if live data doesn't have it yet. If live data has a category with the same link, the article goes into it."
     }
   }
 }

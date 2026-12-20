@@ -621,4 +621,6 @@
   <data name="Promotion.CodeTaken" xml:space="preserve"><value>Live data already has a different record with this code. Change the code in test, then activate it again.</value></data>
   <data name="Promotion.PersonTaken" xml:space="preserve"><value>Live data already has a person with this ID number. Use the live person instead of activating this one.</value></data>
   <data name="Promotion.RegisterTaken" xml:space="preserve"><value>Live data already has a facility with this commercial register.</value></data>
+  <data name="Promotion.IssueTaken" xml:space="preserve"><value>Live data already has another issue with this number or month.</value></data>
+  <data name="Promotion.SlugTaken" xml:space="preserve"><value>Live data already has another article with this link (slug).</value></data>
 </root>

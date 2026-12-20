@@ -9,6 +9,8 @@ import { currentUser } from "@/lib/server/current-user";
 import { IssueForm } from "../issue-form";
 import { IssueActions } from "./issue-actions";
 import { DeleteButton } from "@/components/delete-button";
+import { PromoteButton } from "@/components/promote-button";
+import { inTestEnvironment } from "@/lib/server/environment";
 
 
 type Article = { id: string; slug: string; title: string; author: string; categoryName?: string | null; pageNumber?: number | null; status: string };
@@ -40,10 +42,11 @@ export default async function IssuePage({ params }: { params: Promise<{ id: stri
   const canPublish = me.permissions.includes("magazine.publish");
 
   const { id } = await params;
-  const [t, nav, result] = await Promise.all([
+  const [t, nav, result, inTest] = await Promise.all([
     getTranslations("journal"),
     getTranslations("nav"),
     backendGet<Details>(`magazine/issues/${id}`),
+    inTestEnvironment(),
   ]);
   if (!result.success || !result.data) notFound();
   const x = result.data;
@@ -53,7 +56,7 @@ export default async function IssuePage({ params }: { params: Promise<{ id: stri
       <PageHead
         title={x.title}
         subtitle={<span className="font-mono text-[13px]" dir="ltr">{`${x.year}-${String(x.month).padStart(2, "0")} · #${x.number}`}</span>}
-        actions={<>{x.status !== "Published" ? <DeleteButton path={`magazine/issues/${x.id}`} back="/journal/issues" /> : null}{canPublish ? <IssueActions id={x.id} status={x.status} hasPdf={Boolean(x.pdfFileId)} /> : null}</>}
+        actions={<>{x.status !== "Published" ? <DeleteButton path={`magazine/issues/${x.id}`} back="/journal/issues" /> : null}{canPublish && inTest ? <PromoteButton kind="issues" id={x.id} /> : null}{canPublish ? <IssueActions id={x.id} status={x.status} hasPdf={Boolean(x.pdfFileId)} /> : null}</>}
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">

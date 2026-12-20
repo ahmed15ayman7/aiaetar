@@ -37,6 +37,10 @@ public class MagazineIssueWithSpecs : BaseSpecification<MagazineIssue>
     public static MagazineIssueWithSpecs LatestPublished() => new(
         x => x.Status == MagazineIssueStatus.Published, withArticles: true);
 
+    // Another issue that holds this number or this month: two can't be live at once.
+    public static MagazineIssueWithSpecs Clashing(Guid id, int number, int year, int month) => new(
+        x => x.Id != id && (x.Number == number || (x.Year == year && x.Month == month)), withArticles: false);
+
     private MagazineIssueWithSpecs(Expression<Func<MagazineIssue, bool>> criteria, bool withArticles)
         : base(criteria)
     {
@@ -102,6 +106,15 @@ public class MagazineArticleWithSpecs : BaseSpecification<MagazineArticle>
             && (!f.PublishedOnly || x.Status == MagazineArticleStatus.Published)
             && (f.Search == null || x.Title.Contains(f.Search) || x.Author.Contains(f.Search) || x.Summary!.Contains(f.Search));
 
+    // Any status, with the category: what "activate in real data" copies.
+    public static MagazineArticleWithSpecs ById(Guid id) => new(x => x.Id == id, withIssue: false);
+
+    public static MagazineArticleWithSpecs AllForIssue(Guid issueId) => new(x => x.IssueId == issueId, withIssue: false);
+
+    // Lower-case slugs.
+    public static MagazineArticleWithSpecs BySlugs(IReadOnlyCollection<string> slugs) =>
+        new(x => slugs.Contains(x.Slug.ToLower()), withIssue: false);
+
     // Is this slug already taken by an article? No includes: the caller only needs to know whether a row matches.
     public static MagazineArticleWithSpecs SlugTaken(string slug) => new(x => x.Slug.ToLower() == slug.ToLower(), withIssue: false);
 }
@@ -152,4 +165,7 @@ public class MagazineCategoryWithSpecs : BaseSpecification<MagazineCategory>
     }
 
     public static MagazineCategoryWithSpecs BySlug(string slug) => new(x => x.Slug.ToLower() == slug.ToLower());
+
+    // Lower-case slugs.
+    public static MagazineCategoryWithSpecs BySlugs(IReadOnlyCollection<string> slugs) => new(x => slugs.Contains(x.Slug.ToLower()));
 }
