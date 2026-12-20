@@ -132,7 +132,8 @@
     "waitingCount": "{count} awaiting your decision",
     "nothingWaiting": "Nothing awaits your decision.",
     "recycleBin": "Recycle bin",
-    "passkeys": "Account security"
+    "passkeys": "Account security",
+    "assistant": "Smart assistant"
   },
   "home": {
     "welcome": "Welcome, {name}",
@@ -157,7 +158,8 @@
       "expenses": "The institute's expenses, due and paid.",
       "reports": "Issue and verification figures across the year.",
       "library": "The institute's books, guides and reference files.",
-      "settings": "System settings, email templates and integrations."
+      "settings": "System settings, email templates and integrations.",
+      "assistant": "The questions the assistant answers, with their answers in Arabic and English."
     },
     "morning": "Good morning, {name}",
     "evening": "Good evening, {name}",
@@ -2050,6 +2052,63 @@
       "articles": "This article is copied to live data as it is, with its issue if live data doesn't have it yet. If live data has a category with the same link, the article goes into it.",
       "certificates": "This certificate is copied to live data as a draft: no serial and no QR, and it needs approval there from the start. Its holder comes along if live data lacks them. If the certificate needs a registration, the holder must be registered in the same cohort in live data with the payment confirmed.",
       "documents": "This document is copied to live data as a draft: no number and no QR, and it needs approval there from the start. Its holder and file come along if live data lacks them."
+    }
+  },
+  "assistant": {
+    "subtitle": "The question bank the assistant answers from. Only published entries reach people, and saving one again counts as a fresh review.",
+    "bank": "Question bank",
+    "add": "New question",
+    "added": "Question added.",
+    "editTitle": "Edit question",
+    "all": "All",
+    "filter": "Search",
+    "search": "Search questions and answers",
+    "allAudiences": "All audiences",
+    "allSources": "All sources",
+    "question": "Question",
+    "audience": "Audience",
+    "source": "Answer source",
+    "tool": "System read",
+    "toolHint": "Only for answers from the system.",
+    "permission": "Permission",
+    "permissionHint": "For staff questions: only holders of this permission see the answer, e.g. certificates.draft. Leave empty for everyone.",
+    "questionAr": "Question in Arabic",
+    "questionEn": "Question in English",
+    "variants": "Other ways to ask",
+    "variantsHint": "One per line, in colloquial or formal Arabic or in English.",
+    "answerAr": "Answer in Arabic",
+    "answerEn": "Answer in English",
+    "statusLabel": "Status",
+    "statusHint": "Publishing needs the question and the answer in both languages.",
+    "updatedAt": "Last edited",
+    "needsAnswer": "Answer missing",
+    "empty": "No questions match these filters.",
+    "loadFailed": "We couldn't load the questions. Try again.",
+    "page": "Page {page} of {pages} · {total} questions",
+    "prev": "Previous",
+    "next": "Next",
+    "status": {
+      "Draft": "Draft",
+      "Published": "Published"
+    },
+    "audiences": {
+      "Visitor": "Visitors",
+      "Trainee": "Trainees",
+      "Facility": "Facilities",
+      "Verifier": "Verifiers",
+      "Staff": "Staff"
+    },
+    "sources": {
+      "Static": "Stored answer",
+      "Live": "From the system",
+      "Handoff": "Hand to a person"
+    },
+    "tools": {
+      "verify": "Verify a certificate",
+      "programs": "Published programmes",
+      "cohorts": "Cohorts and fees",
+      "magazine": "Magazine issues",
+      "badge": "Badge status"
     }
   }
 }

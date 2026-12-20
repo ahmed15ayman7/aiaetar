@@ -205,6 +205,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             await IdentitySeeder.SeedAsync(scope.ServiceProvider, configuration, logger);
             await CertificateTemplateSeeder.SeedAsync(context, logger);
             await EmailTemplateSeeder.SeedAsync(context, logger);
+            await KnowledgeSeeder.SeedAsync(context, logger);
             await MockDataSeeder.SeedUsersAsync(context);
             await MockDataSeeder.SeedPeopleAsync(context, scope.ServiceProvider.GetRequiredService<Aiaetar.Data.Security.IFieldEncryptor>());
             await MockDataSeeder.SeedFacilitiesAsync(context);

@@ -22,7 +22,7 @@ public static class RoleTemplates
         // approve the same record.
         new(Ceo, "Chief Executive Officer", "المدير التنفيذي", Permissions.All.Select(p => p.Code).ToHashSet()),
         new(EducationManager, "Head of Education and Qualification", "مدير قطاع التعليم والتأهيل",
-            [PeopleView, PeopleManage, ProgramsManage, FacilitiesView, FacilitiesManage, BadgesView, DocumentsView, CertificatesView, QualityView, ReportsView, InboxView]),
+            [PeopleView, PeopleManage, ProgramsManage, FacilitiesView, FacilitiesManage, BadgesView, DocumentsView, CertificatesView, QualityView, ReportsView, InboxView, AssistantManage]),
         new(CertificatesOfficer, "Certificates Officer", "مسؤول الشهادات",
             [PeopleView, PeopleViewSensitive, CertificatesView, CertificatesDraft, CertificatesRevoke, FacilitiesView, BadgesView, BadgesDraft, DocumentsView, DocumentsDraft, ReportsView]),
         new(QualityManager, "Quality Manager", "مدير الجودة",

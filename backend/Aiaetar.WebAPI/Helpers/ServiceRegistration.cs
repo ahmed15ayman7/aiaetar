@@ -29,6 +29,7 @@ using Aiaetar.Services.Services.PromotionService;
 using Aiaetar.Services.Services.StepUpService;
 using Aiaetar.Services.Services.TokenService;
 using Aiaetar.Services.Services.ExpenseService;
+using Aiaetar.Services.Services.AssistantService;
 using Aiaetar.Services.Services.LibraryService;
 using Aiaetar.Services.Services.PasskeyService;
 using Aiaetar.Services.Services.RecycleBinService;
@@ -96,6 +97,7 @@ public static class ServiceRegistration
         // Expenses and the library (R1b): new tables, merged behind the demo flag until the migration is applied
         services.AddScoped<IExpenseService, ExpenseService>();
         services.AddScoped<ILibraryService, LibraryService>();
+        services.AddScoped<IKnowledgeService, KnowledgeService>();
         services.AddScoped<IRecycleBinService, RecycleBinService>();
         services.AddScoped<IPasskeyService, PasskeyService>();
 
