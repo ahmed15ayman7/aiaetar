@@ -1,5 +1,6 @@
 using System.Net;
 
+using Aiaetar.Services.Services.AssistantService;
 using Aiaetar.WebAPI.Tests.Common;
 
 namespace Aiaetar.WebAPI.Tests.Integration.Controllers;
@@ -33,12 +34,12 @@ public class PublicAssistantTests
 
         status.Should().Be(HttpStatusCode.OK);
         body["data"]!["reply"]!.GetValue<string>().Should().Be("أيوه، التقسيط على 3 شهور.");
-        var system = factory.Chat.Calls.Single()[0];
+        var system = factory.Chat.Calls.Single().Messages[0];
         system.Role.Should().Be("system");
         system.Content.Should().Contain("أيوه على 3 شهور.", "a published visitor answer is in the knowledge base");
         system.Content.Should().NotContain("internal secret", "staff answers never reach the public assistant");
         system.Content.Should().NotContain("تعريف قصير بالمعهد", "a draft is not used until someone publishes it");
-        factory.Chat.Calls.Single()[^1].Content.Should().Be("ينفع أقسّط؟");
+        factory.Chat.Calls.Single().Messages[^1].Content.Should().Be("ينفع أقسّط؟");
     }
 
     [Fact]
@@ -74,5 +75,46 @@ public class PublicAssistantTests
         noKey.Should().Be(HttpStatusCode.ServiceUnavailable);
         noKeyBody.ErrorCode().Should().Be("Assistant.Unavailable");
         noReply.Should().Be(HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Fact]
+    public async Task A_tool_call_reads_the_live_catalogue_and_the_model_answers_from_it()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        factory.Chat.Script.Enqueue(new ChatReply(null,
+        [
+            new ToolCall("c1", "cohorts", """{"program_code":"PRG-DIP-001"}"""),
+            new ToolCall("c2", "programs", "{}"),
+            new ToolCall("c3", "verify", """{"serial":"NO-SUCH-SERIAL","first_name":"Ahmed"}"""),
+            new ToolCall("c4", "badge", "not json"),
+        ]));
+        factory.Chat.Reply = "الدفعة الجاية بتبدأ قريب.";
+
+        var (status, body) = await client.SendAsync(HttpMethod.Post, Chat, Ask("الدفعة الجاية امتى؟"));
+
+        status.Should().Be(HttpStatusCode.OK);
+        body["data"]!["reply"]!.GetValue<string>().Should().Be("الدفعة الجاية بتبدأ قريب.");
+        factory.Chat.Calls.Should().HaveCount(2);
+        factory.Chat.Calls[0].Tools.Select(t => t.Name).Should().BeEquivalentTo(AssistantTools.All);
+        var results = factory.Chat.Calls[1].Messages.Where(m => m.Role == "tool").ToDictionary(m => m.ToolCallId!, m => m.Content!);
+        results["c1"].Should().Contain("openCohorts").And.Contain("PRG-DIP-001").And.NotContainEquivalentOf("fee", "the site shows no fees");
+        results["c2"].Should().Contain("PRG-ONL-002").And.NotContain("PRG-CRS-030", "a draft programme is not public");
+        results["c3"].Should().Contain("\"found\":false");
+        results["c4"].Should().Contain("too many lookups", "only three lookups run per round");
+    }
+
+    [Fact]
+    public async Task A_model_that_keeps_asking_for_tools_gets_none_in_the_last_round()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        for (var i = 0; i < 3; i++)
+            factory.Chat.Script.Enqueue(new ChatReply(null, [new ToolCall($"c{i}", "magazine", "{}")]));
+
+        var (status, _) = await client.SendAsync(HttpMethod.Post, Chat, Ask("آخر عدد؟"));
+
+        status.Should().Be(HttpStatusCode.ServiceUnavailable);
+        factory.Chat.Calls.Select(c => c.Tools.Count).Should().Equal(5, 5, 0);
     }
 }

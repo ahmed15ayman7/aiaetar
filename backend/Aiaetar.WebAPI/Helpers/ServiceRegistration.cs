@@ -102,6 +102,7 @@ public static class ServiceRegistration
         // The site's assistant and its language model (OpenAI, plain HTTP). A reply that takes longer than this is
         // no use to a visitor waiting in the chat window.
         services.AddHttpClient<IChatModel, OpenAiChatModel>(c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddScoped<AssistantToolbox>();
         services.AddScoped<IAssistantService, AssistantService>();
         services.AddScoped<IRecycleBinService, RecycleBinService>();
         services.AddScoped<IPasskeyService, PasskeyService>();

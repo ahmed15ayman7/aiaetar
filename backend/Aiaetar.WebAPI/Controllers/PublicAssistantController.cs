@@ -28,5 +28,5 @@ public class PublicAssistantController(IAssistantService assistant) : Controller
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> Chat([FromBody] ChatRequestDto dto, CancellationToken cancellationToken) =>
-        new ResultActionResult<ChatReplyDto>(await assistant.ChatAsync(dto, cancellationToken));
+        new ResultActionResult<ChatReplyDto>(await assistant.ChatAsync(dto, HttpContext.GetVerificationContext(), cancellationToken));
 }

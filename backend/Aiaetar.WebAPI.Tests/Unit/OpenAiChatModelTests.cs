@@ -33,14 +33,16 @@ public class OpenAiChatModelTests
     {
         var handler = new Handler(HttpStatusCode.OK, """{"choices":[{"message":{"role":"assistant","content":"  أهلًا  "}}]}""");
 
-        var reply = await Model(handler).CompleteAsync([new("system", "rules"), new("user", "hi")], TestContext.Current.CancellationToken);
+        var reply = await Model(handler).CompleteAsync([new("system", "rules"), new("user", "hi")], [], TestContext.Current.CancellationToken);
 
-        reply.Should().Be("أهلًا");
+        reply!.Content.Should().Be("أهلًا");
+        reply.ToolCalls.Should().BeEmpty();
         handler.Request!.RequestUri!.ToString().Should().Be("https://api.openai.com/v1/chat/completions");
         handler.Request.Headers.Authorization!.ToString().Should().Be("Bearer sk-test");
         var sent = JsonNode.Parse(handler.Sent!)!;
         sent["model"]!.GetValue<string>().Should().Be("test-model");
         sent["messages"]!.AsArray().Select(m => m!["role"]!.GetValue<string>()).Should().Equal("system", "user");
+        sent["tools"].Should().BeNull("no tools offered, none sent");
     }
 
     [Fact]
@@ -49,8 +51,27 @@ public class OpenAiChatModelTests
         var refused = new Handler(HttpStatusCode.Unauthorized, """{"error":{"message":"bad key"}}""");
         var unused = new Handler(HttpStatusCode.OK, "{}");
 
-        (await Model(refused).CompleteAsync([new("user", "hi")], TestContext.Current.CancellationToken)).Should().BeNull();
-        (await Model(unused, key: null).CompleteAsync([new("user", "hi")], TestContext.Current.CancellationToken)).Should().BeNull();
+        (await Model(refused).CompleteAsync([new("user", "hi")], [], TestContext.Current.CancellationToken)).Should().BeNull();
+        (await Model(unused, key: null).CompleteAsync([new("user", "hi")], [], TestContext.Current.CancellationToken)).Should().BeNull();
         unused.Request.Should().BeNull("with no key nothing is sent");
+    }
+
+    [Fact]
+    public async Task It_offers_the_tools_reads_the_calls_and_sends_back_the_results()
+    {
+        var handler = new Handler(HttpStatusCode.OK,
+            """{"choices":[{"message":{"role":"assistant","content":null,"tool_calls":[{"id":"call_1","type":"function","function":{"name":"badge","arguments":"{\"number\":\"B-1\"}"}}]}}]}""");
+        var call = new ToolCall("call_0", "programs", "{}");
+
+        var reply = await Model(handler).CompleteAsync(
+            [new("user", "hi"), new("assistant", null, [call]), new("tool", """{"ok":true}""", ToolCallId: "call_0")],
+            AssistantToolbox.Definitions, TestContext.Current.CancellationToken);
+
+        reply!.Content.Should().BeNull();
+        reply.ToolCalls.Should().ContainSingle().Which.Should().Be(new ToolCall("call_1", "badge", """{"number":"B-1"}"""));
+        var sent = JsonNode.Parse(handler.Sent!)!;
+        sent["tools"]!.AsArray().Select(t => t!["function"]!["name"]!.GetValue<string>()).Should().BeEquivalentTo(AssistantTools.All);
+        sent["messages"]![1]!["tool_calls"]![0]!["function"]!["name"]!.GetValue<string>().Should().Be("programs");
+        sent["messages"]![2]!["tool_call_id"]!.GetValue<string>().Should().Be("call_0");
     }
 }
