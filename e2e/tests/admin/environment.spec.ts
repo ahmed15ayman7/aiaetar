@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { signInAsCeo } from "../../support/session";
+import { signIn, signInAsCeo } from "../../support/session";
 
 // The live/test switch beside the language picker: what is added in test lives in the test database only, until it is
 // activated in live data.
@@ -47,7 +47,8 @@ test("a facility added in test stays out of live data until it is activated ther
 });
 
 test("an article written in test goes live with its issue when it is activated", async ({ page }) => {
-  await signInAsCeo(page);
+  // The chief editor can publish without a 2FA code, which leaves the CEO's authenticator codes to the tests that need them.
+  await signIn(page, "chief-editor@dev.aiaetar.local");
   await page.getByRole("button", { name: "التبديل لبيئة الاختبار" }).click();
   await expect(page.getByRole("status").filter({ hasText: "بيئة الاختبار" })).toBeVisible();
 
