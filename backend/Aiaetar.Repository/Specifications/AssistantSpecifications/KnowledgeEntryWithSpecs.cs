@@ -28,6 +28,9 @@ public class KnowledgeEntryWithSpecs : BaseSpecification<KnowledgeEntry>
     // What the public assistant answers from: published entries, without the staff ones.
     public static KnowledgeEntryWithSpecs PublishedForPublic() => new(x => x.Status == KnowledgeStatus.Published && x.Audience != AssistantAudience.Staff);
 
+    // What the dashboard's assistant answers from; the caller's permissions narrow it further in the service.
+    public static KnowledgeEntryWithSpecs PublishedForStaff() => new(x => x.Status == KnowledgeStatus.Published && x.Audience == AssistantAudience.Staff);
+
     private KnowledgeEntryWithSpecs(Expression<Func<KnowledgeEntry, bool>> predicate)
         : base(predicate)
     {

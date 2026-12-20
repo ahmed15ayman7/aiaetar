@@ -146,4 +146,33 @@ public class PublicAssistantTests
         again.Should().Be(HttpStatusCode.NotFound);
         anonymous.Should().Be(HttpStatusCode.Unauthorized);
     }
+
+    [Fact]
+    public async Task The_dashboard_assistant_answers_from_the_staff_entries_the_caller_may_see()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (education, _) = await client.LoginAsync("education@dev.aiaetar.local");
+        var (ceo, _) = await client.LoginCeoAsync();
+        object Staff(string question, string answer, string permission) => new
+        {
+            audience = "Staff", source = "Static", status = "Published", permission,
+            questionAr = question, questionEn = question, answerAr = answer, answerEn = answer,
+        };
+        await client.SendAsync(HttpMethod.Post, Knowledge, Staff("إزاي أغيّر الإعدادات؟", "settings-only answer", "settings.manage"), education);
+        await client.SendAsync(HttpMethod.Post, Knowledge, Staff("إزاي أنشر سؤال؟", "assistant answer", "assistant.manage"), education);
+
+        var (asEducation, _) = await client.SendAsync(HttpMethod.Post, "/api/v1/assistant/chat", Ask("إزاي؟"), education);
+        var (asCeo, _) = await client.SendAsync(HttpMethod.Post, "/api/v1/assistant/chat", Ask("إزاي؟"), ceo);
+        var (anonymous, _) = await client.SendAsync(HttpMethod.Post, "/api/v1/assistant/chat", Ask("إزاي؟"));
+
+        asEducation.Should().Be(HttpStatusCode.OK);
+        asCeo.Should().Be(HttpStatusCode.OK);
+        anonymous.Should().Be(HttpStatusCode.Unauthorized);
+        var educationPrompt = factory.Chat.Calls[0].Messages[0].Content;
+        educationPrompt.Should().Contain("assistant answer").And.NotContain("settings-only answer", "an entry follows its screen's permission");
+        educationPrompt.Should().NotContain("بالـ QR", "public entries are not the staff guide");
+        factory.Chat.Calls[1].Messages[0].Content.Should().Contain("settings-only answer");
+        factory.Chat.Calls.Should().OnlyContain(c => c.Tools.Count == 0, "the dashboard assistant reads nothing live");
+    }
 }

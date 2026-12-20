@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 
@@ -24,6 +26,10 @@ public static class RateLimitingExtension
 
     // The site's assistant: every message is a paid call to the language model.
     public const string AssistantPolicy = "assistant";
+
+    // The dashboard's assistant: staff share an office address, so the bucket is per session (the bearer token) rather
+    // than per address. The limiter runs before authentication, but a made-up token only buys a 401, never a model call.
+    public const string StaffAssistantPolicy = "assistant-staff";
 
     public static IServiceCollection AddRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
@@ -54,6 +60,9 @@ public static class RateLimitingExtension
             options.AddPolicy(AssistantPolicy, context =>
                 RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => Window(
                     settings.AssistantPermitLimit, settings.AssistantWindowSeconds)));
+            options.AddPolicy(StaffAssistantPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(SessionKey(context), _ => Window(
+                    settings.AssistantPermitLimit, settings.AssistantWindowSeconds)));
 
             options.OnRejected = async (context, cancellationToken) =>
             {
@@ -75,6 +84,11 @@ public static class RateLimitingExtension
     // The visitor, not the container: ClientAddress explains why those are different for the site's own calls.
     private static string ClientKey(HttpContext context) =>
         ClientAddress.Resolve(context) ?? "unknown";
+
+    private static string SessionKey(HttpContext context) =>
+        context.Request.Headers.Authorization.ToString() is { Length: > 0 } token
+            ? "session:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)))
+            : ClientKey(context);
 
     private static FixedWindowRateLimiterOptions Window(int permitLimit, int windowSeconds) => new()
     {

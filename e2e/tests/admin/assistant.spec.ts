@@ -42,6 +42,7 @@ test("an unanswered question is turned into a draft and leaves the list", async 
   test.skip((await section.count()) === 0, "no unanswered questions on this stack");
   // A question with no spaces (the dev seed has one at the 300-character cap) must wrap, not push the page sideways.
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(await section.locator("tbody bdi").evaluateAll((all) => all.every((b) => b.getBoundingClientRect().width <= b.closest("td")!.getBoundingClientRect().width + 1))).toBe(true);
   const first = section.locator("tbody tr").first();
   const question = (await first.locator("bdi").innerText()).trim();
 
@@ -54,7 +55,24 @@ test("an unanswered question is turned into a draft and leaves the list", async 
   await dialog.getByRole("button", { name: "سؤال جديد" }).click();
   await expect(dialog).toBeHidden();
 
-  await expect(page.locator("tbody tr bdi", { hasText: question })).toHaveCount(1, { timeout: 10_000 });
+  await expect(section.locator("bdi", { hasText: question })).toHaveCount(0, { timeout: 10_000 });
   await page.goto(`/assistant?q=${encodeURIComponent(question.slice(0, 40))}&status=Draft`);
   await expect(page.locator("tbody tr", { hasText: question.slice(0, 40) }).first()).toBeVisible();
+});
+
+// The dashboard's own assistant: every signed-in staff member has it. The local stack has no OpenAI key, so the
+// system answers "unavailable" and the window must say so rather than hang.
+test("the dashboard assistant asks the system and says plainly when it cannot answer", async ({ page }) => {
+  await signIn(page, "education@dev.aiaetar.local");
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/assistant");
+
+  await page.getByRole("button", { name: "افتح مساعد لوحة التحكم" }).click();
+  const chat = page.getByRole("dialog", { name: "مساعد لوحة التحكم" });
+  await chat.getByRole("textbox").fill("إزاي أنشر سؤال؟");
+  const answered = page.waitForResponse((r) => r.url().includes("/api/backend/assistant/chat") && r.request().method() === "POST");
+  await chat.getByRole("button", { name: "ابعت" }).click();
+  expect((await answered).status()).toBe(503);
+  await expect(chat.getByRole("alert")).toContainText("مش متاح");
+  await page.screenshot({ path: "/downloads/e2e-admin-assistant.png" });
 });

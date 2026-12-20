@@ -2115,6 +2115,18 @@
     "asked": "Times asked",
     "lastAsked": "Last asked",
     "answerIt": "Write an answer",
-    "unansweredEmpty": "No unanswered questions right now."
+    "unansweredEmpty": "No unanswered questions right now.",
+    "chat": {
+      "title": "Dashboard help",
+      "subtitle": "Answers from the staff guide for your permissions",
+      "open": "Open dashboard help",
+      "close": "Close dashboard help",
+      "greeting": "Hi! Ask me how to do something in the dashboard: issuing certificates, approvals, reports…",
+      "placeholder": "How do I…?",
+      "send": "Send",
+      "thinking": "Typing…",
+      "unavailable": "Help isn't available right now. Ask your manager.",
+      "tooMany": "Too many questions in a row. Wait a few minutes and try again."
+    }
   }
 }

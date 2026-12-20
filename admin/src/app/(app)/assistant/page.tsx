@@ -65,7 +65,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
             ],
             texts: [x.question, String(x.count), day(x.lastAskedAt)],
             cells: [
-              <bdi key="q" className="font-semibold text-ink [overflow-wrap:anywhere]">{x.question}</bdi>,
+              <bdi key="q" className="block font-semibold text-ink [overflow-wrap:anywhere]">{x.question}</bdi>,
               <span key="c" className="font-mono">{x.count}</span>,
               <span key="l" className="whitespace-nowrap font-mono">{day(x.lastAskedAt)}</span>,
             ],

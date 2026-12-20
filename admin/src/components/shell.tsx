@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { visibleSections } from "@/lib/navigation";
+import { AssistantWidget } from "./assistant-widget";
 import { CommandSearch } from "./command-search";
 import { EnvironmentSwitch } from "./environment-switch";
 import { LanguageSwitch } from "./language-switch";
@@ -135,6 +136,7 @@ export function Shell({ permissions, user, theme, bell, demo, environment = null
         {environment === "test" ? <p className="env-banner" role="status">{env("banner")}</p> : null}
         {children}
       </main>
+      <AssistantWidget />
       {finding ? <CommandSearch permissions={permissions} onClose={() => setFinding(false)} /> : null}
     </div>
   );
