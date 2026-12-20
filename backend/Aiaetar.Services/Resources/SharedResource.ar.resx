@@ -528,6 +528,7 @@
   <data name="Expenses.Paid" xml:space="preserve"><value>تم تسجيل سداد المصروف {0}.</value></data>
   <data name="Expenses.NotFound" xml:space="preserve"><value>المصروف غير موجود.</value></data>
   <data name="Expenses.AlreadyPaid" xml:space="preserve"><value>المصروف ده مسجل مسدد بالفعل.</value></data>
+  <data name="Assistant.Unavailable" xml:space="preserve"><value>المساعد مش متاح دلوقتي. تقدر تكلّم المعهد من صفحة التواصل.</value></data>
   <data name="Knowledge.NotFound" xml:space="preserve"><value>السؤال مش موجود في قاعدة المعرفة.</value></data>
   <data name="Knowledge.Added" xml:space="preserve"><value>اتضاف السؤال لقاعدة المعرفة.</value></data>
   <data name="Knowledge.BothLanguages" xml:space="preserve"><value>الإجابة المنشورة لازم يكون السؤال والإجابة فيها بالعربي والإنجليزي.</value></data>

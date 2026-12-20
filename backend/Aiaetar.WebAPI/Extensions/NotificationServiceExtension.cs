@@ -17,6 +17,7 @@ public static class NotificationServiceExtension
             .Validate(s => Enum.TryParse<MailKit.Security.SecureSocketOptions>(s.Security, true, out _), "Email:Security must be Auto, StartTls, SslOnConnect or None.")
             .ValidateOnStart();
         services.AddOptions<PaymentSettings>().Bind(configuration.GetSection(PaymentSettings.SectionName));
+        services.AddOptions<AssistantSettings>().Bind(configuration.GetSection(AssistantSettings.SectionName));
 
         services.AddSingleton<LinkTokens>();
         services.AddSingleton<MimeMessageFactory>();

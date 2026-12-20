@@ -380,5 +380,24 @@
     "invalidEmail": "Enter a valid email address.",
     "checkFields": "Check the highlighted fields",
     "failed": "That didn't go through. Please try again."
+  },
+  "assistant": {
+    "title": "Institute assistant",
+    "subtitle": "Answers right away · Arabic and English",
+    "open": "Open the assistant",
+    "close": "Close the assistant",
+    "greeting": "Hello! I can help with programmes, registration, payment and certificates. What would you like to ask?",
+    "placeholder": "Type your question…",
+    "send": "Send",
+    "thinking": "Typing…",
+    "unavailable": "The assistant isn't available right now. You can reach the institute from the contact page.",
+    "tooMany": "Too many messages in a row. Wait a few minutes and try again.",
+    "human": "Can't find your answer?",
+    "contact": "Contact the institute",
+    "chips": {
+      "programs": "Which programmes are open?",
+      "payment": "How can I pay?",
+      "lost": "I lost my certificate"
+    }
   }
 }

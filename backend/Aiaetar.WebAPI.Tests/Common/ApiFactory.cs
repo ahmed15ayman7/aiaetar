@@ -18,6 +18,7 @@ using Microsoft.Extensions.Options;
 using Aiaetar.Data.Contexts;
 using Aiaetar.Data.Entities;
 using Aiaetar.Services.BackgroundJobs;
+using Aiaetar.Services.Services.AssistantService;
 using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.Services.Services.CertificatePdfService;
 using Aiaetar.Services.Services.FileService;
@@ -81,6 +82,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public bool SingleUseAuthenticatorCodes { get; init; }
 
     public FakeEmailSender Email { get; } = new();
+    public FakeChatModel Chat { get; } = new();
     public TestTimeProvider Clock { get; } = new();
 
     // What the email jobs do on their next cycle, run on demand.
@@ -143,6 +145,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IPdfRenderer>(PdfRenderer);
             services.Remove(services.Single(d => d.ImplementationType == typeof(CertificatePdfJob)));
 
+            services.RemoveAll<IChatModel>();
+            services.AddSingleton<IChatModel>(Chat);
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(Email);
             services.RemoveAll<TimeProvider>();

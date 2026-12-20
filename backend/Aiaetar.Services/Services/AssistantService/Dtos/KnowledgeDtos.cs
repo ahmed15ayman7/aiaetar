@@ -42,3 +42,20 @@ public class SaveKnowledgeEntryDto
     public string? Permission { get; set; }
     public KnowledgeStatus Status { get; set; }
 }
+
+// One turn of the visitor's conversation, as the widget keeps it. The server holds no conversation of its own.
+public class ChatMessageDto
+{
+    public string Role { get; set; } = string.Empty;
+    public string Content { get; set; } = string.Empty;
+}
+
+public class ChatRequestDto
+{
+    public List<ChatMessageDto> Messages { get; set; } = [];
+}
+
+public class ChatReplyDto
+{
+    public required string Reply { get; set; }
+}

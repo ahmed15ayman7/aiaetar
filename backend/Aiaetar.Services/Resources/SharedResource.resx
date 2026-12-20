@@ -528,6 +528,7 @@
   <data name="Expenses.Paid" xml:space="preserve"><value>Expense {0} marked paid.</value></data>
   <data name="Expenses.NotFound" xml:space="preserve"><value>Expense not found.</value></data>
   <data name="Expenses.AlreadyPaid" xml:space="preserve"><value>This expense is already marked paid.</value></data>
+  <data name="Assistant.Unavailable" xml:space="preserve"><value>The assistant isn't available right now. Please contact the institute.</value></data>
   <data name="Knowledge.NotFound" xml:space="preserve"><value>Question not found in the knowledge base.</value></data>
   <data name="Knowledge.Added" xml:space="preserve"><value>Question added to the knowledge base.</value></data>
   <data name="Knowledge.BothLanguages" xml:space="preserve"><value>A published answer needs the question and the answer in both Arabic and English.</value></data>

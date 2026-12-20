@@ -25,6 +25,16 @@ public class KnowledgeEntryWithSpecs : BaseSpecification<KnowledgeEntry>
     {
     }
 
+    // What the public assistant answers from: published entries, without the staff ones.
+    public static KnowledgeEntryWithSpecs PublishedForPublic() => new(x => x.Status == KnowledgeStatus.Published && x.Audience != AssistantAudience.Staff);
+
+    private KnowledgeEntryWithSpecs(Expression<Func<KnowledgeEntry, bool>> predicate)
+        : base(predicate)
+    {
+        ApplyOrderBy(x => x.Audience);
+        ApplyThenBy(x => x.Id);
+    }
+
     private static Expression<Func<KnowledgeEntry, bool>> BuildPredicate(KnowledgeFilter f)
     {
         var search = string.IsNullOrWhiteSpace(f.Search) ? null : f.Search.Trim().ToLower();

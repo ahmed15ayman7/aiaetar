@@ -22,6 +22,9 @@ public static class RateLimitingExtension
     // The public contact form.
     public const string ContactPolicy = "contact";
 
+    // The site's assistant: every message is a paid call to the language model.
+    public const string AssistantPolicy = "assistant";
+
     public static IServiceCollection AddRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         var settings = configuration.GetSection(RateLimitingSettings.SectionName).Get<RateLimitingSettings>()
@@ -47,6 +50,10 @@ public static class RateLimitingExtension
             options.AddPolicy(ContactPolicy, context =>
                 RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => Window(
                     settings.ContactPermitLimit, settings.ContactWindowSeconds)));
+
+            options.AddPolicy(AssistantPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => Window(
+                    settings.AssistantPermitLimit, settings.AssistantWindowSeconds)));
 
             options.OnRejected = async (context, cancellationToken) =>
             {
