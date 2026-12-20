@@ -25,6 +25,17 @@ public class KnowledgeController(IKnowledgeService knowledgeService) : Controlle
     public async Task<IActionResult> GetAll([FromQuery] KnowledgeQueryDto query) =>
         new ResultActionResult<PaginatedResultDto<KnowledgeEntryDto>>(await knowledgeService.GetAllAsync(query));
 
+    [HttpGet("unanswered")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetUnanswered([FromQuery] int pageIndex = 1, [FromQuery] int pageSize = 10) =>
+        new ResultActionResult<PaginatedResultDto<UnansweredQuestionDto>>(await knowledgeService.GetUnansweredAsync(pageIndex, pageSize));
+
+    [HttpDelete("unanswered/{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DismissUnanswered(Guid id) =>
+        new ResultActionResult(await knowledgeService.DismissUnansweredAsync(id));
+
     [HttpGet("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

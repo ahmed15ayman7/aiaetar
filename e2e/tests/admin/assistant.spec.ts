@@ -29,3 +29,32 @@ test("a question is added to the assistant's bank, published and found by search
   await expect(row).toContainText("منشور");
   await page.screenshot({ path: "/downloads/e2e-assistant-bank.png", fullPage: true });
 });
+
+// A question the assistant could not answer becomes a draft in one click and leaves the list once saved. The list is
+// filled only by the public assistant (an OpenAI call the local stack cannot make), so this uses whatever row the dev
+// seed or an earlier visitor left, and says so when there is none.
+test("an unanswered question is turned into a draft and leaves the list", async ({ page }) => {
+  await signIn(page, "education@dev.aiaetar.local");
+  await page.waitForURL((url) => !url.pathname.startsWith("/login"));
+  await page.goto("/assistant");
+
+  const section = page.locator("section", { has: page.getByRole("heading", { name: "أسئلة ماعرفش يرد عليها" }) });
+  test.skip((await section.count()) === 0, "no unanswered questions on this stack");
+  // A question with no spaces (the dev seed has one at the 300-character cap) must wrap, not push the page sideways.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const first = section.locator("tbody tr").first();
+  const question = (await first.locator("bdi").innerText()).trim();
+
+  await first.getByRole("button", { name: "إجراءات الصف" }).click();
+  await page.getByRole("menuitem", { name: "اكتب له إجابة" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("السؤال بالعربي")).toHaveValue(question);
+  await dialog.getByLabel("الإجابة بالعربي").fill("إجابة من سؤال ماكانش ليه رد.");
+  await page.screenshot({ path: "/downloads/e2e-assistant-unanswered.png", fullPage: true });
+  await dialog.getByRole("button", { name: "سؤال جديد" }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(page.locator("tbody tr bdi", { hasText: question })).toHaveCount(1, { timeout: 10_000 });
+  await page.goto(`/assistant?q=${encodeURIComponent(question.slice(0, 40))}&status=Draft`);
+  await expect(page.locator("tbody tr", { hasText: question.slice(0, 40) }).first()).toBeVisible();
+});

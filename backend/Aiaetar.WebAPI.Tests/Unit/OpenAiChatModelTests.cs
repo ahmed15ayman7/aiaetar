@@ -70,8 +70,15 @@ public class OpenAiChatModelTests
         reply!.Content.Should().BeNull();
         reply.ToolCalls.Should().ContainSingle().Which.Should().Be(new ToolCall("call_1", "badge", """{"number":"B-1"}"""));
         var sent = JsonNode.Parse(handler.Sent!)!;
-        sent["tools"]!.AsArray().Select(t => t!["function"]!["name"]!.GetValue<string>()).Should().BeEquivalentTo(AssistantTools.All);
+        sent["tools"]!.AsArray().Select(t => t!["function"]!["name"]!.GetValue<string>()).Should().BeEquivalentTo([.. AssistantTools.All, AssistantToolbox.Unanswered]);
         sent["messages"]![1]!["tool_calls"]![0]!["function"]!["name"]!.GetValue<string>().Should().Be("programs");
         sent["messages"]![2]!["tool_call_id"]!.GetValue<string>().Should().Be("call_0");
     }
+
+    [Theory]
+    [InlineData("  My phone is 010 1234 5678, call me ", "My phone is •••, call me", "my phone is call me")]
+    [InlineData("رقمي القومي ٢٩٨٠١٠١١٢٣٤٥٦٧", "رقمي القومي •••", "رقمي القومي")]
+    [InlineData("Which programmes start in 2026?", "Which programmes start in 2026?", "which programmes start in 2026")]
+    public void An_unanswered_question_is_masked_and_keyed(string asked, string text, string key) =>
+        AssistantToolbox.Unanswerable(asked).Should().Be((text, key));
 }

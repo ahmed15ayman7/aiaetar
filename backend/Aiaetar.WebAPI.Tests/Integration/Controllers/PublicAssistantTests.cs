@@ -96,7 +96,7 @@ public class PublicAssistantTests
         status.Should().Be(HttpStatusCode.OK);
         body["data"]!["reply"]!.GetValue<string>().Should().Be("الدفعة الجاية بتبدأ قريب.");
         factory.Chat.Calls.Should().HaveCount(2);
-        factory.Chat.Calls[0].Tools.Select(t => t.Name).Should().BeEquivalentTo(AssistantTools.All);
+        factory.Chat.Calls[0].Tools.Select(t => t.Name).Should().BeEquivalentTo([.. AssistantTools.All, AssistantToolbox.Unanswered]);
         var results = factory.Chat.Calls[1].Messages.Where(m => m.Role == "tool").ToDictionary(m => m.ToolCallId!, m => m.Content!);
         results["c1"].Should().Contain("openCohorts").And.Contain("PRG-DIP-001").And.NotContainEquivalentOf("fee", "the site shows no fees");
         results["c2"].Should().Contain("PRG-ONL-002").And.NotContain("PRG-CRS-030", "a draft programme is not public");
@@ -115,6 +115,35 @@ public class PublicAssistantTests
         var (status, _) = await client.SendAsync(HttpMethod.Post, Chat, Ask("آخر عدد؟"));
 
         status.Should().Be(HttpStatusCode.ServiceUnavailable);
-        factory.Chat.Calls.Select(c => c.Tools.Count).Should().Equal(5, 5, 0);
+        factory.Chat.Calls.Select(c => c.Tools.Count).Should().Equal(6, 6, 0);
+    }
+
+    [Fact]
+    public async Task An_unanswered_question_is_logged_masked_once_per_question_and_staff_can_dismiss_it()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        foreach (var question in new[] { "Is there a group discount? My ID is 29801011234567", "is there a GROUP discount?! my id is 29801011234567" })
+        {
+            factory.Chat.Script.Enqueue(new ChatReply(null, [new ToolCall("u1", "log_unanswered", $$"""{"question":"{{question}}"}""")]));
+            await client.SendAsync(HttpMethod.Post, Chat, Ask("discount?"));
+        }
+        var (education, _) = await client.LoginAsync("education@dev.aiaetar.local");
+
+        var (status, list) = await client.SendAsync(HttpMethod.Get, $"{Knowledge}/unanswered", token: education);
+
+        status.Should().Be(HttpStatusCode.OK);
+        var row = list["data"]!["items"]!.AsArray().Single(r => r!["question"]!.GetValue<string>().Contains("group discount"))!;
+        row["question"]!.GetValue<string>().Should().Be("Is there a group discount? My ID is •••", "a long number is masked before it is stored");
+        row["count"]!.GetValue<int>().Should().Be(2, "the same question asked again is one row");
+        factory.Chat.Calls[1].Messages.Single(m => m.Role == "tool").Content.Should().Contain("\"recorded\":true");
+
+        var id = row["id"]!.GetValue<string>();
+        var (dismissed, _) = await client.SendAsync(HttpMethod.Delete, $"{Knowledge}/unanswered/{id}", token: education);
+        var (again, _) = await client.SendAsync(HttpMethod.Delete, $"{Knowledge}/unanswered/{id}", token: education);
+        var (anonymous, _) = await client.SendAsync(HttpMethod.Get, $"{Knowledge}/unanswered");
+        dismissed.Should().Be(HttpStatusCode.OK);
+        again.Should().Be(HttpStatusCode.NotFound);
+        anonymous.Should().Be(HttpStatusCode.Unauthorized);
     }
 }

@@ -532,6 +532,8 @@
   <data name="Knowledge.NotFound" xml:space="preserve"><value>Question not found in the knowledge base.</value></data>
   <data name="Knowledge.Added" xml:space="preserve"><value>Question added to the knowledge base.</value></data>
   <data name="Knowledge.BothLanguages" xml:space="preserve"><value>A published answer needs the question and the answer in both Arabic and English.</value></data>
+  <data name="Knowledge.UnansweredNotFound" xml:space="preserve"><value>That question is no longer in the list.</value></data>
+  <data name="Knowledge.UnansweredDismissed" xml:space="preserve"><value>Removed from the unanswered questions.</value></data>
   <data name="Library.Added" xml:space="preserve"><value>{0} added to the library.</value></data>
   <data name="Library.NotFound" xml:space="preserve"><value>Library document not found.</value></data>
   <data name="Validation.InvalidUrl" xml:space="preserve"><value>Enter a full https URL, including the domain.</value></data>

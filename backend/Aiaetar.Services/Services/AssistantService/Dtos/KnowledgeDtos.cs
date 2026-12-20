@@ -29,6 +29,15 @@ public class KnowledgeQueryDto
     public int PageSize { get; set; } = 25;
 }
 
+public class UnansweredQuestionDto
+{
+    public Guid Id { get; set; }
+    public required string Question { get; set; }
+    public int Count { get; set; }
+    public DateTime FirstAskedAt { get; set; }
+    public DateTime LastAskedAt { get; set; }
+}
+
 public class SaveKnowledgeEntryDto
 {
     public AssistantAudience Audience { get; set; }

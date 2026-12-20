@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { MessageSquarePlus, Pencil, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
@@ -13,8 +13,9 @@ import * as rules from "@/lib/rules";
 import { AUDIENCES, SOURCES, TOOLS, type Entry } from "./knowledge";
 
 // Adding or editing one question of the assistant's bank. Saving as published needs both languages, as
-// SaveKnowledgeEntryDtoValidator does; a draft may be half written.
-export function KnowledgeEditor({ entry, menu }: { entry?: Entry; menu?: boolean }) {
+// SaveKnowledgeEntryDtoValidator does; a draft may be half written. From an unanswered question (`from`), the question
+// is filled in and the question leaves the unanswered list once the entry is saved.
+export function KnowledgeEditor({ entry, menu, from }: { entry?: Entry; menu?: boolean; from?: { id: string; question: string } }) {
   const t = useTranslations("assistant");
   const common = useTranslations("common");
   const router = useRouter();
@@ -38,7 +39,9 @@ export function KnowledgeEditor({ entry, menu }: { entry?: Entry; menu?: boolean
 
   return (
     <>
-      {entry ? (
+      {from ? (
+        <button type="button" role="menuitem" className="ai-menu-i" onClick={() => setOpen(true)}><MessageSquarePlus size={14} aria-hidden />{t("answerIt")}</button>
+      ) : entry ? (
         menu ? (
           <button type="button" role="menuitem" className="ai-menu-i" onClick={() => setOpen(true)}><Pencil size={14} aria-hidden />{common("edit")}</button>
         ) : (
@@ -54,7 +57,11 @@ export function KnowledgeEditor({ entry, menu }: { entry?: Entry; menu?: boolean
           onSubmit={form.handle(async (v) => {
             const body = Object.fromEntries(fields.map((k) => [k, v[k]?.trim() || null]));
             const result = entry ? await api.put(`assistant/knowledge/${entry.id}`, body) : await api.post("assistant/knowledge", body);
-            if (result.success) { setOpen(false); router.refresh(); }
+            if (result.success) {
+              if (from) await api.del(`assistant/knowledge/unanswered/${from.id}`);
+              setOpen(false);
+              router.refresh();
+            }
             return result;
           })}
         >
@@ -71,7 +78,7 @@ export function KnowledgeEditor({ entry, menu }: { entry?: Entry; menu?: boolean
             </Select>
             <Field label={t("permission")} hint={t("permissionHint")} dir="ltr" maxLength={64} defaultValue={entry?.permission ?? ""} {...form.field("permission")} />
           </div>
-          <Field label={t("questionAr")} required dir="rtl" maxLength={300} defaultValue={entry?.questionAr} {...form.field("questionAr")} />
+          <Field label={t("questionAr")} required dir="rtl" maxLength={300} defaultValue={entry?.questionAr ?? from?.question} {...form.field("questionAr")} />
           <Field label={t("questionEn")} dir="ltr" maxLength={300} defaultValue={entry?.questionEn ?? ""} {...form.field("questionEn")} />
           <Textarea label={t("variants")} hint={t("variantsHint")} maxLength={2000} defaultValue={entry?.variants ?? ""} {...form.field("variants")} />
           <Textarea label={t("answerAr")} dir="rtl" maxLength={2000} defaultValue={entry?.answerAr ?? ""} {...form.field("answerAr")} />

@@ -58,6 +58,7 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
     public DbSet<ExpenseSerialCounter> ExpenseSerialCounters => Set<ExpenseSerialCounter>();
     public DbSet<LibraryItem> LibraryItems => Set<LibraryItem>();
     public DbSet<KnowledgeEntry> KnowledgeEntries => Set<KnowledgeEntry>();
+    public DbSet<UnansweredQuestion> UnansweredQuestions => Set<UnansweredQuestion>();
     public DbSet<BulkIssueJob> BulkIssueJobs => Set<BulkIssueJob>();
     public DbSet<BulkIssueRow> BulkIssueRows => Set<BulkIssueRow>();
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();

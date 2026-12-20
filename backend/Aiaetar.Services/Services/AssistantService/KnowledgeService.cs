@@ -67,6 +67,29 @@ public class KnowledgeService(
     public async Task<ServiceResult> DeleteAsync(Guid id) =>
         await unitOfWork.DeleteAsync(await unitOfWork.Repository<KnowledgeEntry, Guid>().GetByIdAsync(id), "Knowledge.NotFound", localizer);
 
+    public async Task<ServiceResult<PaginatedResultDto<UnansweredQuestionDto>>> GetUnansweredAsync(int pageIndex, int pageSize)
+    {
+        var paging = new PaginationSpecification { PageIndex = pageIndex, PageSize = pageSize };
+        var repo = unitOfWork.Repository<UnansweredQuestion, Guid>();
+        var rows = await repo.ListAllWithSpecAsync(new UnansweredQuestionWithSpecs(paging));
+        var total = await repo.CountWithSpecAsync(new UnansweredQuestionWithSpecs());
+        return ServiceResult<PaginatedResultDto<UnansweredQuestionDto>>.Ok(new PaginatedResultDto<UnansweredQuestionDto>(
+            rows.Select(x => new UnansweredQuestionDto { Id = x.Id, Question = x.Question, Count = x.Count, FirstAskedAt = x.FirstAskedAt, LastAskedAt = x.LastAskedAt }).ToList(),
+            paging.PageIndex, paging.PageSize, total));
+    }
+
+    // A log row, not a record: dismissing deletes it outright rather than sending it to the recycle bin.
+    public async Task<ServiceResult> DismissUnansweredAsync(Guid id)
+    {
+        var repo = unitOfWork.Repository<UnansweredQuestion, Guid>();
+        if (await repo.GetByIdAsync(id) is not { } question)
+            return ServiceResult.NotFound(localizer["Knowledge.UnansweredNotFound"], "Knowledge.UnansweredNotFound");
+        repo.Delete(question);
+        await unitOfWork.SaveChangesAsync();
+        logger.LogInformation("Unanswered assistant question {QuestionId} dismissed", id);
+        return ServiceResult.Ok(localizer["Knowledge.UnansweredDismissed"]);
+    }
+
     // Saving a published entry again counts as a fresh review: whoever changed the wording stands behind it.
     private static void Apply(KnowledgeEntry entry, SaveKnowledgeEntryDto dto, Guid callerId, DateTime now)
     {

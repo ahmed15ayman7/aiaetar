@@ -45,6 +45,24 @@ public static class MockDataSeeder
         await SeedEmailsAsync(context);
         await SeedInAppNotificationsAsync(context);
         await SeedAuditAsync(context);
+        await SeedUnansweredQuestionsAsync(context);
+    }
+
+    // What the assistant could not answer: a much-asked question, one asked once, one already masked, one at the cap.
+    public static async Task SeedUnansweredQuestionsAsync(AiaetarDbContext context)
+    {
+        if (await context.UnansweredQuestions.AnyAsync())
+            return;
+
+        var now = DateTime.UtcNow;
+        UnansweredQuestion Ask(string question, int count, int daysAgo) =>
+            new() { Question = question, Key = question.ToLowerInvariant(), Count = count, FirstAskedAt = now.AddDays(-daysAgo - 3), LastAskedAt = now.AddDays(-daysAgo) };
+        context.UnansweredQuestions.AddRange(
+            Ask("فيه خصم للمجموعات؟", 14, 0),
+            Ask("Do you offer evening classes?", 1, 2),
+            Ask("شهادتي رقمها ••• مش ظاهرة", 3, 1),
+            Ask(new string('س', 300), 1, 30));
+        await context.SaveChangesAsync();
     }
 
     // Every seeded row above is already in the trail (AuditInterceptor records the seeding, as the system). This adds

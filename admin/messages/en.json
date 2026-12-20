@@ -2109,6 +2109,12 @@
       "cohorts": "Cohorts and fees",
       "magazine": "Magazine issues",
       "badge": "Badge status"
-    }
+    },
+    "unanswered": "Questions it couldn't answer",
+    "unansweredHint": "What visitors asked that nothing in the bank covered, the most asked first. Write an answer and it leaves this list.",
+    "asked": "Times asked",
+    "lastAsked": "Last asked",
+    "answerIt": "Write an answer",
+    "unansweredEmpty": "No unanswered questions right now."
   }
 }

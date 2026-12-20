@@ -1,10 +1,12 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using Aiaetar.Repository.Interfaces;
 using Aiaetar.Services.Services.BadgeService;
 using Aiaetar.Services.Services.MagazineService;
 using Aiaetar.Services.Services.ProgramService;
@@ -16,12 +18,14 @@ namespace Aiaetar.Services.Services.AssistantService;
 
 // The live reads the model may ask for. Each goes through the same public service the site's page uses, so the
 // assistant can never show more than the page does: no fees (the site shows none), no ID numbers, no revocation reason.
-public class AssistantToolbox(
+public partial class AssistantToolbox(
     IProgramService programs,
     IMagazineService magazine,
     IBadgeService badges,
     IVerificationService verification,
     IOptions<UrlSettings> urls,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider,
     ILogger<AssistantToolbox> logger)
 {
     private static JsonObject Parameters(params (string Name, string Description)[] required) => new()
@@ -46,7 +50,12 @@ public class AssistantToolbox(
             Parameters(("number", "The badge number printed on the badge."))),
         new(AssistantTools.Verify, "Checks a certificate, the same check as the verification page. Needs both the serial printed on the certificate and the holder's first name, as the visitor gave them.",
             Parameters(("serial", "The certificate's serial."), ("first_name", "The holder's first name."))),
+        new(Unanswered, "Records a question that neither the knowledge base nor the other tools answer, so the institute can add the answer. Call it once per such question, then point to the contact page.",
+            Parameters(("question", "The visitor's question, short, in their own language, without any name, number, email or phone."))),
     ];
+
+    // Not a knowledge-entry tool (AssistantTools.All): no entry answers "from" it.
+    public const string Unanswered = "log_unanswered";
 
     public async Task<string> RunAsync(ToolCall call, VerificationContext context)
     {
@@ -73,6 +82,7 @@ public class AssistantToolbox(
             AssistantTools.Magazine => await MagazineAsync(),
             AssistantTools.Badge => await BadgeAsync(Arg("number")),
             AssistantTools.Verify => await VerifyAsync(Arg("serial"), Arg("first_name"), context),
+            Unanswered => await RecordUnansweredAsync(((arguments as JsonObject)?["question"] as JsonValue)?.TryGetValue<string>(out var q) == true ? q : ""),
             _ => new { error = "unknown tool" },
         };
         return JsonSerializer.Serialize(result, Json);
@@ -146,4 +156,33 @@ public class AssistantToolbox(
             return new { found = false, page = Link("/verify") };
         return new { found = true, found.Status, c.HolderName, c.Title, c.FacilityName, c.IssuedAt, c.ExpiresAt, page = c.VerifyUrl };
     }
+
+    private async Task<object> RecordUnansweredAsync(string question)
+    {
+        var (text, key) = Unanswerable(question);
+        if (key.Length == 0)
+            return new { error = "question missing" };
+        await unitOfWork.RecordUnansweredQuestionAsync(key, text, timeProvider.GetUtcNow().UtcDateTime);
+        return new { recorded = true, contact = Link("/contact") };
+    }
+
+    // What is stored for a question: masked and trimmed text, and the key that makes the same question one row.
+    // Any run of five or more digits (an ID, a phone, a serial) is masked, whatever the model was told.
+    public static (string Text, string Key) Unanswerable(string question)
+    {
+        var text = Spaces().Replace(Digits().Replace(question, "•••"), " ").Trim();
+        if (text.Length > 300)
+            text = text[..300];
+        var key = Spaces().Replace(Punctuation().Replace(text.ToLowerInvariant(), " "), " ").Trim();
+        return (text, key);
+    }
+
+    [GeneratedRegex(@"[0-9\u0660-\u0669\u06F0-\u06F9][0-9\u0660-\u0669\u06F0-\u06F9\s\-]{3,}[0-9\u0660-\u0669\u06F0-\u06F9]")]
+    private static partial Regex Digits();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Spaces();
+
+    [GeneratedRegex(@"[\p{P}\p{S}]")]
+    private static partial Regex Punctuation();
 }

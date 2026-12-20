@@ -12,6 +12,7 @@ import { AUDIENCES, SOURCES, type Entry } from "./knowledge";
 import { KnowledgeEditor } from "./knowledge-editor";
 
 type Page = { items: Entry[]; pageIndex: number; totalPages: number; totalItems: number };
+type Unanswered = { id: string; question: string; count: number; lastAskedAt: string };
 type Filters = { q?: string; audience?: string; source?: string; status?: string; page?: string };
 
 const PATH = "/assistant";
@@ -29,18 +30,48 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   if (f.source) query.set("source", f.source);
   if (f.status) query.set("status", f.status);
 
-  const [t, nav, locale, list] = await Promise.all([
+  const [t, nav, locale, list, asked] = await Promise.all([
     getTranslations("assistant"),
     getTranslations("nav"),
     getLocale(),
     backendGet<Page>(`assistant/knowledge?${query}`),
+    backendGet<{ items: Unanswered[]; totalItems: number }>("assistant/knowledge/unanswered?pageSize=10"),
   ]);
+  const unanswered = asked.data ?? { items: [], totalItems: 0 };
   const page = list.data ?? { items: [], pageIndex: 1, totalPages: 0, totalItems: 0 };
   const question = (x: Entry) => (locale === "en" && x.questionEn ? x.questionEn : x.questionAr);
 
   return (
     <div className="flex flex-col gap-6">
       <PageHead title={nav("assistant")} subtitle={t("subtitle")} actions={<KnowledgeEditor />} />
+      {unanswered.totalItems > 0 ? (
+        <DataTable
+          lead={0}
+          tableId={`${PATH}#unanswered`}
+          label={t("unanswered")}
+          title={
+            <div>
+              <h2 className="ai-table-title">{t("unanswered")}<span className="ai-table-n ai-mono">{unanswered.totalItems}</span></h2>
+              <p className="text-sm text-ink-muted">{t("unansweredHint")}</p>
+            </div>
+          }
+          empty={t("unansweredEmpty")}
+          columns={[t("question"), t("asked"), t("lastAsked")]}
+          rows={unanswered.items.map((x) => ({
+            id: x.id,
+            actions: [
+              { kind: "custom", key: "answer", node: <KnowledgeEditor from={{ id: x.id, question: x.question }} /> },
+              { kind: "delete", path: `assistant/knowledge/unanswered/${x.id}` },
+            ],
+            texts: [x.question, String(x.count), day(x.lastAskedAt)],
+            cells: [
+              <bdi key="q" className="font-semibold text-ink [overflow-wrap:anywhere]">{x.question}</bdi>,
+              <span key="c" className="font-mono">{x.count}</span>,
+              <span key="l" className="whitespace-nowrap font-mono">{day(x.lastAskedAt)}</span>,
+            ],
+          }))}
+        />
+      ) : null}
       <FilterChips
         label={t("statusLabel")}
         options={[
