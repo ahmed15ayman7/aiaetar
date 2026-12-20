@@ -10,6 +10,8 @@ import { currentUser } from "@/lib/server/current-user";
 import { CertificateActions } from "./certificate-actions";
 import { RetryPdf } from "./retry-pdf";
 import { DeleteButton } from "@/components/delete-button";
+import { PromoteButton } from "@/components/promote-button";
+import { inTestEnvironment } from "@/lib/server/environment";
 
 type Version = {
   number: number; state: string; holderName: string; holderNameAr?: string | null; programTitle?: string | null; hours?: number | null;
@@ -33,8 +35,8 @@ export default async function CertificatePage({ params, searchParams }: { params
   const c = result.data;
   if (!c) notFound();
 
-  const [t, list, nav, correction] = await Promise.all([
-    getTranslations("certificate"), getTranslations("certificates"), getTranslations("nav"), getTranslations("correction"),
+  const [t, list, nav, correction, inTest] = await Promise.all([
+    getTranslations("certificate"), getTranslations("certificates"), getTranslations("nav"), getTranslations("correction"), inTestEnvironment(),
   ]);
   const tab = TABS.find((x) => x === asked) ?? "preview";
   // What the world sees: the approved current version, or the latest while nothing is approved yet.
@@ -51,6 +53,7 @@ export default async function CertificatePage({ params, searchParams }: { params
         crumbs={[[nav("certificates"), "/certificates"], [c.serial ?? "—"]]}
         actions={
           <>
+            {can("certificates.draft") && inTest ? <PromoteButton kind="certificates" id={c.id} /> : null}
             {can("certificates.draft") && c.status === "Issued" && !pending ? (
               <Link href={`/certificates/${c.id}/correct`} className={buttonClass("outline")}>{correction("open", { version: c.currentVersion + 1 })}</Link>
             ) : null}

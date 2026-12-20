@@ -10,7 +10,7 @@ import { useAction } from "@/components/form";
 import { Alert, Button } from "@/components/ui";
 import { api } from "@/lib/api";
 
-type Kind = "programs" | "cohorts" | "people" | "facilities" | "issues" | "articles";
+type Kind = "programs" | "cohorts" | "people" | "facilities" | "issues" | "articles" | "certificates" | "documents";
 
 // In the test environment only: copies this record into live data (with its programme and trainers for a cohort,
 // when live data doesn't have them yet). Activating again later overwrites the live copy.

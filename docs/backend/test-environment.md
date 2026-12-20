@@ -51,4 +51,12 @@ overwrites the live copy.
   Both go live as they are in test, published or not, so they need `magazine.publish`. An article joins the live
   category with the same slug, or brings its own. Refused when live has another issue with the same number or month
   (`Promotion.IssueTaken`) or another article with the same slug (`Promotion.SlugTaken`).
-- Certificates and documents can't be activated yet.
+- A certificate or document always lands as a **draft**: no serial or number, no QR, and it goes through live approval
+  from the start. An approval made in test never counts in live. It brings its holder (person or facility) when live
+  lacks them, and a certificate's template is matched by its code (each database has its own template rows). Its
+  latest version's content becomes the live draft's version 1.
+- Registrations stay in test, so a certificate takes the holder's registration in the same cohort in live, with the
+  payment confirmed; a transcript takes a completed one. A template that needs a registration is refused without one
+  (`Promotion.EnrollmentMissing`), and so is a second certificate for the same registration
+  (`Promotion.CertificateExists`). Once live has approved it, activating again is refused (`Promotion.AlreadyIssued`);
+  a live draft is replaced. Certificates need `certificates.draft`, documents `documents.draft`.

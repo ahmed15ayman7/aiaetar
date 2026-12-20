@@ -623,4 +623,8 @@
   <data name="Promotion.RegisterTaken" xml:space="preserve"><value>في البيانات الحقيقية منشأة بنفس السجل التجاري.</value></data>
   <data name="Promotion.IssueTaken" xml:space="preserve"><value>في البيانات الحقيقية عدد تاني بنفس الرقم أو نفس الشهر.</value></data>
   <data name="Promotion.SlugTaken" xml:space="preserve"><value>في البيانات الحقيقية مقال تاني بنفس الرابط.</value></data>
+  <data name="Promotion.AlreadyIssued" xml:space="preserve"><value>النسخة دي معتمدة في البيانات الحقيقية، والتفعيل تاني كان هيبدّل حاجة متصدرة.</value></data>
+  <data name="Promotion.TemplateMissing" xml:space="preserve"><value>قالب الشهادة ده مش موجود في البيانات الحقيقية.</value></data>
+  <data name="Promotion.EnrollmentMissing" xml:space="preserve"><value>سجّل صاحبها في نفس الدفعة في البيانات الحقيقية الأول، والدفع متأكد (أو الدورة مخلّصة لو كشف درجات).</value></data>
+  <data name="Promotion.CertificateExists" xml:space="preserve"><value>في البيانات الحقيقية شهادة بالفعل لتسجيل صاحبها ده.</value></data>
 </root>

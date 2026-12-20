@@ -10,6 +10,8 @@ import { currentUser } from "@/lib/server/current-user";
 import { CopyLink } from "./copy-link";
 import { DocumentActions } from "./document-actions";
 import { DeleteButton } from "@/components/delete-button";
+import { PromoteButton } from "@/components/promote-button";
+import { inTestEnvironment } from "@/lib/server/environment";
 import { TextEditor } from "@/components/text-editor";
 
 // The detail rows are data for <Detail>, which keys each row when it renders it.
@@ -49,10 +51,11 @@ export default async function DocumentPage({ params, searchParams }: { params: P
 
   const [{ id }, { tab: asked }] = await Promise.all([params, searchParams]);
   const tab = TABS.find((x) => x === asked) ?? "details";
-  const [t, nav, result] = await Promise.all([
+  const [t, nav, result, inTest] = await Promise.all([
     getTranslations("document"),
     getTranslations("nav"),
     backendGet<Details>(`documents/${id}`),
+    inTestEnvironment(),
   ]);
   if (!result.success || !result.data) notFound();
   const d = result.data;
@@ -68,7 +71,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
       <PageHead
         title={d.title}
         subtitle={<span className="font-mono text-[13px]" dir="ltr">{d.number ?? t("draftNumber")}</span>}
-        actions={<>{can.draft && d.status === "Draft" ? (
+        actions={<>{can.draft && inTest ? <PromoteButton kind="documents" id={d.id} /> : null}{can.draft && d.status === "Draft" ? (
           <>
             <TextEditor
               path={`documents/${d.id}`}

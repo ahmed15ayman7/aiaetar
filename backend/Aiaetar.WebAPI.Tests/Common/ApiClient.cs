@@ -33,7 +33,7 @@ public static class ApiClient
     // A multipart form, as the upload endpoints take it: fields plus an optional "file" part.
     public static async Task<(HttpStatusCode Status, JsonNode Body)> SendFormAsync(
         this HttpClient client, string url, IReadOnlyDictionary<string, string> fields, byte[]? file = null, string fileName = "receipt.png",
-        string? token = null)
+        string? token = null, IReadOnlyDictionary<string, string>? headers = null)
     {
         using var form = new MultipartFormDataContent();
         foreach (var (name, value) in fields)
@@ -44,6 +44,8 @@ public static class ApiClient
         using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = form };
         if (token is not null)
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        foreach (var (name, value) in headers ?? new Dictionary<string, string>())
+            request.Headers.Add(name, value);
 
         var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);

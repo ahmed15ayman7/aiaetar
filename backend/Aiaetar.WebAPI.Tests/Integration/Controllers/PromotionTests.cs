@@ -214,4 +214,120 @@ public class PromotionTests
         status.Should().Be(HttpStatusCode.Conflict);
         body["errorCode"]!.GetValue<string>().Should().Be("Promotion.SlugTaken");
     }
+
+    private static async Task<string> TestPersonAsync(HttpClient client, string ceo, string idNumber)
+    {
+        var (_, person) = await client.SendAsync(HttpMethod.Post, "/api/v1/people", Trainer(idNumber), ceo, InTest);
+        return person["data"]!["id"]!.GetValue<string>();
+    }
+
+    private static async Task<string> TestQualificationAsync(HttpClient client, string officer, string personId)
+    {
+        var (_, draft) = await client.SendAsync(HttpMethod.Post, "/api/v1/certificates",
+            new { templateCode = "QLF", personId, fields = new Dictionary<string, string> { ["field"] = "Front office" }, eligibilityConfirmed = true }, officer, InTest);
+        return draft["data"]!["id"]!.GetValue<string>();
+    }
+
+    [Fact]
+    public async Task A_certificate_approved_in_test_arrives_in_live_data_as_a_draft_with_no_serial()
+    {
+        await using var factory = new ApiFactory { WithTestDatabase = true };
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        var (officer, _) = await CertificateLifecycleTests.SignInWithTwoFactorAsync(client, "certificates@dev.aiaetar.local");
+        var id = await TestQualificationAsync(client, officer, await TestPersonAsync(client, ceo, "29101011234561"));
+        await client.SendAsync(HttpMethod.Post, $"/api/v1/certificates/{id}/submit", token: officer, headers: InTest);
+        var (_, approved) = await client.SendAsync(HttpMethod.Post, $"/api/v1/certificates/{id}/approve",
+            new { twoFactorCode = CertificateLifecycleTests.CeoCode() }, ceo, InTest);
+
+        var (status, body) = await client.SendAsync(HttpMethod.Post, $"/api/v1/promotions/certificates/{id}", token: officer, headers: InTest);
+        var (liveStatus, live) = await client.SendAsync(HttpMethod.Get, $"/api/v1/certificates/{id}", token: ceo);
+
+        approved["data"]!["serial"]!.GetValue<string>().Should().NotBeNullOrEmpty("it was issued in test");
+        status.Should().Be(HttpStatusCode.OK, body.ToJsonString());
+        body["data"]!["records"]!.GetValue<int>().Should().Be(2, "the certificate and its holder");
+        liveStatus.Should().Be(HttpStatusCode.OK);
+        live["data"]!["status"]!.GetValue<string>().Should().Be("Draft");
+        live["data"]!["serial"].Should().BeNull("a live serial is given by live approval");
+        live["data"]!["versions"]!.AsArray().Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Once_live_data_has_approved_the_certificate_activating_it_again_is_refused()
+    {
+        await using var factory = new ApiFactory { WithTestDatabase = true };
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        var (officer, _) = await CertificateLifecycleTests.SignInWithTwoFactorAsync(client, "certificates@dev.aiaetar.local");
+        var id = await TestQualificationAsync(client, officer, await TestPersonAsync(client, ceo, "29101011234562"));
+        await client.SendAsync(HttpMethod.Post, $"/api/v1/promotions/certificates/{id}", token: officer, headers: InTest);
+        await client.SendAsync(HttpMethod.Post, $"/api/v1/certificates/{id}/submit", token: officer);
+        var (approved, approvedBody) = await client.SendAsync(HttpMethod.Post, $"/api/v1/certificates/{id}/approve",
+            new { twoFactorCode = CertificateLifecycleTests.CeoCode() }, ceo);
+
+        var (status, body) = await client.SendAsync(HttpMethod.Post, $"/api/v1/promotions/certificates/{id}", token: officer, headers: InTest);
+
+        approved.Should().Be(HttpStatusCode.OK, approvedBody.ToJsonString());
+        status.Should().Be(HttpStatusCode.Conflict);
+        body.ErrorCode().Should().Be("Promotion.AlreadyIssued");
+    }
+
+    [Fact]
+    public async Task A_training_certificate_whose_holder_is_not_registered_in_live_data_is_refused()
+    {
+        await using var factory = new ApiFactory { WithTestDatabase = true };
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        var (officer, _) = await CertificateLifecycleTests.SignInWithTwoFactorAsync(client, "certificates@dev.aiaetar.local");
+        var (_, program) = await client.SendAsync(HttpMethod.Post, "/api/v1/programs", Program("PRM-404"), ceo, InTest);
+        var (_, cohort) = await client.SendAsync(HttpMethod.Post, "/api/v1/cohorts", new
+        {
+            programId = program["data"]!["id"]!.GetValue<string>(),
+            type = "Open",
+            status = "Open",
+            startDate = "2031-03-01",
+            endDate = "2031-04-01",
+            capacity = 20,
+        }, ceo, InTest);
+        var personId = await TestPersonAsync(client, ceo, "29101011234563");
+        var (_, enrollment) = await client.SendAsync(HttpMethod.Post, $"/api/v1/cohorts/{cohort["data"]!["id"]}/enrollments", new { personId }, ceo, InTest);
+        var enrollmentId = enrollment["data"]!["id"]!.GetValue<string>();
+        await client.SendFormAsync($"/api/v1/enrollments/{enrollmentId}/receipt", SampleFiles.Receipt(), SampleFiles.Png, token: ceo, headers: InTest);
+        await client.SendAsync(HttpMethod.Post, $"/api/v1/enrollments/{enrollmentId}/payment/confirm",
+            new { twoFactorCode = CertificateLifecycleTests.CeoCode() }, ceo, InTest);
+        var (drafted, draft) = await client.SendAsync(HttpMethod.Post, "/api/v1/certificates",
+            new { templateCode = "TRN", personId, enrollmentId, eligibilityConfirmed = true }, officer, InTest);
+
+        var (status, body) = await client.SendAsync(HttpMethod.Post, $"/api/v1/promotions/certificates/{draft["data"]!["id"]}", token: officer, headers: InTest);
+
+        drafted.Should().Be(HttpStatusCode.Created, draft.ToJsonString());
+        status.Should().Be(HttpStatusCode.Conflict);
+        body.ErrorCode().Should().Be("Promotion.EnrollmentMissing");
+    }
+
+    [Fact]
+    public async Task A_document_arrives_in_live_data_as_a_draft_with_its_facility()
+    {
+        await using var factory = new ApiFactory { WithTestDatabase = true };
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        var (officer, _) = await CertificateLifecycleTests.SignInWithTwoFactorAsync(client, "certificates@dev.aiaetar.local");
+        var (_, facility) = await client.SendAsync(HttpMethod.Post, "/api/v1/facilities", new { name = "Test-only academy", nameAr = "أكاديمية للتجربة" }, ceo, InTest);
+        var (_, uploaded) = await client.SendFormAsync("/api/v1/documents/files", new Dictionary<string, string>(), SampleFiles.Pdf, "report.pdf", officer, InTest);
+        var (_, draft) = await client.SendAsync(HttpMethod.Post, "/api/v1/documents", new
+        {
+            kind = "InternalAudit",
+            facilityId = facility["data"]!["id"]!.GetValue<string>(),
+            sourceFileId = uploaded["data"]!["id"]!.GetValue<string>(),
+        }, officer, InTest);
+        var id = draft["data"]!["id"]!.GetValue<string>();
+
+        var (status, body) = await client.SendAsync(HttpMethod.Post, $"/api/v1/promotions/documents/{id}", token: officer, headers: InTest);
+        var (liveStatus, live) = await client.SendAsync(HttpMethod.Get, $"/api/v1/documents/{id}", token: ceo);
+
+        status.Should().Be(HttpStatusCode.OK, body.ToJsonString());
+        body["data"]!["records"]!.GetValue<int>().Should().Be(2, "the document and its facility");
+        liveStatus.Should().Be(HttpStatusCode.OK);
+        live["data"]!["status"]!.GetValue<string>().Should().Be("Draft");
+    }
 }

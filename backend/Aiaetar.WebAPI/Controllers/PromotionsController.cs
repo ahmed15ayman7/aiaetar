@@ -59,4 +59,19 @@ public class PromotionsController(IPromotionService promotions) : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Article(Guid id) =>
         new ResultActionResult<PromotionResultDto>(await promotions.PromoteArticleAsync(User.GetUserId(), id));
+
+    // A certificate or document arrives as a draft for live approval, so drafting is the right it needs.
+    [HttpPost("certificates/{id:guid}")]
+    [Authorize(Policy = Permissions.CertificatesDraft)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Certificate(Guid id) =>
+        new ResultActionResult<PromotionResultDto>(await promotions.PromoteCertificateAsync(User.GetUserId(), id));
+
+    [HttpPost("documents/{id:guid}")]
+    [Authorize(Policy = Permissions.DocumentsDraft)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Document(Guid id) =>
+        new ResultActionResult<PromotionResultDto>(await promotions.PromoteDocumentAsync(User.GetUserId(), id));
 }

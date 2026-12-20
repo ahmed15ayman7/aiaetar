@@ -5,7 +5,10 @@ using Microsoft.Extensions.Logging;
 
 using Aiaetar.Data.Contexts;
 using Aiaetar.Data.Entities;
+using Aiaetar.Data.Enums;
 using Aiaetar.Repository.Interfaces;
+using Aiaetar.Repository.Specifications.CertificateSpecifications;
+using Aiaetar.Repository.Specifications.DocumentSpecifications;
 using Aiaetar.Repository.Specifications.FacilitySpecifications;
 using Aiaetar.Repository.Specifications.FileSpecifications;
 using Aiaetar.Repository.Specifications.MagazineSpecifications;
@@ -13,6 +16,7 @@ using Aiaetar.Repository.Specifications.PeopleSpecifications;
 using Aiaetar.Repository.Specifications.ProgramSpecifications;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
+using Aiaetar.Services.Services.ProgramService;
 using Aiaetar.Services.Services.PromotionService.Dtos;
 
 namespace Aiaetar.Services.Services.PromotionService;
@@ -68,6 +72,20 @@ public class PromotionService(
         RunAsync(callerId, nameof(MagazineArticle), id, catalogChanges: false, async () =>
             await testData.Repository<MagazineArticle, Guid>().ListAllWithSpecAsync(MagazineArticleWithSpecs.ById(id)) is [var article]
                 ? await CopyMissingIssueAsync(article.IssueId) ?? await CopyArticlesAsync([article])
+                : NotFoundCode);
+
+    // A certificate or document lands in live data as a draft: no serial, no QR, and it goes through live approval.
+    // An approval made in test never counts in live.
+    public Task<ServiceResult<PromotionResultDto>> PromoteCertificateAsync(Guid callerId, Guid id) =>
+        RunAsync(callerId, nameof(Certificate), id, catalogChanges: false, async () =>
+            await testData.Repository<Certificate, Guid>().ListAllWithSpecAsync(new CertificateWithSpecs(id)) is [var certificate]
+                ? await CopyCertificateAsync(callerId, certificate)
+                : NotFoundCode);
+
+    public Task<ServiceResult<PromotionResultDto>> PromoteDocumentAsync(Guid callerId, Guid id) =>
+        RunAsync(callerId, nameof(Document), id, catalogChanges: false, async () =>
+            await testData.Repository<Document, Guid>().ListAllWithSpecAsync(new DocumentWithSpecs(id)) is [var document]
+                ? await CopyDocumentAsync(callerId, document)
                 : NotFoundCode);
 
     // The copy returns null when it wrote everything, or the code of what stopped it.
@@ -250,6 +268,140 @@ public class PromotionService(
         await CopyFilesAsync(articles.Select(a => a.ImageFileId).ToArray());
         await live.CopyInAsync(articles.ToList());
         _records += articles.Count;
+        return null;
+    }
+
+    private async Task<string?> CopyCertificateAsync(Guid callerId, Certificate certificate)
+    {
+        var existing = await live.Repository<Certificate, Guid>().ListAllWithSpecAsync(new CertificateWithSpecs(certificate.Id));
+        if (existing.Any(c => c.Status != CertificateStatus.Draft))
+            return "Promotion.AlreadyIssued";
+
+        // Each database made its own template rows, so the template is matched by its code.
+        if (await live.Repository<CertificateTemplate, Guid>().GetByIdWithSpecAsync(new CertificateTemplateWithSpecs(certificate.Template!.TypeCode)) is not { } template)
+            return "Promotion.TemplateMissing";
+
+        if (await CopyMissingHolderAsync(certificate.PersonId, certificate.FacilityId) is { } stopped)
+            return stopped;
+
+        // Registrations stay in test: the draft takes the holder's registration in the same cohort in live, with its
+        // payment confirmed, the same rule a draft made in live follows.
+        Guid? enrollmentId = null;
+        if (certificate.Enrollment is { } testEnrollment
+            && (await live.Repository<Enrollment, Guid>().ListAllWithSpecAsync(EnrollmentWithSpecs.ForCohortAndPerson(testEnrollment.CohortId, testEnrollment.PersonId)))
+                .FirstOrDefault(e => e.EligibleForCertificate()) is { } liveEnrollment)
+            enrollmentId = liveEnrollment.Id;
+        if (template.RequiresEnrollment && enrollmentId is null)
+            return "Promotion.EnrollmentMissing";
+        if (enrollmentId is { } linked
+            && (await live.Repository<Certificate, Guid>().ListAllWithSpecAsync(CertificateWithSpecs.ForEnrollmentAndTemplate(linked, template.Id))).Any(c => c.Id != certificate.Id))
+            return "Promotion.CertificateExists";
+
+        var latest = certificate.Versions.MaxBy(v => v.Number)!;
+        var now = DateTime.UtcNow;
+        var draft = new Certificate
+        {
+            Id = certificate.Id,
+            TemplateId = template.Id,
+            PersonId = certificate.PersonId,
+            FacilityId = certificate.FacilityId,
+            EnrollmentId = enrollmentId,
+            CreatedById = callerId,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        var version = new CertificateVersion
+        {
+            CertificateId = certificate.Id,
+            Number = 1,
+            HolderName = latest.HolderName,
+            HolderNameAr = latest.HolderNameAr,
+            ProgramTitle = latest.ProgramTitle,
+            ProgramTitleAr = latest.ProgramTitleAr,
+            Hours = latest.Hours,
+            StartDate = latest.StartDate,
+            EndDate = latest.EndDate,
+            Fields = latest.Fields,
+            Warnings = latest.Warnings,
+            EligibilityConfirmed = latest.EligibilityConfirmed,
+            PreparedById = callerId,
+            PreparedAt = now,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+        var drafted = new CertificateEvent
+        {
+            CertificateId = certificate.Id,
+            Type = CertificateEventType.Drafted,
+            VersionNumber = 1,
+            ActorId = callerId,
+            Note = "Activated from the test environment as a draft.",
+            At = now,
+            CreatedAt = now,
+            UpdatedAt = now,
+        };
+
+        await live.CopyInAsync([draft]);
+        await live.SaveChangesAsync();
+        // A live draft activated before is replaced; its history stays and gains this entry.
+        await live.DeleteChildrenAsync<CertificateVersion>(nameof(CertificateVersion.CertificateId), [certificate.Id]);
+        await live.CopyInAsync([version]);
+        await live.CopyInAsync([drafted]);
+        _records++;
+        return null;
+    }
+
+    // The entity is from a no-tracking query: clearing what approval set changes nothing in test.
+    private async Task<string?> CopyDocumentAsync(Guid callerId, Document document)
+    {
+        var existing = await live.Repository<Document, Guid>().ListAllWithSpecAsync(new DocumentWithSpecs(document.Id));
+        if (existing.Any(d => d.Status != DocumentStatus.Draft))
+            return "Promotion.AlreadyIssued";
+
+        if (await CopyMissingHolderAsync(document.HolderPersonId, document.HolderFacilityId) is { } stopped)
+            return stopped;
+
+        // A transcript is made from a completed registration: it takes the holder's one in the same cohort in live.
+        if (document.EnrollmentId is { } testEnrollmentId)
+        {
+            var testEnrollment = await testData.Repository<Enrollment, Guid>().GetByIdAsync(testEnrollmentId);
+            var liveEnrollment = testEnrollment is null ? null
+                : (await live.Repository<Enrollment, Guid>().ListAllWithSpecAsync(EnrollmentWithSpecs.ForCohortAndPerson(testEnrollment.CohortId, testEnrollment.PersonId)))
+                    .FirstOrDefault(e => e.CompletedAt is not null);
+            if (liveEnrollment is null)
+                return "Promotion.EnrollmentMissing";
+            document.EnrollmentId = liveEnrollment.Id;
+        }
+
+        var now = DateTime.UtcNow;
+        document.Number = null;
+        document.VerifyCode = null;
+        document.Status = DocumentStatus.Draft;
+        document.IssuedAt = null;
+        document.ExpiresAt = null;
+        document.WithdrawalReason = null;
+        document.WithdrawnAt = null;
+        document.DeletedAt = null;
+        document.CreatedById = callerId;
+        document.CreatedAt = now;
+        document.UpdatedAt = now;
+        document.RowVersion = Guid.NewGuid().ToByteArray();
+
+        await CopyFilesAsync(document.SourceFileId);
+        await live.CopyInAsync([document]);
+        _records++;
+        return null;
+    }
+
+    // A certificate or document needs its holder in live data: copied over when live doesn't have them yet.
+    private async Task<string?> CopyMissingHolderAsync(Guid? personId, Guid? facilityId)
+    {
+        if (personId is { } pid && !await live.Repository<Person, Guid>().ExistsAsync(pid))
+            return await CopyPeopleAsync([pid]);
+        if (facilityId is { } fid && !await live.Repository<Facility, Guid>().ExistsAsync(fid))
+            return await testData.Repository<Facility, Guid>().GetByIdWithSpecAsync(new FacilityWithSpecs(fid)) is { } facility
+                ? await CopyFacilityAsync(facility)
+                : NotFoundCode;
         return null;
     }
 }

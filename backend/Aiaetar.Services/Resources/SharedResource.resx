@@ -623,4 +623,8 @@
   <data name="Promotion.RegisterTaken" xml:space="preserve"><value>Live data already has a facility with this commercial register.</value></data>
   <data name="Promotion.IssueTaken" xml:space="preserve"><value>Live data already has another issue with this number or month.</value></data>
   <data name="Promotion.SlugTaken" xml:space="preserve"><value>Live data already has another article with this link (slug).</value></data>
+  <data name="Promotion.AlreadyIssued" xml:space="preserve"><value>Live data already has this record approved; activating it again would replace an issued record.</value></data>
+  <data name="Promotion.TemplateMissing" xml:space="preserve"><value>Live data doesn't have this certificate template.</value></data>
+  <data name="Promotion.EnrollmentMissing" xml:space="preserve"><value>Register the holder in the same cohort in live data first, with the payment confirmed (or the course completed, for a transcript).</value></data>
+  <data name="Promotion.CertificateExists" xml:space="preserve"><value>Live data already has this certificate for the holder's registration.</value></data>
 </root>
