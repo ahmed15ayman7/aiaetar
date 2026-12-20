@@ -7,16 +7,27 @@ using Aiaetar.Services.Services.AssistantService;
 
 namespace Aiaetar.WebAPI.Helpers;
 
-// Real reference data, live database only: adds the catalogue questions that are missing, as drafts. An entry staff
-// edited or deleted is left alone, so a deleted question never comes back.
+// Real reference data, live database only: adds the catalogue questions that are missing, as drafts, and fills in an
+// answer the catalogue now has where the stored one is still empty. Anything staff wrote is left alone, and a deleted
+// question never comes back.
 public static class KnowledgeSeeder
 {
     public static async Task SeedAsync(AiaetarDbContext context, ILogger logger)
     {
-        var existing = (await context.KnowledgeEntries.IgnoreQueryFilters()
-            .Where(x => x.CatalogKey != null).Select(x => x.CatalogKey!).ToListAsync()).ToHashSet();
+        var entries = await context.KnowledgeEntries.IgnoreQueryFilters().Where(x => x.CatalogKey != null).ToListAsync();
+        var existing = entries.Select(x => x.CatalogKey!).ToHashSet();
+
+        // A catalogue answer written after its question was seeded fills only a still-empty answer: never one staff wrote.
+        var answers = KnowledgeCatalog.All.Where(e => e.AnswerAr is not null).ToDictionary(e => e.Key, e => e.AnswerAr);
+        var filled = 0;
+        foreach (var entry in entries.Where(x => x.AnswerAr is null && answers.ContainsKey(x.CatalogKey!)))
+        {
+            entry.AnswerAr = answers[entry.CatalogKey!];
+            filled++;
+        }
+
         var missing = KnowledgeCatalog.All.Where(e => !existing.Contains(e.Key)).ToList();
-        if (missing.Count == 0)
+        if (missing.Count == 0 && filled == 0)
             return;
 
         context.KnowledgeEntries.AddRange(missing.Select(e => new KnowledgeEntry
@@ -31,6 +42,6 @@ public static class KnowledgeSeeder
             Status = KnowledgeStatus.Draft,
         }));
         await context.SaveChangesAsync();
-        logger.LogInformation("Added {Count} assistant questions from the catalogue as drafts", missing.Count);
+        logger.LogInformation("Added {Count} assistant questions from the catalogue as drafts and filled {Filled} empty answers", missing.Count, filled);
     }
 }

@@ -1,5 +1,6 @@
 using System.Net;
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -94,5 +95,26 @@ public class KnowledgeTests
 
         deleted.Should().Be(HttpStatusCode.OK);
         after["data"]!["totalItems"]!.GetValue<int>().Should().Be(KnowledgeCatalog.All.Count - 1);
+    }
+
+    // An answer added to the catalogue after a database was seeded reaches that database, but only where the stored
+    // answer is still empty: whatever staff wrote stays.
+    [Fact]
+    public async Task A_new_catalogue_answer_fills_an_empty_answer_and_never_overwrites_one()
+    {
+        await using var factory = new ApiFactory();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AiaetarDbContext>();
+        var empty = await context.KnowledgeEntries.SingleAsync(x => x.CatalogKey == "visitor-08");
+        var edited = await context.KnowledgeEntries.SingleAsync(x => x.CatalogKey == "visitor-09");
+        empty.AnswerAr = null;
+        edited.AnswerAr = "staff wording";
+        await context.SaveChangesAsync();
+
+        await KnowledgeSeeder.SeedAsync(context, NullLogger.Instance);
+
+        (await context.KnowledgeEntries.AsNoTracking().SingleAsync(x => x.CatalogKey == "visitor-08")).AnswerAr
+            .Should().Be(KnowledgeCatalog.All.Single(e => e.Key == "visitor-08").AnswerAr);
+        (await context.KnowledgeEntries.AsNoTracking().SingleAsync(x => x.CatalogKey == "visitor-09")).AnswerAr.Should().Be("staff wording");
     }
 }
