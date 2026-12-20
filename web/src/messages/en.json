@@ -393,11 +393,22 @@
     "unavailable": "The assistant isn't available right now. You can reach the institute from the contact page.",
     "tooMany": "Too many messages in a row. Wait a few minutes and try again.",
     "human": "Can't find your answer?",
-    "contact": "Contact the institute",
     "chips": {
       "programs": "Which programmes are open?",
       "payment": "How can I pay?",
       "lost": "I lost my certificate"
+    },
+    "handoff": {
+      "open": "Talk to a person",
+      "title": "Talk to the team",
+      "intro": "Leave your details and the team will reply with this conversation in front of them.",
+      "note": "Anything to add? (optional)",
+      "submit": "Send to the team",
+      "cancel": "Back to the chat",
+      "sent": "Done! Your message and this conversation reached the team, and they will contact you soon.",
+      "transcript": "Assistant conversation",
+      "visitor": "Visitor",
+      "assistant": "Assistant"
     }
   }
 }
