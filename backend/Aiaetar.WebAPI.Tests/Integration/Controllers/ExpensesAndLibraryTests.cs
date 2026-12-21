@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
 
@@ -18,27 +19,39 @@ public class ExpensesAndLibraryTests
         await using var factory = new ApiFactory();
         var client = factory.CreateClient();
         var (ceo, _) = await client.LoginCeoAsync();
-        var year = DateTime.UtcNow.Year;
+
+        // Every date here is worked out from today, because the status is a comparison with the day the row is read
+        // on: a fixed "12-20" read Scheduled until 20 December and Overdue the next morning, which failed this test
+        // on the calendar rather than on behaviour. The two dated rows sit on the 10th and the 20th of next month, so
+        // they are always ahead of today and always inside one calendar year, which is what the counter counts in.
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.Date);
+        var nextMonth = new DateOnly(today.Year, today.Month, 1).AddMonths(1);
+        var firstDue = nextMonth.AddDays(9);
+        var secondDue = nextMonth.AddDays(19);
+        var pastDue = today.AddDays(-40);
+        var year = firstDue.Year;
+        static string Day(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         var (first, firstBody) = await client.SendAsync(HttpMethod.Post, Expenses,
-            new { category = "Printing", description = "Certificate stock", amount = 4800, dueAt = $"{year}-12-20" }, ceo);
+            new { category = "Printing", description = "Certificate stock", amount = 4800, dueAt = Day(firstDue) }, ceo);
         var (second, secondBody) = await client.SendAsync(HttpMethod.Post, Expenses,
-            new { category = "Hosting", description = "Platform servers", amount = 3200, dueAt = $"{year}-12-25" }, ceo);
+            new { category = "Hosting", description = "Platform servers", amount = 3200, dueAt = Day(secondDue) }, ceo);
         var (overdue, overdueBody) = await client.SendAsync(HttpMethod.Post, Expenses,
-            new { category = "Venue", description = "Hall rent", amount = 12500, dueAt = $"{year}-01-05" }, ceo);
+            new { category = "Venue", description = "Hall rent", amount = 12500, dueAt = Day(pastDue) }, ceo);
 
         first.Should().Be(HttpStatusCode.Created);
         firstBody["data"]!["reference"]!.GetValue<string>().Should().Be($"EXP-{year}-00001");
         secondBody["data"]!["reference"]!.GetValue<string>().Should().Be($"EXP-{year}-00002", "the counter is per year and never reused");
-        firstBody["data"]!["status"]!.GetValue<string>().Should().Be("Scheduled");
+        firstBody["data"]!["status"]!.GetValue<string>().Should().Be("Scheduled", "a due date still ahead of today is scheduled");
+        secondBody["data"]!["status"]!.GetValue<string>().Should().Be("Scheduled");
         overdueBody["data"]!["status"]!.GetValue<string>().Should().Be("Overdue", "an unpaid expense whose due date has passed is overdue without anyone touching it");
         second.Should().Be(HttpStatusCode.Created);
 
         var id = firstBody["data"]!["id"]!.GetValue<string>();
-        var (paid, paidBody) = await client.SendAsync(HttpMethod.Post, $"{Expenses}/{id}/pay", new { paidAt = $"{year}-12-18" }, ceo);
+        var (paid, paidBody) = await client.SendAsync(HttpMethod.Post, $"{Expenses}/{id}/pay", new { paidAt = Day(today) }, ceo);
         paid.Should().Be(HttpStatusCode.OK);
         paidBody["data"]!["status"]!.GetValue<string>().Should().Be("Paid");
-        paidBody["data"]!["paidAt"]!.GetValue<string>().Should().StartWith($"{year}-12-18");
+        paidBody["data"]!["paidAt"]!.GetValue<string>().Should().StartWith(Day(today));
 
         var (again, againBody) = await client.SendAsync(HttpMethod.Post, $"{Expenses}/{id}/pay", new { }, ceo);
         again.Should().Be(HttpStatusCode.Conflict);
