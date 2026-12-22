@@ -113,7 +113,7 @@
     "certificates": "Certificates",
     "individuals": "Individuals",
     "programs": "Programmes",
-    "quality": "Quality",
+    "quality": "Verification reports",
     "audit": "Audit log",
     "users": "Users & permissions",
     "settings": "Settings",
@@ -133,7 +133,17 @@
     "nothingWaiting": "Nothing awaits your decision.",
     "recycleBin": "Recycle bin",
     "passkeys": "Account security",
-    "assistant": "Smart assistant"
+    "assistant": "Smart assistant",
+    "departmentQuality": "Qualification & Quality",
+    "departmentTraining": "Training & Development",
+    "assessments": "Facility assessments",
+    "findings": "Findings",
+    "departmentPages": "{name} pages",
+    "groups": {
+      "departments": "Departments",
+      "followUp": "Follow-up",
+      "management": "Management"
+    }
   },
   "home": {
     "welcome": "Welcome, {name}",
@@ -147,7 +157,7 @@
       "certificates": "The document register: issue, approve, correct, suspend and revoke.",
       "individuals": "The register of actually enrolled trainees (F05), their data and programmes.",
       "programs": "The training programmes register (F10): diplomas, courses and online programmes.",
-      "quality": "Internal audit, gap analysis and nonconformity reports.",
+      "quality": "Reports from the verification page and the check log.",
       "audit": "Every action in the system: who did it, when and from where.",
       "documents": "Letters and statements the institute issues, from draft to issue.",
       "badges": "Facility badges, their conditions and each badge's scope.",
@@ -159,7 +169,11 @@
       "reports": "Issue and verification figures across the year.",
       "library": "The institute's books, guides and reference files.",
       "settings": "System settings, email templates and integrations.",
-      "assistant": "The questions the assistant answers, with their answers in Arabic and English."
+      "assistant": "The questions the assistant answers, with their answers in Arabic and English.",
+      "departmentQuality": "Facilities, assessments, badges and findings.",
+      "departmentTraining": "Programmes, cohorts, trainees and certificates.",
+      "assessments": "The facility assessment form: 78 items and 7 gates.",
+      "findings": "Nonconformities and observations until evidence closes them."
     },
     "morning": "Good morning, {name}",
     "evening": "Good evening, {name}",
@@ -201,7 +215,8 @@
       "Draft": "In preparation",
       "Suspended": "Suspended",
       "Revoked": "Revoked"
-    }
+    },
+    "quickSub": "Shown for your permissions"
   },
   "section": {
     "comingNext": "This section is being built in the next stage of the dashboard."
@@ -1655,6 +1670,11 @@
       },
       "notification": {
         "email-gave-up": "An email gave up sending: {template}."
+      },
+      "assessment": {
+        "submitted": "An assessment is waiting for your review: {name} ({serial}).",
+        "reviewed": "An assessment is waiting for your approval: {name} ({serial}).",
+        "returned": "An assessment came back to you: {name} ({serial}). {reason}"
       }
     },
     "markAll": "Mark all read",
@@ -1731,7 +1751,7 @@
     "confirmNotice": "Confirm that you have read the notice before you continue."
   },
   "quality": {
-    "title": "Quality",
+    "title": "Verification reports",
     "subtitle": "Reports sent from the public verification page, and the log of every check on a certificate.",
     "reports": "Reports from the public page",
     "openCount": "{count} waiting",
@@ -1953,7 +1973,8 @@
       "certificate": "Certificate",
       "magazine-category": "Journal category",
       "magazine-issue": "Journal issue",
-      "magazine-article": "Journal article"
+      "magazine-article": "Journal article",
+      "assessment": "Facility assessment"
     }
   },
   "passkeys": {
@@ -2128,5 +2149,409 @@
       "unavailable": "Help isn't available right now. Ask your manager.",
       "tooMany": "Too many questions in a row. Wait a few minutes and try again."
     }
+  },
+  "quickActions": {
+    "title": "Quick actions",
+    "certificate": {
+      "title": "Create certificate",
+      "sub": "A new draft for a trainee or a facility"
+    },
+    "assessment": {
+      "title": "Assess a facility",
+      "sub": "78 items and 7 readiness gates"
+    },
+    "cohort": {
+      "title": "Open a cohort",
+      "sub": "Pick the programme, dates and seats"
+    },
+    "trainee": {
+      "title": "Register a trainee",
+      "sub": "A new record, linked to a programme"
+    },
+    "facility": {
+      "title": "Add a facility",
+      "sub": "Details, scope and contact"
+    },
+    "verify": {
+      "title": "Check a document",
+      "sub": "Look the number up in the register"
+    },
+    "finding": {
+      "title": "Record a finding",
+      "sub": "A nonconformity, observation or opportunity"
+    },
+    "badge": {
+      "title": "Grant a badge",
+      "sub": "For a facility that passed"
+    },
+    "visit": {
+      "title": "Schedule a visit",
+      "sub": "Pick the assessment and add the date"
+    },
+    "document": {
+      "title": "Add a document",
+      "sub": "A statement or letter from the institute"
+    },
+    "program": {
+      "title": "Add a programme",
+      "sub": "A diploma, course or online programme"
+    },
+    "bulk": {
+      "title": "Bulk issue",
+      "sub": "A whole cohort from an Excel file"
+    },
+    "transfers": {
+      "title": "Review transfers",
+      "sub": "InstaPay transfers waiting to be confirmed"
+    }
+  },
+  "departments": {
+    "open": "Open department",
+    "upcomingTitle": "Coming up",
+    "upcomingEmpty": "Nothing coming up.",
+    "upcoming": {
+      "RegisterUpdate": "Findings register update",
+      "FieldVisit": "Verification visit",
+      "ReadinessMeeting": "Readiness meeting",
+      "AnnualReview": "Annual review",
+      "FindingDue": "Finding due",
+      "BadgeExpiry": "Badge expires",
+      "CohortStart": "Cohort starts",
+      "CohortEnd": "Cohort ends"
+    },
+    "quality": {
+      "title": "Qualification & Quality",
+      "short": "Facilities, assessments, badges and findings",
+      "sub": "Facilities, their assessments, badges and findings in one place.",
+      "qualified": "Qualified facilities",
+      "open": "Open assessments",
+      "nonconformities": "Open nonconformities",
+      "answers": "Latest answers",
+      "quickSub": "For qualification and quality",
+      "allAssessments": "All assessments",
+      "latest": "Latest assessments",
+      "upcomingSub": "Visits, closing dates and renewals",
+      "kpi": {
+        "qualified": "Qualified facilities",
+        "qualifiedFoot": "With at least one badge in force",
+        "assessments": "Assessments this year",
+        "assessmentsFoot": "{count} still open",
+        "findings": "Open nonconformities",
+        "findingsFoot": "{count} of them major",
+        "badges": "Badges in force",
+        "badgesFoot": "{count} expire within 90 days"
+      },
+      "gates": {
+        "title": "Facilities at the seven gates",
+        "sub": "Latest 5 assessments · each gate follows the items tied to it"
+      },
+      "months": {
+        "title": "Findings opened and closed",
+        "sub": "Last 6 months",
+        "opened": "Opened",
+        "closed": "Closed"
+      },
+      "classes": {
+        "title": "Open findings by class",
+        "sub": "Only major and minor are nonconformities",
+        "unit": "findings"
+      },
+      "groups": {
+        "title": "Answers by area",
+        "sub": "Share met, of the items reviewed in the latest assessments"
+      }
+    },
+    "training": {
+      "title": "Training & Development",
+      "short": "Programmes, cohorts, trainees and certificates",
+      "sub": "Programmes, cohorts and trainees, from registration to certificate.",
+      "active": "Active trainees",
+      "running": "Running cohorts",
+      "transfers": "Pending transfers",
+      "seats": "Seats taken",
+      "taken": "Taken",
+      "free": "Free",
+      "quickSub": "For training and development",
+      "upcomingSub": "Cohort starts and ends",
+      "kpi": {
+        "active": "Active trainees",
+        "activeFoot": "In {count} running cohorts",
+        "certificates": "Certificates issued",
+        "certificatesFoot": "Since the start of the year",
+        "completion": "Completion rate",
+        "completionFoot": "{done} of {total} trainees whose cohorts ended this year",
+        "transfers": "Pending transfers",
+        "transfersFoot": "InstaPay, to be matched"
+      },
+      "months": {
+        "title": "Registrations by month",
+        "sub": "Against last year"
+      },
+      "journey": {
+        "title": "Trainee journey",
+        "sub": "Registered in the last 90 days · request to certificate",
+        "registered": "Registered",
+        "paid": "Paid",
+        "completed": "Completed",
+        "certified": "Certified",
+        "link": "Not paid yet"
+      },
+      "cohorts": {
+        "title": "Cohort seats",
+        "sub": "Seats taken out of capacity",
+        "starts": "Starts {date}",
+        "empty": "No open cohorts with a seat limit."
+      },
+      "programs": {
+        "title": "Certificates by programme",
+        "sub": "Issued in {year}",
+        "empty": "No certificates issued this year yet."
+      },
+      "tasks": {
+        "title": "Waiting for you",
+        "person": "Trainee",
+        "program": "Programme",
+        "needed": "Needed",
+        "since": "Since",
+        "open": "Open",
+        "empty": "Nothing waiting.",
+        "kind": {
+          "ConfirmTransfer": "Confirm transfer",
+          "IssueCertificate": "Issue certificate"
+        }
+      }
+    }
+  },
+  "assessments": {
+    "new": "New assessment",
+    "newSub": "Pick the facility and the type of audit, then review the 78 items.",
+    "open": "Open assessment",
+    "opened": "Assessment opened.",
+    "subtitle": "Internal audits of facilities on the FAR form: items, findings, gates and sign-off.",
+    "search": "Search by facility or assessment number",
+    "empty": "No assessments yet.",
+    "number": "Number",
+    "facility": "Facility",
+    "chooseFacility": "Choose a facility",
+    "leadAuditor": "Lead auditor",
+    "auditDate": "Audit date",
+    "revision": "Revision",
+    "reviewed": "Items",
+    "criticalOpen": "Critical open",
+    "verdictLabel": "Verdict",
+    "statusLabel": "Status",
+    "typeLabel": "Type",
+    "stageLabel": "Project stage",
+    "type": {
+      "IntegratedInternalAudit": "Integrated internal audit",
+      "PreOperationReadiness": "Pre-operation readiness",
+      "FollowUp": "Follow-up audit"
+    },
+    "stage": {
+      "PreOperationHandover": "Pre-operation and handover",
+      "InOperation": "In operation"
+    },
+    "status": {
+      "Draft": "Draft",
+      "PendingReview": "With quality control",
+      "PendingApproval": "Awaiting final approval",
+      "Approved": "Approved"
+    },
+    "verdict": {
+      "Incomplete": "In progress",
+      "NotReady": "Not ready",
+      "Conditional": "Conditionally ready",
+      "Ready": "Ready to operate"
+    },
+    "verdictNote": {
+      "Incomplete": "{unreviewed} items still to review.",
+      "NotReady": "{critical} critical items open, which blocks operation.",
+      "Conditional": "No critical item open, but some items need completing.",
+      "Ready": "Every item that applies is met."
+    },
+    "gates": {
+      "1": "Licences",
+      "2": "Fire and safety",
+      "3": "Technical systems",
+      "4": "Governance",
+      "5": "Competence",
+      "6": "Trial operation",
+      "7": "Final review"
+    },
+    "gate": {
+      "NotStarted": "Not started",
+      "InProgress": "In progress",
+      "Passed": "Passed",
+      "Blocked": "Blocked by a critical item"
+    },
+    "result": {
+      "Met": "Met",
+      "Partial": "Partial",
+      "Unmet": "Not met",
+      "NotApplicable": "N/A"
+    },
+    "step": {
+      "info": "Details",
+      "items": "Checklist",
+      "findings": "Findings",
+      "gates": "Gates and plan",
+      "decision": "Decision"
+    },
+    "report": "PDF report",
+    "position": "Where the assessment stands",
+    "progress": "{done} of {total} items reviewed",
+    "gatesTitle": "The seven gates",
+    "gatesSub": "Worked out from the answers",
+    "autosaved": "Everything is saved",
+    "saving": "Saving…",
+    "saveFailed": "The last change was not saved.",
+    "retry": "Try again",
+    "returned": "The assessment came back: {reason}",
+    "info": {
+      "title": "Facility and audit",
+      "sub": "Shown on the report cover"
+    },
+    "parties": {
+      "title": "Parties",
+      "sub": "Each item has a party responsible for it"
+    },
+    "owner": "Owner",
+    "operator": "Operator",
+    "facilitiesManager": "Facilities management",
+    "standards": {
+      "title": "Reference standards",
+      "sub": "Pick those that apply"
+    },
+    "areas": {
+      "title": "Audit scope",
+      "sub": "An area leaves the scope only with a written reason",
+      "reason": "Why {area} is out of scope",
+      "reasonRequired": "Write the reason so the change can be saved."
+    },
+    "groups": "Groups",
+    "groupsSub": "{items} items in {groups} groups",
+    "itemRange": "Items {from} to {to}",
+    "restMet": "Rest are met",
+    "critical": "critical",
+    "criticalItem": "Critical item",
+    "party": "Responsible: {party}",
+    "resultFor": "Result of item {item}",
+    "attach": "Attach evidence",
+    "replaceEvidence": "Replace evidence",
+    "openEvidence": "Open evidence",
+    "evidenceSaved": "Evidence uploaded.",
+    "note": "Note",
+    "reasonHint": "This item is critical: say why it does not apply.",
+    "recordedOn": "Recorded:",
+    "needsFinding": "This item needs a finding before you submit.",
+    "findingsTitle": "Findings",
+    "closingRule": "A finding closes only on uploaded evidence, checked by someone else.",
+    "followUps": {
+      "title": "Follow-up",
+      "sub": "Dates shown on the department page",
+      "empty": "No follow-up dates yet.",
+      "RegisterUpdate": "Findings register update",
+      "FieldVisit": "Field verification visit",
+      "ReadinessMeeting": "Final readiness meeting",
+      "AnnualReview": "Annual review",
+      "done": "Done",
+      "markDone": "Mark done",
+      "marked": "Marked as done.",
+      "kind": "Kind",
+      "dueOn": "Date",
+      "note": "Note",
+      "add": "Add date",
+      "added": "Date added."
+    },
+    "plan": {
+      "title": "Corrective action plan",
+      "action": "Action",
+      "responsible": "Responsible",
+      "dueOn": "Due",
+      "priority": "Priority",
+      "critical": "Critical",
+      "high": "High"
+    },
+    "decision": {
+      "title": "Final verdict",
+      "sub": "Worked out from the answers",
+      "conclusion": "Auditor’s conclusion",
+      "submit": "Sign and send to quality control",
+      "submitted": "Sent to quality control.",
+      "review": "Reviewed, send for final approval",
+      "reviewed": "Sent for final approval.",
+      "return": "Return to the auditor",
+      "reason": "Reason",
+      "returnedDone": "Returned to the auditor.",
+      "code": "Two-factor code",
+      "approve": "Approve",
+      "approved": "Assessment approved.",
+      "self": "You carried out this assessment, so someone else has to review and approve it."
+    },
+    "signatures": {
+      "title": "Sign-off",
+      "sub": "The auditor, then quality control, then the executive director",
+      "LeadAuditor": "Lead auditor",
+      "QualityControl": "Quality control",
+      "ExecutiveDirector": "Executive director",
+      "signed": "Signed {date}",
+      "waiting": "Waiting",
+      "later": "After the one before"
+    },
+    "notCertificate": "This report is an internal audit. It is not an ISO certificate and does not replace official approvals."
+  },
+  "findings": {
+    "new": "Record a finding",
+    "newSub": "A finding outside any assessment. If it comes from an open one, record it there.",
+    "subtitle": "Each one stays open until closing evidence is uploaded and someone else checks it.",
+    "search": "Search by number or facility",
+    "empty": "No findings recorded.",
+    "number": "Number",
+    "facility": "Facility",
+    "classLabel": "Class",
+    "statusLabel": "Status",
+    "requirement": "Requirement",
+    "requirementHint": "Example: ISO 45001 · 8.2",
+    "evidence": "Objective evidence",
+    "evidenceHint": "Exactly what you saw, no conclusions.",
+    "responsible": "Responsible",
+    "dueOn": "Due",
+    "overdue": "Overdue",
+    "item": "Item",
+    "noItem": "Not tied to an item",
+    "assessment": "Assessment",
+    "details": "Details",
+    "createdAt": "Recorded",
+    "closedAt": "Closed",
+    "class": {
+      "Major": "Major",
+      "Minor": "Minor",
+      "Observation": "Observation",
+      "Opportunity": "Opportunity"
+    },
+    "status": {
+      "Open": "Open",
+      "AwaitingVerification": "Awaiting check",
+      "Closed": "Closed"
+    },
+    "edit": "Edit finding",
+    "resolve": "Record closing evidence",
+    "resolved": "Evidence recorded, waiting for someone else to check it.",
+    "resolution": "What was done",
+    "resolutionHint": "The corrective action and the root cause.",
+    "proof": "Evidence file",
+    "proofRequired": "Upload the evidence file.",
+    "openProof": "Open file",
+    "verify": "Independent check",
+    "verifyHint": "Check the evidence and that the action really fixed the problem.",
+    "accept": "It works, close it",
+    "closed": "Finding closed.",
+    "sendBack": "Send back",
+    "reopen": "Reopen",
+    "sentBack": "The finding is open again.",
+    "backNote": "Reason",
+    "backNoteHint": "The person responsible sees this.",
+    "verificationNote": "Check note",
+    "selfVerify": "You recorded the evidence, so someone else has to check it."
   }
 }

@@ -109,7 +109,7 @@ public static class AssessmentReportHtmlBuilder
             header span { font-size: 8pt; color: var(--muted); }
             h1 { font-size: 15pt; color: var(--navy); margin: 6mm 0 4mm; line-height: 1.4; }
             h1 span, h2 span { display: block; font-size: 9pt; font-weight: 400; color: var(--muted); }
-            h2 { font-size: 12.5pt; color: var(--navy); margin: 7mm 0 2mm; padding-bottom: 1mm; border-bottom: .4mm solid var(--gold); break-after: avoid; }
+            h2 { font-size: 12.5pt; color: var(--navy); margin: 7mm 0 2mm; padding-bottom: 1mm; border-bottom: .4mm solid var(--gold); break-after: avoid; break-inside: avoid; }
             h3 { font-size: 10.5pt; margin: 4mm 0 1.5mm; break-after: avoid; }
             h3 span { font-weight: 400; font-size: 8.5pt; color: var(--muted); }
             small { display: block; font-size: 7.8pt; color: var(--muted); }

@@ -1,9 +1,12 @@
 import { Award, Ban, ChevronLeft, CircleCheck, Eye, QrCode, Stamp, Upload } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { ChartTips } from "@/components/chart-tips";
+import { DepartmentCards } from "@/components/department-cards";
 import { Donut, Spark, TrendChart } from "@/components/charts";
+import { Kpi } from "@/components/kpi";
+import { QuickActions } from "@/components/quick-actions";
 import { buttonClass } from "@/components/ui";
 import { visibleSections } from "@/lib/navigation";
 import { backendGet } from "@/lib/server/backend";
@@ -77,6 +80,9 @@ export default async function HomePage() {
           </div>
         ) : null}
       </section>
+
+      <QuickActions ids={["certificate", "assessment", "cohort", "trainee", "facility", "verify"]} permissions={me.permissions} sub={t("quickSub")} />
+      <ChartTips><DepartmentCards permissions={me.permissions} /></ChartTips>
 
       {stats ? (
         <>
@@ -155,23 +161,4 @@ export default async function HomePage() {
       )}
     </>
   );
-}
-
-// The prototype's "Kpi": a card that opens the register behind the number.
-function Kpi({ href, icon, tone = "", label, value, delta, spark, foot }: {
-  href?: string; icon: ReactNode; tone?: string; label: string; value: number; delta?: number | null; spark?: ReactNode; foot: string;
-}) {
-  const body = (
-    <>
-      <div className="kpi-top">
-        <span className={`kpi-ic ${tone}`}>{icon}</span>
-        <span className="kpi-l">{label}</span>
-        {delta != null ? <span className={`delta ${delta >= 0 ? "up" : "down"}`}>{`${delta >= 0 ? "▲" : "▼"} ${Math.abs(delta)}%`}</span> : null}
-      </div>
-      <div className="kpi-v">{value.toLocaleString("en-US")}</div>
-      {spark}
-      <div className="kpi-f">{foot}</div>
-    </>
-  );
-  return href ? <Link href={href} className="kpi-card">{body}</Link> : <div className="kpi-card" style={{ cursor: "default" }}>{body}</div>;
 }

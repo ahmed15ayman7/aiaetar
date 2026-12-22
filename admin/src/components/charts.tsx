@@ -229,3 +229,55 @@ export function Donut({ label, unit, parts }: { label: string; unit: string; par
     </div>
   );
 }
+
+type Pair = [string, string];
+
+// Two counts per month, side by side. `months` are "yyyy-MM", oldest first.
+export function Columns({ label, names, data }: { label: string; names: Pair; data: { month: string; a: number; b: number }[] }) {
+  const t = useTranslations("home.chart");
+  const month = useMonth();
+  const [table, setTable] = useState(false);
+  const W = 500, H = 250, L = 36, R = 8, T = 14, B = 34;
+  const top = Math.max(4, Math.ceil(Math.max(...data.flatMap((d) => [d.a, d.b])) / 4) * 4);
+  const Y = (v: number) => T + (H - T - B) * (1 - v / top);
+  const step = (W - L - R) / data.length, w = Math.min(14, (step - 8) / 2);
+  const bar = (x: number, v: number, cls: string) => {
+    const y = Y(v), r = Math.min(4, Y(0) - y);
+    return v ? <path className={`col ${cls}`} d={`M${x} ${Y(0)}V${y + r}Q${x} ${y} ${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${Y(0)}Z`} /> : null;
+  };
+  const name = (d: { month: string }) => month(Number(d.month.slice(5)) - 1);
+  return (
+    <div className="trend">
+      <div className="trend-bar">
+        <div className="trend-legend">
+          {names.map((n, i) => <span key={n} className="tl-item"><i className={`tl-sw solid ${i ? "c2" : "c1"}`} />{n}<b className="ai-mono">{num(data.reduce((s, d) => s + (i ? d.b : d.a), 0))}</b></span>)}
+        </div>
+        <div className="seg-sm"><button type="button" aria-pressed={table} onClick={() => setTable(!table)}><Rows3 className="ai-icon" aria-hidden />{t("table")}</button></div>
+      </div>
+      {table ? (
+        <div className="trend-table"><table>
+          <thead><tr><th>{t("month")}</th>{names.map((n) => <th key={n}>{n}</th>)}</tr></thead>
+          <tbody>{data.map((d) => <tr key={d.month}><td>{name(d)}</td><td className="ai-mono">{d.a}</td><td className="ai-mono">{d.b}</td></tr>)}</tbody>
+        </table></div>
+      ) : (
+        <div className="trend-plot">
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <g key={i}><line className={i ? "tr-grid" : "tr-base"} x1={L} x2={W - R} y1={Y((top / 4) * i)} y2={Y((top / 4) * i)} /><text className="tr-yl" x={L - 10} y={Y((top / 4) * i) + 4} textAnchor="end">{(top / 4) * i}</text></g>
+            ))}
+            {data.map((d, i) => {
+              const c = L + step * i + step / 2;
+              return (
+                <g key={d.month}>
+                  {bar(c - w - 1, d.a, "c1")}{bar(c + 1, d.b, "c2")}
+                  <text className="tr-xl" x={c} y={H - 12} textAnchor="middle">{name(d)}</text>
+                  <rect x={c - step / 2} y={0} width={step} height={H - B} fill="transparent" data-tip={`${name(d)}\n${names[0]}: ${d.a}\n${names[1]}: ${d.b}`} />
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      )}
+    </div>
+  );
+}

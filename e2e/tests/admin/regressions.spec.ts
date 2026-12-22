@@ -10,10 +10,11 @@ const WEB = process.env.WEB_URL ?? "http://127.0.0.1:3000";
 test("the quality section the sidebar offers is a page, not a 404", async ({ page }) => {
   // Before 8e5c635 the sidebar listed /quality for quality.view and no page existed behind it.
   await signInAsCeo(page);
-  await page.getByRole("navigation", { name: "الأقسام" }).getByRole("link", { name: "الجودة" }).click();
+  await page.getByRole("navigation", { name: "الأقسام" }).getByRole("link", { name: "التأهيل والجودة" }).click();
+  await page.getByRole("navigation", { name: "الأقسام" }).getByRole("link", { name: "بلاغات التحقق" }).click();
 
   await expect(page).toHaveURL(/\/quality$/);
-  await expect(page.getByRole("heading", { name: "الجودة" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "بلاغات التحقق" })).toBeVisible();
   await expect(page.getByText("الصفحة غير موجودة")).toHaveCount(0);
 });
 

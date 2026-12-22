@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { sameOrigin } from "@/lib/server/forward";
 import { accessTokenStale, sessionCookies } from "@/lib/server/session";
-import { visibleSections } from "@/lib/navigation";
+import { sidebar, visibleSections } from "@/lib/navigation";
 
 const jwt = (exp: number) => `x.${Buffer.from(JSON.stringify({ exp })).toString("base64url")}.y`;
 const now = () => Math.floor(Date.now() / 1000);
@@ -45,8 +45,14 @@ describe("sections", () => {
     expect(visibleSections(["certificates.view"]).map((s) => s.id)).toEqual(["certificates"]);
     expect(visibleSections(["payments.confirm"]).map((s) => s.id)).toEqual(["approvals", "expenses"]);
     expect(visibleSections(["reports.view"]).map((s) => s.id)).toEqual(["reports"]);
-    expect(visibleSections(["people.view"]).map((s) => s.id)).toEqual(["individuals", "payments"]);
+    expect(visibleSections(["people.view"]).map((s) => s.id)).toEqual(["departmentTraining", "individuals", "payments"]);
     expect(visibleSections(["settings.manage"]).map((s) => s.id)).toEqual(["settings"]);
     expect(visibleSections([])).toEqual([]);
+  });
+
+  it("nest under their department only for whoever can open its page", () => {
+    const rows = (permissions: string[]) => sidebar(permissions).map((s) => [s.id, ...s.children.map((c) => c.id)]);
+    expect(rows(["quality.view", "badges.view"])).toEqual([["departmentQuality", "assessments", "findings", "badges", "quality", "library"]]);
+    expect(rows(["badges.view", "certificates.view"])).toEqual([["badges"], ["certificates"]]);
   });
 });

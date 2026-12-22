@@ -1,13 +1,14 @@
 "use client";
 
-import { ChevronDown, KeyRound, LayoutDashboard, LogOut, Menu, Search, Settings } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronLeft, KeyRound, LayoutDashboard, LogOut, Menu, Search, Settings } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 
-import { visibleSections } from "@/lib/navigation";
+import { sidebar, visibleSections } from "@/lib/navigation";
 import { AssistantWidget } from "./assistant-widget";
 import { CommandSearch } from "./command-search";
 import { EnvironmentSwitch } from "./environment-switch";
@@ -34,8 +35,10 @@ export function Shell({ permissions, user, theme, bell, demo, environment = null
   const [finding, setFinding] = useState(false);
   const actions = useRef<HTMLDivElement>(null);
 
-  const items = [{ id: "home", href: "/", icon: LayoutDashboard }, ...visibleSections(permissions)];
+  const items = [{ id: "home", href: "/" }, ...visibleSections(permissions)];
   const active = [...items].reverse().find((i) => (i.href === "/" ? pathname === "/" : pathname.startsWith(i.href)));
+  // A department is open while the person is in it, unless they opened or closed it themselves.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const initial = user.name.trim().charAt(0) || "?";
 
   useEffect(() => {
@@ -48,6 +51,14 @@ export function Shell({ permissions, user, theme, bell, demo, environment = null
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", out); document.removeEventListener("keydown", esc); };
   }, []);
+
+  const link = (id: string, href: string, Icon?: LucideIcon, n?: number) => (
+    <Link key={id} href={href} className="ai-side-item" aria-current={active?.id === id ? "page" : undefined}>
+      {Icon ? <Icon className="ai-icon" aria-hidden /> : null}
+      {t(id)}
+      {n ? <span className="ai-badge ai-badge-pending ai-mono" style={{ marginInlineStart: "auto" }}>{n}</span> : null}
+    </Link>
+  );
 
   return (
     <div className="shell">
@@ -62,15 +73,26 @@ export function Shell({ permissions, user, theme, bell, demo, environment = null
             <span className="ai-side-tag">{app("tag")}</span>
           </div>
           <nav aria-label={t("sections")} onClick={() => setMenu(false)}>
-            {items.map((item) => {
-              const Icon = item.icon;
-              const n = "count" in item && item.count ? counts[item.count] : undefined;
+            {link("home", "/", LayoutDashboard)}
+            {sidebar(permissions).map((item, i, all) => {
+              const open = toggled[item.id] ?? (active?.id === item.id || item.children.some((c) => c.id === active?.id));
+              const Chevron = open ? ChevronDown : ChevronLeft;
               return (
-                <Link key={item.id} href={item.href} className="ai-side-item" aria-current={active?.id === item.id ? "page" : undefined}>
-                  <Icon className="ai-icon" aria-hidden />
-                  {t(item.id)}
-                  {n ? <span className="ai-badge ai-badge-pending ai-mono" style={{ marginInlineStart: "auto" }}>{n}</span> : null}
-                </Link>
+                <Fragment key={item.id}>
+                  {item.group && item.group !== all[i - 1]?.group ? <span className="side-h">{t(`groups.${item.group}`)}</span> : null}
+                  {item.children.length ? (
+                    <>
+                      <div className="side-dept">
+                        {link(item.id, item.href, item.icon)}
+                        <button type="button" aria-expanded={open} aria-label={t("departmentPages", { name: t(item.id) })}
+                          onClick={(e) => { e.stopPropagation(); setToggled({ ...toggled, [item.id]: !open }); }}>
+                          <Chevron className={`ai-icon${open ? "" : " ltr:-scale-x-100"}`} aria-hidden />
+                        </button>
+                      </div>
+                      {open ? <div className="side-sub">{item.children.map((c) => link(c.id, c.href))}</div> : null}
+                    </>
+                  ) : link(item.id, item.href, item.icon, item.count ? counts[item.count] : undefined)}
+                </Fragment>
               );
             })}
           </nav>

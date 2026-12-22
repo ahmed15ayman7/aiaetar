@@ -34,6 +34,10 @@ function hrefOf(item: BellItem): string {
       return item.relatedId ? `/documents/${item.relatedId}` : "/documents";
     case "badge.submitted":
       return item.relatedId ? `/badges/${item.relatedId}` : "/badges";
+    case "assessment.submitted":
+    case "assessment.reviewed":
+    case "assessment.returned":
+      return item.relatedId ? `/assessments/${item.relatedId}` : "/assessments";
     case "payment.receipt-submitted":
       return "/approvals?tab=pay";
     case "magazine.submission-received":
