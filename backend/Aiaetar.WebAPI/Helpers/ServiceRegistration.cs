@@ -103,6 +103,7 @@ public static class ServiceRegistration
         // no use to a visitor waiting in the chat window.
         services.AddHttpClient<IChatModel, OpenAiChatModel>(c => c.Timeout = TimeSpan.FromSeconds(30));
         services.AddScoped<AssistantToolbox>();
+        services.AddScoped<StaffToolbox>();
         services.AddScoped<IAssistantService, AssistantService>();
         services.AddScoped<IRecycleBinService, RecycleBinService>();
         services.AddScoped<IPasskeyService, PasskeyService>();

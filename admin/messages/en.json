@@ -2118,10 +2118,10 @@
     "unansweredEmpty": "No unanswered questions right now.",
     "chat": {
       "title": "Dashboard help",
-      "subtitle": "Answers from the staff guide for your permissions",
+      "subtitle": "Answers from the staff guide and live figures, as your permissions allow",
       "open": "Open dashboard help",
       "close": "Close dashboard help",
-      "greeting": "Hi! Ask me how to do something in the dashboard: issuing certificates, approvals, reports…",
+      "greeting": "Hi! Ask me how to do anything in the dashboard, or about the figures: certificates issued, a certificate by serial, programmes, the year's report…",
       "placeholder": "How do I…?",
       "send": "Send",
       "thinking": "Typing…",

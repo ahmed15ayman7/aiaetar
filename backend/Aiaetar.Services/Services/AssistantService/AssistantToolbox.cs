@@ -28,7 +28,7 @@ public partial class AssistantToolbox(
     TimeProvider timeProvider,
     ILogger<AssistantToolbox> logger)
 {
-    private static JsonObject Parameters(params (string Name, string Description)[] required) => new()
+    internal static JsonObject Parameters(params (string Name, string Description)[] required) => new()
     {
         ["type"] = "object",
         ["properties"] = new JsonObject(required.Select(p =>
@@ -38,7 +38,7 @@ public partial class AssistantToolbox(
     };
 
     // Arabic stays readable (and costs the model far fewer tokens) instead of \u-escaped; the result is never HTML.
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerOptions.Web) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerOptions.Web) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     public static readonly IReadOnlyList<ChatTool> Definitions =
     [
@@ -59,20 +59,8 @@ public partial class AssistantToolbox(
 
     public async Task<string> RunAsync(ToolCall call, VerificationContext context)
     {
-        JsonNode? arguments;
-        try
-        {
-            arguments = JsonNode.Parse(call.Arguments);
-        }
-        catch (JsonException)
-        {
-            arguments = null;
-        }
-        string Arg(string name)
-        {
-            var value = ((arguments as JsonObject)?[name] as JsonValue)?.TryGetValue<string>(out var text) == true ? text.Trim() : "";
-            return value.Length > 64 ? value[..64] : value;
-        }
+        var arguments = Arguments(call);
+        string Arg(string name) => Argument(arguments, name);
 
         logger.LogInformation("Assistant tool {Tool} called", call.Name);
         object result = call.Name switch
@@ -82,10 +70,29 @@ public partial class AssistantToolbox(
             AssistantTools.Magazine => await MagazineAsync(),
             AssistantTools.Badge => await BadgeAsync(Arg("number")),
             AssistantTools.Verify => await VerifyAsync(Arg("serial"), Arg("first_name"), context),
-            Unanswered => await RecordUnansweredAsync(((arguments as JsonObject)?["question"] as JsonValue)?.TryGetValue<string>(out var q) == true ? q : ""),
+            Unanswered => await RecordUnansweredAsync(arguments?["question"] is JsonValue v && v.TryGetValue<string>(out var q) ? q : ""),
             _ => new { error = "unknown tool" },
         };
         return JsonSerializer.Serialize(result, Json);
+    }
+
+    // A model's arguments are untrusted text: anything that is not a JSON object is no arguments.
+    internal static JsonObject? Arguments(ToolCall call)
+    {
+        try
+        {
+            return JsonNode.Parse(call.Arguments) as JsonObject;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    internal static string Argument(JsonObject? arguments, string name)
+    {
+        var value = arguments?[name] is JsonValue v && v.TryGetValue<string>(out var text) ? text.Trim() : "";
+        return value.Length > 64 ? value[..64] : value;
     }
 
     private string Link(string path) => urls.Value.SiteLink(path);

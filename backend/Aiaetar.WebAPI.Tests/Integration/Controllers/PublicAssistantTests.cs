@@ -173,6 +173,36 @@ public class PublicAssistantTests
         educationPrompt.Should().Contain("assistant answer").And.NotContain("settings-only answer", "an entry follows its screen's permission");
         educationPrompt.Should().NotContain("بالـ QR", "public entries are not the staff guide");
         factory.Chat.Calls[1].Messages[0].Content.Should().Contain("settings-only answer");
-        factory.Chat.Calls.Should().OnlyContain(c => c.Tools.Count == 0, "the dashboard assistant reads nothing live");
+        factory.Chat.Calls[0].Tools.Select(t => t.Name).Should().BeEquivalentTo(StaffToolbox.Names, "education holds every screen these tools read");
+    }
+
+    [Fact]
+    public async Task The_dashboard_assistant_reads_live_figures_through_the_screens_permissions_and_validators()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (officer, _) = await client.LoginAsync("certificates@dev.aiaetar.local");
+        var (editor, _) = await client.LoginAsync("editor@dev.aiaetar.local");
+        factory.Chat.Script.Enqueue(new ChatReply(null,
+        [
+            new ToolCall("s1", StaffToolbox.CertificateStats, "{}"),
+            new ToolCall("s2", StaffToolbox.FindCertificates, """{"search":"","status":"Issued"}"""),
+            new ToolCall("s3", StaffToolbox.Programmes, """{"search":"","status":"Bogus"}"""),
+        ]));
+        factory.Chat.Script.Enqueue(new ChatReply(null, [new ToolCall("s4", StaffToolbox.YearReport, """{"year":"2026"}""")]));
+        factory.Chat.Reply = "عندنا شهادات صادرة.";
+
+        var (status, body) = await client.SendAsync(HttpMethod.Post, "/api/v1/assistant/chat", Ask("كام شهادة صادرة؟"), officer);
+        var (asEditor, _) = await client.SendAsync(HttpMethod.Post, "/api/v1/assistant/chat", Ask("كام شهادة؟"), editor);
+
+        status.Should().Be(HttpStatusCode.OK);
+        asEditor.Should().Be(HttpStatusCode.OK);
+        body["data"]!["reply"]!.GetValue<string>().Should().Be("عندنا شهادات صادرة.");
+        var results = factory.Chat.Calls[2].Messages.Where(m => m.Role == "tool").ToDictionary(m => m.ToolCallId!, m => m.Content!);
+        results["s1"].Should().Contain("byStatus");
+        results["s2"].Should().Contain("\"total\":").And.Contain("\"status\":\"Issued\"").And.NotContain("Draft");
+        results["s3"].Should().Contain("invalid search or status", "the model's arguments pass the screen's validator");
+        results["s4"].Should().Contain("\"year\":2026");
+        factory.Chat.Calls[^1].Tools.Should().BeEmpty("the editor holds none of the screens these tools read");
     }
 }
