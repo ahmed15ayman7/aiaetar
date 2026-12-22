@@ -20,6 +20,8 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
     public DbSet<Badge> Badges => Set<Badge>();
     public DbSet<BadgeCondition> BadgeConditions => Set<BadgeCondition>();
     public DbSet<BadgeSerialCounter> BadgeSerialCounters => Set<BadgeSerialCounter>();
+    public DbSet<FacilityAssessment> FacilityAssessments => Set<FacilityAssessment>();
+    public DbSet<QualityFinding> QualityFindings => Set<QualityFinding>();
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<DocumentSerialCounter> DocumentSerialCounters => Set<DocumentSerialCounter>();
     public DbSet<MagazineCategory> MagazineCategories => Set<MagazineCategory>();

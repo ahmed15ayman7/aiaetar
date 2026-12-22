@@ -66,6 +66,10 @@ public class RoleMatrixTests
             ("GET /documents", $"{Api}/documents", Permissions.DocumentsView),
             ("GET /certificates", $"{Api}/certificates", Permissions.CertificatesView),
             ("GET /people", $"{Api}/people", Permissions.PeopleView),
+            ("GET /assessments", $"{Api}/assessments", Permissions.QualityView),
+            ("GET /findings", $"{Api}/findings", Permissions.QualityView),
+            ("GET /departments/quality", $"{Api}/departments/quality", Permissions.QualityView),
+            ("GET /departments/training", $"{Api}/departments/training", Permissions.PeopleView),
             ("GET /certificates/approvals", $"{Api}/certificates/approvals", Permissions.CertificatesApprove),
         ];
         foreach (var (role, _, _) in Accounts)

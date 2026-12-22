@@ -16,6 +16,11 @@ public static class InAppNotificationTypes
     public const string DocumentSubmitted = "document.submitted";
     public const string BadgeSubmitted = "badge.submitted";
 
+    // Facility assessments: one signature after the other, and back to the auditor when one refuses.
+    public const string AssessmentSubmitted = "assessment.submitted";
+    public const string AssessmentReviewed = "assessment.reviewed";
+    public const string AssessmentReturned = "assessment.returned";
+
     // A trainee sent a transfer receipt: someone has to confirm the payment.
     public const string ReceiptSubmitted = "payment.receipt-submitted";
 
@@ -40,6 +45,9 @@ public static class InAppNotificationTypes
         CertificateReturned,
         DocumentSubmitted,
         BadgeSubmitted,
+        AssessmentSubmitted,
+        AssessmentReviewed,
+        AssessmentReturned,
         ReceiptSubmitted,
         MagazineSubmissionReceived,
         MagazineSubmissionRevised,

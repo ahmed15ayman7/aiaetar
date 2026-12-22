@@ -38,6 +38,7 @@ public static class MockDataSeeder
         await SeedCertificatesAsync(context);
         await SeedFilesAsync(context, storage);
         await SeedBulkIssuesAsync(context, storage);
+        await SeedAssessmentsAsync(context);
         await SeedDocumentsAsync(context);
         await SeedMagazineAsync(context);
         await SeedExpensesAsync(context);
@@ -591,6 +592,120 @@ public static class MockDataSeeder
                 UpdatedAt = now.AddDays(-3),
             });
 
+        await context.SaveChangesAsync();
+    }
+
+    // One assessment per stage of the sign-off (approved, waiting for quality control, draft stopped by a critical
+    // item, draft just opened) and findings in every class and state, one of them overdue and one with no assessment.
+    public static async Task SeedAssessmentsAsync(AiaetarDbContext context)
+    {
+        if (await context.FacilityAssessments.AnyAsync())
+            return;
+
+        var now = DateTime.UtcNow;
+        var today = DateOnly.FromDateTime(now);
+        var users = await context.Users.Where(u => u.Email!.StartsWith("ceo@") || u.Email!.StartsWith("quality@")).ToDictionaryAsync(u => u.Email!.Split('@')[0], u => u.Id);
+        var facilities = await context.Facilities.Where(f => f.IsActive).ToListAsync();
+        Guid Facility(string name) => facilities.First(f => f.Name.StartsWith(name)).Id;
+        var (redSea, nile, oasis, sinai) = (Facility("Red Sea"), Facility("Nile"), Facility("Oasis"), Facility("Sinai"));
+
+        // Answers the first `reviewed` items as met, except the ones listed.
+        List<AssessmentItem> Answers(int reviewed, params (int Position, ItemResult Result, string? Note)[] others) =>
+            Enumerable.Range(1, reviewed).Select(position => others.FirstOrDefault(o => o.Position == position) is { Position: > 0 } other
+                ? new AssessmentItem { Position = position, Result = other.Result, Note = other.Note }
+                : new AssessmentItem { Position = position, Result = ItemResult.Met }).ToList();
+
+        FacilityAssessment New(int serial, Guid facilityId, AssessmentStatus status, int daysAgo, List<AssessmentItem> items) => new()
+        {
+            FacilityId = facilityId,
+            Number = $"FAR-{now.Year}-{serial:000}",
+            Type = AssessmentType.IntegratedInternalAudit,
+            Stage = ProjectStage.InOperation,
+            Status = status,
+            AuditDate = today.AddDays(-daysAgo),
+            LeadAuditor = "Sample Lead Auditor",
+            Standards = ["ISO9001", "ISO45001", "EGLAW"],
+            CreatedById = users["quality"],
+            CreatedAt = now.AddDays(-daysAgo),
+            UpdatedAt = now.AddDays(-daysAgo),
+            Items = items,
+        };
+
+        var approved = New(1, redSea, AssessmentStatus.Approved, 70, Answers(78,
+            (13, ItemResult.Partial, "السجل موجود لكن آخر مراجعة من ٨ شهور"),
+            (24, ItemResult.Partial, "لوحتان ناقصتان في غرفة المضخات"),
+            (52, ItemResult.Unmet, "لم يتم قياس رضا المقيمين هذا العام"),
+            (75, ItemResult.NotApplicable, "لا يوجد حمام سباحة")));
+        approved.Owner = "Red Sea Hospitality Group";
+        approved.Operator = "Sample Operator";
+        approved.FacilitiesManager = "Sample Facilities Services";
+        approved.Conclusion = "الموقع يعمل بصورة منتظمة، والملاحظات المتبقية غير حرجة ولها خطة معالجة.";
+        approved.ExcludedAreas = new() { ["residents"] = "خارج عقد المراجعة" };
+        approved.Plan = [new() { Position = 6, DueOn = today.AddDays(20) }];
+        (approved.SubmittedById, approved.SubmittedAt) = (users["quality"], now.AddDays(-68));
+        (approved.ReviewedById, approved.ReviewedAt) = (users["ceo"], now.AddDays(-67));
+        (approved.ApprovedById, approved.ApprovedAt) = (users["ceo"], now.AddDays(-66));
+        approved.FollowUps =
+        [
+            new() { Kind = FollowUpKind.RegisterUpdate, DueOn = today.AddDays(-36), DoneAt = now.AddDays(-35) },
+            new() { Kind = FollowUpKind.FieldVisit, DueOn = today.AddDays(12), Note = "التحقق من لوحات غرفة المضخات" },
+            new() { Kind = FollowUpKind.AnnualReview, DueOn = today.AddDays(295) },
+        ];
+
+        var waiting = New(2, nile, AssessmentStatus.PendingReview, 9, Answers(78, (47, ItemResult.Partial, "بطاقتان من بطاقات SDS غير محدثتين")));
+        (waiting.SubmittedById, waiting.SubmittedAt) = (users["quality"], now.AddDays(-2));
+
+        var stopped = New(3, oasis, AssessmentStatus.Draft, 4, Answers(46,
+            (15, ItemResult.Partial, "محضر تسليم المصاعد غير موقّع"),
+            (28, ItemResult.Unmet, "لا يوجد تقرير اختبار معتمد لنظام الإنذار"),
+            (30, ItemResult.Unmet, "لم يُنفذ تمرين إخلاء")));
+        stopped.Type = AssessmentType.PreOperationReadiness;
+        stopped.Stage = ProjectStage.PreOperationHandover;
+
+        var opened = New(4, sinai, AssessmentStatus.Draft, 0, []);
+        opened.Type = AssessmentType.FollowUp;
+
+        context.FacilityAssessments.AddRange(approved, waiting, stopped, opened);
+
+        QualityFinding Finding(string number, FindingClass kind, Guid facilityId, FacilityAssessment? assessment, int? item, string requirement, string evidence, int openedDaysAgo, int? dueInDays) => new()
+        {
+            Number = $"{number[..3]}-{now.Year}-{number[3..]}",
+            Class = kind,
+            FacilityId = facilityId,
+            Assessment = assessment,
+            ItemPosition = item,
+            Requirement = requirement,
+            Evidence = evidence,
+            Responsible = "المشغّل",
+            DueOn = dueInDays is { } days ? today.AddDays(days) : null,
+            CreatedById = users["quality"],
+            CreatedAt = now.AddDays(-openedDaysAgo),
+            UpdatedAt = now.AddDays(-openedDaysAgo),
+        };
+
+        var closed = Finding("NCR0001", FindingClass.Major, redSea, null, 32, "فحص طفايات الحريق سنويًا", "٤ طفايات انتهى تاريخ فحصها", 130, -100);
+        closed.Status = FindingStatus.Closed;
+        closed.Resolution = "تم فحص الطفايات وتركيب بطاقات الفحص الجديدة";
+        (closed.ResolvedById, closed.ResolvedAt) = (users["quality"], now.AddDays(-105));
+        (closed.VerifiedById, closed.ClosedAt) = (users["ceo"], now.AddDays(-102));
+        closed.VerificationNote = "تمت معاينة الطفايات بالموقع";
+
+        var awaiting = Finding("NCR0002", FindingClass.Minor, redSea, approved, 52, "قياس رضا المقيمين", "لا يوجد استبيان منفذ خلال العام", 68, 15);
+        awaiting.Status = FindingStatus.AwaitingVerification;
+        awaiting.Resolution = "تم تنفيذ استبيان وتحليل نتائجه";
+        (awaiting.ResolvedById, awaiting.ResolvedAt) = (users["quality"], now.AddDays(-3));
+
+        context.QualityFindings.AddRange(closed, awaiting,
+            Finding("NCR0003", FindingClass.Major, oasis, stopped, 28, "اختبار نظام إنذار الحريق واعتماده", "لا يوجد تقرير اختبار من جهة معتمدة", 4, 10),
+            Finding("NCR0004", FindingClass.Minor, nile, null, null, "سجل تنظيف خزانات المياه", "آخر تنظيف مسجل من ٩ شهور", 40, -5),
+            Finding("OBS0001", FindingClass.Observation, nile, waiting, 47, "إتاحة بطاقات SDS محدثة", "بطاقتان بتاريخ قديم", 9, null),
+            Finding("OFI0001", FindingClass.Opportunity, redSea, approved, 13, "مراجعة سجل المخاطر كل ربع سنة", "المراجعة الحالية سنوية", 68, null));
+
+        context.DocumentSerialCounters.AddRange(
+            new DocumentSerialCounter { Kind = "FAR", Year = now.Year, LastValue = 4 },
+            new DocumentSerialCounter { Kind = "NCR", Year = now.Year, LastValue = 4 },
+            new DocumentSerialCounter { Kind = "OBS", Year = now.Year, LastValue = 1 },
+            new DocumentSerialCounter { Kind = "OFI", Year = now.Year, LastValue = 1 });
         await context.SaveChangesAsync();
     }
 

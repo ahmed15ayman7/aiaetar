@@ -26,6 +26,7 @@ public class RecycleBinService(
         new Bin<Person>("person", x => LocalizedText.Pick(x.FullName, x.FullNameAr)),
         new Bin<Facility>("facility", x => LocalizedText.Pick(x.Name, x.NameAr)),
         new Bin<Badge>("badge", x => x.Number ?? LocalizedText.Pick(x.Facility?.Name ?? x.Scope ?? "—", x.Facility?.NameAr ?? x.ScopeAr), x => x.Facility!),
+        new Bin<FacilityAssessment>("assessment", x => $"{x.Number} · {LocalizedText.Pick(x.Facility?.Name ?? "—", x.Facility?.NameAr)}", x => x.Facility!),
         new Bin<Document>("document", x => LocalizedText.Pick(x.Title, x.TitleAr)),
         new Bin<TrainingProgram>("program", x => $"{x.Code} · {LocalizedText.Pick(x.Title, x.TitleAr)}"),
         new Bin<Cohort>("cohort", x => x.Code),

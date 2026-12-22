@@ -62,6 +62,26 @@ public static class InAppNotificationEvents
                 ("title", badge.Scope),
                 ("serial", badge.Number)));
 
+    // Quality control signs second, the executive director last.
+    public static InAppNotificationRequest AssessmentSubmitted(FacilityAssessment assessment) =>
+        Assessment(InAppNotificationTypes.AssessmentSubmitted, assessment, assessment.SubmittedAt,
+            InAppNotificationAudience.ToPermission(Permissions.QualityManage, except: assessment.SubmittedById));
+
+    public static InAppNotificationRequest AssessmentReviewed(FacilityAssessment assessment) =>
+        Assessment(InAppNotificationTypes.AssessmentReviewed, assessment, assessment.ReviewedAt,
+            InAppNotificationAudience.ToPermission(Permissions.AssessmentsApprove, except: assessment.ReviewedById));
+
+    public static InAppNotificationRequest AssessmentReturned(FacilityAssessment assessment, Guid auditorId, DateTime at) =>
+        Assessment(InAppNotificationTypes.AssessmentReturned, assessment, at, InAppNotificationAudience.ToUser(auditorId));
+
+    private static InAppNotificationRequest Assessment(string type, FacilityAssessment assessment, DateTime? at, InAppNotificationAudience audience) =>
+        new(type, audience, Dedupe(type, assessment.Id, at), assessment.Id,
+            Payload(
+                ("name", assessment.Facility?.Name),
+                ("nameAr", assessment.Facility?.NameAr),
+                ("serial", assessment.Number),
+                ("reason", assessment.ReturnReason)));
+
     // ---- Payments ----------------------------------------------------------------------------------------
 
     public static InAppNotificationRequest ReceiptSubmitted(Enrollment enrollment, Guid? recordedById) =>

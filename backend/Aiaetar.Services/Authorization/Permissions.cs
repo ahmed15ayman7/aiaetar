@@ -23,6 +23,7 @@ public static class Permissions
     public const string CertificatesDelegate = "certificates.delegate";
     public const string QualityView = "quality.view";
     public const string QualityManage = "quality.manage";
+    public const string AssessmentsApprove = "assessments.approve";
     public const string ReportsView = "reports.view";
     public const string ReportsExport = "reports.export";
     public const string AuditView = "audit.view";
@@ -62,6 +63,7 @@ public static class Permissions
         new(CertificatesDelegate, "Delegate approval", "تفويض الاعتماد", Sensitive: true, RequiresTwoFactor: true),
         new(QualityView, "View quality reviews", "عرض مراجعات الجودة", Sensitive: false, RequiresTwoFactor: false),
         new(QualityManage, "Manage quality reviews and findings", "إدارة مراجعات وملاحظات الجودة", Sensitive: false, RequiresTwoFactor: false),
+        new(AssessmentsApprove, "Approve facility assessments", "اعتماد تقييمات المنشآت", Sensitive: true, RequiresTwoFactor: true),
         new(ReportsView, "View reports and the dashboard", "عرض التقارير واللوحة الرئيسية", Sensitive: false, RequiresTwoFactor: false),
         new(ReportsExport, "Export to Excel or PDF", "التصدير لـ Excel أو PDF", Sensitive: true, RequiresTwoFactor: false),
         new(AuditView, "View the audit log", "عرض سجل التدقيق", Sensitive: true, RequiresTwoFactor: false),

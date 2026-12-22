@@ -35,6 +35,10 @@ public class BadgeWithSpecs : BaseSpecification<Badge>
     public static BadgeWithSpecs ExpiringBefore(DateTime limit) =>
         new(x => x.Status == BadgeStatus.Issued && x.ExpiresAt != null && x.ExpiresAt <= limit, withFacility: true);
 
+    // Badges in force now, for the department page.
+    public static BadgeWithSpecs Active(DateTime now) =>
+        new(x => x.Status == BadgeStatus.Issued && x.ExpiresAt > now, withFacility: true);
+
     private BadgeWithSpecs(Expression<Func<Badge, bool>> criteria, bool withFacility)
         : base(criteria)
     {

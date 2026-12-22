@@ -633,4 +633,35 @@
   <data name="Promotion.TemplateMissing" xml:space="preserve"><value>قالب الشهادة ده مش موجود في البيانات الحقيقية.</value></data>
   <data name="Promotion.EnrollmentMissing" xml:space="preserve"><value>سجّل صاحبها في نفس الدفعة في البيانات الحقيقية الأول، والدفع متأكد (أو الدورة مخلّصة لو كشف درجات).</value></data>
   <data name="Promotion.CertificateExists" xml:space="preserve"><value>في البيانات الحقيقية شهادة بالفعل لتسجيل صاحبها ده.</value></data>
+  <data name="Validation.UnknownOption" xml:space="preserve"><value>اختر قيمة من القائمة.</value></data>
+  <data name="Assessments.NotFound" xml:space="preserve"><value>التقييم غير موجود.</value></data>
+  <data name="Assessments.FacilityInactive" xml:space="preserve"><value>المنشأة دي موقوفة. فعّلها قبل ما تقيّمها.</value></data>
+  <data name="Assessments.Created" xml:space="preserve"><value>تم فتح التقييم {0}.</value></data>
+  <data name="Assessments.Saved" xml:space="preserve"><value>تم حفظ التقييم.</value></data>
+  <data name="Assessments.NotDraft" xml:space="preserve"><value>التقييم عند المعتمدين. التعديل متاح بس لو رجع لك.</value></data>
+  <data name="Assessments.ItemsUnreviewed" xml:space="preserve"><value>لسه {0} بند متراجعوش.</value></data>
+  <data name="Assessments.CriticalNeedsReason" xml:space="preserve"><value>{0} بند حرج متعلّمين «لا ينطبق» من غير سبب. اكتب السبب في ملاحظة البند.</value></data>
+  <data name="Assessments.FindingsMissing" xml:space="preserve"><value>سجّل مخالفة لكل بند غير مستوفٍ الأول: {0}.</value></data>
+  <data name="Assessments.Submitted" xml:space="preserve"><value>التقييم {0} اتبعت لمراقب الجودة.</value></data>
+  <data name="Assessments.NotPendingReview" xml:space="preserve"><value>التقييم ده مش مستني مراجعة.</value></data>
+  <data name="Assessments.Reviewed" xml:space="preserve"><value>التقييم {0} اتبعت للاعتماد النهائي.</value></data>
+  <data name="Assessments.NotPendingApproval" xml:space="preserve"><value>التقييم ده مش مستني اعتماد نهائي.</value></data>
+  <data name="Assessments.SelfApproval" xml:space="preserve"><value>اللي عمل التقييم مينفعش يراجعه أو يعتمده.</value></data>
+  <data name="Assessments.Approved" xml:space="preserve"><value>تم اعتماد التقييم {0}.</value></data>
+  <data name="Assessments.Returned" xml:space="preserve"><value>التقييم {0} رجع للمراجع.</value></data>
+  <data name="Assessments.AreaReasonRequired" xml:space="preserve"><value>اكتب سبب خروج المجال ده من النطاق.</value></data>
+  <data name="Assessments.FollowUpAdded" xml:space="preserve"><value>تمت إضافة ميعاد المتابعة.</value></data>
+  <data name="Assessments.FollowUpNotFound" xml:space="preserve"><value>ميعاد المتابعة غير موجود.</value></data>
+  <data name="Assessments.FollowUpDone" xml:space="preserve"><value>تم تعليم المتابعة كمنتهية.</value></data>
+  <data name="Findings.NotFound" xml:space="preserve"><value>المخالفة غير موجودة.</value></data>
+  <data name="Findings.Created" xml:space="preserve"><value>تم تسجيل {0}.</value></data>
+  <data name="Findings.Saved" xml:space="preserve"><value>تم حفظ {0}.</value></data>
+  <data name="Findings.DueRequired" xml:space="preserve"><value>عدم المطابقة لازم يبقى ليها ميعاد مستهدف.</value></data>
+  <data name="Findings.NotOpen" xml:space="preserve"><value>الحالة دي مبقتش مفتوحة.</value></data>
+  <data name="Findings.Resolved" xml:space="preserve"><value>تم تسجيل دليل إغلاق {0}، ومستني تحقق من شخص تاني.</value></data>
+  <data name="Findings.NotAwaitingVerification" xml:space="preserve"><value>الحالة دي مفيهاش دليل مستني تحقق.</value></data>
+  <data name="Findings.SelfVerification" xml:space="preserve"><value>اللي سجّل الدليل مينفعش يتحقق منه بنفسه.</value></data>
+  <data name="Findings.Closed" xml:space="preserve"><value>تم التحقق من {0} وإغلاقها.</value></data>
+  <data name="Findings.Reopened" xml:space="preserve"><value>تم إعادة فتح {0}.</value></data>
+  <data name="Findings.Deleted" xml:space="preserve"><value>تم حذف الحالة.</value></data>
 </root>

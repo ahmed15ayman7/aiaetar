@@ -633,4 +633,35 @@
   <data name="Promotion.TemplateMissing" xml:space="preserve"><value>Live data doesn't have this certificate template.</value></data>
   <data name="Promotion.EnrollmentMissing" xml:space="preserve"><value>Register the holder in the same cohort in live data first, with the payment confirmed (or the course completed, for a transcript).</value></data>
   <data name="Promotion.CertificateExists" xml:space="preserve"><value>Live data already has this certificate for the holder's registration.</value></data>
+  <data name="Validation.UnknownOption" xml:space="preserve"><value>Choose one of the listed options.</value></data>
+  <data name="Assessments.NotFound" xml:space="preserve"><value>Assessment not found.</value></data>
+  <data name="Assessments.FacilityInactive" xml:space="preserve"><value>This facility is retired. Reactivate it before assessing it.</value></data>
+  <data name="Assessments.Created" xml:space="preserve"><value>Assessment {0} opened.</value></data>
+  <data name="Assessments.Saved" xml:space="preserve"><value>Assessment saved.</value></data>
+  <data name="Assessments.NotDraft" xml:space="preserve"><value>The assessment is with the approvers. It can only be edited after it is returned.</value></data>
+  <data name="Assessments.ItemsUnreviewed" xml:space="preserve"><value>{0} items are not reviewed yet.</value></data>
+  <data name="Assessments.CriticalNeedsReason" xml:space="preserve"><value>{0} critical items are marked not applicable without a reason. Write it in the item's note.</value></data>
+  <data name="Assessments.FindingsMissing" xml:space="preserve"><value>Record a finding for each unmet item first: {0}.</value></data>
+  <data name="Assessments.Submitted" xml:space="preserve"><value>Assessment {0} sent to quality control.</value></data>
+  <data name="Assessments.NotPendingReview" xml:space="preserve"><value>This assessment is not waiting for review.</value></data>
+  <data name="Assessments.Reviewed" xml:space="preserve"><value>Assessment {0} sent for final approval.</value></data>
+  <data name="Assessments.NotPendingApproval" xml:space="preserve"><value>This assessment is not waiting for final approval.</value></data>
+  <data name="Assessments.SelfApproval" xml:space="preserve"><value>The person who made the assessment can't review or approve it.</value></data>
+  <data name="Assessments.Approved" xml:space="preserve"><value>Assessment {0} approved.</value></data>
+  <data name="Assessments.Returned" xml:space="preserve"><value>Assessment {0} returned to the auditor.</value></data>
+  <data name="Assessments.AreaReasonRequired" xml:space="preserve"><value>Write why this area is out of scope.</value></data>
+  <data name="Assessments.FollowUpAdded" xml:space="preserve"><value>The follow-up date was added.</value></data>
+  <data name="Assessments.FollowUpNotFound" xml:space="preserve"><value>Follow-up date not found.</value></data>
+  <data name="Assessments.FollowUpDone" xml:space="preserve"><value>The follow-up was marked done.</value></data>
+  <data name="Findings.NotFound" xml:space="preserve"><value>Finding not found.</value></data>
+  <data name="Findings.Created" xml:space="preserve"><value>{0} recorded.</value></data>
+  <data name="Findings.Saved" xml:space="preserve"><value>{0} saved.</value></data>
+  <data name="Findings.DueRequired" xml:space="preserve"><value>A nonconformity needs a target date.</value></data>
+  <data name="Findings.NotOpen" xml:space="preserve"><value>This finding is no longer open.</value></data>
+  <data name="Findings.Resolved" xml:space="preserve"><value>Evidence for {0} recorded. Someone else has to verify it.</value></data>
+  <data name="Findings.NotAwaitingVerification" xml:space="preserve"><value>This finding has no evidence waiting for verification.</value></data>
+  <data name="Findings.SelfVerification" xml:space="preserve"><value>The person who recorded the evidence can't verify it.</value></data>
+  <data name="Findings.Closed" xml:space="preserve"><value>{0} verified and closed.</value></data>
+  <data name="Findings.Reopened" xml:space="preserve"><value>{0} reopened.</value></data>
+  <data name="Findings.Deleted" xml:space="preserve"><value>The finding was deleted.</value></data>
 </root>
