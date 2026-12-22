@@ -44,7 +44,7 @@ How it's built:
 - **Verification:** checked with `pdfsig`, which reports "Signature is Valid". A unit test also checks that changing one byte breaks the signature.
 - **How it's made:** PDFsharp 6.2.4 (MIT) prepares the signature field, then the service writes the CAdES signature itself with .NET's `SignedCms`.
   - PDFsharp 6.5 needs an AGPL or commercial license, so we stay on 6.2.4.
-  - `System.Security.Cryptography.Pkcs` is pinned to 10.0.15, because older versions have known vulnerabilities.
+  - `System.Security.Cryptography.Pkcs` is pinned to 10.0.16, because older versions have known vulnerabilities.
 - **Certificate:** `Signing:PfxBase64` and `Signing:PfxPassword`.
   - Development and tests make a temporary self-signed one.
   - Any other environment refuses to start without it.
