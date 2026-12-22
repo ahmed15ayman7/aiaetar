@@ -1,4 +1,5 @@
-import { FileText } from "lucide-react";
+import { FileText, ListChecks } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
@@ -8,6 +9,7 @@ import type { Assessment } from "@/lib/quality";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { AssessmentForm } from "./assessment-form";
+import { OpenMeasurement } from "./open-measurement";
 
 export default async function AssessmentPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await currentUser();
@@ -25,6 +27,9 @@ export default async function AssessmentPage({ params }: { params: Promise<{ id:
         crumbs={[[nav("departmentQuality"), "/departments/quality"], [nav("assessments"), "/assessments"], [a.number]]}
         actions={
           <>
+            {a.measurementNumber
+              ? <Link href={`/assessments/${id}/measurement`} className={buttonClass("outline")}><ListChecks className="ai-icon" aria-hidden />{t("measurement.title")}</Link>
+              : manage ? <OpenMeasurement id={id} /> : null}
             {/* The report is a file from the API, not a page: a plain link, never prefetched. */}
             <a href={`/api/backend/assessments/${id}/report`} target="_blank" rel="noreferrer" className={buttonClass("outline")}><FileText className="ai-icon" aria-hidden />{t("report")}</a>
             {manage && a.status === "Draft" ? <DeleteButton path={`assessments/${id}`} back="/assessments" /> : null}

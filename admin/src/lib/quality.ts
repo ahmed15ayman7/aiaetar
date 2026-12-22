@@ -39,6 +39,24 @@ export type Assessment = AssessmentProfile & {
   findings: Finding[];
   signatures: { role: string; name?: string | null; at?: string | null }[];
   callerIsAuditor: boolean;
+  measurementNumber?: string | null;
+};
+
+export type QuestionAnswer = {
+  position: number; evidenceReference?: string | null; evidenceFileId?: string | null; result?: string | null; note?: string | null; responsible?: string | null; dueOn?: string | null;
+};
+export type Question = QuestionAnswer & { code: string; text: string; requiredEvidence: string; gate: number; priority: "Critical" | "High" | "Normal" };
+export type PartyScore = { total: number; critical: number; answered: number; met: number; criticalOpen: number; percent: number; decision: "Pending" | "NoGo" | "Go" };
+
+// The readiness measurement of an assessment (form MQ).
+export type Measurement = {
+  assessmentId: string; assessmentNumber: string; facilityName: string; number: string; revision: number; closedAt?: string | null; closedBy?: string | null;
+  score: {
+    total: number; met: number; partial: number; unmet: number; notApplicable: number; unanswered: number; criticalOpen: number; highWithoutPlan: number;
+    verdict: "Incomplete" | "NotAllowed" | "PlanMissing" | "Conditional" | "Allowed"; gates: Gate[]; parties: PartyScore[];
+  };
+  gateNames: string[];
+  parties: { party: "Owner" | "Operator" | "Facilities" | "All"; name: string; company?: string | null; signedCopyFileId?: string | null; questions: Question[] }[];
 };
 
 export type GroupResult = { name: string; met: number; partial: number; unmet: number };

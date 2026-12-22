@@ -1,12 +1,11 @@
 "use client";
 
-import { Check, CheckCheck, ChevronLeft, ChevronRight, Info, MessageSquareText, Paperclip, Plus, ShieldCheck, TriangleAlert } from "lucide-react";
+import { CheckCheck, ChevronLeft, ChevronRight, Info, MessageSquareText, Paperclip, Plus, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { Key } from "@/components/result-key";
 import { FormFooter, useAction, useForm } from "@/components/form";
 import { useToast } from "@/components/ui/toast";
 import { Alert, Button, Card, Field, Select, StatusBadge, Textarea } from "@/components/ui";
@@ -17,13 +16,12 @@ import { assessmentTypes, followUpKinds, itemNumber, itemResults, projectStages,
 import * as rules from "@/lib/rules";
 import { saveQueue, type Fields, type SaveState } from "@/lib/save-queue";
 import { FindingForm } from "../../findings/finding-form";
+import { Section, Steps, Strip, UploadButton, resultClass } from "./form-parts";
 
 // What goes to the API, and how the same change looks on the screen.
 type Edit = (fields: Fields, shown: Partial<Assessment>) => void;
 
 const steps = ["info", "items", "findings", "gates", "decision"] as const;
-const resultClass = { Met: "p", Partial: "l", Unmet: "a", NotApplicable: "n" };
-const bars = [["met", "fill-met", "Met"], ["partial", "fill-partial", "Partial"], ["unmet", "fill-unmet", "Unmet"], ["notApplicable", "fill-na", "NotApplicable"]] as const;
 
 // The FAR form in five steps. Every answer and field saves itself; the gates and the verdict are the server's, and come
 // back with each save.
@@ -62,16 +60,11 @@ export function AssessmentForm({ initial, can }: { initial: Assessment; can: { m
   return (
     <div className="stack">
       {a.returnReason && a.status === "Draft" ? <Alert tone="warning">{t("returned", { reason: a.returnReason })}</Alert> : null}
-      <Strip a={a} state={editable ? state : null} retry={() => { if (queue.waiting()) void queue.flush(); else window.location.reload(); }} />
-      <Card>
-        <ol className="ai-steps fa-steps">
-          {steps.map((s, i) => (
-            <li key={s} className={`ai-step${i < step ? " ai-step-done" : i === step ? " ai-step-current" : ""}`}>
-              <button type="button" aria-current={i === step ? "step" : undefined} aria-label={t(`step.${s}`)} onClick={() => go(i)}><span className="ai-step-dot">{i + 1}</span><span className="ai-step-label">{t(`step.${s}`)}</span></button>
-            </li>
-          ))}
-        </ol>
-      </Card>
+      <Strip score={a.score} gateNames={a.gateNames} open={a.score.unreviewed} verdict={a.score.verdict} title={t(`verdict.${a.score.verdict}`)}
+        note={t(`verdictNote.${a.score.verdict}`, { unreviewed: a.score.unreviewed, critical: a.score.criticalOpen })}
+        progress={t("progress", { done: a.score.total - a.score.unreviewed, total: a.score.total })}
+        state={editable ? state : null} retry={() => { if (queue.waiting()) void queue.flush(); else window.location.reload(); }} />
+      <Steps labels={steps.map((s) => t(`step.${s}`))} step={step} go={go} />
 
       {step === 0 ? <InfoStep a={a} editable={editable} edit={edit} /> : null}
       {step === 1 ? <ItemsStep a={a} editable={editable} answer={answer} openFindings={(position) => { setFindingFor(position); go(2); }} /> : null}
@@ -88,37 +81,6 @@ export function AssessmentForm({ initial, can }: { initial: Assessment; can: { m
       </div>
     </div>
   );
-}
-
-function Strip({ a, state, retry }: { a: Assessment; state: SaveState | null; retry: () => void }) {
-  const t = useTranslations("assessments");
-  const s = a.score, done = s.total - s.unreviewed;
-  return (
-    <section className="ai-card pro-card" aria-label={t("position")}>
-      <div className="fa-strip">
-        <div className={`fa-verdict ${s.verdict}`} role="status"><b>{t(`verdict.${s.verdict}`)}</b><span>{t(`verdictNote.${s.verdict}`, { unreviewed: s.unreviewed, critical: s.criticalOpen })}</span></div>
-        <div className="stack-rows">
-          <div className="ai-row" style={{ justifyContent: "space-between" }}><b>{t("progress", { done, total: s.total })}</b><span className="ai-mono">{Math.round((done / s.total) * 100)}%</span></div>
-          <div className="stack-bar" aria-hidden>{bars.map(([k, cls]) => <i key={k} className={cls} style={{ flex: s[k] }} />)}<i className="fill-rest" style={{ flex: s.unreviewed }} /></div>
-          <Key items={bars.map(([k, cls, name]) => [cls, `${t(`result.${name}`)} ${s[k]}`])} />
-        </div>
-        <div className="stack-rows">
-          <b>{t("gatesTitle")}</b>
-          <div className="fa-gates">{s.gates.map((g, i) => <span key={i} role="img" className={`gate ${g}`} title={`${a.gateNames[i]}: ${t(`gate.${g}`)}`} aria-label={`${a.gateNames[i]}: ${t(`gate.${g}`)}`}>G{i + 1}</span>)}</div>
-        </div>
-      </div>
-      {state ? (
-        <p role="status" className="small muted ai-row" style={{ margin: 0 }}>
-          {state === "failed" ? <><TriangleAlert className="ai-icon" aria-hidden />{t("saveFailed")}<Button type="button" size="sm" variant="outline" onClick={retry}>{t("retry")}</Button></>
-            : <><Check className="ai-icon" aria-hidden />{t(state === "saving" ? "saving" : "autosaved")}</>}
-        </p>
-      ) : null}
-    </section>
-  );
-}
-
-function Section({ title, sub, end, children }: { title: string; sub?: string; end?: ReactNode; children: ReactNode }) {
-  return <section className="ai-card pro-card" style={{ minWidth: 0 }}><div className="pro-h"><div><h2>{title}</h2>{sub ? <p>{sub}</p> : null}</div>{end}</div>{children}</section>;
 }
 
 function InfoStep({ a, editable, edit }: { a: Assessment; editable: boolean; edit: Edit }) {
@@ -209,8 +171,6 @@ function ItemRow({ x, a, editable, answer, openFindings }: { x: Item; a: Assessm
   const t = useTranslations("assessments");
   const f = useTranslations("findings");
   const [noting, setNoting] = useState(false);
-  const file = useRef<HTMLInputElement>(null);
-  const uploading = useAction();
   // An answer given while the file was uploading is not undone by it.
   const latest = useRef(x);
   useEffect(() => { latest.current = x; }, [x]);
@@ -230,15 +190,7 @@ function ItemRow({ x, a, editable, answer, openFindings }: { x: Item; a: Assessm
         {x.evidenceFileId ? <a className="card-link" href={`/api/backend/files/${x.evidenceFileId}`} target="_blank" rel="noreferrer"><Paperclip className="ai-icon" aria-hidden />{t("openEvidence")}</a> : null}
         {editable ? (
           <>
-            <input ref={file} type="file" hidden accept="application/pdf,image/png,image/jpeg,image/webp" onChange={(e) => {
-              const picked = e.target.files?.[0];
-              e.target.value = "";
-              if (!picked) return;
-              const form = new FormData();
-              form.append("file", picked);
-              void uploading.run(() => api.upload<{ id: string }>("assessments/files", form), t("evidenceSaved"), (d) => { if (d) answer({ ...latest.current, evidenceFileId: d.id }); });
-            }} />
-            <Button type="button" variant="ghost" size="sm" disabled={uploading.busy} onClick={() => file.current?.click()}><Paperclip className="ai-icon" aria-hidden />{t(uploading.busy ? "saving" : x.evidenceFileId ? "replaceEvidence" : "attach")}</Button>
+            <UploadButton variant="ghost" label={t(x.evidenceFileId ? "replaceEvidence" : "attach")} success={t("evidenceSaved")} onUploaded={(evidenceFileId) => answer({ ...latest.current, evidenceFileId })} />
             {x.note || noting || needsNote ? null : <Button type="button" variant="ghost" size="sm" onClick={() => setNoting(true)}><MessageSquareText className="ai-icon" aria-hidden />{t("note")}</Button>}
           </>
         ) : null}

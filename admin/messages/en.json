@@ -2498,7 +2498,124 @@
       "waiting": "Waiting",
       "later": "After the one before"
     },
-    "notCertificate": "This report is an internal audit. It is not an ISO certificate and does not replace official approvals."
+    "notCertificate": "This report is an internal audit. It is not an ISO certificate and does not replace official approvals.",
+    "measurement": {
+      "title": "Readiness measurement",
+      "open": "Open readiness measurement",
+      "sub": "Measurement questions for each party",
+      "closed": "Closed",
+      "inProgress": "In progress",
+      "progress": "{done} of {total} questions judged",
+      "step": {
+        "questions": "Questions and evidence",
+        "summary": "Summary and decision",
+        "approval": "Approval"
+      },
+      "verdict": {
+        "Incomplete": "Not finished yet",
+        "NotAllowed": "Operation not allowed",
+        "PlanMissing": "Treatment plan incomplete",
+        "Conditional": "Conditional operation",
+        "Allowed": "Operation allowed"
+      },
+      "verdictNote": {
+        "Incomplete": "Questions waiting for a result: {unanswered}",
+        "NotAllowed": "Critical questions open: {critical}, whatever the percentage",
+        "PlanMissing": "High priority questions without a person or a date: {high}",
+        "Conditional": "Critical ones are closed, high ones have a plan and dates",
+        "Allowed": "Every critical and high priority question is met"
+      },
+      "parties": "Parties",
+      "partiesSub": "Each with its own questions",
+      "criticalOpen": "Critical open: {n}",
+      "partyCount": "Questions: {total}, critical: {critical}",
+      "sheet": "Party's question sheet",
+      "filter": {
+        "all": "All",
+        "critical": "Critical only",
+        "open": "Open",
+        "waiting": "Waiting for a result"
+      },
+      "none": "No questions match this filter.",
+      "priority": {
+        "Critical": "Critical",
+        "High": "High",
+        "Normal": "Normal"
+      },
+      "evidence": "The party's evidence",
+      "required": "Required: {evidence}",
+      "reference": "Evidence reference",
+      "referenceFor": "Evidence reference for {code}",
+      "evidenceNeeded": "\"Met\" needs an evidence reference or a file.",
+      "result": "Quality control's result",
+      "resultFor": "Result for {code}",
+      "results": {
+        "Met": "Met and verified",
+        "Partial": "Partial",
+        "Unmet": "Not met",
+        "NotApplicable": "Not applicable"
+      },
+      "missing": "What is missing",
+      "responsible": "Who completes it",
+      "dueOn": "Due date",
+      "why": "Why it does not apply",
+      "summary": "Summary by party",
+      "table": {
+        "party": "Party",
+        "questions": "Questions",
+        "critical": "Critical",
+        "met": "Met",
+        "open": "Critical open",
+        "percent": "Met %",
+        "decision": "Decision"
+      },
+      "decision": {
+        "Pending": "Pending",
+        "NoGo": "No-Go",
+        "Go": "Go"
+      },
+      "rule": {
+        "title": "Decision rule",
+        "sub": "Worked out from the results",
+        "done": "Satisfied",
+        "notYet": "Not yet",
+        "critical": "Every critical question is met or not applicable",
+        "criticalNote": "Needed for any operation, conditional or not",
+        "high": "No open high priority question without a person and a date",
+        "highNote": "Needed for conditional operation",
+        "answered": "Every question has quality control's result",
+        "answeredNote": "Before the final readiness meeting"
+      },
+      "plan": {
+        "title": "Treatment plan for open questions",
+        "sub": "Every partial or unmet question, with who and when",
+        "noNote": "State what is missing",
+        "noPlan": "Needs a person and a date",
+        "empty": "No open questions."
+      },
+      "approval": {
+        "title": "Approvals",
+        "sub": "Quality control signs here; each party signs the printed report, which is uploaded here",
+        "quality": "Quality control · AIAETAR",
+        "signed": "Signed {date}",
+        "incomplete": "Waiting for the last results",
+        "ready": "Ready to sign",
+        "close": "Sign and close",
+        "closed": "Measurement closed.",
+        "copyIn": "Signed copy received",
+        "noCopy": "Not signed yet",
+        "openCopy": "Open the copy",
+        "upload": "Upload the signed copy",
+        "replaceCopy": "Replace the copy",
+        "copySaved": "Signed copy saved.",
+        "reopen": "Open for another round",
+        "reopenNote": "A new revision starts with the same answers. This revision's signature and signed copies are taken off this page.",
+        "reopenConfirm": "Start a new revision",
+        "reopened": "Measurement opened again.",
+        "keep": "Keep it closed"
+      },
+      "notice": "The final operating decision belongs to the owner, the management and the competent authorities. This measurement does not replace technical test reports or approvals."
+    }
   },
   "findings": {
     "new": "Record a finding",
