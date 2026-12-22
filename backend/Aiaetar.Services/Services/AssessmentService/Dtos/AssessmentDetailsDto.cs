@@ -23,6 +23,9 @@ public class AssessmentDetailsDto : AssessmentProfileDto
 
     // Whether the signed-in user is one of the auditors, who can't sign the two later steps.
     public bool CallerIsAuditor { get; set; }
+
+    // Set once the readiness measurement of this assessment has been opened.
+    public string? MeasurementNumber { get; set; }
 }
 
 public class AssessmentStandardDto

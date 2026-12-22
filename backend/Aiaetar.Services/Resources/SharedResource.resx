@@ -653,6 +653,18 @@
   <data name="Assessments.FollowUpAdded" xml:space="preserve"><value>The follow-up date was added.</value></data>
   <data name="Assessments.FollowUpNotFound" xml:space="preserve"><value>Follow-up date not found.</value></data>
   <data name="Assessments.FollowUpDone" xml:space="preserve"><value>The follow-up was marked done.</value></data>
+  <data name="Measurements.NotFound" xml:space="preserve"><value>This assessment has no readiness measurement yet.</value></data>
+  <data name="Measurements.Exists" xml:space="preserve"><value>The readiness measurement of this assessment is already open.</value></data>
+  <data name="Measurements.Opened" xml:space="preserve"><value>Readiness measurement {0} was opened.</value></data>
+  <data name="Measurements.Saved" xml:space="preserve"><value>The measurement was saved.</value></data>
+  <data name="Measurements.Closed" xml:space="preserve"><value>The measurement is closed. Open it again to change it.</value></data>
+  <data name="Measurements.NotClosed" xml:space="preserve"><value>Close the measurement first.</value></data>
+  <data name="Measurements.Unanswered" xml:space="preserve"><value>{0} questions have no result yet.</value></data>
+  <data name="Measurements.DetailsMissing" xml:space="preserve"><value>State what is missing, who completes it and when, or why it does not apply, in: {0}.</value></data>
+  <data name="Measurements.EvidenceRequired" xml:space="preserve"><value>"Met" needs an evidence reference or a file.</value></data>
+  <data name="Measurements.WasClosed" xml:space="preserve"><value>Measurement {0} was closed.</value></data>
+  <data name="Measurements.Reopened" xml:space="preserve"><value>Measurement {0} was opened again.</value></data>
+  <data name="Measurements.CopySaved" xml:space="preserve"><value>The signed copy was saved.</value></data>
   <data name="Findings.NotFound" xml:space="preserve"><value>Finding not found.</value></data>
   <data name="Findings.Created" xml:space="preserve"><value>{0} recorded.</value></data>
   <data name="Findings.Saved" xml:space="preserve"><value>{0} saved.</value></data>

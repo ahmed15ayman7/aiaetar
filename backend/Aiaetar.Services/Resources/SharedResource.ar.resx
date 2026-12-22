@@ -653,6 +653,18 @@
   <data name="Assessments.FollowUpAdded" xml:space="preserve"><value>تمت إضافة ميعاد المتابعة.</value></data>
   <data name="Assessments.FollowUpNotFound" xml:space="preserve"><value>ميعاد المتابعة غير موجود.</value></data>
   <data name="Assessments.FollowUpDone" xml:space="preserve"><value>تم تعليم المتابعة كمنتهية.</value></data>
+  <data name="Measurements.NotFound" xml:space="preserve"><value>لسه مفيش قياس جاهزية للتقييم ده.</value></data>
+  <data name="Measurements.Exists" xml:space="preserve"><value>قياس الجاهزية للتقييم ده مفتوح بالفعل.</value></data>
+  <data name="Measurements.Opened" xml:space="preserve"><value>تم فتح قياس الجاهزية {0}.</value></data>
+  <data name="Measurements.Saved" xml:space="preserve"><value>تم حفظ القياس.</value></data>
+  <data name="Measurements.Closed" xml:space="preserve"><value>القياس مقفول. افتحه من جديد عشان تعدّل فيه.</value></data>
+  <data name="Measurements.NotClosed" xml:space="preserve"><value>اقفل القياس الأول.</value></data>
+  <data name="Measurements.Unanswered" xml:space="preserve"><value>لسه {0} سؤال من غير نتيجة.</value></data>
+  <data name="Measurements.DetailsMissing" xml:space="preserve"><value>كمّل الناقص والمسؤول والميعاد، أو سبب عدم الانطباق، في: {0}.</value></data>
+  <data name="Measurements.EvidenceRequired" xml:space="preserve"><value>«مستوفٍ» محتاج مرجع أو ملف دليل.</value></data>
+  <data name="Measurements.WasClosed" xml:space="preserve"><value>تم إغلاق القياس {0}.</value></data>
+  <data name="Measurements.Reopened" xml:space="preserve"><value>القياس {0} اتفتح من جديد.</value></data>
+  <data name="Measurements.CopySaved" xml:space="preserve"><value>تم حفظ النسخة الموقّعة.</value></data>
   <data name="Findings.NotFound" xml:space="preserve"><value>المخالفة غير موجودة.</value></data>
   <data name="Findings.Created" xml:space="preserve"><value>تم تسجيل {0}.</value></data>
   <data name="Findings.Saved" xml:space="preserve"><value>تم حفظ {0}.</value></data>

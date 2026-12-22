@@ -112,6 +112,7 @@ public static class AssessmentMappings
                 new() { Role = "ExecutiveDirector", Name = Name(assessment.ApprovedById), At = assessment.ApprovedAt },
             ],
             CallerIsAuditor = assessment.IsAuditor(callerId),
+            MeasurementNumber = assessment.Measurement?.Number,
         };
     }
 

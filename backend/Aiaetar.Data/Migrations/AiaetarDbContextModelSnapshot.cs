@@ -2403,6 +2403,49 @@ namespace Aiaetar.Data.Migrations
                     b.ToTable("MagazineSubscribers");
                 });
 
+            modelBuilder.Entity("Aiaetar.Data.Entities.MeasurementAnswer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("DueOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("EvidenceFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EvidenceReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("MeasurementId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Responsible")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Result")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EvidenceFileId");
+
+                    b.HasIndex("MeasurementId", "Position")
+                        .IsUnique();
+
+                    b.ToTable("MeasurementAnswers", (string)null);
+                });
+
             modelBuilder.Entity("Aiaetar.Data.Entities.Person", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2688,6 +2731,68 @@ namespace Aiaetar.Data.Migrations
                     b.HasIndex("Status", "DueOn");
 
                     b.ToTable("QualityFindings");
+                });
+
+            modelBuilder.Entity("Aiaetar.Data.Entities.ReadinessMeasurement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AssessmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ClosedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("FacilitiesCopyFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid?>("OperatorCopyFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("OwnerCopyFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssessmentId")
+                        .IsUnique();
+
+                    b.HasIndex("FacilitiesCopyFileId");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.HasIndex("OperatorCopyFileId");
+
+                    b.HasIndex("OwnerCopyFileId");
+
+                    b.ToTable("ReadinessMeasurements", (string)null);
                 });
 
             modelBuilder.Entity("Aiaetar.Data.Entities.RefreshToken", b =>
@@ -3808,6 +3913,22 @@ namespace Aiaetar.Data.Migrations
                     b.Navigation("Submission");
                 });
 
+            modelBuilder.Entity("Aiaetar.Data.Entities.MeasurementAnswer", b =>
+                {
+                    b.HasOne("Aiaetar.Data.Entities.StoredFile", null)
+                        .WithMany()
+                        .HasForeignKey("EvidenceFileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aiaetar.Data.Entities.ReadinessMeasurement", "Measurement")
+                        .WithMany("Answers")
+                        .HasForeignKey("MeasurementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Measurement");
+                });
+
             modelBuilder.Entity("Aiaetar.Data.Entities.PersonRole", b =>
                 {
                     b.HasOne("Aiaetar.Data.Entities.Person", "Person")
@@ -3851,6 +3972,32 @@ namespace Aiaetar.Data.Migrations
                     b.Navigation("Assessment");
 
                     b.Navigation("Facility");
+                });
+
+            modelBuilder.Entity("Aiaetar.Data.Entities.ReadinessMeasurement", b =>
+                {
+                    b.HasOne("Aiaetar.Data.Entities.FacilityAssessment", "Assessment")
+                        .WithOne("Measurement")
+                        .HasForeignKey("Aiaetar.Data.Entities.ReadinessMeasurement", "AssessmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Aiaetar.Data.Entities.StoredFile", null)
+                        .WithMany()
+                        .HasForeignKey("FacilitiesCopyFileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aiaetar.Data.Entities.StoredFile", null)
+                        .WithMany()
+                        .HasForeignKey("OperatorCopyFileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aiaetar.Data.Entities.StoredFile", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerCopyFileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Assessment");
                 });
 
             modelBuilder.Entity("Aiaetar.Data.Entities.RefreshToken", b =>
@@ -4061,6 +4208,8 @@ namespace Aiaetar.Data.Migrations
                     b.Navigation("FollowUps");
 
                     b.Navigation("Items");
+
+                    b.Navigation("Measurement");
                 });
 
             modelBuilder.Entity("Aiaetar.Data.Entities.MagazineIssue", b =>
@@ -4080,6 +4229,11 @@ namespace Aiaetar.Data.Migrations
             modelBuilder.Entity("Aiaetar.Data.Entities.Person", b =>
                 {
                     b.Navigation("Roles");
+                });
+
+            modelBuilder.Entity("Aiaetar.Data.Entities.ReadinessMeasurement", b =>
+                {
+                    b.Navigation("Answers");
                 });
 
             modelBuilder.Entity("Aiaetar.Data.Entities.Role", b =>

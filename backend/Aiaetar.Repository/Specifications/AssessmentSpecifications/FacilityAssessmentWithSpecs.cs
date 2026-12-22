@@ -16,6 +16,7 @@ public class FacilityAssessmentWithSpecs : BaseSpecification<FacilityAssessment>
         AddInclude(x => x.Items);
         AddInclude(x => x.FollowUps);
         AddInclude(x => x.Findings);
+        AddInclude(x => x.Measurement!);
         ApplySplitQuery();
     }
 

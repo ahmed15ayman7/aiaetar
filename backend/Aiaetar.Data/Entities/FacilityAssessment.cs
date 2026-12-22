@@ -61,6 +61,7 @@ public class FacilityAssessment : ISoftDeletable
     public ICollection<AssessmentItem> Items { get; set; } = [];
     public ICollection<AssessmentFollowUp> FollowUps { get; set; } = [];
     public ICollection<QualityFinding> Findings { get; set; } = [];
+    public ReadinessMeasurement? Measurement { get; set; }
 
     public DateTime? DeletedAt { get; set; }
 }

@@ -7,6 +7,7 @@ using Aiaetar.Data.Contexts;
 using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
 using Aiaetar.Data.Security;
+using Aiaetar.Services.Services.AssessmentService;
 using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
@@ -665,6 +666,21 @@ public static class MockDataSeeder
         var opened = New(4, sinai, AssessmentStatus.Draft, 0, []);
         opened.Type = AssessmentType.FollowUp;
 
+        // Halfway through its first round: the owner and the operator answered, a critical question is still open.
+        approved.Measurement = new ReadinessMeasurement
+        {
+            Number = $"MQ-{now.Year}-001",
+            CreatedById = users["quality"],
+            CreatedAt = now.AddDays(-20),
+            UpdatedAt = now.AddDays(-3),
+            Answers = MeasurementCatalog.Questions.Take(30).Select(q => q.Code switch
+            {
+                "OWN-03" => new MeasurementAnswer { Position = q.Position, EvidenceReference = "FT-018", Result = ItemResult.Partial, Note = "تقرير الإطفاء غير مؤرخ", Responsible = "استشاري الحريق", DueOn = today.AddDays(10) },
+                "OPR-08" => new MeasurementAnswer { Position = q.Position, Result = ItemResult.Unmet, Note = "سجلات التدريب غير مكتملة" },
+                _ => new MeasurementAnswer { Position = q.Position, EvidenceReference = $"DOC-{q.Position:000}", Result = ItemResult.Met },
+            }).ToList(),
+        };
+
         context.FacilityAssessments.AddRange(approved, waiting, stopped, opened);
 
         QualityFinding Finding(string number, FindingClass kind, Guid facilityId, FacilityAssessment? assessment, int? item, string requirement, string evidence, int openedDaysAgo, int? dueInDays) => new()
@@ -703,6 +719,7 @@ public static class MockDataSeeder
 
         context.DocumentSerialCounters.AddRange(
             new DocumentSerialCounter { Kind = "FAR", Year = now.Year, LastValue = 4 },
+            new DocumentSerialCounter { Kind = "MQ", Year = now.Year, LastValue = 1 },
             new DocumentSerialCounter { Kind = "NCR", Year = now.Year, LastValue = 4 },
             new DocumentSerialCounter { Kind = "OBS", Year = now.Year, LastValue = 1 },
             new DocumentSerialCounter { Kind = "OFI", Year = now.Year, LastValue = 1 });

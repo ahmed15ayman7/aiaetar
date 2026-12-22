@@ -98,45 +98,7 @@ public static class AssessmentReportHtmlBuilder
             <meta charset="utf-8">
             <title>{{E(assessment.Number)}}</title>
             <style>
-            {{CertificateAssets.FontFaces.Value}}
-            @page { size: A4 portrait; margin: 14mm 12mm; }
-            :root { --navy:#0c2c59; --gold:#b98251; --ink:#14233a; --muted:#5a6470; --red:#a32626; --green:#1d6b45; --amber:#8a5a10; }
-            * { box-sizing: border-box; }
-            body { font-family: 'Cairo', sans-serif; color: var(--ink); margin: 0; font-size: 9.5pt; line-height: 1.55; }
-            header { display: flex; align-items: center; gap: 5mm; border-bottom: 1mm solid var(--navy); padding-bottom: 4mm; }
-            header img { width: 20mm; }
-            header b { font-size: 11pt; color: var(--navy); display: block; }
-            header span { font-size: 8pt; color: var(--muted); }
-            h1 { font-size: 15pt; color: var(--navy); margin: 6mm 0 4mm; line-height: 1.4; }
-            h1 span, h2 span { display: block; font-size: 9pt; font-weight: 400; color: var(--muted); }
-            h2 { font-size: 12.5pt; color: var(--navy); margin: 7mm 0 2mm; padding-bottom: 1mm; border-bottom: .4mm solid var(--gold); break-after: avoid; break-inside: avoid; }
-            h3 { font-size: 10.5pt; margin: 4mm 0 1.5mm; break-after: avoid; }
-            h3 span { font-weight: 400; font-size: 8.5pt; color: var(--muted); }
-            small { display: block; font-size: 7.8pt; color: var(--muted); }
-            table { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
-            thead { display: table-header-group; }
-            tr { break-inside: avoid; }
-            th { background: var(--navy); color: #fff; padding: 1.6mm 2mm; text-align: right; font-weight: 700; }
-            td { border-bottom: .25mm solid #d8dbe0; padding: 1.5mm 2mm; vertical-align: top; }
-            .items td:nth-child(1) { width: 12mm; } .items td:nth-child(3) { width: 24mm; } .items td:nth-child(4) { width: 24mm; } .items td:nth-child(5) { width: 42mm; }
-            em { font-style: normal; color: var(--red); font-size: 7.8pt; font-weight: 700; }
-            .mono { font-family: 'DejaVu Sans Mono', monospace; font-size: 8pt; direction: ltr; unicode-bidi: isolate; }
-            .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6mm; }
-            .facts div { display: grid; grid-template-columns: 32mm 1fr; border-bottom: .25mm solid #d8dbe0; padding: 1.4mm 0; }
-            .facts b { color: var(--navy); }
-            .verdict { padding: 4mm 5mm; border-inline-start: 1.6mm solid; margin: 5mm 0; break-inside: avoid; }
-            .verdict b { font-size: 14pt; }
-            .no { border-color: var(--red); background: #fbeeee; } .no b { color: var(--red); }
-            .ok { border-color: var(--green); background: #ecf6f0; } .ok b { color: var(--green); }
-            .part { border-color: var(--amber); background: #fbf4e6; } .part b { color: var(--amber); }
-            .counts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3mm; text-align: center; }
-            .counts div { border: .25mm solid #d8dbe0; padding: 2mm; }
-            .counts b { display: block; font-size: 13pt; color: var(--navy); }
-            ul, ol { margin: 1mm 0; padding-inline-start: 5mm; }
-            .signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; margin-top: 6mm; }
-            .sig { border-top: .4mm solid var(--ink); padding-top: 2mm; break-inside: avoid; min-height: 24mm; }
-            .sig p { margin: 2mm 0 0; }
-            .draft { position: fixed; top: 45%; left: 0; right: 0; text-align: center; font-size: 60pt; font-weight: 700; color: rgba(163, 38, 38, .1); transform: rotate(-24deg); }
+            {{Styles}}
             </style>
             </head>
             <body>
@@ -193,7 +155,50 @@ public static class AssessmentReportHtmlBuilder
             """;
     }
 
-    private static string Fact(string ar, string en, string? value) =>
+    // The look both assessment documents share (this report and MeasurementReportHtmlBuilder).
+    internal static string Styles => $$"""
+            {{CertificateAssets.FontFaces.Value}}
+            @page { size: A4 portrait; margin: 14mm 12mm; }
+            :root { --navy:#0c2c59; --gold:#b98251; --ink:#14233a; --muted:#5a6470; --red:#a32626; --green:#1d6b45; --amber:#8a5a10; }
+            * { box-sizing: border-box; }
+            body { font-family: 'Cairo', sans-serif; color: var(--ink); margin: 0; font-size: 9.5pt; line-height: 1.55; }
+            header { display: flex; align-items: center; gap: 5mm; border-bottom: 1mm solid var(--navy); padding-bottom: 4mm; }
+            header img { width: 20mm; }
+            header b { font-size: 11pt; color: var(--navy); display: block; }
+            header span { font-size: 8pt; color: var(--muted); }
+            h1 { font-size: 15pt; color: var(--navy); margin: 6mm 0 4mm; line-height: 1.4; }
+            h1 span, h2 span { display: block; font-size: 9pt; font-weight: 400; color: var(--muted); }
+            h2 { font-size: 12.5pt; color: var(--navy); margin: 7mm 0 2mm; padding-bottom: 1mm; border-bottom: .4mm solid var(--gold); break-after: avoid; break-inside: avoid; }
+            h3 { font-size: 10.5pt; margin: 4mm 0 1.5mm; break-after: avoid; }
+            h3 span { font-weight: 400; font-size: 8.5pt; color: var(--muted); }
+            small { display: block; font-size: 7.8pt; color: var(--muted); }
+            table { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+            thead { display: table-header-group; }
+            tr { break-inside: avoid; }
+            th { background: var(--navy); color: #fff; padding: 1.6mm 2mm; text-align: right; font-weight: 700; }
+            td { border-bottom: .25mm solid #d8dbe0; padding: 1.5mm 2mm; vertical-align: top; }
+            .items td:nth-child(1) { width: 12mm; } .items td:nth-child(3) { width: 24mm; } .items td:nth-child(4) { width: 24mm; } .items td:nth-child(5) { width: 42mm; }
+            em { font-style: normal; color: var(--red); font-size: 7.8pt; font-weight: 700; }
+            .mono { font-family: 'DejaVu Sans Mono', monospace; font-size: 8pt; direction: ltr; unicode-bidi: isolate; }
+            .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6mm; }
+            .facts div { display: grid; grid-template-columns: 32mm 1fr; border-bottom: .25mm solid #d8dbe0; padding: 1.4mm 0; }
+            .facts b { color: var(--navy); }
+            .verdict { padding: 4mm 5mm; border-inline-start: 1.6mm solid; margin: 5mm 0; break-inside: avoid; }
+            .verdict b { font-size: 14pt; }
+            .no { border-color: var(--red); background: #fbeeee; } .no b { color: var(--red); }
+            .ok { border-color: var(--green); background: #ecf6f0; } .ok b { color: var(--green); }
+            .part { border-color: var(--amber); background: #fbf4e6; } .part b { color: var(--amber); }
+            .counts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3mm; text-align: center; }
+            .counts div { border: .25mm solid #d8dbe0; padding: 2mm; }
+            .counts b { display: block; font-size: 13pt; color: var(--navy); }
+            ul, ol { margin: 1mm 0; padding-inline-start: 5mm; }
+            .signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; margin-top: 6mm; }
+            .sig { border-top: .4mm solid var(--ink); padding-top: 2mm; break-inside: avoid; min-height: 24mm; }
+            .sig p { margin: 2mm 0 0; }
+            .draft { position: fixed; top: 45%; left: 0; right: 0; text-align: center; font-size: 60pt; font-weight: 700; color: rgba(163, 38, 38, .1); transform: rotate(-24deg); }
+            """;
+
+    internal static string Fact(string ar, string en, string? value) =>
         $"<div><b>{ar}<small>{en}</small></b><span>{(string.IsNullOrWhiteSpace(value) ? "-" : E(value))}</span></div>";
 
     private static (string Ar, string En, string Class) Verdict(AssessmentScore score) => score.Verdict switch
@@ -211,7 +216,7 @@ public static class AssessmentReportHtmlBuilder
         _ => "مراجعة داخلية متكاملة · Integrated internal audit",
     };
 
-    private static string GateName(GateState state) => state switch
+    internal static string GateName(GateState state) => state switch
     {
         GateState.Passed => "مستوفاة · Passed",
         GateState.Blocked => "<em>موقوفة ببند حرج · Blocked</em>",
@@ -219,7 +224,7 @@ public static class AssessmentReportHtmlBuilder
         _ => "لم تبدأ · Not started",
     };
 
-    private static string ResultName(ItemResult? result) => result switch
+    internal static string ResultName(ItemResult? result) => result switch
     {
         ItemResult.Met => "مستوفٍ",
         ItemResult.Partial => "جزئي",
@@ -243,7 +248,7 @@ public static class AssessmentReportHtmlBuilder
         _ => "مراجعة سنوية",
     };
 
-    private static string Day(DateOnly date) => date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    internal static string Day(DateOnly date) => date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
-    private static string E(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
+    internal static string E(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
 }
