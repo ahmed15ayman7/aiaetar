@@ -676,4 +676,10 @@
   <data name="Findings.Closed" xml:space="preserve"><value>{0} verified and closed.</value></data>
   <data name="Findings.Reopened" xml:space="preserve"><value>{0} reopened.</value></data>
   <data name="Findings.Deleted" xml:space="preserve"><value>The finding was deleted.</value></data>
+  <data name="Trainers.NotFound" xml:space="preserve">
+    <value>That trainer was not found.</value>
+  </data>
+  <data name="Trainers.Created" xml:space="preserve">
+    <value>Trainer {0} was added.</value>
+  </data>
 </root>

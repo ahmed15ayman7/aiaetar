@@ -361,7 +361,10 @@
     "courses": "دورة",
     "countries": "دولة",
     "rating": "التقييم",
-    "viewProfile": "عرض الملف"
+    "viewProfile": "عرض الملف",
+    "unavailableTitle": "صفحة المدربين غير متاحة الآن",
+    "unavailableBody": "لم يستجب نظام المعهد. برجاء المحاولة بعد قليل.",
+    "contactUs": "تواصل معنا"
   },
   "gallery": {
     "badge": "معرض الوسائط",

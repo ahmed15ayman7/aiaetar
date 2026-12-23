@@ -676,4 +676,10 @@
   <data name="Findings.Closed" xml:space="preserve"><value>تم التحقق من {0} وإغلاقها.</value></data>
   <data name="Findings.Reopened" xml:space="preserve"><value>تم إعادة فتح {0}.</value></data>
   <data name="Findings.Deleted" xml:space="preserve"><value>تم حذف الحالة.</value></data>
+  <data name="Trainers.NotFound" xml:space="preserve">
+    <value>هذا المدرب غير موجود.</value>
+  </data>
+  <data name="Trainers.Created" xml:space="preserve">
+    <value>تمت إضافة المدرب {0}.</value>
+  </data>
 </root>

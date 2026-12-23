@@ -143,7 +143,8 @@
       "departments": "Departments",
       "followUp": "Follow-up",
       "management": "Management"
-    }
+    },
+    "trainers": "Trainers"
   },
   "home": {
     "welcome": "Welcome, {name}",
@@ -173,7 +174,9 @@
       "departmentQuality": "Facilities, assessments, badges and findings.",
       "departmentTraining": "Programmes, cohorts, trainees and certificates.",
       "assessments": "The facility assessment form: 78 items and 7 gates.",
-      "findings": "Nonconformities and observations until evidence closes them."
+      "findings": "Nonconformities and observations until evidence closes them.",
+      "trainers": "The faculty page: who teaches, what they teach, and their photographs.",
+      "recycleBin": "Deleted records, kept for a while: restore them or remove them for good."
     },
     "morning": "Good morning, {name}",
     "evening": "Good evening, {name}",
@@ -2670,5 +2673,30 @@
     "backNoteHint": "The person responsible sees this.",
     "verificationNote": "Check note",
     "selfVerify": "You recorded the evidence, so someone else has to check it."
+  },
+  "trainers": {
+    "title": "Trainers",
+    "subtitle": "The people on the site's trainers page. Only a published profile appears there.",
+    "add": "Add a trainer",
+    "editTitle": "Edit the profile",
+    "name": "Name",
+    "nameAr": "Name in Arabic",
+    "role": "Title",
+    "roleAr": "Title in Arabic",
+    "bio": "Biography",
+    "bioAr": "Biography in Arabic",
+    "order": "Display order",
+    "published": "Published",
+    "draft": "Draft",
+    "publish": "Publish",
+    "unpublish": "Unpublish",
+    "photo": "Photo",
+    "photoHint": "JPEG or PNG, up to 10 MB.",
+    "removePhoto": "Remove the photo",
+    "photoSaved": "Photo saved.",
+    "empty": "No trainers yet. Add the first profile.",
+    "loadFailed": "The trainers did not load.",
+    "added": "Trainer added.",
+    "count": "{count} trainers"
   }
 }

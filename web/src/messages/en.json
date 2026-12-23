@@ -361,7 +361,10 @@
     "courses": "Courses",
     "countries": "Countries",
     "rating": "Rating",
-    "viewProfile": "View Profile"
+    "viewProfile": "View Profile",
+    "unavailableTitle": "The faculty page is unavailable right now",
+    "unavailableBody": "The institute's system did not answer. Please try again in a moment.",
+    "contactUs": "Contact us"
   },
   "gallery": {
     "badge": "Media Gallery",

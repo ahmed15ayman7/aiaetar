@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Award, Bot, BadgeCheck, BookOpen, Building2, ChartColumn, ClipboardCheck, FileText, FolderOpen, GraduationCap, MessageSquareWarning, Newspaper, Receipt, ScrollText, Settings, ShieldAlert, ShieldCheck, Stamp, Trash2, UserCog, Users, Wallet } from "lucide-react";
+import { Award, Bot, BadgeCheck, BookOpen, Building2, ChartColumn, ClipboardCheck, FileText, FolderOpen, GraduationCap, Presentation, MessageSquareWarning, Newspaper, Receipt, ScrollText, Settings, ShieldAlert, ShieldCheck, Stamp, Trash2, UserCog, Users, Wallet } from "lucide-react";
 
 // The dashboard's sections (design system Sidebar), each shown only to holders of a backend permission it needs.
 // Only sections whose backend exists are listed; contracts, reports, website content and the inbox join as their
@@ -36,6 +36,7 @@ export const sections: Section[] = [
   management("users", "/users", UserCog, "users.manage"),
   management("assistant", "/assistant", Bot, "assistant.manage"),
   management("audit", "/audit", ScrollText, "audit.view"),
+  management("trainers", "/trainers", Presentation, "content.manage"),
   management("settings", "/settings", Settings, "settings.manage"),
   management("recycleBin", "/recycle-bin", Trash2, "records.recycle-bin"),
 ];

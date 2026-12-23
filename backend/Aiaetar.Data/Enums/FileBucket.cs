@@ -26,4 +26,7 @@ public enum FileBucket
 
     // A programme's picture on the public catalogue. Public by nature: anyone may read a file in this bucket.
     Programs,
+
+    // A trainer's photo on the public trainers page, once the profile that carries it is published.
+    Trainers,
 }
