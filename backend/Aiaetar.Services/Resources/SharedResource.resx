@@ -633,4 +633,10 @@
   <data name="Promotion.TemplateMissing" xml:space="preserve"><value>Live data doesn't have this certificate template.</value></data>
   <data name="Promotion.EnrollmentMissing" xml:space="preserve"><value>Register the holder in the same cohort in live data first, with the payment confirmed (or the course completed, for a transcript).</value></data>
   <data name="Promotion.CertificateExists" xml:space="preserve"><value>Live data already has this certificate for the holder's registration.</value></data>
+  <data name="Trainers.NotFound" xml:space="preserve">
+    <value>That trainer was not found.</value>
+  </data>
+  <data name="Trainers.Created" xml:space="preserve">
+    <value>Trainer {0} was added.</value>
+  </data>
 </root>

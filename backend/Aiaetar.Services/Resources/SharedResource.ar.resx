@@ -633,4 +633,10 @@
   <data name="Promotion.TemplateMissing" xml:space="preserve"><value>قالب الشهادة ده مش موجود في البيانات الحقيقية.</value></data>
   <data name="Promotion.EnrollmentMissing" xml:space="preserve"><value>سجّل صاحبها في نفس الدفعة في البيانات الحقيقية الأول، والدفع متأكد (أو الدورة مخلّصة لو كشف درجات).</value></data>
   <data name="Promotion.CertificateExists" xml:space="preserve"><value>في البيانات الحقيقية شهادة بالفعل لتسجيل صاحبها ده.</value></data>
+  <data name="Trainers.NotFound" xml:space="preserve">
+    <value>هذا المدرب غير موجود.</value>
+  </data>
+  <data name="Trainers.Created" xml:space="preserve">
+    <value>تمت إضافة المدرب {0}.</value>
+  </data>
 </root>

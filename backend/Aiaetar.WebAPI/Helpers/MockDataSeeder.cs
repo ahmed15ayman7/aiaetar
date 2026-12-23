@@ -41,6 +41,7 @@ public static class MockDataSeeder
         await SeedDocumentsAsync(context);
         await SeedMagazineAsync(context);
         await SeedExpensesAsync(context);
+        await SeedTrainersAsync(context);
         await SeedVerificationAsync(context, storage);
         await SeedEmailsAsync(context);
         await SeedInAppNotificationsAsync(context);
@@ -1150,6 +1151,50 @@ public static class MockDataSeeder
         var bare = New("Sinai Diving Centre", "مركز سيناء للغوص", null, "Diving and water sports", "غوص ورياضات مائية");
 
         context.Facilities.AddRange(redSea, nile, oasis, retired, longName, bare);
+        await context.SaveChangesAsync();
+    }
+
+    // The trainers page: the same three profiles the site used to carry as copy in its own source, so the page has
+    // something to show in development and the end-to-end suite has a published profile and a draft to tell apart.
+    public static async Task SeedTrainersAsync(AiaetarDbContext context)
+    {
+        if (await context.TrainerProfiles.AnyAsync())
+            return;
+
+        context.TrainerProfiles.AddRange(
+            new TrainerProfile
+            {
+                FullName = "Farahat Ahmed Nassar",
+                FullNameAr = "فرحات أحمد نصار",
+                Title = "Quality Manager - AIAETAR",
+                TitleAr = "مدير الجودة - المعهد الأمريكي",
+                Bio = "Quality management professional with more than 25 years in integrated management systems, ISO implementation and auditing, and hospitality development.",
+                BioAr = "خبير إدارة جودة بخبرة تتجاوز 25 عاماً في نظم الإدارة المتكاملة وتطبيق معايير ISO والتدقيق وتطوير قطاع الضيافة.",
+                DisplayOrder = 1,
+                IsPublished = true,
+            },
+            new TrainerProfile
+            {
+                FullName = "Abdelkreem El-Behery",
+                FullNameAr = "عبدالكريم البحيري",
+                Title = "Financial Systems & Accounts Reviewer",
+                TitleAr = "مراجع النظم المالية والحسابات",
+                Bio = "Senior consultant in financial systems and accounting review, with wide experience in governance, auditing controls and institutional financial compliance.",
+                BioAr = "استشاري متخصص في مراجعة النظم المالية والحسابات بخبرة واسعة في الحوكمة والرقابة والامتثال المالي المؤسسي.",
+                DisplayOrder = 2,
+                IsPublished = true,
+            },
+            new TrainerProfile
+            {
+                // A draft: it must never appear on the public page.
+                FullName = "Dr. Mohamed Khattab",
+                FullNameAr = "دكتور محمد خطاب",
+                Title = "Food Safety Consultant",
+                TitleAr = "استشاري أمن وسلامة الغذاء",
+                DisplayOrder = 3,
+                IsPublished = false,
+            });
+
         await context.SaveChangesAsync();
     }
 }
