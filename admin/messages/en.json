@@ -160,7 +160,9 @@
       "reports": "Issue and verification figures across the year.",
       "library": "The institute's books, guides and reference files.",
       "settings": "System settings, email templates and integrations.",
-      "assistant": "The questions the assistant answers, with their answers in Arabic and English."
+      "assistant": "The questions the assistant answers, with their answers in Arabic and English.",
+      "trainers": "The faculty page: who teaches, what they teach, and their photographs.",
+      "recycleBin": "Deleted records, kept for a while: restore them or remove them for good."
     },
     "morning": "Good morning, {name}",
     "evening": "Good evening, {name}",
