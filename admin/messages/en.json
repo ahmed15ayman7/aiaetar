@@ -133,7 +133,8 @@
     "nothingWaiting": "Nothing awaits your decision.",
     "recycleBin": "Recycle bin",
     "passkeys": "Account security",
-    "assistant": "Smart assistant"
+    "assistant": "Smart assistant",
+    "trainers": "Trainers"
   },
   "home": {
     "welcome": "Welcome, {name}",
@@ -2128,5 +2129,30 @@
       "unavailable": "Help isn't available right now. Ask your manager.",
       "tooMany": "Too many questions in a row. Wait a few minutes and try again."
     }
+  },
+  "trainers": {
+    "title": "Trainers",
+    "subtitle": "The people on the site's trainers page. Only a published profile appears there.",
+    "add": "Add a trainer",
+    "editTitle": "Edit the profile",
+    "name": "Name",
+    "nameAr": "Name in Arabic",
+    "role": "Title",
+    "roleAr": "Title in Arabic",
+    "bio": "Biography",
+    "bioAr": "Biography in Arabic",
+    "order": "Display order",
+    "published": "Published",
+    "draft": "Draft",
+    "publish": "Publish",
+    "unpublish": "Unpublish",
+    "photo": "Photo",
+    "photoHint": "JPEG or PNG, up to 10 MB.",
+    "removePhoto": "Remove the photo",
+    "photoSaved": "Photo saved.",
+    "empty": "No trainers yet. Add the first profile.",
+    "loadFailed": "The trainers did not load.",
+    "added": "Trainer added.",
+    "count": "{count} trainers"
   }
 }
