@@ -270,7 +270,9 @@ test("the officer issues a document and corrects another, and the CEO approves b
   await ceo.getByRole("button", { name: /اعتماد المختار/ }).click();
   await ceo.locator("input[name=code]").fill(await ceoCode(ceo));
   await ceo.getByRole("button", { name: /^اعتماد \d/ }).click();
-  await expect(ceo.getByRole("status").filter({ hasText: /^اتعتمد \d+/ })).toBeVisible();
+  // The batch decides each item in turn, so the toast lands when the last one is done, not when the click is sent.
+  // The trace of the slow run had the approve answer 200 twice and the toast in the DOM after the 15 s default.
+  await expect(ceo.getByRole("status").filter({ hasText: /^اتعتمد \d+/ })).toBeVisible({ timeout: 60_000 });
 
   // The home page counts what is waiting, and the transfers tab sends a receipt back with a reason.
   await ceo.goto("/");
