@@ -144,7 +144,8 @@
       "followUp": "Follow-up",
       "management": "Management"
     },
-    "trainers": "Trainers"
+    "trainers": "Trainers",
+    "team": "Leadership & team"
   },
   "home": {
     "welcome": "Welcome, {name}",
@@ -176,7 +177,8 @@
       "assessments": "The facility assessment form: 78 items and 7 gates.",
       "findings": "Nonconformities and observations until evidence closes them.",
       "trainers": "The faculty page: who teaches, what they teach, and their photographs.",
-      "recycleBin": "Deleted records, kept for a while: restore them or remove them for good."
+      "recycleBin": "Deleted records, kept for a while: restore them or remove them for good.",
+      "team": "The people on the about page's leadership block: the institute's management and its expert faculty."
     },
     "morning": "Good morning, {name}",
     "evening": "Good evening, {name}",
@@ -2698,5 +2700,30 @@
     "loadFailed": "The trainers did not load.",
     "added": "Trainer added.",
     "count": "{count} trainers"
+  },
+  "team": {
+    "title": "Leadership & team",
+    "subtitle": "The people on the about page's leadership block. Only a published entry appears there, and a photo is optional.",
+    "add": "Add a person",
+    "editTitle": "Edit the entry",
+    "name": "Name",
+    "nameAr": "Name in Arabic",
+    "role": "Title",
+    "roleAr": "Title in Arabic",
+    "bio": "Biography",
+    "bioAr": "Biography in Arabic",
+    "order": "Display order",
+    "published": "Published",
+    "draft": "Draft",
+    "publish": "Publish",
+    "unpublish": "Unpublish",
+    "photo": "Photo",
+    "photoHint": "JPEG or PNG, up to 10 MB. Optional: the page shows initials when there is none.",
+    "removePhoto": "Remove the photo",
+    "photoSaved": "Photo saved.",
+    "empty": "Nothing here yet. Add the first person.",
+    "loadFailed": "The block did not load.",
+    "added": "Entry added.",
+    "count": "{count} entries"
   }
 }
