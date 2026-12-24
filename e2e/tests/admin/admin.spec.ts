@@ -1,6 +1,10 @@
 import fs from "node:fs";
 
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect as baseExpect, test, type Browser, type Page } from "@playwright/test";
+
+// The suite's default window is 15 s. The officer/CEO round trip below widens its own; every other test here
+// asserts inside the default.
+const expect = baseExpect;
 
 import { ceoCode, pickEligibleTrainee, signIn, signInAsCeo, signInAsOfficer } from "../../support/session";
 import { totp } from "../../support/totp";
@@ -223,6 +227,12 @@ test("the CEO finds a document waiting in the register, approves it with a 2FA c
 });
 
 test("the officer issues a document and corrects another, and the CEO approves both from the queue", async ({ page, browser }) => {
+  // This one drives the whole officer-then-CEO round trip, and on a slow box each notice lands after the suite's
+  // 15 s default (the traces had the POST answer 200 with the notice already in the final DOM). Every assertion
+  // in this test waits longer, and the test gets its own budget so the window cannot be cut off by the suite cap.
+  test.setTimeout(300_000);
+  const expect = baseExpect.configure({ timeout: 60_000 });
+
   await signInAsOfficer(page, browser);
 
   // One qualification for a staff member, saved and sent for approval.
@@ -270,9 +280,7 @@ test("the officer issues a document and corrects another, and the CEO approves b
   await ceo.getByRole("button", { name: /اعتماد المختار/ }).click();
   await ceo.locator("input[name=code]").fill(await ceoCode(ceo));
   await ceo.getByRole("button", { name: /^اعتماد \d/ }).click();
-  // The batch decides each item in turn, so the toast lands when the last one is done, not when the click is sent.
-  // The trace of the slow run had the approve answer 200 twice and the toast in the DOM after the 15 s default.
-  await expect(ceo.getByRole("status").filter({ hasText: /^اتعتمد \d+/ })).toBeVisible({ timeout: 60_000 });
+  await expect(ceo.getByRole("status").filter({ hasText: /^اتعتمد \d+/ })).toBeVisible();
 
   // The home page counts what is waiting, and the transfers tab sends a receipt back with a reason.
   await ceo.goto("/");
