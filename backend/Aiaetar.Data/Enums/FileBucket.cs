@@ -29,4 +29,7 @@ public enum FileBucket
 
     // A trainer's photo on the public trainers page, once the profile that carries it is published.
     Trainers,
+
+    // A photograph on the about page's leadership block, once the entry that carries it is published.
+    Team,
 }

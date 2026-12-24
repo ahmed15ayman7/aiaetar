@@ -33,6 +33,7 @@ using Aiaetar.Services.Services.TokenService;
 using Aiaetar.Services.Services.ExpenseService;
 using Aiaetar.Services.Services.AssistantService;
 using Aiaetar.Services.Services.LibraryService;
+using Aiaetar.Services.Services.TeamService;
 using Aiaetar.Services.Services.TrainerService;
 using Aiaetar.Services.Services.PasskeyService;
 using Aiaetar.Services.Services.RecycleBinService;
@@ -105,6 +106,7 @@ public static class ServiceRegistration
         services.AddScoped<IExpenseService, ExpenseService>();
         services.AddScoped<ILibraryService, LibraryService>();
         services.AddScoped<ITrainerService, TrainerService>();
+        services.AddScoped<ITeamService, TeamService>();
         services.AddScoped<IKnowledgeService, KnowledgeService>();
 
         // The site's assistant and its language model (OpenAI, plain HTTP). A reply that takes longer than this is

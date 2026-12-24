@@ -682,4 +682,10 @@
   <data name="Trainers.Created" xml:space="preserve">
     <value>تمت إضافة المدرب {0}.</value>
   </data>
+  <data name="Team.NotFound" xml:space="preserve">
+    <value>هذا العنصر غير موجود.</value>
+  </data>
+  <data name="Team.Created" xml:space="preserve">
+    <value>تمت إضافة {0} إلى قائمة القيادة.</value>
+  </data>
 </root>

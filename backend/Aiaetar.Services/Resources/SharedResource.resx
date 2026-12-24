@@ -682,4 +682,10 @@
   <data name="Trainers.Created" xml:space="preserve">
     <value>Trainer {0} was added.</value>
   </data>
+  <data name="Team.NotFound" xml:space="preserve">
+    <value>That entry was not found.</value>
+  </data>
+  <data name="Team.Created" xml:space="preserve">
+    <value>{0} was added to the leadership block.</value>
+  </data>
 </root>

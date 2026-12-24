@@ -44,6 +44,7 @@ public static class MockDataSeeder
         await SeedMagazineAsync(context);
         await SeedExpensesAsync(context);
         await SeedTrainersAsync(context);
+        await SeedTeamAsync(context);
         await SeedVerificationAsync(context, storage);
         await SeedEmailsAsync(context);
         await SeedInAppNotificationsAsync(context);
@@ -1324,6 +1325,67 @@ public static class MockDataSeeder
                 Title = "Food Safety Consultant",
                 TitleAr = "استشاري أمن وسلامة الغذاء",
                 DisplayOrder = 3,
+                IsPublished = false,
+            });
+
+        await context.SaveChangesAsync();
+    }
+
+    // The about page's leadership block: the four people the site carries today, plus one draft so the page and the
+    // dashboard both have a state they must not show. No photos here: the block has to look right without them, and
+    // development is where that is cheapest to see.
+    public static async Task SeedTeamAsync(AiaetarDbContext context)
+    {
+        if (await context.TeamMemberProfiles.AnyAsync())
+            return;
+
+        context.TeamMemberProfiles.AddRange(
+            new TeamMemberProfile
+            {
+                FullName = "Farahat Ahmed Nassar",
+                FullNameAr = "فرحات أحمد نصار",
+                Title = "Quality Manager - AIAETAR",
+                TitleAr = "مدير الجودة - المعهد الأمريكي",
+                Bio = "Quality management professional with more than 25 years in integrated management systems, ISO implementation and auditing, and hospitality development.",
+                BioAr = "خبير إدارة جودة بخبرة تتجاوز 25 عاماً في نظم الإدارة المتكاملة وتطبيق معايير ISO والتدقيق وتطوير قطاع الضيافة.",
+                DisplayOrder = 1,
+                IsPublished = true,
+            },
+            new TeamMemberProfile
+            {
+                FullName = "Abdelkreem El-Behery",
+                FullNameAr = "عبدالكريم البحيري",
+                Title = "Financial Systems & Accounts Reviewer",
+                TitleAr = "مراجع النظم المالية والحسابات",
+                Bio = "Senior consultant in financial systems and accounting review, with wide experience in governance, auditing controls and institutional financial compliance.",
+                BioAr = "استشاري متخصص في مراجعة النظم المالية والحسابات بخبرة واسعة في الحوكمة والرقابة والتمويل المؤسسي.",
+                DisplayOrder = 2,
+                IsPublished = true,
+            },
+            new TeamMemberProfile
+            {
+                FullName = "Dr. Mohamed Khattab",
+                FullNameAr = "دكتور محمد خطاب",
+                Title = "Food Safety Consultant",
+                TitleAr = "استشاري أمن وسلامة الغذاء",
+                DisplayOrder = 3,
+                IsPublished = true,
+            },
+            new TeamMemberProfile
+            {
+                FullName = "Chef Jehad El-Deen Mohamed Ahmed",
+                FullNameAr = "الشيف جهاد الدين محمد أحمد",
+                Title = "Culinary & Kitchen Operations Trainer",
+                TitleAr = "مدرب فنون الطهي وتشغيل المطابخ",
+                DisplayOrder = 4,
+                IsPublished = true,
+            },
+            new TeamMemberProfile
+            {
+                // A draft: it must never appear on the public block.
+                FullName = "Pending Appointment",
+                Title = "To be announced",
+                DisplayOrder = 5,
                 IsPublished = false,
             });
 

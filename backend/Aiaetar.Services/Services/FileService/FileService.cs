@@ -37,6 +37,7 @@ public class FileService(
         [FileBucket.Magazine] = [Permissions.MagazineEdit],
         [FileBucket.Programs] = [Permissions.PeopleView],
         [FileBucket.Trainers] = [Permissions.ContentManage],
+        [FileBucket.Team] = [Permissions.ContentManage],
     };
 
     public async Task<ServiceResult<StoredFile>> StageUploadAsync(FileBucket bucket, Stream content, string? originalName, Guid? uploadedById)
