@@ -1,6 +1,7 @@
 import { AccreditationsBar } from "@/components/home/accreditations-bar";
 import { FeaturedPrograms } from "@/components/home/featured-programs";
 import { Hero } from "@/components/home/hero";
+import { ImsBanner } from "@/components/home/ims-banner";
 import { LatestNews } from "@/components/home/latest-news";
 import { Testimonials } from "@/components/home/testimonials";
 import { WhyUs } from "@/components/home/why-us";
@@ -16,6 +17,7 @@ export default async function HomePage() {
   return (
     <>
       <Hero programCount={result.ok ? result.catalogue.en.length : null} />
+      <ImsBanner />
       <WhyUs />
       <FeaturedPrograms catalogue={result.ok ? result.catalogue : null} />
       <AccreditationsBar />
