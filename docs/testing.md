@@ -49,6 +49,8 @@ because the backend accepts each authenticator code once and the seeded data is 
 - `tests/admin/notifications.spec.ts`, `tests/admin/contact-messages.spec.ts`, `tests/admin/registrations.spec.ts` - the bell, the contact inbox and the diploma registrations with their Excel file.
 - `tests/web/regressions.spec.ts` - the public site's regressions: the newsletter form, the malformed verification
   code, the per-visitor rate limit, the programmes page.
+- `tests/web/reduced-motion.spec.ts` - with `prefers-reduced-motion: reduce` every page shows its content and nothing
+  slides; without it the headings still do.
 
 ### The nine regressions, and what was actually proven
 

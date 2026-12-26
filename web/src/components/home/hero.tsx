@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -26,14 +26,12 @@ export function Hero({ programCount }: { programCount: number | null }) {
     { value: "12+", label: tStats("years") },
     { value: "18", label: tStats("countries") },
   ];
-  const reduce = useReducedMotion();
 
-  const fade = (delay = 0) =>
-    reduce ? {} : ({
-      initial: { opacity: 0, y: 30 },
-      animate: { opacity: 1, y: 0 },
-      transition: { duration: 0.7, ease: "easeOut" as const, delay },
-    });
+  const fade = (delay = 0) => ({
+    initial: { opacity: 0, y: 30 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.7, ease: "easeOut" as const, delay },
+  });
 
   return (
     <section className="relative isolate flex min-h-[100dvh] flex-col overflow-hidden">
@@ -125,7 +123,7 @@ export function Hero({ programCount }: { programCount: number | null }) {
           {/* Right: animated logo seal */}
           <div className="hidden items-center justify-center lg:flex">
             <motion.div
-              initial={reduce ? {} : { opacity: 0, scale: 0.8 }}
+              initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.9, ease: [0.34, 1.36, 0.64, 1], delay: 0.3 }}
               className="relative"
@@ -134,14 +132,14 @@ export function Hero({ programCount }: { programCount: number | null }) {
               {[1, 2, 3].map((i) => (
                 <span
                   key={i}
-                  className="absolute inset-0 rounded-full border border-[#c4854a]/20"
+                  className="absolute inset-0 rounded-full border border-[#c4854a]/20 motion-reduce:animate-none!"
                   style={{
                     animation: `ripple ${1.8 + i * 0.6}s ease-out ${i * 0.4}s infinite`,
                   }}
                 />
               ))}
               {/* Logo */}
-              <div className="relative size-72 xl:size-80 animate-float">
+              <div className="relative size-72 xl:size-80 animate-float motion-reduce:animate-none!">
                 <Image
                   src="/logo.png"
                   alt={tMeta("siteName")}
@@ -158,7 +156,7 @@ export function Hero({ programCount }: { programCount: number | null }) {
 
       {/* Stats bar */}
       <motion.div
-        initial={reduce ? {} : { opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.6 }}
         className="relative border-t border-[#c4854a]/20 bg-[#0c2c59]/80 backdrop-blur-sm"
@@ -187,14 +185,14 @@ export function Hero({ programCount }: { programCount: number | null }) {
 
       {/* Scroll indicator */}
       <motion.div
-        initial={reduce ? {} : { opacity: 0 }}
+        initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.2 }}
         className="absolute bottom-20 start-1/2 hidden -translate-x-1/2 lg:flex"
         aria-hidden
       >
         <motion.div
-          animate={reduce ? {} : { y: [0, 8, 0] }}
+          animate={{ y: [0, 8, 0] }}
           transition={{ repeat: Infinity, duration: 1.6, ease: "easeInOut" }}
           className="rounded-full border border-[#c4854a]/40 p-2 text-[#c4854a]"
         >

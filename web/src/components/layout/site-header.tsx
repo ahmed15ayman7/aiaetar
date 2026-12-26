@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -84,7 +84,6 @@ export function SiteHeader() {
   const tMeta = useTranslations("meta");
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const reduce = useReducedMotion();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -110,7 +109,7 @@ export function SiteHeader() {
           aria-label={tMeta("siteName")}
         >
           <motion.div
-            whileHover={reduce ? {} : { rotate: [0, -5, 5, 0], scale: 1.04 }}
+            whileHover={{ rotate: [0, -5, 5, 0], scale: 1.04 }}
             transition={{ duration: 0.5 }}
             className="relative size-11 shrink-0 animate-gold-pulse rounded-full"
           >

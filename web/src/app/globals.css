@@ -179,6 +179,14 @@
   }
 }
 
+/* Reduced motion: transitions keep their fades and colours, anything that moves or scales jumps to its end. */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    scroll-behavior: auto !important;
+    transition-property: opacity, color, background-color, border-color, box-shadow !important;
+  }
+}
+
 /* ─── Utilities ──────────────────────────────────────────────────────── */
 @layer utilities {
 
