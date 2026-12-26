@@ -92,7 +92,7 @@ export function SetupForm({ page }: { page: PageDetails }) {
         {questions.map((q, i) => (
           <fieldset key={q.key} className="reg-q">
             <legend className="sr-only">{t("question", { n: i + 1 })}</legend>
-            <Field label={t("labelAr")} dir="rtl" required maxLength={200} value={q.labelAr} onChange={(e) => edit(i, { labelAr: e.target.value })} />
+            <Field label={t("labelAr")} hint={t("labelHint")} dir="rtl" required maxLength={200} value={q.labelAr} onChange={(e) => edit(i, { labelAr: e.target.value })} />
             <Field label={t("labelEn")} dir="ltr" maxLength={200} value={q.label ?? ""} onChange={(e) => edit(i, { label: e.target.value })} />
             <Select label={t("type")} value={q.type} onChange={(e) => edit(i, { type: e.target.value })}>
               {QUESTION_TYPES.map((type) => <option key={type} value={type}>{t(`types.${type}`)}</option>)}
@@ -108,6 +108,26 @@ export function SetupForm({ page }: { page: PageDetails }) {
           </fieldset>
         ))}
         {questions.length < 20 ? <div><Button type="button" variant="outline" size="sm" onClick={add}><Plus size={16} aria-hidden />{t("addQuestion")}</Button></div> : null}
+
+        {/* What the visitor will read, as it is typed: an answer written in place of a question shows itself here. */}
+        <div className="reg-preview" role="group" aria-labelledby="reg-preview-title">
+          <h3 id="reg-preview-title">{t("preview")}</h3>
+          <p className="text-[13px] text-ink-muted">{t("previewHint")}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[t("fixedName"), t("email"), t("phone")].map((label) => <Field key={label} label={label} disabled />)}
+            {questions.map((q) => {
+              const label = `${q.labelAr.trim() || t("previewEmpty")}${q.required ? "" : ` ${t("previewOptional")}`}`;
+              if (q.type === "LongText") return <Textarea key={q.key} label={label} rows={2} disabled />;
+              if (q.type === "Choice")
+                return (
+                  <Select key={q.key} label={label}>
+                    {q.optionsText.split("\n").filter((o) => o.trim()).map((o, i) => <option key={i}>{o}</option>)}
+                  </Select>
+                );
+              return <Field key={q.key} label={label} disabled />;
+            })}
+          </div>
+        </div>
       </section>
       <FormFooter form={form} submit={t("save")} className="flex flex-wrap justify-end gap-3" />
     </form>

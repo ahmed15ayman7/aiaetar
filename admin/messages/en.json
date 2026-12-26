@@ -2807,8 +2807,8 @@
     "questionsSection": "Form questions",
     "fixedFields": "Full name, email and mobile are fixed in every form.",
     "question": "Question {n}",
-    "labelAr": "Question (Arabic)",
-    "labelEn": "Question in English (optional)",
+    "labelAr": "Question the visitor reads (Arabic)",
+    "labelEn": "The same question in English (optional)",
     "type": "Answer type",
     "types": {
       "Text": "Short text",
@@ -2822,6 +2822,12 @@
     "remove": "Delete question {n}",
     "options": "Choices",
     "optionsHint": "One choice per line.",
+    "labelHint": "Write the question, not its answer: \"Country of residence\", not \"Egypt\".",
+    "preview": "What the visitor will see",
+    "previewHint": "A preview only, nothing is typed here. The visitor writes the answers on the website.",
+    "previewEmpty": "(question with no text)",
+    "previewOptional": "(optional)",
+    "fixedName": "Full name",
     "addQuestion": "Add a question",
     "save": "Save",
     "saved": "Saved, and the page is updated on the website."

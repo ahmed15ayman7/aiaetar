@@ -21,7 +21,8 @@ test("staff add a question, a visitor answers it on the site, and the request is
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "ضيف سؤال" }).click();
   const added = page.locator("fieldset.reg-q").last();
-  await added.getByLabel(/^السؤال(?! بالإنجليزي)/).fill(question);
+  await added.getByLabel(/^نص السؤال/).fill(question);
+  await expect(page.locator(".reg-preview")).toContainText(question);
   await added.getByLabel("نوع الإجابة").selectOption("Choice");
   await added.getByLabel("الاختيارات").fill("صباحي\nمسائي");
   await added.getByLabel("إجباري").check();
