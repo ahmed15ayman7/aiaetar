@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { ExportButton } from "@/components/export-button";
 import { Register } from "@/components/register";
 import { StatusBadge, buttonClass } from "@/components/ui";
 import { dateTime } from "@/lib/format";
@@ -25,8 +26,12 @@ export default async function ContactMessagesPage({ searchParams }: { searchPara
       subtitle={t("subtitle")}
       searchLabel={t("search")}
       filters={f}
-      toQuery={(x) => ({ ...(x.q ? { search: x.q } : {}), ...(x.status ? { status: x.status } : {}) })}
+      toQuery={(x) => ({ ...(x.q ? { search: x.q } : {}), ...(x.status ? { status: x.status } : {}), ...(x.kind === "registration" ? { registrations: "true" } : {}) })}
       chips={[{
+        param: "kind",
+        label: t("kindFilter"),
+        options: [{ value: "registration", label: t("registrations") }],
+      }, {
         param: "status",
         label: t("statusFilter"),
         options: [
@@ -38,7 +43,15 @@ export default async function ContactMessagesPage({ searchParams }: { searchPara
       rowKey={(r) => r.id}
       lead={1}
       rowActions={(r) => [{ kind: "open", href: `/settings/messages/${r.id}` }]}
-      actions={<Link href="/settings" className={buttonClass("outline")}>{nav("settings")}</Link>}
+      actions={
+        <>
+          {me.permissions.includes("reports.export") ? (
+            <ExportButton endpoint="contact-messages/registrations/export" filters={{ status: f.status, search: f.q }}
+              label={t("export.open")} note={t("export.note")} done={t("export.done")} />
+          ) : null}
+          <Link href="/settings" className={buttonClass("outline")}>{nav("settings")}</Link>
+        </>
+      }
       columns={[
         { label: t("received"), cell: (r) => <bdi className="font-mono text-[13px]">{dateTime(r.createdAt)}</bdi> },
         { label: t("sender"), cell: (r) => <Link href={`/settings/messages/${r.id}`} className="font-semibold text-ink hover:underline">{r.name}</Link> },

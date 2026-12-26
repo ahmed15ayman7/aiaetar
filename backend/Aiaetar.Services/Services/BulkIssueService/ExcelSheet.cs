@@ -58,7 +58,8 @@ public static class ExcelSheet
     }
 
     // A one-sheet workbook; every column is formatted as text, so ID numbers and phones keep their leading zeros.
-    public static byte[] Write(string sheetName, IReadOnlyList<string[]> rows, int columnWidth = 28)
+    // asTable keeps the header row in view, gives it filter arrows, and runs right to left for an Arabic reader.
+    public static byte[] Write(string sheetName, IReadOnlyList<string[]> rows, int columnWidth = 28, bool asTable = false)
     {
         using var stream = new MemoryStream();
         using (var document = SpreadsheetDocument.Create(stream, SpreadsheetDocumentType.Workbook))
@@ -96,6 +97,13 @@ public static class ExcelSheet
             sheetPart.Worksheet = new Worksheet(
                 new Columns(new Column { Min = 1, Max = (uint)columnCount, Width = columnWidth, CustomWidth = true, Style = 1 }),
                 data);
+            if (asTable)
+            {
+                sheetPart.Worksheet.InsertAt(new SheetViews(new SheetView(
+                    new Pane { VerticalSplit = 1, TopLeftCell = "A2", ActivePane = PaneValues.BottomLeft, State = PaneStateValues.Frozen })
+                    { WorkbookViewId = 0, RightToLeft = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft }), 0);
+                sheetPart.Worksheet.Append(new AutoFilter { Reference = $"A1:{ColumnName(columnCount - 1)}{rows.Count}" });
+            }
             workbook.Workbook.AppendChild(new Sheets(new Sheet { Id = workbook.GetIdOfPart(sheetPart), SheetId = 1, Name = sheetName }));
         }
 

@@ -46,7 +46,7 @@ because the backend accepts each authenticator code once and the seeded data is 
 - `tests/admin/screens.spec.ts` - every screen, once in Arabic and once in English, plus the seeded states behind
   them, an account still waiting on its invitation, and an account that holds no role at all.
 - `tests/admin/regressions.spec.ts` - the nine regressions a client hit, one test each.
-- `tests/admin/notifications.spec.ts`, `tests/admin/contact-messages.spec.ts` - the bell and the contact inbox.
+- `tests/admin/notifications.spec.ts`, `tests/admin/contact-messages.spec.ts`, `tests/admin/registrations.spec.ts` - the bell, the contact inbox and the diploma registrations with their Excel file.
 - `tests/web/regressions.spec.ts` - the public site's regressions: the newsletter form, the malformed verification
   code, the per-visitor rate limit, the programmes page.
 

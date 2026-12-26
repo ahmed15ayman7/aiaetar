@@ -688,4 +688,15 @@
   <data name="Team.Created" xml:space="preserve">
     <value>{0} was added to the leadership block.</value>
   </data>
+  <data name="Registrations.ReceivedAt" xml:space="preserve"><value>Received</value></data>
+  <data name="Registrations.Name" xml:space="preserve"><value>Full name</value></data>
+  <data name="Registrations.Email" xml:space="preserve"><value>Email</value></data>
+  <data name="Registrations.Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="Registrations.Country" xml:space="preserve"><value>Country</value></data>
+  <data name="Registrations.JobTitle" xml:space="preserve"><value>Job title</value></data>
+  <data name="Registrations.Employer" xml:space="preserve"><value>Employer</value></data>
+  <data name="Registrations.Notes" xml:space="preserve"><value>Notes</value></data>
+  <data name="Registrations.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Registrations.Status.New" xml:space="preserve"><value>New</value></data>
+  <data name="Registrations.Status.Handled" xml:space="preserve"><value>Handled</value></data>
 </root>

@@ -9,8 +9,8 @@ import { Button, Field } from "@/components/ui";
 import { firstError } from "@/lib/form-errors";
 import * as rules from "@/lib/rules";
 
-// The register as Excel with the filters on screen. Exporting asks for a fresh 2FA code and lands in the audit log.
-export function ExportButton({ filters }: { filters: { status?: string; templateCode?: string; search?: string } }) {
+// A register as Excel with the filters on screen. Exporting asks for a fresh 2FA code and lands in the audit log.
+export function ExportButton({ endpoint, filters, label, note, done }: { endpoint: string; filters: Record<string, string | undefined>; label?: string; note?: string; done?: string }) {
   const t = useTranslations("certificates.export");
   const code = useTranslations("certificate.action");
   const common = useTranslations("common");
@@ -19,20 +19,20 @@ export function ExportButton({ filters }: { filters: { status?: string; template
   // ExportCertificatesDtoValidator wants the six-digit code, so the form asks for that shape before the file is
   // requested. The response is a file, not JSON, so the failure path is written out here.
   const check = (values: Values): Record<string, rules.RuleError> => ({ code: rules.twoFactorCode(values.code) });
-  const form = useForm<unknown>({ fields: ["twoFactorCode"], toField: { twoFactorCode: "code" }, check, success: t("done") });
+  const form = useForm<unknown>({ fields: ["twoFactorCode"], toField: { twoFactorCode: "code" }, check, success: done ?? t("done") });
 
   return (
     <div className="flex flex-col items-end gap-3">
       <Button variant="outline" aria-expanded={open} onClick={() => { setOpen(!open); form.reset(); }}>
         <Download size={16} aria-hidden />
-        {t("open")}
+        {label ?? t("open")}
       </Button>
       {open ? (
         <form
           noValidate
           className="flex w-full max-w-sm flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-card"
           onSubmit={form.handle(async (values) => {
-            const response = await fetch("/api/backend/certificates/export", {
+            const response = await fetch(`/api/backend/${endpoint}`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ ...filters, twoFactorCode: values.code }),
@@ -48,14 +48,14 @@ export function ExportButton({ filters }: { filters: { status?: string; template
             }
             const link = document.createElement("a");
             link.href = URL.createObjectURL(await response.blob());
-            link.download = /filename="?([^";]+)/.exec(response.headers.get("content-disposition") ?? "")?.[1] ?? "certificates.xlsx";
+            link.download = /filename="?([^";]+)/.exec(response.headers.get("content-disposition") ?? "")?.[1] ?? "export.xlsx";
             link.click();
             URL.revokeObjectURL(link.href);
             setOpen(false);
             return { success: true, statusCode: response.status };
           })}
         >
-          <p className="text-sm text-ink-muted">{t("note")}</p>
+          <p className="text-sm text-ink-muted">{note ?? t("note")}</p>
           <Field label={code("code")} required inputMode="numeric" autoComplete="one-time-code" autoFocus
             hint={t("codeHint")} {...form.field("code")} />
           <FormFooter form={form} submit={t("run")} className="flex justify-end gap-3" />

@@ -7,9 +7,9 @@ import { DataTable } from "@/components/data-table";
 import { FilterBar } from "@/components/filters";
 import { FilterChips, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
 import { day, filterHref, pageHref, pageNumber } from "@/lib/format";
+import { ExportButton } from "@/components/export-button";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
-import { ExportButton } from "./export-button";
 
 type Row = { id: string; serial?: string | null; templateCode: string; templateName: string; holderName: string; status: string; issuedAt?: string | null };
 type Page = { items: Row[]; pageIndex: number; totalPages: number; totalItems: number };
@@ -48,7 +48,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
         subtitle={t("subtitle")}
         actions={
           <>
-            {me.permissions.includes("reports.export") ? <ExportButton filters={{ status: f.status, templateCode: f.template, search: f.q }} /> : null}
+            {me.permissions.includes("reports.export") ? <ExportButton endpoint="certificates/export" filters={{ status: f.status, templateCode: f.template, search: f.q }} /> : null}
             <Link href="/certificates/bulk-issues" className={buttonClass("outline")}>
               {(await getTranslations("bulkIssues"))("title")}
             </Link>

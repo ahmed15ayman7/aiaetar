@@ -1,4 +1,7 @@
+using System.Globalization;
+
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 
 using Aiaetar.Data.Entities;
 using Aiaetar.Data.Enums;
@@ -7,8 +10,11 @@ using Aiaetar.Repository.Specifications.ContactSpecifications;
 using Aiaetar.Repository.Specifications.Paginated;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
+using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.Services.Services.ContactMessageService.Dtos;
+using Aiaetar.Services.Services.FileService.Dtos;
 using Aiaetar.Services.Services.InAppNotificationService;
+using Aiaetar.Services.Services.StepUpService;
 
 namespace Aiaetar.Services.Services.ContactMessageService;
 
@@ -18,9 +24,12 @@ namespace Aiaetar.Services.Services.ContactMessageService;
 public class ContactMessageService(
     IUnitOfWork unitOfWork,
     IInAppNotificationService inApp,
+    IStepUpService stepUp,
     TimeProvider timeProvider,
-    IStringLocalizer<SharedResource> localizer) : IContactMessageService
+    IStringLocalizer<SharedResource> localizer,
+    ILogger<ContactMessageService> logger) : IContactMessageService
 {
+    public const int MaxExport = 10_000;
     private const int ExcerptLength = 140;
 
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
@@ -56,13 +65,14 @@ public class ContactMessageService(
     {
         var pageIndex = query.PageIndex < 1 ? 1 : query.PageIndex;
         var pageSize = query.PageSize is < 1 or > 100 ? 20 : query.PageSize;
-        var status = Enum.TryParse<ContactMessageStatus>(query.Status, ignoreCase: true, out var parsed) ? parsed : (ContactMessageStatus?)null;
-        var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim();
+        var status = StatusOf(query.Status);
+        var search = SearchOf(query.Search);
+        var kind = query.Registrations ? DiplomaRegistration.Marker : null;
 
         var repo = unitOfWork.Repository<ContactMessage, Guid>();
         var paging = new PaginationSpecification { PageIndex = pageIndex, PageSize = pageSize };
-        var items = await repo.ListAllWithSpecAsync(new ContactMessageWithSpecs(status, search, paging));
-        var total = await repo.CountWithSpecAsync(new ContactMessageWithSpecs(status, search));
+        var items = await repo.ListAllWithSpecAsync(new ContactMessageWithSpecs(status, search, paging, kind));
+        var total = await repo.CountWithSpecAsync(new ContactMessageWithSpecs(status, search, kind));
 
         var rows = items.Select(x => new ContactMessageProfileDto
         {
@@ -107,6 +117,59 @@ public class ContactMessageService(
 
         return ServiceResult<ContactMessageDetailsDto>.Ok(ToDetails(message), localizer["Contact.Handled"]);
     }
+
+    public async Task<ServiceResult<FileDownload>> ExportRegistrationsAsync(Guid callerId, ExportRegistrationsDto dto)
+    {
+        logger.LogInformation("User {CallerId} exporting the diploma registrations", callerId);
+        var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
+        if (!verified.Success)
+            return ServiceResult<FileDownload>.Fail(verified.Message!, verified.ErrorCode!, verified.StatusCode);
+
+        var status = StatusOf(dto.Status);
+        var search = SearchOf(dto.Search);
+        // One row past the limit is enough to know there are too many.
+        var paging = new PaginationSpecification { PageIndex = 1, PageSize = MaxExport + 1 };
+        var items = await unitOfWork.Repository<ContactMessage, Guid>()
+            .ListAllWithSpecAsync(new ContactMessageWithSpecs(status, search, paging, DiplomaRegistration.Marker));
+        if (items.Count > MaxExport)
+            return ServiceResult<FileDownload>.Fail(localizer["Certificates.ExportTooLarge", MaxExport], "Contact.ExportTooLarge");
+
+        var sheet = new List<string[]>
+        {
+            new[] { "ReceivedAt", "Name", "Email", "Phone", "Country", "JobTitle", "Employer", "Notes", "Status" }
+                .Select(k => localizer[$"Registrations.{k}"].Value).ToArray(),
+        };
+        sheet.AddRange(items.Select(x =>
+        {
+            var answers = DiplomaRegistration.Parse(x.Message);
+            return new[]
+            {
+                CairoTime.FromUtc(x.CreatedAt).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), x.Name, x.Email, x.Phone,
+                answers.Country, answers.JobTitle, answers.Employer, answers.Notes, localizer[$"Registrations.Status.{x.Status}"].Value,
+            };
+        }));
+
+        // Scope: every export is recorded in the audit log, with what was exported.
+        await unitOfWork.Repository<AuditEntry, Guid>().AddAsync(new AuditEntry
+        {
+            Action = "Exported",
+            Entity = nameof(ContactMessage),
+            ActorId = callerId,
+            Changes = new()
+            {
+                ["rows"] = [null, items.Count.ToString()],
+                ["filter"] = [null, $"registrations;status={status};search={search}"],
+            },
+        });
+        await unitOfWork.SaveChangesAsync();
+        return ServiceResult<FileDownload>.Ok(new FileDownload(
+            new MemoryStream(ExcelSheet.Write("Registrations", sheet, asTable: true)), ExcelSheet.ContentType, $"registrations-{Now:yyyyMMdd-HHmm}.xlsx"));
+    }
+
+    private static ContactMessageStatus? StatusOf(string? status) =>
+        Enum.TryParse<ContactMessageStatus>(status, ignoreCase: true, out var parsed) ? parsed : null;
+
+    private static string? SearchOf(string? search) => string.IsNullOrWhiteSpace(search) ? null : search.Trim();
 
     private static ContactMessageDetailsDto ToDetails(ContactMessage x) => new()
     {

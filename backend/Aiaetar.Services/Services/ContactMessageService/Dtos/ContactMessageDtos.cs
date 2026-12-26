@@ -15,8 +15,19 @@ public class ContactMessageQueryDto
     // New or Handled; anything else is ignored rather than refused.
     public string? Status { get; set; }
     public string? Search { get; set; }
+
+    // Only the diploma registrations among the messages.
+    public bool Registrations { get; set; }
     public int PageIndex { get; set; } = 1;
     public int PageSize { get; set; } = 20;
+}
+
+// The registrations with the filters on screen; exporting asks for a fresh 2FA code (scope: step-up).
+public class ExportRegistrationsDto
+{
+    public string? Status { get; set; }
+    public string? Search { get; set; }
+    public string TwoFactorCode { get; set; } = string.Empty;
 }
 
 // One row in the staff list: the message itself is the detail view.

@@ -688,4 +688,15 @@
   <data name="Team.Created" xml:space="preserve">
     <value>تمت إضافة {0} إلى قائمة القيادة.</value>
   </data>
+  <data name="Registrations.ReceivedAt" xml:space="preserve"><value>تاريخ التسجيل</value></data>
+  <data name="Registrations.Name" xml:space="preserve"><value>الاسم الكامل</value></data>
+  <data name="Registrations.Email" xml:space="preserve"><value>البريد الإلكتروني</value></data>
+  <data name="Registrations.Phone" xml:space="preserve"><value>الموبايل</value></data>
+  <data name="Registrations.Country" xml:space="preserve"><value>الدولة</value></data>
+  <data name="Registrations.JobTitle" xml:space="preserve"><value>الوظيفة</value></data>
+  <data name="Registrations.Employer" xml:space="preserve"><value>جهة العمل</value></data>
+  <data name="Registrations.Notes" xml:space="preserve"><value>ملاحظات</value></data>
+  <data name="Registrations.Status" xml:space="preserve"><value>الحالة</value></data>
+  <data name="Registrations.Status.New" xml:space="preserve"><value>جديد</value></data>
+  <data name="Registrations.Status.Handled" xml:space="preserve"><value>تمت المتابعة</value></data>
 </root>

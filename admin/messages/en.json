@@ -1799,6 +1799,13 @@
     "title": "Website messages",
     "subtitle": "What visitors send through the contact form on the public site. A message stays here until someone reads it and marks it handled.",
     "search": "Search name, email, phone or text",
+    "kindFilter": "Type",
+    "registrations": "Diploma registrations",
+    "export": {
+      "open": "Download registrations (Excel)",
+      "note": "Downloads the diploma registrations only, with the status and search applied. The download is recorded in the audit log.",
+      "done": "The registrations file was downloaded."
+    },
     "statusFilter": "Status",
     "status": {
       "New": "New",
