@@ -77,6 +77,8 @@ The public catalog is cached in Redis per language for 15 minutes. Every change 
 
 `IStepUpService.VerifyAsync(userId, code)` checks a fresh authenticator code before a sensitive action. Wrong codes count toward the same 15-minute lockout as wrong passwords. Confirming payments uses it now; approving and revoking certificates, and exporting, will use it too.
 
+A passkey can stand in for typing the code: `POST /auth/step-up/passkey` answers a passkey on the caller's own account with a single-use code (two minutes) that goes in the same `twoFactorCode` field.
+
 ## Development data
 
 - **Programs:** the 8 programs from the prototype, plus a draft and an archived one.

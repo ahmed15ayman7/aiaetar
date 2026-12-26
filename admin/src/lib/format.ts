@@ -26,3 +26,10 @@ export function withinDays(iso: string | null | undefined, days: number) {
   if (!iso) return false;
   return new Date(iso).getTime() <= Date.now() + days * 24 * 60 * 60 * 1000;
 }
+
+// A phone number as a visitor typed it, in the form wa.me wants: digits only, country code first. A number that
+// starts with a single 0 is a local Egyptian one. Null when there are too few digits to be a number.
+export function whatsappNumber(phone: string): string | null {
+  const digits = phone.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "").replace(/^00/, "").replace(/^0/, "20");
+  return digits.length >= 8 ? digits : null;
+}

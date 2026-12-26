@@ -8,6 +8,8 @@ import { StatusBadge, buttonClass } from "@/components/ui";
 import { dateTime } from "@/lib/format";
 import { currentUser } from "@/lib/server/current-user";
 
+import { QuickActions } from "./quick-actions";
+
 type Row = { id: string; name: string; email: string; phone: string; excerpt: string; status: string; createdAt: string };
 
 // "رسائل الموقع": what visitors send through the contact form on the public site. It is the institute's inbox rather
@@ -66,6 +68,7 @@ export default async function ContactMessagesPage({ searchParams }: { searchPara
         },
         { label: t("message"), cell: (r) => <span className="text-ink-muted">{r.excerpt}</span> },
         { label: t("stateCol"), cell: (r) => <StatusBadge status={r.status} label={t(`status.${r.status}`)} /> },
+        { label: t("quick"), cell: (r) => <QuickActions id={r.id} email={r.email} phone={r.phone} status={r.status} /> },
       ]}
     />
   );

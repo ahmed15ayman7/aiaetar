@@ -3,7 +3,8 @@
 import { ChevronDown, ClipboardCheck, Columns3, Download, EllipsisVertical, Eye, FileText, Filter, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 import { DeleteButton } from "@/components/delete-button";
 
@@ -38,6 +39,7 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
   lead?: number;
 }) {
   const t = useTranslations("table");
+  const router = useRouter();
   const [hidden, setHidden] = useState<number[]>([]);
   const [filters, setFilters] = useState<string[]>(() => columns.map(() => ""));
   const [filtering, setFiltering] = useState(false);
@@ -103,6 +105,14 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
       }
       return next;
     });
+  }
+
+  // Pressing a row opens its record, like the menu's "open". Its own controls keep their job, and selecting text to
+  // copy is not a press. The keyboard has the menu and the links in the row.
+  function openRow(event: MouseEvent, row: TableRow) {
+    const target = row.actions?.find((a) => a.kind === "open");
+    if (!target || !("href" in target) || (event.target as Element).closest("a, button, input, select, label, dialog, .ai-menu, .ai-td-icon") || getSelection()?.toString()) return;
+    router.push(target.href);
   }
 
   const visible = useMemo(() => columns.map((_, i) => i).filter((i) => !hidden.includes(i)), [columns, hidden]);
@@ -188,7 +198,8 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
               const isOpen = open.includes(r.id);
               return (
                 <RowGroup key={r.id}>
-                  <tr className={isOpen ? "ai-tr-open" : undefined}>
+                  <tr className={isOpen ? "ai-tr-open" : undefined} onClick={(e) => openRow(e, r)}
+                    style={r.actions?.some((a) => a.kind === "open") ? { cursor: "pointer" } : undefined}>
                     <td className="ai-td-icon ai-td-exp">
                       <button
                         type="button"

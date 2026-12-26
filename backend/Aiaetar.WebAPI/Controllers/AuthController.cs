@@ -8,6 +8,8 @@ using Aiaetar.Services.Services.AuthService;
 using Aiaetar.Services.Services.AuthService.Dtos;
 using Aiaetar.Services.Services.PasskeyService;
 using Aiaetar.Services.Services.PasskeyService.Dtos;
+using Aiaetar.Services.Services.StepUpService;
+using Aiaetar.Services.Services.StepUpService.Dtos;
 using Aiaetar.WebAPI.Extensions;
 using Aiaetar.WebAPI.Helpers;
 
@@ -17,7 +19,7 @@ namespace Aiaetar.WebAPI.Controllers;
 [LiveData]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/auth")]
-public class AuthController(IAuthService authService, IPasskeyService passkeyService) : ControllerBase
+public class AuthController(IAuthService authService, IPasskeyService passkeyService, IStepUpService stepUpService) : ControllerBase
 {
     // Public: this is how a caller gets a token in the first place.
     [HttpPost("login")]
@@ -54,6 +56,16 @@ public class AuthController(IAuthService authService, IPasskeyService passkeySer
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> PasskeyLogin([FromBody] PasskeyLoginDto dto) =>
         new ResultActionResult<LoginResultDto>(await authService.CompletePasskeyLoginAsync(dto, HttpContext.GetClientInfo()));
+
+    // Confirms a sensitive action with a passkey instead of the 2FA code; the options come from login/passkey/options.
+    [HttpPost("step-up/passkey")]
+    [Authorize]
+    [EnableRateLimiting(RateLimitingExtension.AuthPolicy)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> StepUpPasskey([FromBody] PasskeyLoginDto dto) =>
+        new ResultActionResult<StepUpCodeDto>(await stepUpService.VerifyPasskeyAsync(User.GetUserId(), dto));
 
     [HttpGet("passkeys")]
     [Authorize]

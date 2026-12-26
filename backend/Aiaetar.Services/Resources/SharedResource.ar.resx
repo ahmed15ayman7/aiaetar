@@ -607,7 +607,7 @@
   <data name="Passkeys.Removed" xml:space="preserve"><value>اتشال مفتاح المرور.</value></data>
   <data name="Passkeys.NotFound" xml:space="preserve"><value>مفتاح المرور ده مش على حسابك.</value></data>
   <data name="Passkeys.Expired" xml:space="preserve"><value>طلب مفتاح المرور خلص وقته. جرّب تاني.</value></data>
-  <data name="Passkeys.Refused" xml:space="preserve"><value>مقدرناش نتأكد من مفتاح المرور. جرّب تاني أو ادخل بكلمة السر.</value></data>
+  <data name="Passkeys.Refused" xml:space="preserve"><value>مقدرناش نتأكد من مفتاح المرور. جرّب تاني أو استخدم الطريقة التانية.</value></data>
   <data name="GroupIssue.NoPeople" xml:space="preserve">
     <value>اختار شخص واحد على الأقل.</value>
   </data>

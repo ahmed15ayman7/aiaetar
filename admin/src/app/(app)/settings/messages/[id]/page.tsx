@@ -7,6 +7,7 @@ import { dateTime } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 
+import { QuickActions } from "../quick-actions";
 import { MarkHandled } from "./mark-handled";
 
 // The detail rows are data for <Detail>, which keys each row when it renders it.
@@ -59,7 +60,7 @@ export default async function ContactMessagePage({ params }: { params: Promise<{
         </Card>
 
         <div className="flex flex-col gap-6">
-          <Card title={t("contact")}>
+          <Card title={t("contact")} extra={<QuickActions id={m.id} email={m.email} phone={m.phone} status="" />}>
             <Detail
               items={[
                 [t("sender"), m.name],

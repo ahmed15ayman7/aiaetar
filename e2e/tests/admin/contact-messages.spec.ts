@@ -48,7 +48,8 @@ test("a visitor's message reaches the settings inbox and is marked handled", asy
   await expect(row).toContainText("جديدة");
   await page.screenshot({ path: "/downloads/e2e-contact-inbox.png", fullPage: true });
 
-  await row.getByRole("link", { name }).click();
+  await expect(row.getByRole("link", { name: "رد على واتساب" })).toHaveAttribute("href", "https://wa.me/201000000001");
+  await row.getByText(body.slice(0, 20)).click(); // anywhere on the row opens the message
   // Exact: the bell row carries the notification's sentence, which quotes the message body too.
   await expect(page.getByText(body, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "علّم إنها اتعالجت" }).click();

@@ -303,6 +303,9 @@
       "note": "Exports the register with the filters applied; the export is recorded in the audit log.",
       "run": "Export",
       "codeHint": "6 digits from your authenticator app.",
+      "passkey": "Use a passkey",
+      "passkeyCancelled": "The passkey prompt was closed. Try again, or type the code.",
+      "passkeyFailed": "This device couldn't use a passkey. Type the code.",
       "done": "The register was exported with the filters on screen."
     }
   },
@@ -1816,6 +1819,9 @@
     "sender": "Sender",
     "contact": "Contact",
     "message": "Message",
+    "quick": "Quick actions",
+    "whatsapp": "Reply on WhatsApp",
+    "replyEmail": "Reply by email",
     "stateCol": "State",
     "body": "The message",
     "email": "Email",

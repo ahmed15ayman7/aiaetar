@@ -607,7 +607,7 @@
   <data name="Passkeys.Removed" xml:space="preserve"><value>Passkey removed.</value></data>
   <data name="Passkeys.NotFound" xml:space="preserve"><value>This passkey isn't on your account.</value></data>
   <data name="Passkeys.Expired" xml:space="preserve"><value>The passkey request expired. Try again.</value></data>
-  <data name="Passkeys.Refused" xml:space="preserve"><value>The passkey couldn't be verified. Try again, or sign in with your password.</value></data>
+  <data name="Passkeys.Refused" xml:space="preserve"><value>The passkey couldn't be verified. Try again, or use the other method.</value></data>
   <data name="GroupIssue.NoPeople" xml:space="preserve">
     <value>Choose at least one person.</value>
   </data>

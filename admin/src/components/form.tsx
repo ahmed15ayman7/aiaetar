@@ -257,7 +257,9 @@ export function FormFooter({
           {v("checkFields")}
         </p>
       ) : null}
-      <div className={className}>
+      {/* Pressing a button here must not blur the field first: its error would appear, push the buttons down between
+          press and release, and the click would land on nothing. */}
+      <div className={className} onMouseDown={(e) => e.preventDefault()}>
         {children}
         {cancel ? (
           <Button type="button" variant="outline" onClick={cancel.onClick}>
