@@ -1,4 +1,4 @@
-import { Banknote, CalendarClock, ChevronDown, Clock, Layers, Pencil } from "lucide-react";
+import { Banknote, CalendarClock, ChevronDown, Clock, Layers, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -7,6 +7,8 @@ import { RecordHistory } from "@/components/record-history";
 import { Card, PageHead, StatusBadge, buttonClass } from "@/components/ui";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
+import { RegistrationLink } from "../../registrations/registration-link";
+import type { PageDetails } from "../../registrations/types";
 import type { Module } from "../program-form";
 import { CohortForm } from "./cohort-form";
 import { PromoteButton } from "@/components/promote-button";
@@ -27,15 +29,18 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
   if (!me.permissions.includes("programs.manage")) notFound();
 
   const { id } = await params;
-  const [t, nav, result, cohorts, inTest] = await Promise.all([
+  const [t, tr, nav, result, cohorts, registration, inTest] = await Promise.all([
     getTranslations("programs"),
+    getTranslations("registrations"),
     getTranslations("nav"),
     backendGet<Details>(`programs/${id}`),
     backendGet<{ items: Cohort[] }>(`cohorts?programId=${id}&pageSize=50`),
+    backendGet<PageDetails>(`registration-pages/${id}`),
     inTestEnvironment(),
   ]);
   if (!result.success || !result.data) notFound();
   const p = result.data;
+  const reg = registration.data;
   const other = p.titleAr && p.titleAr !== p.displayTitle ? p.titleAr : p.title !== p.displayTitle ? p.title : null;
   const description = p.displayTitle === p.title ? p.description || p.descriptionAr : p.descriptionAr || p.description;
   const contentHours = p.modules.reduce((a, m) => a + m.hours, 0);
@@ -44,7 +49,6 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
     <>
       <PageHead title={p.displayTitle} sub={<span className="ai-mono" dir="ltr">{p.code}</span>} crumbs={[[nav("home"), "/"], [nav("programs"), "/programs"], [p.displayTitle]]}>
         <Link href={`/programs/${p.id}/edit`} className={buttonClass("navy")}><Pencil size={16} aria-hidden />{t("editTitle")}</Link>
-        <Link href={`/registrations/${p.id}/setup`} className={buttonClass("outline")}>{t("registration")}</Link>
         {inTest ? <PromoteButton kind="programs" id={p.id} /> : null}
         <DeleteButton path={`programs/${p.id}`} back="/programs" />
       </PageHead>
@@ -115,6 +119,25 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
           </Card>
         </div>
         <div className="stack">
+          <Card title={t("registration")} extra={reg?.exists ? <StatusBadge status={reg.isOpen ? "Active" : "Inactive"} label={tr(reg.isOpen ? "open" : "closed")} /> : null}>
+            {!reg ? (
+              <p className="muted small" style={{ margin: 0 }}>{tr("loadFailed")}</p>
+            ) : reg.exists ? (
+              <div className="flex flex-col gap-4">
+                {inTest ? <p className="muted small" style={{ margin: 0 }}>{tr("testNote")}</p> : null}
+                <RegistrationLink url={reg.url + reg.slug} slug={reg.slug} />
+                <div className="ai-row" style={{ flexWrap: "wrap" }}>
+                  <Link href={`/registrations/${p.id}`} className={buttonClass("outline")}>{tr("requests")}</Link>
+                  <Link href={`/registrations/${p.id}/setup`} className={buttonClass("outline")}>{tr("setup")}</Link>
+                </div>
+              </div>
+            ) : (
+              <>
+                <p className="muted small" style={{ margin: "0 0 12px" }}>{t("noRegistration")}</p>
+                <Link href={`/registrations/${p.id}/setup`} className={buttonClass("primary")}><Plus size={16} aria-hidden />{t("addRegistration")}</Link>
+              </>
+            )}
+          </Card>
           {me.permissions.includes("audit.view") ? <RecordHistory entity="Program" id={p.id} /> : null}
         </div>
       </div>

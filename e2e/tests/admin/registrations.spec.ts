@@ -81,6 +81,31 @@ test("staff add a question, a visitor answers it on the site, and the request is
   await visitor.context().close();
 });
 
+// The program's own page adds its registration page, then holds the link and the QR.
+test("a program without a registration page gets one from its own page", async ({ page }) => {
+  await signInAsCeo(page);
+  // A program of its own each run, because a page can't be removed.
+  const code = `PRG-E2E-${Date.now()}`;
+  const id = await page.evaluate(async (code) => {
+    const body = { code, title: "E2E program", titleAr: "برنامج تجربة", category: "Diploma", status: "Draft", hours: 10, fee: 0, modules: [] };
+    const answer = await fetch("/api/backend/programs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    return (await answer.json()).data.id as string;
+  }, code);
+
+  await page.goto(`/programs/${id}`);
+  await page.getByRole("link", { name: "ضيف صفحة تسجيل" }).click();
+  await expect(page.locator("input[name=slug]")).toHaveValue(code.toLowerCase());
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "حفظ", exact: true }).click();
+  await expect(page.getByText("اتحفظت، والصفحة اتحدثت على الموقع.").first()).toBeVisible();
+
+  await page.goto(`/programs/${id}`, { waitUntil: "networkidle" });
+  await expect(page.locator("code", { hasText: `/register/${code.toLowerCase()}` })).toBeVisible();
+  await expect(page.getByRole("button", { name: "نسخ الرابط" })).toBeVisible();
+  const [qr] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "تنزيل QR" }).click()]);
+  expect(qr.suggestedFilename()).toBe(`qr-${code.toLowerCase()}.png`);
+});
+
 // Both screens draw the same button: the registrations with a passkey, the certificates with the code.
 test("an export asks in a dialog and takes a passkey instead of the code", async ({ page, context, baseURL }) => {
   test.setTimeout(120_000);

@@ -1533,7 +1533,9 @@
     "imageUpload": "Upload a picture",
     "imageUploadHint": "JPEG or PNG, up to 10 MB. Replaces the link above.",
     "imagePreview": "Programme picture",
-    "registration": "Registration page"
+    "registration": "Registration page",
+    "noRegistration": "This program has no registration page yet. Add one to get a link and a QR for applicants.",
+    "addRegistration": "Add a registration page"
   },
   "users": {
     "subtitle": "Staff accounts, their roles and two-factor status.",
@@ -2745,7 +2747,7 @@
     "title": "Program registrations",
     "subtitle": "Each program has its own registration page, link and list of requests.",
     "openForProgram": "Open registration for a program",
-    "none": "No registration pages yet. Open a program and press \"Registration page\".",
+    "none": "No registration pages yet. Open a program and press \"Add a registration page\".",
     "loadFailed": "The pages could not be loaded. Refresh and try again.",
     "open": "Registration open",
     "closed": "Registration closed",

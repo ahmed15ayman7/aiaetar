@@ -1,41 +1,21 @@
 "use client";
 
-import { ArrowUp, Download, Plus, Trash2 } from "lucide-react";
+import { ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { CopyLink } from "@/components/copy-link";
-import { FormFooter, useAction, useForm } from "@/components/form";
-import { QrCode, qrSvgMarkup } from "@/components/qr-code";
-import { Button, Field, Select, Textarea, buttonClass } from "@/components/ui";
+import { FormFooter, useForm } from "@/components/form";
+import { Button, Field, Select, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
 import * as rules from "@/lib/rules";
 
+import { RegistrationLink } from "../../registration-link";
 import { QUESTION_TYPES, type PageDetails, type Question } from "../../types";
 
 // The options are edited as the text that was typed, and split on save. `key` only keeps React's inputs apart.
 type Draft = Question & { key: number; optionsText: string };
 const drafts = (questions: Question[]): Draft[] => questions.map((q, i) => ({ ...q, key: i, optionsText: q.options.join("\n") }));
-
-// A file of its own can't load the seal by address, so it is embedded, then drawn large enough to print.
-async function qrPng(value: string): Promise<Blob> {
-  const seal = await (await fetch("/seal.png")).blob();
-  const logoSrc = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(seal);
-  });
-  const image = new Image();
-  const markup = qrSvgMarkup({ value, logoSrc, square: true }).replace("<svg ", '<svg width="1200" height="1200" ');
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
-  await image.decode();
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 1200;
-  canvas.getContext("2d")!.drawImage(image, 0, 0, 1200, 1200);
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("png"))), "image/png"));
-}
 
 // The page's address and texts, and the questions asked after name, email and phone.
 export function SetupForm({ page }: { page: PageDetails }) {
@@ -43,8 +23,6 @@ export function SetupForm({ page }: { page: PageDetails }) {
   const router = useRouter();
   const [questions, setQuestions] = useState<Draft[]>(() => drafts(page.questions));
   const [nextKey, setNextKey] = useState(page.questions.length);
-  const png = useAction();
-  const link = page.url + page.slug;
 
   const form = useForm<PageDetails>({
     fields: ["slug", "feeTextAr", "feeText", "receivesAr", "receives"],
@@ -59,17 +37,6 @@ export function SetupForm({ page }: { page: PageDetails }) {
   function add() {
     setQuestions([...questions, { key: nextKey, labelAr: "", type: "Text", required: false, options: [], optionsText: "" }]);
     setNextKey(nextKey + 1);
-  }
-
-  async function download() {
-    try {
-      const url = URL.createObjectURL(await qrPng(link));
-      Object.assign(document.createElement("a"), { href: url, download: `qr-${page.slug}.png` }).click();
-      URL.revokeObjectURL(url);
-      return { success: true, statusCode: 200 };
-    } catch {
-      return { success: false, statusCode: 0, message: t("qrFailed") };
-    }
   }
 
   return (
@@ -101,14 +68,7 @@ export function SetupForm({ page }: { page: PageDetails }) {
         <div className="grid items-start gap-5 sm:grid-cols-2">
           <Field label={t("slug")} hint={t("slugHint", { url: page.url.replace(/^https?:\/\//, "") })} required dir="ltr" maxLength={60} defaultValue={page.slug} {...form.field("slug")} />
           {page.exists ? (
-            <div className="flex flex-wrap items-center gap-4">
-              <QrCode value={link} logoSrc="/seal.png" label={t("qrLabel")} className="w-[140px]" />
-              <div className="flex min-w-0 flex-col items-start gap-2">
-                <a href={link} target="_blank" rel="noreferrer" className={buttonClass("navy")}>{t("openPage")}</a>
-                <CopyLink url={link} />
-                <Button type="button" variant="outline" disabled={png.busy} onClick={() => void png.run(download, null)}><Download size={16} aria-hidden />{t("qrPng")}</Button>
-              </div>
-            </div>
+            <RegistrationLink url={page.url + page.slug} slug={page.slug} />
           ) : (
             <p className="text-[13px] text-ink-muted">{t("linkAfterSave")}</p>
           )}
