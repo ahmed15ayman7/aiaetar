@@ -2,7 +2,6 @@
 
 import {
   motion,
-  useReducedMotion,
   useInView,
   useMotionValue,
   useSpring,
@@ -23,8 +22,6 @@ export function FadeIn({
   className?: string;
   delay?: number;
 }) {
-  const reduce = useReducedMotion();
-  if (reduce) return <div className={className}>{children}</div>;
   return (
     <motion.div
       className={className}
@@ -50,8 +47,6 @@ export function SlideIn({
   direction?: "left" | "right" | "up" | "down";
   delay?: number;
 }) {
-  const reduce = useReducedMotion();
-  if (reduce) return <div className={className}>{children}</div>;
   const map = {
     left:  { x: -60, y: 0 },
     right: { x: 60,  y: 0 },
@@ -81,8 +76,6 @@ export function ScaleIn({
   className?: string;
   delay?: number;
 }) {
-  const reduce = useReducedMotion();
-  if (reduce) return <div className={className}>{children}</div>;
   return (
     <motion.div
       className={className}
@@ -120,8 +113,6 @@ export function StaggerContainer({
   children: React.ReactNode;
   className?: string;
 }) {
-  const reduce = useReducedMotion();
-  if (reduce) return <div className={className}>{children}</div>;
   return (
     <motion.div
       className={className}
@@ -142,8 +133,6 @@ export function StaggerItem({
   children: React.ReactNode;
   className?: string;
 }) {
-  const reduce = useReducedMotion();
-  if (reduce) return <div className={className}>{children}</div>;
   return (
     <motion.div className={className} variants={staggerItem}>
       {children}

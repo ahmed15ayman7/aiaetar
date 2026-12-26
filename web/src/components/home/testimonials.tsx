@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight, Quote } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
@@ -17,7 +17,6 @@ export function Testimonials() {
   const locale = useLanguageStore((s) => s.locale);
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
-  const reduce = useReducedMotion();
   const total = testimonials.length;
 
   const go = (dir: 1 | -1) => {
@@ -83,7 +82,7 @@ export function Testimonials() {
                 <motion.blockquote
                   key={`${index}-${locale}`}
                   custom={direction}
-                  variants={reduce ? {} : variants}
+                  variants={variants}
                   initial="enter"
                   animate="center"
                   exit="exit"

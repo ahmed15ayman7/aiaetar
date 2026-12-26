@@ -1,5 +1,7 @@
 "use client";
 
+import { MotionConfig } from "framer-motion";
+
 import { BodyFont } from "@/components/body-font";
 import { DocumentLang } from "@/components/document-lang";
 import { ToastProvider } from "@/components/ui/toast";
@@ -10,7 +12,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <IntlProvider>
       <DocumentLang />
       <BodyFont>
-        <ToastProvider>{children}</ToastProvider>
+        {/* The one place reduced motion is handled: fades still finish, movement is skipped. Branching on
+            useReducedMotion() instead leaves the server's opacity:0 in place after hydration. */}
+        <MotionConfig reducedMotion="user">
+          <ToastProvider>{children}</ToastProvider>
+        </MotionConfig>
       </BodyFont>
     </IntlProvider>
   );
