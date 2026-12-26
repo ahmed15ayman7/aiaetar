@@ -121,7 +121,9 @@ builder.Services.AddIdentityService(builder.Configuration);
 builder.Services.AddRateLimiting(builder.Configuration);
 builder.Services.AddSwaggerDocumentation();
 
-builder.Services.AddHealthChecks().AddCheck<ReadinessHealthCheck>("ready");
+builder.Services.AddHealthChecks()
+    .AddCheck<ReadinessHealthCheck>("ready")
+    .AddCheck<MigrationDriftHealthCheck>("migrations");
 
 if (builder.Environment.IsDevelopment())
     builder.Services.AddHttpLogging(_ => { });
@@ -169,11 +171,12 @@ app.MapControllers();
 app.MapHub<BulkIssueHub>(BulkIssueHub.Path);
 app.MapHub<NotificationsHub>(NotificationsHub.Path);
 
-// Probes for Coolify/Docker, public on purpose: they answer only "Healthy" or "Unhealthy".
-// live: the process is up. ready: the database, Redis and file storage answer too.
+// Probes for Coolify/Docker, public on purpose: they answer "Healthy", or what is not, and never any data.
+// live: the process is up. ready: the database, Redis and file storage answer, and the database has run every
+// migration the code carries, so a deploy that ships ahead of its schema fails here rather than in the feature.
 app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous().DisableRateLimiting();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous().DisableRateLimiting();
-app.MapHealthChecks("/health/ready").AllowAnonymous().DisableRateLimiting();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { ResponseWriter = HealthResponse.WriteAsync }).AllowAnonymous().DisableRateLimiting();
 
 // A production instance on the Pickup provider writes .eml files to disk instead of sending them: the outbox looks
 // healthy and nobody receives the email. That is how a security alert failed, so say it at startup.
@@ -184,6 +187,9 @@ if (app.Environment.IsProduction()
         "Email provider is not Smtp in Production: messages are written as .eml files under {PickupDirectory} and are never delivered. Set Email__Provider=Smtp.",
         app.Configuration[$"{EmailSettings.SectionName}:{nameof(EmailSettings.PickupDirectory)}"]);
 }
+
+// Says in the deploy's own log whether the database is behind the code, the same comparison the readiness probe makes.
+app.ReportWhenStarted();
 
 await app.RunAsync();
 
