@@ -67,6 +67,8 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
     public DbSet<BulkIssueJob> BulkIssueJobs => Set<BulkIssueJob>();
     public DbSet<BulkIssueRow> BulkIssueRows => Set<BulkIssueRow>();
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
+    public DbSet<RegistrationPage> RegistrationPages => Set<RegistrationPage>();
+    public DbSet<Registration> Registrations => Set<Registration>();
 
     // Integrations: the parties that call the system with a key, the keys themselves, and the webhooks they receive.
     public DbSet<ApiClient> ApiClients => Set<ApiClient>();

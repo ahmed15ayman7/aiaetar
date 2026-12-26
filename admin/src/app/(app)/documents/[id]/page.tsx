@@ -7,7 +7,7 @@ import { Card, Detail, PageHead, StatusBadge } from "@/components/ui";
 import { day } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
-import { CopyLink } from "./copy-link";
+import { CopyLink } from "@/components/copy-link";
 import { DocumentActions } from "./document-actions";
 import { DeleteButton } from "@/components/delete-button";
 import { PromoteButton } from "@/components/promote-button";

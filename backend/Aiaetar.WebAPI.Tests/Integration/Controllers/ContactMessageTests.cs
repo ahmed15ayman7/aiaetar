@@ -1,6 +1,5 @@
 using System.Net;
 
-using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.WebAPI.Tests.Common;
 
@@ -155,47 +154,5 @@ public class ContactMessageTests
         var (status, _) = await client.SendAsync(HttpMethod.Get, $"{Staff}/{Guid.NewGuid()}", token: ceo);
 
         status.Should().Be(HttpStatusCode.NotFound);
-    }
-
-    // The first message is, line for line, what web/src/lib/ims-registration.ts writes.
-    [Fact]
-    public async Task Diploma_registrations_are_listed_apart_and_export_to_excel_one_column_per_answer()
-    {
-        await using var factory = new ApiFactory();
-        var client = factory.CreateClient();
-        const string registration = "تسجيل في الدبلومة المهنية في نظم الإدارة المتكاملة (IMS)\nالدولة: Egypt\nالوظيفة: QA officer\nملاحظات: first\r\nجهة العمل: not an employer";
-        await client.SendAsync(HttpMethod.Post, Public, Valid());
-        await client.SendAsync(HttpMethod.Post, Public, new { name = "Omar Ali", email = "omar@example.com", phone = "+201000000001", message = registration });
-        var (ceo, _) = await client.LoginCeoAsync();
-
-        var (_, list) = await client.SendAsync(HttpMethod.Get, $"{Staff}?registrations=true", token: ceo);
-        var (refused, refusedBody) = await client.SendAsync(HttpMethod.Post, $"{Staff}/registrations/export", new { twoFactorCode = "000000" }, ceo);
-        using var file = await client.PostRawAsync($"{Staff}/registrations/export", new { twoFactorCode = CeoCode() }, ceo);
-        var bytes = await file.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
-        var rows = ExcelSheet.Read(new MemoryStream(bytes), 9)!;
-        var (_, trail) = await client.SendAsync(HttpMethod.Get, "/api/v1/audit?entity=ContactMessage&action=Exported", token: ceo);
-
-        list["data"]!["totalItems"]!.GetValue<int>().Should().Be(1);
-        refused.Should().Be(HttpStatusCode.BadRequest);
-        refusedBody.ErrorCode().Should().Be("Auth.StepUpFailed");
-        rows.Should().HaveCount(2);
-        rows[0].Cells.Should().Equal("Received", "Full name", "Email", "Phone", "Country", "Job title", "Employer", "Notes", "Status");
-        rows[1].Cells[1..].Should().Equal("Omar Ali", "omar@example.com", "+201000000001", "Egypt", "QA officer", "",
-            "first\nجهة العمل: not an employer", "New");
-        trail["data"]!["items"]!.AsArray().Should().ContainSingle();
-        using var workbook = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(new MemoryStream(bytes), false);
-        new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(workbook, TestContext.Current.CancellationToken).Should().BeEmpty("Excel must open the file without repairing it");
-    }
-
-    [Fact]
-    public async Task Exporting_registrations_needs_both_the_inbox_and_the_export_permission()
-    {
-        await using var factory = new ApiFactory();
-        var client = factory.CreateClient();
-        var (it, key) = await SignInWithTwoFactorAsync(client, "it@dev.aiaetar.local"); // settings.manage, no reports.export
-
-        using var response = await client.PostRawAsync($"{Staff}/registrations/export", new { twoFactorCode = Totp.Now(key) }, it);
-
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }

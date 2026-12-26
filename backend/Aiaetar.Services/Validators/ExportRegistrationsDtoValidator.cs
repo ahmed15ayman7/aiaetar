@@ -2,7 +2,7 @@ using FluentValidation;
 using Microsoft.Extensions.Localization;
 
 using Aiaetar.Services.Resources;
-using Aiaetar.Services.Services.ContactMessageService.Dtos;
+using Aiaetar.Services.Services.RegistrationService.Dtos;
 
 namespace Aiaetar.Services.Validators;
 

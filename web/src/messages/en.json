@@ -417,60 +417,24 @@
   "ims": {
     "badge": "Registration is open",
     "title": "Professional Diploma in Integrated Management Systems (IMS)",
-    "subtitle": "Build your competence, advance your career. Quality, environment and occupational health & safety in one applied programme, issued by AIAETAR.",
     "bannerText": "60 professional hours over 5 intensive days, covering ISO 9001, ISO 14001 and ISO 45001.",
+    "cta": "Register now"
+  },
+  "registration": {
+    "open": "Registration is open",
+    "closed": "Registration is closed",
     "cta": "Register now",
-    "facts": {
-      "days": {
-        "value": "5",
-        "label": "Intensive training days"
-      },
-      "hours": {
-        "value": "60",
-        "label": "Professional hours"
-      },
-      "standards": {
-        "value": "3",
-        "label": "ISO standards"
-      },
-      "fee": {
-        "value": "350 USD",
-        "label": "Tuition fee"
-      }
-    },
-    "feeNote": "The verification portal is included. Attestation and shipping are optional and carry extra fees.",
-    "modulesTitle": "Five training modules",
-    "modules": {
-      "m1": {
-        "title": "ISO 9001:2015: Quality management",
-        "text": "Clause-by-clause understanding, the process approach, risk-based thinking and continuous improvement."
-      },
-      "m2": {
-        "title": "ISO 14001:2015: Environmental management",
-        "text": "Environmental aspects and impacts matrix, compliance obligations and emergency preparedness."
-      },
-      "m3": {
-        "title": "ISO 45001:2018: Occupational health & safety",
-        "text": "Hazard identification, risk assessment and control (HIRARC), incident investigation and root cause analysis."
-      },
-      "m4": {
-        "title": "IMS integration",
-        "text": "The common Annex SL structure, one integrated policy and unified procedures."
-      },
-      "m5": {
-        "title": "Internal auditing",
-        "text": "Auditing to ISO 19011:2018, checklists, non-conformity reports, management review and mock audits."
-      }
-    },
+    "hours": "Training hours",
+    "modules": "Training modules",
+    "fee": "Tuition fee",
+    "egp": "{amount} EGP",
+    "modulesTitle": "Training modules",
+    "closedTitle": "Registration is closed",
+    "closedText": "This program is not taking registrations right now. Contact the institute to ask about the next intake.",
+    "unavailableTitle": "The registration page is unavailable right now",
+    "unavailableText": "The institute's system did not answer. Please try again shortly, or contact the institute directly.",
+    "contact": "Contact us",
     "receiveTitle": "What you will receive",
-    "receive": {
-      "r1": "Three individual training certificates: ISO 9001, ISO 14001 and ISO 45001.",
-      "r2": "One 60-hour Professional Diploma in Integrated Management Systems.",
-      "r3": "Certificates bearing the Seal of the Republic from the Egyptian Organization for Standardization and Quality (EOS), signed by the Executive President of AIAETAR.",
-      "r4": "Certificates that can be verified online."
-    },
-    "audienceTitle": "Who it is for",
-    "audience": "Quality assurance and control professionals, occupational safety officers, environment and sustainability specialists, and operations managers and team leaders.",
     "legal": "NQI TC 347/231 (valid 11/03/2026 – 10/03/2029) · CR 265729 · Activity code 8549",
     "form": {
       "title": "Registration form",
@@ -480,15 +444,12 @@
       "email": "Email address",
       "phone": "Mobile / WhatsApp",
       "phoneHint": "With the country code, e.g. +20.",
-      "country": "Country of residence",
-      "jobTitle": "Job title",
-      "employer": "Employer (optional)",
-      "notes": "Notes (optional)",
-      "notesHint": "For example, if you want attestation or shipping.",
       "submit": "Send registration",
       "sentTitle": "Your registration has been received",
       "sentText": "Thank you. The institute will contact you with the dates and payment details.",
-      "tooMany": "Too many attempts. Please wait ten minutes and try again."
+      "tooMany": "Too many attempts. Please wait ten minutes and try again.",
+      "optional": "{label} (optional)",
+      "choose": "Choose…"
     }
   }
 }

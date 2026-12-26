@@ -141,6 +141,15 @@ public static class InAppNotificationEvents
                 ("email", message.Email),
                 ("excerpt", Excerpt(message.Message))));
 
+    public static InAppNotificationRequest RegistrationReceived(Registration registration, TrainingProgram program) =>
+        new(InAppNotificationTypes.RegistrationReceived,
+            InAppNotificationAudience.ToPermission(Permissions.ProgramsManage),
+            $"registration.received:{registration.Id}",
+            registration.Id,
+            Payload(
+                ("name", registration.Name),
+                ("title", program.TitleAr ?? program.Title)));
+
     // ---- Things that finish while nobody is watching ------------------------------------------------------
 
     public static InAppNotificationRequest BulkIssueFinished(BulkIssueJob job, Guid startedById) =>

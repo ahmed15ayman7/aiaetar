@@ -51,6 +51,9 @@ public interface IUnitOfWork : IAsyncDisposable
     // The certificates checked most often on the public page between from and to (either may be open), most first.
     Task<List<(Guid CertificateId, int Count)>> TopVerifiedCertificatesAsync(DateTime? from, DateTime? to, int take, CancellationToken cancellationToken = default);
 
+    // How many requests each registration page has in each status, grouped in the database.
+    Task<List<(Guid PageId, Aiaetar.Data.Enums.RegistrationStatus Status, int Count)>> CountRegistrationsAsync(CancellationToken cancellationToken = default);
+
     // Deletes one file row. False when something still points at it (the foreign key refuses) or it is gone.
     Task<bool> TryDeleteFileRowAsync(Guid fileId, CancellationToken cancellationToken = default);
 

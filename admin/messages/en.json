@@ -145,7 +145,8 @@
       "management": "Management"
     },
     "trainers": "Trainers",
-    "team": "Leadership & team"
+    "team": "Leadership & team",
+    "registrations": "Program registrations"
   },
   "home": {
     "welcome": "Welcome, {name}",
@@ -178,7 +179,8 @@
       "findings": "Nonconformities and observations until evidence closes them.",
       "trainers": "The faculty page: who teaches, what they teach, and their photographs.",
       "recycleBin": "Deleted records, kept for a while: restore them or remove them for good.",
-      "team": "The people on the about page's leadership block: the institute's management and its expert faculty."
+      "team": "The people on the about page's leadership block: the institute's management and its expert faculty.",
+      "registrations": "A registration page for each program with its own questions, and the requests it received."
     },
     "morning": "Good morning, {name}",
     "evening": "Good evening, {name}",
@@ -1530,7 +1532,8 @@
     "imagePathHint": "The programme's picture on the public site. Upload one below or paste a link.",
     "imageUpload": "Upload a picture",
     "imageUploadHint": "JPEG or PNG, up to 10 MB. Replaces the link above.",
-    "imagePreview": "Programme picture"
+    "imagePreview": "Programme picture",
+    "registration": "Registration page"
   },
   "users": {
     "subtitle": "Staff accounts, their roles and two-factor status.",
@@ -1683,6 +1686,9 @@
         "submitted": "An assessment is waiting for your review: {name} ({serial}).",
         "reviewed": "An assessment is waiting for your approval: {name} ({serial}).",
         "returned": "An assessment came back to you: {name} ({serial}). {reason}"
+      },
+      "registration": {
+        "received": "New registration from {name} for {title}."
       }
     },
     "markAll": "Mark all read",
@@ -1756,7 +1762,8 @@
     "checkFields": "Check the highlighted fields",
     "failed": "The request was refused. Nothing was saved.",
     "passwordsDiffer": "The two passwords are not the same.",
-    "confirmNotice": "Confirm that you have read the notice before you continue."
+    "confirmNotice": "Confirm that you have read the notice before you continue.",
+    "slug": "Use English letters, digits and dashes only, e.g. ims."
   },
   "quality": {
     "title": "Verification reports",
@@ -1802,13 +1809,6 @@
     "title": "Website messages",
     "subtitle": "What visitors send through the contact form on the public site. A message stays here until someone reads it and marks it handled.",
     "search": "Search name, email, phone or text",
-    "kindFilter": "Type",
-    "registrations": "Diploma registrations",
-    "export": {
-      "open": "Download registrations (Excel)",
-      "note": "Downloads the diploma registrations only, with the status and search applied. The download is recorded in the audit log.",
-      "done": "The registrations file was downloaded."
-    },
     "statusFilter": "Status",
     "status": {
       "New": "New",
@@ -1887,7 +1887,9 @@
       "Facility": "Facility",
       "Badge": "Badge",
       "User": "User",
-      "StoredFile": "File"
+      "StoredFile": "File",
+      "Registration": "Registration",
+      "RegistrationPage": "Registration page"
     },
     "history": "Change history"
   },
@@ -2738,5 +2740,88 @@
     "loadFailed": "The block did not load.",
     "added": "Entry added.",
     "count": "{count} entries"
+  },
+  "registrations": {
+    "title": "Program registrations",
+    "subtitle": "Each program has its own registration page, link and list of requests.",
+    "openForProgram": "Open registration for a program",
+    "none": "No registration pages yet. Open a program and press \"Registration page\".",
+    "loadFailed": "The pages could not be loaded. Refresh and try again.",
+    "open": "Registration open",
+    "closed": "Registration closed",
+    "all": "All requests",
+    "requests": "Requests",
+    "setup": "Page setup",
+    "program": "Program",
+    "status": {
+      "New": "New",
+      "Contacted": "Contacted",
+      "Accepted": "Accepted",
+      "Declined": "Declined"
+    },
+    "statusFilter": "Status",
+    "statusChanged": "Status is now: {status}.",
+    "search": "Search by name, phone or email",
+    "empty": "No requests match this filter.",
+    "applicant": "Applicant",
+    "received": "Received",
+    "quick": "Quick action",
+    "markContacted": "Mark as contacted",
+    "accept": "Accept the request",
+    "export": {
+      "open": "Download Excel",
+      "note": "Downloads this program's requests with the status and search in force, one column per question. The download is recorded in the audit log.",
+      "done": "The requests file was downloaded."
+    },
+    "back": "All requests",
+    "answers": "Form answers",
+    "noAnswers": "The form had no extra questions.",
+    "contact": "Contact details",
+    "phone": "Phone",
+    "email": "Email",
+    "addTrainee": "Add as a trainee",
+    "page": "Page",
+    "setupTitle": "Registration page setup",
+    "editProgram": "Edit the program",
+    "testNote": "You are in the test environment: this page will not show on the website, which reads live data only.",
+    "linkSection": "Registration and link",
+    "isOpen": "Registration is open",
+    "slug": "End of the link",
+    "slugHint": "{url} followed by this word. If you change it, any QR printed with the old link stops working.",
+    "linkAfterSave": "The link and QR appear here after the first save.",
+    "openPage": "Open the page",
+    "qrLabel": "Registration page QR",
+    "qrPng": "Download QR",
+    "qrFailed": "The QR image could not be made. Try again.",
+    "textSection": "Page content",
+    "fromProgram": "The title, description, hours and modules come from the program itself, so they are edited in one place.",
+    "receivesAr": "What the trainee receives (Arabic)",
+    "receives": "The same points in English",
+    "linesHint": "One point per line.",
+    "optionalEnglish": "Optional. The Arabic shows when this is empty.",
+    "feeTextAr": "Fee as shown (Arabic)",
+    "feeTextHint": "Optional, e.g. 350 USD. When empty, the program's fee in EGP shows.",
+    "feeText": "Fee in English",
+    "questionsSection": "Form questions",
+    "fixedFields": "Full name, email and mobile are fixed in every form.",
+    "question": "Question {n}",
+    "labelAr": "Question (Arabic)",
+    "labelEn": "Question in English (optional)",
+    "type": "Answer type",
+    "types": {
+      "Text": "Short text",
+      "LongText": "Long text",
+      "Choice": "Choice from a list",
+      "Number": "Number",
+      "Date": "Date"
+    },
+    "required": "Required",
+    "raise": "Move question {n} up",
+    "remove": "Delete question {n}",
+    "options": "Choices",
+    "optionsHint": "One choice per line.",
+    "addQuestion": "Add a question",
+    "save": "Save",
+    "saved": "Saved, and the page is updated on the website."
   }
 }

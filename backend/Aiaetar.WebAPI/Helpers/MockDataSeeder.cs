@@ -50,6 +50,44 @@ public static class MockDataSeeder
         await SeedInAppNotificationsAsync(context);
         await SeedAuditAsync(context);
         await SeedUnansweredQuestionsAsync(context);
+        await SeedRegistrationsAsync(context);
+    }
+
+    // Two registration pages: an open one with every question type and a request in each status, and a closed one.
+    public static async Task SeedRegistrationsAsync(AiaetarDbContext context)
+    {
+        if (await context.RegistrationPages.AnyAsync())
+            return;
+
+        var now = DateTime.UtcNow;
+        var programs = await context.Programs.Where(p => p.Category == ProgramCategory.Diploma).OrderBy(p => p.Code).Take(2).ToListAsync();
+        var open = new RegistrationPage
+        {
+            Program = programs[0], Slug = "hotel", IsOpen = true, CreatedAt = now, UpdatedAt = now,
+            ReceivesAr = "شهادة دبلوم مهني من المعهد\nمشروع تخرج تطبيقي", Receives = "A professional diploma certificate\nAn applied graduation project",
+            Questions =
+            [
+                new() { LabelAr = "المؤهل الدراسي", Label = "Qualification", Type = RegistrationQuestionType.Choice, Required = true, Options = ["بكالوريوس", "دبلوم فني", "ثانوية عامة"] },
+                new() { LabelAr = "سنين الخبرة", Label = "Years of experience", Type = RegistrationQuestionType.Number, Required = true },
+                new() { LabelAr = "تاريخ البدء المناسب", Type = RegistrationQuestionType.Date },
+                new() { LabelAr = "ملاحظات", Label = "Notes", Type = RegistrationQuestionType.LongText },
+            ],
+        };
+        context.RegistrationPages.AddRange(open,
+            new RegistrationPage { Program = programs[1], Slug = "closed-diploma", IsOpen = false, CreatedAt = now.AddDays(-30), UpdatedAt = now });
+
+        Registration Request(string name, RegistrationStatus status, int daysAgo, params string[] answers) => new()
+        {
+            Page = open, Name = name, Email = $"applicant{daysAgo}@example.com", Phone = $"+2010000000{daysAgo:00}", Status = status,
+            CreatedAt = now.AddDays(-daysAgo), UpdatedAt = now,
+            Answers = open.Questions.Select((q, i) => new RegistrationAnswer { QuestionId = q.Id, Question = q.LabelAr, Value = answers.ElementAtOrDefault(i) ?? "" }).ToList(),
+        };
+        context.Registrations.AddRange(
+            Request("نور سمير", RegistrationStatus.New, 1, "بكالوريوس", "3"),
+            Request("ياسين محمود", RegistrationStatus.Contacted, 2, "دبلوم فني", "7", "2027-02-01"),
+            Request("Salma Adel", RegistrationStatus.Accepted, 3, "بكالوريوس", "0", "", new string('س', 1500)),
+            Request("كريم فؤاد", RegistrationStatus.Declined, 4, "ثانوية عامة", "12"));
+        await context.SaveChangesAsync();
     }
 
     // What the assistant could not answer: a much-asked question, one asked once, one already masked, one at the cap.

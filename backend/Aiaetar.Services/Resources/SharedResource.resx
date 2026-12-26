@@ -692,11 +692,20 @@
   <data name="Registrations.Name" xml:space="preserve"><value>Full name</value></data>
   <data name="Registrations.Email" xml:space="preserve"><value>Email</value></data>
   <data name="Registrations.Phone" xml:space="preserve"><value>Phone</value></data>
-  <data name="Registrations.Country" xml:space="preserve"><value>Country</value></data>
-  <data name="Registrations.JobTitle" xml:space="preserve"><value>Job title</value></data>
-  <data name="Registrations.Employer" xml:space="preserve"><value>Employer</value></data>
-  <data name="Registrations.Notes" xml:space="preserve"><value>Notes</value></data>
   <data name="Registrations.Status" xml:space="preserve"><value>Status</value></data>
   <data name="Registrations.Status.New" xml:space="preserve"><value>New</value></data>
-  <data name="Registrations.Status.Handled" xml:space="preserve"><value>Handled</value></data>
+  <data name="RegistrationPages.NotFound" xml:space="preserve"><value>This registration page does not exist.</value></data>
+  <data name="RegistrationPages.Closed" xml:space="preserve"><value>Registration for this program is closed now.</value></data>
+  <data name="RegistrationPages.SlugExists" xml:space="preserve"><value>Another program already uses this address.</value></data>
+  <data name="RegistrationPages.Saved" xml:space="preserve"><value>Registration page saved.</value></data>
+  <data name="Registrations.Sent" xml:space="preserve"><value>Thank you, your registration has been received.</value></data>
+  <data name="Registrations.NotFound" xml:space="preserve"><value>That request no longer exists.</value></data>
+  <data name="Registrations.StatusChanged" xml:space="preserve"><value>The status was updated.</value></data>
+  <data name="Registrations.Status.Contacted" xml:space="preserve"><value>Contacted</value></data>
+  <data name="Registrations.Status.Accepted" xml:space="preserve"><value>Accepted</value></data>
+  <data name="Registrations.Status.Declined" xml:space="preserve"><value>Declined</value></data>
+  <data name="Validation.Number" xml:space="preserve"><value>Enter a number.</value></data>
+  <data name="Validation.Date" xml:space="preserve"><value>Enter a valid date.</value></data>
+  <data name="Validation.Slug" xml:space="preserve"><value>Use English letters, digits and dashes only, e.g. ims.</value></data>
+  <data name="Validation.ChoiceOptions" xml:space="preserve"><value>Write 1 to 50 choices, up to 200 characters each.</value></data>
 </root>

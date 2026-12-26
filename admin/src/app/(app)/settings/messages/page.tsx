@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import { ExportButton } from "@/components/export-button";
 import { Register } from "@/components/register";
 import { StatusBadge, buttonClass } from "@/components/ui";
 import { dateTime } from "@/lib/format";
@@ -28,12 +27,8 @@ export default async function ContactMessagesPage({ searchParams }: { searchPara
       subtitle={t("subtitle")}
       searchLabel={t("search")}
       filters={f}
-      toQuery={(x) => ({ ...(x.q ? { search: x.q } : {}), ...(x.status ? { status: x.status } : {}), ...(x.kind === "registration" ? { registrations: "true" } : {}) })}
+      toQuery={(x) => ({ ...(x.q ? { search: x.q } : {}), ...(x.status ? { status: x.status } : {}) })}
       chips={[{
-        param: "kind",
-        label: t("kindFilter"),
-        options: [{ value: "registration", label: t("registrations") }],
-      }, {
         param: "status",
         label: t("statusFilter"),
         options: [
@@ -46,13 +41,7 @@ export default async function ContactMessagesPage({ searchParams }: { searchPara
       lead={1}
       rowActions={(r) => [{ kind: "open", href: `/settings/messages/${r.id}` }]}
       actions={
-        <>
-          {me.permissions.includes("reports.export") ? (
-            <ExportButton endpoint="contact-messages/registrations/export" filters={{ status: f.status, search: f.q }}
-              label={t("export.open")} note={t("export.note")} done={t("export.done")} />
-          ) : null}
-          <Link href="/settings" className={buttonClass("outline")}>{nav("settings")}</Link>
-        </>
+        <Link href="/settings" className={buttonClass("outline")}>{nav("settings")}</Link>
       }
       columns={[
         { label: t("received"), cell: (r) => <bdi className="font-mono text-[13px]">{dateTime(r.createdAt)}</bdi> },

@@ -6,34 +6,79 @@ import { CEO, PASSWORD, ceoCode, signInAsCeo } from "../../support/session";
 
 const WEB_URL = process.env.WEB_URL ?? "http://127.0.0.1:3000";
 
-// The site writes the registration's lines and the API reads them back into columns: this is the one place both run.
-test("a diploma registration from the site is listed apart and downloads as Excel", async ({ page, browser }) => {
-  const name = `E2E Trainee ${Date.now()}`;
+// The page's questions are written in the dashboard, drawn and checked on the site, and come back as a request.
+test("staff add a question, a visitor answers it on the site, and the request is followed up", async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const stamp = Date.now();
+  const name = `E2E Trainee ${stamp}`;
+  const question = `الميعاد المناسب ${stamp}`;
+
+  await signInAsCeo(page);
+  await page.goto("/registrations", { waitUntil: "networkidle" });
+  const card = page.locator(".reg-cards section", { hasText: "(IMS)" });
+  await card.getByRole("link", { name: "إعداد الصفحة" }).click();
+  await expect(page.locator("input[name=slug]")).toHaveValue("ims");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "ضيف سؤال" }).click();
+  const added = page.locator("fieldset.reg-q").last();
+  await added.getByLabel(/^السؤال(?! بالإنجليزي)/).fill(question);
+  await added.getByLabel("نوع الإجابة").selectOption("Choice");
+  await added.getByLabel("الاختيارات").fill("صباحي\nمسائي");
+  await added.getByLabel("إجباري").check();
+  await page.getByRole("button", { name: "حفظ", exact: true }).click();
+  await expect(page.getByText("اتحفظت، والصفحة اتحدثت على الموقع.").first()).toBeVisible();
+  const [qr] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "تنزيل QR" }).click()]);
+  expect(qr.suggestedFilename()).toBe("qr-ims.png");
+  expect(readFileSync(await qr.path()).length).toBeGreaterThan(20_000);
+
   const visitor = await (await browser.newContext({ baseURL: WEB_URL })).newPage();
   await visitor.goto("/register/ims", { waitUntil: "networkidle" });
   const form = visitor.locator("#register");
-  for (const [field, value] of Object.entries({ name, email: "trainee@example.com", phone: "+201000000002", country: "Egypt", jobTitle: "QA officer" }))
-    await form.locator(`[name=${field}]`).fill(value);
+  for (const [label, value] of Object.entries({ "Full name": name, "Email address": "trainee@example.com", "Mobile / WhatsApp": "+201000000002", "Country of residence": "Egypt", "Job title": "QA officer" }))
+    await form.getByLabel(label, { exact: true }).fill(value);
+  await form.getByRole("button", { name: "Send registration" }).click();
+  await expect(form.getByText("This field is required.")).toBeVisible(); // the new question
+  await form.getByLabel(question).selectOption("مسائي");
   await form.getByRole("button", { name: "Send registration" }).click();
   await expect(visitor.getByText("Your registration has been received")).toBeVisible();
-  await visitor.context().close();
 
-  await signInAsCeo(page);
-  await page.goto("/settings/messages");
-  await page.getByRole("link", { name: "تسجيلات الدبلومة" }).click();
-  await expect(page).toHaveURL(/kind=registration/);
-  await expect(page.locator("tbody tr", { hasText: name })).toBeVisible();
+  await page.getByRole("link", { name: "الطلبات", exact: true }).click();
+  const row = page.locator("tbody tr", { hasText: name });
+  await expect(row).toContainText("QA officer");
+  await row.getByRole("button", { name: "علّم إنه تم التواصل" }).click();
+  await expect(row).toContainText("تم التواصل");
+  await page.locator(".reg-tiles a", { hasText: "تم التواصل" }).click();
+  await expect(page).toHaveURL(/status=Contacted/);
 
-  await page.getByRole("button", { name: "تنزيل التسجيلات Excel" }).click();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "تنزيل Excel" }).click();
   await page.locator("input[name=code]").fill(await ceoCode(page));
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "تصدير", exact: true }).click()]);
-  expect(download.suggestedFilename()).toMatch(/^registrations-.*\.xlsx$/);
+  expect(download.suggestedFilename()).toMatch(/^ims-.*\.xlsx$/);
   expect(readFileSync(await download.path()).subarray(0, 2).toString()).toBe("PK");
 
-  // Answered from the list itself.
-  const row = page.locator("tbody tr", { hasText: name });
-  await row.getByRole("button", { name: "علّم إنها اتعالجت" }).click();
-  await expect(row).toContainText("اتعالجت");
+  // The request itself: every answer, then accepted, then the trainee form with what they wrote.
+  await page.getByRole("link", { name }).click();
+  await expect(page.getByText("مسائي")).toBeVisible();
+  await page.getByRole("button", { name: "مقبول" }).click();
+  await page.getByRole("link", { name: "ضيفه كمتدرب" }).click();
+  await expect(page.locator("input[name=fullName]")).toHaveValue(name);
+  await expect(page.locator("input[name=email]")).toHaveValue("trainee@example.com");
+
+  // Put back as it was, so another run starts from the same questions.
+  await page.goto("/registrations", { waitUntil: "networkidle" });
+  await card.getByRole("link", { name: "إعداد الصفحة" }).click();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: /^امسح السؤال/ }).last().click();
+  await page.getByRole("button", { name: "حفظ", exact: true }).click();
+  await expect(page.getByText("اتحفظت، والصفحة اتحدثت على الموقع.").first()).toBeVisible();
+
+  // A closed page says so and has no form; an address nobody made is a 404.
+  await visitor.goto("/register/closed-diploma");
+  await expect(visitor.getByRole("heading", { name: "Registration is closed" })).toBeVisible();
+  await expect(visitor.locator("form#register, #register form")).toHaveCount(0);
+  expect((await visitor.goto("/register/no-such-page"))!.status()).toBe(404);
+  await visitor.context().close();
 });
 
 // Both screens draw the same button: the registrations with a passkey, the certificates with the code.
@@ -71,10 +116,12 @@ test("an export asks in a dialog and takes a passkey instead of the code", async
   await page.getByRole("button", { name: "ضيف مفتاح مرور" }).click();
   await expect(page.getByText("E2E export")).toBeVisible();
 
-  await page.goto(`${ADMIN}/settings/messages`, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "تنزيل التسجيلات Excel" }).click();
+  await page.goto(`${ADMIN}/registrations`, { waitUntil: "networkidle" });
+  await page.getByRole("link", { name: "الطلبات", exact: true }).first().click();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "تنزيل Excel" }).click();
   const [registrations] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "بمفتاح المرور" }).click()]);
-  expect(registrations.suggestedFilename()).toMatch(/^registrations-.*\.xlsx$/);
+  expect(registrations.suggestedFilename()).toMatch(/\.xlsx$/);
   await expect(dialog).toBeHidden();
 
   // Removed again, so the next run starts from no passkeys.

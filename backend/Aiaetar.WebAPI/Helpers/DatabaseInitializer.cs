@@ -42,6 +42,17 @@ public class DatabaseInitializer(IServiceScopeFactory scopeFactory, IHostEnviron
             await MockDataSeeder.SeedAsync(context, scope.ServiceProvider.GetRequiredService<Aiaetar.Data.Security.IFieldEncryptor>(),
                 scope.ServiceProvider.GetRequiredService<IFileStorage>());
 
+        // Like the settings: a deployment that lands before its migration must still start. The next start retries.
+        try
+        {
+            await ImsRegistrationSeeder.SeedAsync(context, logger);
+        }
+        catch (Exception ex)
+        {
+            context.ChangeTracker.Clear();
+            logger.LogError(ex, "The IMS registration page was not seeded; apply the migration and restart");
+        }
+
         await InitializeTestDatabaseAsync(cancellationToken);
     }
 

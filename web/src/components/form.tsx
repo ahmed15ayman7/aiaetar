@@ -52,7 +52,7 @@ export function useForm<T>({ fields, check, success }: FormOptions<T>) {
   }
 
   // On blur, one field at a time: a visitor hears about a value they have finished typing.
-  function onBlur(event: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) {
+  function onBlur(event: FocusEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     if (!check) return;
     const { name, value } = event.target;
     const found = check({ [name]: value });

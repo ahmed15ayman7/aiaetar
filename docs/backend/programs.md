@@ -98,3 +98,22 @@ A passkey can stand in for typing the code: `POST /auth/step-up/passkey` answers
 | Program cover image (`CoverFileId`; storage exists, the upload endpoint doesn't) | R2 program content |
 | Facilities and contracts as their own records | R2 (Facilities, Contracts) |
 | Revenue report (paid vs list price, discounts and their reasons) | Reporting (Excel in R1) |
+
+## Registration pages
+
+Any program can have a public registration page at `aiaetar.com/register/{slug}`, with its own questions and its own list of requests. A request is a lead: nobody is registered in a cohort until staff do it.
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/registration-pages` | `programs.manage` | every page with its counts per status |
+| GET, PUT | `/registration-pages/{programId}` | `programs.manage` | the settings; a program without a page answers defaults with `exists: false`, and the first PUT creates it |
+| GET | `/registration-pages/{programId}/registrations` | `programs.manage` | `status`, `search`, paging |
+| POST | `/registration-pages/{programId}/registrations/export` | `programs.manage` + `reports.export` | needs a 2FA code or passkey, recorded in the audit log |
+| GET | `/registrations/{id}` | `programs.manage` | |
+| PUT | `/registrations/{id}/status` | `programs.manage` | `New`, `Contacted`, `Accepted`, `Declined` |
+| GET, POST | `/public/registration/{slug}` | public | the page, and the form (rate limited like the contact form) |
+
+- **Texts:** title, description, hours and modules come from the program, whatever its status; a Draft program can take registrations. The page adds the fee wording, what the trainee receives, and the questions.
+- **Questions:** up to 20, of type `Text`, `LongText`, `Choice`, `Number` or `Date`. Name, email and phone are always asked. An answer keeps the question's wording from the day it was given, and a reworded question keeps its id, so the export stays one column; a removed question keeps its column while it has answers.
+- **Errors:** a refused answer comes back as `answers.{questionId}`. A closed page answers `409 RegistrationPages.Closed`.
+- **IMS:** `ImsRegistrationSeeder` runs on every start of the live database. It creates the IMS diploma (Draft) with its page at `ims` once, and moves IMS requests that arrived as contact messages into it.

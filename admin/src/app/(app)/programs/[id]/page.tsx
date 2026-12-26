@@ -44,6 +44,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
     <>
       <PageHead title={p.displayTitle} sub={<span className="ai-mono" dir="ltr">{p.code}</span>} crumbs={[[nav("home"), "/"], [nav("programs"), "/programs"], [p.displayTitle]]}>
         <Link href={`/programs/${p.id}/edit`} className={buttonClass("navy")}><Pencil size={16} aria-hidden />{t("editTitle")}</Link>
+        <Link href={`/registrations/${p.id}/setup`} className={buttonClass("outline")}>{t("registration")}</Link>
         {inTest ? <PromoteButton kind="programs" id={p.id} /> : null}
         <DeleteButton path={`programs/${p.id}`} back="/programs" />
       </PageHead>

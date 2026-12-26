@@ -35,12 +35,4 @@ public class ContactMessagesController(IContactMessageService messages) : Contro
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> MarkHandled(Guid id) =>
         new ResultActionResult<ContactMessageDetailsDto>(await messages.MarkHandledAsync(User.GetUserId(), id));
-
-    // The diploma registrations as Excel. A POST because it carries a 2FA code.
-    [HttpPost("registrations/export")]
-    [Authorize(Policy = Permissions.ReportsExport)]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> ExportRegistrations([FromBody] ExportRegistrationsDto dto) =>
-        new FileResultActionResult(await messages.ExportRegistrationsAsync(User.GetUserId(), dto));
 }

@@ -13,6 +13,7 @@ const SCREENS: { path: string; ar: string; en: string }[] = [
   { path: "/individuals", ar: "الأفراد", en: "Individuals" },
   { path: "/facilities", ar: "المنشآت", en: "Facilities" },
   { path: "/programs", ar: "البرامج", en: "Programmes" },
+  { path: "/registrations", ar: "طلبات الدبلومات", en: "Program registrations" },
   { path: "/certificates", ar: "الشهادات", en: "Certificates" },
   { path: "/documents", ar: "الوثائق", en: "Documents" },
   { path: "/badges", ar: "البادجات", en: "Badges" },

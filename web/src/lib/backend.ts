@@ -21,7 +21,7 @@ type Envelope<T> = {
 // payload checks for it (verify and the magazine do); a caller that only needs "it happened" does not.
 export type BackendResult<T> =
   | { ok: true; data: T | null }
-  | { ok: false; status: number; code: string | null; message: string };
+  | { ok: false; status: number; code: string | null; message: string; errors?: Record<string, string[]> | null };
 
 type Init = RequestInit & { next?: { revalidate?: number } };
 
@@ -48,6 +48,7 @@ async function call<T>(path: string, init: Init): Promise<BackendResult<T>> {
       status: response.status,
       code: body?.errorCode ?? null,
       message: body?.message ?? "The system did not answer.",
+      errors: body?.errors,
     };
   }
 

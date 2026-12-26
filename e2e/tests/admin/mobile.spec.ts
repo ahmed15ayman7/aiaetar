@@ -10,7 +10,7 @@ test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true
 test("on a phone every section fits the screen, and a register shows its rows as cards", async ({ page }) => {
   test.setTimeout(300_000);
   await signInAsCeo(page);
-  const paths = ["/", "/individuals", "/facilities", "/programs", "/certificates", "/documents", "/badges", "/approvals", "/quality", "/journal",
+  const paths = ["/", "/individuals", "/facilities", "/programs", "/registrations", "/certificates", "/documents", "/badges", "/approvals", "/quality", "/journal",
     "/journal/articles", "/journal/submissions", "/reports", "/reports/verifications", "/reports/verification-reports", "/payments", "/expenses", "/library", "/audit", "/users", "/settings", "/recycle-bin",
     "/departments/quality", "/departments/training", "/assessments", "/assessments/new", "/findings", "/findings/new", "/certificates/new", "/certificates/bulk", "/documents/new", "/individuals/new"];
   const wide: string[] = [];

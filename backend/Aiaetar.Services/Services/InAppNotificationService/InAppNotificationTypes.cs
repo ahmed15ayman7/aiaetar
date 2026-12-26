@@ -33,6 +33,9 @@ public static class InAppNotificationTypes
     // Someone used the contact form: whoever answers the messages has a person waiting for an answer.
     public const string ContactMessageReceived = "contact.received";
 
+    // Someone asked to join a program from its registration page.
+    public const string RegistrationReceived = "registration.received";
+
     // Something the person started, finished without them watching.
     public const string BulkIssueFinished = "certificate.bulk-issue-finished";
 
@@ -53,6 +56,7 @@ public static class InAppNotificationTypes
         MagazineSubmissionRevised,
         VerificationReportReceived,
         ContactMessageReceived,
+        RegistrationReceived,
         BulkIssueFinished,
         EmailGaveUp,
     ];

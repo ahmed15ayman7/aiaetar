@@ -47,6 +47,8 @@ function hrefOf(item: BellItem): string {
       return "/quality";
     case "contact.received":
       return item.relatedId ? `/settings/messages/${item.relatedId}` : "/settings/messages";
+    case "registration.received":
+      return item.relatedId ? `/registrations/requests/${item.relatedId}` : "/registrations";
     case "certificate.bulk-issue-finished":
       return "/certificates/bulk";
     case "notification.email-gave-up":

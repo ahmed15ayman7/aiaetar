@@ -89,7 +89,7 @@ public class PasskeyTests
     [Fact]
     public async Task A_passkey_confirms_one_export_for_its_owner_and_nobody_else()
     {
-        const string export = "/api/v1/contact-messages/registrations/export";
+        const string export = "/api/v1/certificates/export";
         await using var api = new ApiFactory();
         await using var factory = api.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddScoped<IPasskeyCeremony, StubCeremony>()));
         var client = factory.CreateClient();

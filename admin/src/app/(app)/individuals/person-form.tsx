@@ -13,13 +13,15 @@ import * as rules from "@/lib/rules";
 // Register a person: a trainee, a trainer or a member of staff. The certificate screen can only pick a person who
 // already exists, so this is where one comes from when they did not arrive through the public trainee enrolment.
 // The national ID is typed once and never shown again; the register lists it masked.
-export function PersonForm() {
+// `initial` is an accepted registration, so what the applicant already wrote is not typed again.
+export function PersonForm({ initial }: { initial?: { name: string; email: string; phone: string } }) {
   const t = useTranslations("individuals");
   const common = useTranslations("common");
   const router = useRouter();
-  const [role, setRole] = useState<string>("Staff");
+  const [role, setRole] = useState<string>(initial ? "Trainee" : "Staff");
   const [documentType, setDocumentType] = useState<string>("NationalId");
 
+  const arabic = rules.arabicName.test(initial?.name ?? "");
   const trainee = role === "Trainee";
   const national = documentType === "NationalId";
 
@@ -85,8 +87,8 @@ export function PersonForm() {
       })}
     >
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label={t("fullName")} hint={t("fullNameHint")} required maxLength={200} dir="ltr" autoComplete="off" {...form.field("fullName")} />
-        <Field label={t("fullNameAr")} hint={t("fullNameArHint")} maxLength={200} dir="rtl" autoComplete="off" {...form.field("fullNameAr")} />
+        <Field label={t("fullName")} hint={t("fullNameHint")} required maxLength={200} dir="ltr" autoComplete="off" defaultValue={initial && !arabic ? initial.name : ""} {...form.field("fullName")} />
+        <Field label={t("fullNameAr")} hint={t("fullNameArHint")} maxLength={200} dir="rtl" autoComplete="off" defaultValue={initial && arabic ? initial.name : ""} {...form.field("fullNameAr")} />
         <Select name="idDocumentType" label={t("idDocumentType")} hint={t("idDocumentTypeHint")} value={documentType}
           onChange={(event) => { setDocumentType(event.target.value); form.reset(); }}>
           {idDocumentTypes.map((type) => (
@@ -110,8 +112,8 @@ export function PersonForm() {
             <option key={name} value={name}>{t(`role${name}`)}</option>
           ))}
         </Select>
-        <Field label={t("phone")} hint={t("phoneHint")} maxLength={20} dir="ltr" autoComplete="off" {...form.field("phone")} />
-        <Field label={t("email")} type="email" hint={t("emailHint")} maxLength={256} dir="ltr" autoComplete="off" {...form.field("email")} />
+        <Field label={t("phone")} hint={t("phoneHint")} maxLength={20} dir="ltr" autoComplete="off" defaultValue={initial?.phone} {...form.field("phone")} />
+        <Field label={t("email")} type="email" hint={t("emailHint")} maxLength={256} dir="ltr" autoComplete="off" defaultValue={initial?.email} {...form.field("email")} />
       </div>
       <FormFooter form={form} submit={t("create")} cancel={{ label: common("cancel"), onClick: () => router.back() }} className="flex flex-wrap justify-end gap-3" />
     </form>

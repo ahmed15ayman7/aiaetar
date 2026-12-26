@@ -41,6 +41,7 @@ export async function Register<T extends { id?: string }>({
   rowActions,
   lead,
   actions,
+  top,
   searchable = true,
 }: {
   path: string;
@@ -60,6 +61,8 @@ export async function Register<T extends { id?: string }>({
   lead?: number;
   // A control beside the page title (an invite button, for instance).
   actions?: ReactNode;
+  // Drawn in place of the filter chips, for a page that has its own way to set the same filters.
+  top?: ReactNode;
   // False when the backend list has no text search, so the box is not shown doing nothing.
   searchable?: boolean;
 }) {
@@ -85,7 +88,7 @@ export async function Register<T extends { id?: string }>({
   return (
     <div className="flex flex-col gap-6">
       <PageHead title={title} subtitle={subtitle} actions={actions} />
-      {chips.length ? (
+      {top ?? (chips.length ? (
         <div className="ai-row" style={{ flexWrap: "wrap" }}>
           {chips.map((chip) => (
             <FilterChips
@@ -98,7 +101,7 @@ export async function Register<T extends { id?: string }>({
             />
           ))}
         </div>
-      ) : null}
+      ) : null)}
       {!list.success ? (
         <section className="ai-table" aria-label={title}>
           <p role="alert" className="ai-table-empty" style={{ color: "var(--status-revoked)" }}>{c("loadFailed")}</p>

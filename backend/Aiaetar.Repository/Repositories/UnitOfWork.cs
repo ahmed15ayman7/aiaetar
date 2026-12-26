@@ -150,6 +150,15 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
         return rows.Select(r => (r.CertificateId, r.Count)).ToList();
     }
 
+    public async Task<List<(Guid PageId, Aiaetar.Data.Enums.RegistrationStatus Status, int Count)>> CountRegistrationsAsync(CancellationToken cancellationToken = default)
+    {
+        var rows = await context.Registrations.AsNoTracking()
+            .GroupBy(r => new { r.PageId, r.Status })
+            .Select(g => new { g.Key.PageId, g.Key.Status, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        return rows.Select(r => (r.PageId, r.Status, r.Count)).ToList();
+    }
+
     public async Task<bool> TryDeleteFileRowAsync(Guid fileId, CancellationToken cancellationToken = default)
     {
         try

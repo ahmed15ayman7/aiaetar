@@ -692,11 +692,20 @@
   <data name="Registrations.Name" xml:space="preserve"><value>الاسم الكامل</value></data>
   <data name="Registrations.Email" xml:space="preserve"><value>البريد الإلكتروني</value></data>
   <data name="Registrations.Phone" xml:space="preserve"><value>الموبايل</value></data>
-  <data name="Registrations.Country" xml:space="preserve"><value>الدولة</value></data>
-  <data name="Registrations.JobTitle" xml:space="preserve"><value>الوظيفة</value></data>
-  <data name="Registrations.Employer" xml:space="preserve"><value>جهة العمل</value></data>
-  <data name="Registrations.Notes" xml:space="preserve"><value>ملاحظات</value></data>
   <data name="Registrations.Status" xml:space="preserve"><value>الحالة</value></data>
   <data name="Registrations.Status.New" xml:space="preserve"><value>جديد</value></data>
-  <data name="Registrations.Status.Handled" xml:space="preserve"><value>تمت المتابعة</value></data>
+  <data name="RegistrationPages.NotFound" xml:space="preserve"><value>صفحة التسجيل دي مش موجودة.</value></data>
+  <data name="RegistrationPages.Closed" xml:space="preserve"><value>التسجيل في البرنامج ده مقفول دلوقتي.</value></data>
+  <data name="RegistrationPages.SlugExists" xml:space="preserve"><value>فيه برنامج تاني بيستخدم اللينك ده.</value></data>
+  <data name="RegistrationPages.Saved" xml:space="preserve"><value>صفحة التسجيل اتحفظت.</value></data>
+  <data name="Registrations.Sent" xml:space="preserve"><value>شكراً لك، تم استلام طلب التسجيل.</value></data>
+  <data name="Registrations.NotFound" xml:space="preserve"><value>الطلب ده مش موجود.</value></data>
+  <data name="Registrations.StatusChanged" xml:space="preserve"><value>الحالة اتحدثت.</value></data>
+  <data name="Registrations.Status.Contacted" xml:space="preserve"><value>تم التواصل</value></data>
+  <data name="Registrations.Status.Accepted" xml:space="preserve"><value>مقبول</value></data>
+  <data name="Registrations.Status.Declined" xml:space="preserve"><value>معتذر</value></data>
+  <data name="Validation.Number" xml:space="preserve"><value>اكتب رقمًا.</value></data>
+  <data name="Validation.Date" xml:space="preserve"><value>اكتب تاريخًا صحيحًا.</value></data>
+  <data name="Validation.Slug" xml:space="preserve"><value>حروف إنجليزي وأرقام وشرطات بس، زي ims.</value></data>
+  <data name="Validation.ChoiceOptions" xml:space="preserve"><value>اكتب من 1 لـ 50 اختيار، كل واحد لحد 200 حرف.</value></data>
 </root>

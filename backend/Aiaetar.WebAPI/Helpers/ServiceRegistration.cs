@@ -37,6 +37,7 @@ using Aiaetar.Services.Services.TeamService;
 using Aiaetar.Services.Services.TrainerService;
 using Aiaetar.Services.Services.PasskeyService;
 using Aiaetar.Services.Services.RecycleBinService;
+using Aiaetar.Services.Services.RegistrationService;
 using Aiaetar.Services.Services.ReportService;
 using Aiaetar.Services.Services.UserService;
 
@@ -72,6 +73,7 @@ public static class ServiceRegistration
         services.AddScoped<IMagazineService, MagazineService>();
         services.AddScoped<IMagazineSubmissionService, MagazineSubmissionService>();
         services.AddScoped<IContactMessageService, ContactMessageService>();
+        services.AddScoped<IRegistrationService, RegistrationService>();
 
         // Programs, cohorts, enrollments and payments
         services.AddScoped<IProgramService, ProgramService>();
