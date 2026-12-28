@@ -20,7 +20,9 @@ test("an article body formatted in the editor keeps its bold, colour and centrin
   const toolbar = page.getByRole("toolbar", { name: "النص بالعربية" });
   await toolbar.getByRole("button", { name: "عريض" }).click();
   await toolbar.getByRole("button", { name: "توسيط" }).click();
-  await toolbar.getByLabel("اللون").fill("#c00000");
+  // From the list, by mouse: the selection in the page has to survive it.
+  await toolbar.getByLabel("اللون").click();
+  await page.locator("#picker-popup").getByRole("option", { name: "أحمر" }).click();
 
   await page.getByRole("button", { name: "إنشاء المقال" }).click();
   await page.waitForURL(/\/journal\/articles\/[0-9a-f-]{36}$/);
@@ -32,7 +34,7 @@ test("an article body formatted in the editor keeps its bold, colour and centrin
   const html = await shown.innerHTML();
   expect(html).toMatch(/font-weight:\s*(bold|700)/);
   expect(html).toMatch(/text-align:\s*center/);
-  expect(html).toMatch(/color:\s*rgba?\(192,\s*0,\s*0/);
+  expect(html).toMatch(/color:\s*rgba?\(180,\s*35,\s*24/);
 
   // Published, the public article page shows the same styles.
   await page.getByRole("button", { name: "نشر المقال" }).click();
@@ -40,7 +42,7 @@ test("an article body formatted in the editor keeps its bold, colour and centrin
   const slug = (await page.locator("span.font-mono[dir=ltr]").first().textContent())?.trim();
   await page.goto(`${WEB}/magazine/articles/${slug}`);
   const published = page.locator("span", { hasText: "نص منسق" }).last();
-  await expect(published).toHaveCSS("color", "rgb(192, 0, 0)");
+  await expect(published).toHaveCSS("color", "rgb(180, 35, 24)");
   await expect(published).toHaveCSS("font-weight", "700");
 });
 
