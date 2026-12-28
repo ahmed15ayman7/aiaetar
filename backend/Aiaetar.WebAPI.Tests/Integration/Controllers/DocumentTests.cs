@@ -187,6 +187,27 @@ public class DocumentTests
     }
 
     [Fact]
+    public async Task A_manual_already_printed_brings_its_own_code_once()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (officer, _) = await OfficerAsync(client);
+        var facilityId = await FacilityAsync(client, officer);
+        Task<(HttpStatusCode Status, System.Text.Json.Nodes.JsonNode Body)> Draft(string verifyCode) =>
+            client.SendAsync(HttpMethod.Post, Documents, new { kind = "Manual", facilityId, verifyCode }, officer);
+
+        var (_, draft) = await Draft("ab12cd34ef");
+        draft["data"]!["verifyCode"]!.GetValue<string>().Should().Be("AB12CD34EF");
+
+        // Still taken once its document is deleted, and a malformed code is refused.
+        await client.SendAsync(HttpMethod.Delete, $"{Documents}/{draft["data"]!["id"]!.GetValue<string>()}", token: officer);
+        var (taken, takenBody) = await Draft("AB12CD34EF");
+        taken.Should().Be(HttpStatusCode.Conflict);
+        takenBody.ErrorCode().Should().Be("Documents.CodeTaken");
+        (await Draft("ILOU-1")).Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
     public async Task A_draft_is_invisible_to_the_public_page()
     {
         await using var factory = new ApiFactory();

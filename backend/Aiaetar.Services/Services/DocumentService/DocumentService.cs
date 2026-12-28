@@ -300,6 +300,10 @@ public class DocumentService(
         if (dto.SourceFileId is { } fileId && !await IsDocumentFileAsync(fileId))
             return (null, localizer["Documents.SourceNotFound"], "Documents.SourceNotFound", 404);
 
+        var printed = kind == DocumentKind.Manual && dto.VerifyCode is { Length: > 0 } code ? code.Trim().ToUpperInvariant() : null;
+        if (printed is not null && await unitOfWork.Repository<Document, Guid>().CountWithSpecAsync(DocumentWithSpecs.HoldingVerifyCode(printed)) > 0)
+            return (null, localizer["Documents.CodeTaken"], "Documents.CodeTaken", 409);
+
         var now = Now;
         return (new Document
         {
@@ -312,7 +316,7 @@ public class DocumentService(
             Summary = dto.Summary?.Trim(),
             SummaryAr = dto.SummaryAr?.Trim(),
             SourceFileId = dto.SourceFileId,
-            VerifyCode = kind == DocumentKind.Manual ? NewVerifyCode() : null,
+            VerifyCode = kind == DocumentKind.Manual ? printed ?? NewVerifyCode() : null,
             Status = DocumentStatus.Draft,
             CreatedById = callerId,
             CreatedAt = now,

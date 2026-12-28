@@ -875,6 +875,8 @@
     "sourceFile": "The report (PDF)",
     "sourceFileHint": "The report is prepared outside the system and uploaded as a PDF; it becomes a draft.",
     "manualFileHint": "You can leave this for now: save the draft, place its QR in the book, then upload the PDF from the document page before sending it for approval.",
+    "printedCode": "Printed QR code (optional)",
+    "printedCodeHint": "If the book already carries a QR, type the 10 characters at the end of its link. Otherwise leave this empty and a code is issued.",
     "uploaded": "Uploaded: {name}",
     "title": "Title",
     "titleHint": "Optional; left empty, the document takes its kind's name.",

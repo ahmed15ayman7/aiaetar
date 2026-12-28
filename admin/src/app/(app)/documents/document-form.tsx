@@ -32,7 +32,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
   const [people, setPeople] = useState<Person[]>([]);
   const [searching, setSearching] = useState(false);
   const [step, setStep] = useState(0);
-  const [v, setV] = useState({ enrollmentId: "", facilityId: "", summary: "", summaryAr: "", title: "", titleAr: "" });
+  const [v, setV] = useState({ enrollmentId: "", facilityId: "", summary: "", summaryAr: "", title: "", titleAr: "", verifyCode: "" });
   const set = (name: keyof typeof v) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [name]: e.target.value }));
   // A step gate ("choose an enrollment first") is not a field error: it belongs to the step, not to a value.
   const [gate, setGate] = useState<string | null>(null);
@@ -45,8 +45,9 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
     titleAr: rules.maxLength(values.titleAr, 200),
     summary: rules.maxLength(values.summary, 4000),
     summaryAr: rules.maxLength(values.summaryAr, 4000),
+    verifyCode: rules.maxLength(values.verifyCode, 10),
   });
-  const form = useForm<{ id: string }>({ fields: ["title", "titleAr", "summary", "summaryAr"], check, success: t("created") });
+  const form = useForm<{ id: string }>({ fields: ["title", "titleAr", "summary", "summaryAr", "verifyCode"], check, success: t("created") });
   const busy = form.busy || uploading;
   const needsFile = isUploaded(kind) && kind !== "Manual";
 
@@ -120,6 +121,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
       }
       body.facilityId = text("facilityId");
       body.sourceFileId = fileId;
+      if (kind === "Manual") body.verifyCode = text("verifyCode") || null;
     }
     const result = await api.post<{ id: string }>("documents", body);
     if (result.success) {
@@ -257,6 +259,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label={t("title")} hint={t("titleHint")} maxLength={200} value={v.title} onChange={set("title")} {...form.field("title")} />
             <Field label={t("titleAr")} hint={t("titleArHint")} dir="rtl" maxLength={200} value={v.titleAr} onChange={set("titleAr")} {...form.field("titleAr")} />
+            {kind === "Manual" ? <Field label={t("printedCode")} hint={t("printedCodeHint")} dir="ltr" maxLength={10} value={v.verifyCode} onChange={set("verifyCode")} {...form.field("verifyCode")} /> : null}
           </div>
         </>
       ) : null}

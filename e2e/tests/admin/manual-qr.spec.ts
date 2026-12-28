@@ -20,12 +20,16 @@ test("a manual's QR comes with its draft and opens the public page after approva
   await next.click();
   await page.locator("input[name=title]").fill("SOP manual AIAETAR-TST-001");
   await page.locator("input[name=titleAr]").fill("دليل الإجراءات");
+  // This book was printed first, so it brings the code that is already in its QR.
+  const printed = Array.from({ length: 10 }, () => "0123456789ABCDEFGHJKMNPQRSTVWXYZ"[Math.floor(Math.random() * 32)]).join("");
+  await page.locator("input[name=verifyCode]").fill(printed);
   await next.click(); // no PDF yet: the step lets a manual through
   await next.click();
   await page.waitForURL(/\/documents\/[0-9a-f-]{36}$/);
 
   // The picture that goes into the book says the same address the page prints.
   const link = (await page.locator("a", { hasText: "/verify/document/" }).textContent())!.trim();
+  expect(link.endsWith(`/verify/document/${printed}`)).toBe(true);
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /QR/ }).click()]);
   const png = (await (await import("node:fs/promises")).readFile((await download.path())!)).toString("base64");
   await page.addScriptTag({ path: path.join(path.dirname(require.resolve("jsqr")), "jsQR.js") });

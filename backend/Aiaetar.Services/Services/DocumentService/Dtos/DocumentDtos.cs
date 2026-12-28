@@ -30,6 +30,9 @@ public class CreateDocumentDto
     // The four reports prepared outside the system arrive as an uploaded PDF; a manual's PDF may follow the draft.
     public Guid? FacilityId { get; set; }
     public Guid? SourceFileId { get; set; }
+
+    // Only for a manual whose QR was printed before it was drafted: the code in that QR.
+    public string? VerifyCode { get; set; }
 }
 
 public class UpdateDocumentDto

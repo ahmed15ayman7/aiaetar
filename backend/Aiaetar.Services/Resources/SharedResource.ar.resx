@@ -389,6 +389,12 @@
   <data name="Documents.SourceNotFound" xml:space="preserve">
     <value>الملف المرفوع ده مش موجود.</value>
   </data>
+  <data name="Documents.CodeTaken" xml:space="preserve">
+    <value>الكود ده مستخدم في وثيقة تانية.</value>
+  </data>
+  <data name="Documents.CodeInvalid" xml:space="preserve">
+    <value>الكود 10 حروف وأرقام، زي ما هو مكتوب في رابط الـ QR.</value>
+  </data>
   <data name="Documents.Disclaimer" xml:space="preserve">
     <value>وثيقة صادرة عن المعهد الأمريكي للتعليم التطبيقي. يمكن التحقق من صحتها من الصفحة دي.</value>
   </data>
