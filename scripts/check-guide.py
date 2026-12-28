@@ -23,7 +23,8 @@ ROWS = {
     "الإجابة بالإنجليزية": "answerEn",
 }
 LIMITS = {"questionAr": 300, "questionEn": 300, "variants": 2000, "answerAr": 2000, "answerEn": 2000}
-CODE = r"AIAETAR(-[A-Z]{2,5}){3}-\d{3}-R\d{2}"
+# A manual written for one facility carries a fourth segment, and its revision in a row of its own.
+CODE = r"AIAETAR(-[A-Z]{2,5}){3}-\d{3}-R\d{2}|AIAETAR(-[A-Z]{2,5}){4}-\d{3}"
 # A guide for one facility gets no audience: in the bank, "Facility" entries answer anyone on the public site.
 AUDIENCE = {"عام للجميع": "Visitor", "موظفو المعهد فقط": "Staff", "المنشأة المذكورة فقط": None}
 STATUSES = ("مسودة", "معتمد", "ملغى")
@@ -54,8 +55,8 @@ def read(path):
             text = " ".join(lines(block))
             if text and name in ("Heading 1", "Heading 2"):
                 close()
-                number = re.match(r"\d+(\.\d+)*", text)
-                item = number.group() if number else None
+                number = re.match(r"(?:الإجراء )?(\d+(?:\.\d+)*)", text)  # «الإجراء 01: …» is item 01
+                item = number.group(1) if number else None
                 pending = (item or text) if name == "Heading 2" else None
                 if not item:
                     problems.append(f"العنوان «{text}»: بلا رقم مكتوب باليد")

@@ -12,6 +12,7 @@ from docx.oxml.ns import qn
 
 ROOT = Path(__file__).resolve().parent.parent
 CODE = "AIAETAR-IMS-HKD-SOP-004-R00"
+MANUAL = "AIAETAR-MRH-OPS-SOP-MAN-001"
 
 
 def filled(path, access, change=None):
@@ -53,6 +54,15 @@ def break_it(doc):
     doc.add_paragraph("[خلال 24 ساعة]")
 
 
+def facility_manual(doc):
+    """A facility's SOP manual: its own code, and procedures as chapters with the card straight under them."""
+    first, item = [p for p in doc.paragraphs if p.style.name in ("Heading 1", "Heading 2")][:2]
+    first.runs[0].text = "الإجراء 01: خدمات الكونسيرج"
+    item._p.getparent().remove(item._p)
+    for t in doc.element.body.iter(qn("w:t")):
+        t.text = (t.text or "").replace(CODE, MANUAL)
+
+
 with tempfile.TemporaryDirectory() as tmp:
     guide, out = f"{tmp}/guide.docx", f"{tmp}/out.json"
 
@@ -68,6 +78,11 @@ with tempfile.TemporaryDirectory() as tmp:
     code, text = check(guide, out)
     assert code == 0 and "لا تُدخله" in text, text
     assert json.loads(Path(out).read_text(encoding="utf-8"))["entries"][0]["audience"] is None
+
+    filled(guide, "المنشأة المذكورة فقط", facility_manual)
+    code, text = check(guide, out)
+    assert code == 0, text
+    assert json.loads(Path(out).read_text(encoding="utf-8"))["entries"][0]["answerAr"].endswith(f"{MANUAL}، البند 01")
 
     filled(guide, "عام للجميع", break_it)
     code, text = check(guide)
