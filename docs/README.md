@@ -12,6 +12,7 @@ Everything the system is built from: the agreed scope, the institute's own docum
 | [`references/markdown/`](references/markdown/) | The same documents converted to Markdown, for search and for AI agents. |
 | [`templates/AIAETAR-Guide-Template.docx`](templates/AIAETAR-Guide-Template.docx) | The Word template for every guide or book the institute issues. Its «خلاصة البند» tables are what the assistant reads; `scripts/check-guide.py` checks a finished guide and extracts them. |
 | [`design/design-system/`](design/design-system/) | The AIAETAR design system: `tokens.json`, `components/bundle.js` + `bundle.css`, component READMEs and previews. Live version: https://claude.ai/artifact/FkJNJ81NdpduWKzAzoESbJ |
+| [`design/facility-portal/`](design/facility-portal/) | The interactive prototype of the facility's own dashboard, with sample data: what the general manager, the quality manager and an employee each see. Live version: https://claude.ai/artifact/JwxH4GFBCwx2cUgttS2DWK |
 | [`design/prototype/`](design/prototype/) | The interactive prototype of the whole system (public site, verification, magazine, dashboard for every role). Open `index.html`. Live version: https://claude.ai/artifact/JJH5FuBSSAmWGi9VrHr4X6 |
 
 Not in the repo:
