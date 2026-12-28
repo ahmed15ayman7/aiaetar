@@ -12,5 +12,7 @@ public interface ICohortService
 
     // A facility pays once for its whole cohort: one confirmation marks everyone in it paid (scope).
     Task<ServiceResult<CohortDetailsDto>> ConfirmContractPaymentAsync(Guid callerId, Guid id, ConfirmContractPaymentDto dto);
+    // A receipt the facility sent from its portal that is not a payment: it goes back with the reason.
+    Task<ServiceResult<CohortDetailsDto>> RejectContractReceiptAsync(Guid callerId, Guid id, RejectContractReceiptDto dto);
     Task<ServiceResult> DeleteAsync(Guid id);
 }

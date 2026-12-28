@@ -31,6 +31,10 @@ public class QualityFinding
     public required string Responsible { get; set; }
     public DateOnly? DueOn { get; set; }
 
+    // The facility's own department it was handed to in the portal, and the note that went with it.
+    public Guid? DepartmentId { get; set; }
+    public string? DepartmentNote { get; set; }
+
     // What was done about it, and the proof.
     public string? Resolution { get; set; }
     public Guid? ResolutionFileId { get; set; }
@@ -49,5 +53,6 @@ public class QualityFinding
     public byte[] RowVersion { get; set; } = Guid.NewGuid().ToByteArray();
 
     public Facility? Facility { get; set; }
+    public FacilityDepartment? Department { get; set; }
     public FacilityAssessment? Assessment { get; set; }
 }

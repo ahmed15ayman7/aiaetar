@@ -19,6 +19,27 @@ public class QualityFindingWithSpecs : BaseSpecification<QualityFinding>
         ApplyOrderByDescending(x => x.CreatedAt);
     }
 
+    // A facility's own findings in its portal, cut to one department for its head. A finding raised inside an assessment
+    // shows only once that assessment is approved: before that it is the auditors' working paper.
+    public static QualityFindingWithSpecs ForFacility(Guid facilityId, Guid? departmentId, int take)
+    {
+        var spec = new QualityFindingWithSpecs(x => x.FacilityId == facilityId
+            && (departmentId == null || x.DepartmentId == departmentId)
+            && (x.AssessmentId == null || x.Assessment!.Status == AssessmentStatus.Approved));
+        spec.AddInclude(x => x.Department!);
+        spec.AddInclude(x => x.Assessment!);
+        spec.ApplyOrderByDescending(x => x.CreatedAt);
+        spec.ApplyPaging(0, take);
+        return spec;
+    }
+
+    public static QualityFindingWithSpecs ForFacility(Guid facilityId, Guid? departmentId, Guid id) =>
+        new(x => x.Id == id && x.FacilityId == facilityId
+            && (departmentId == null || x.DepartmentId == departmentId)
+            && (x.AssessmentId == null || x.Assessment!.Status == AssessmentStatus.Approved));
+
+    public static QualityFindingWithSpecs OfDepartment(Guid departmentId) => new(x => x.DepartmentId == departmentId);
+
     // The department page: everything still open, plus whatever was opened or closed since a moment.
     public static QualityFindingWithSpecs OpenOrActiveSince(DateTime from) =>
         new(x => x.Status != FindingStatus.Closed || x.CreatedAt >= from || x.ClosedAt >= from);
@@ -30,6 +51,7 @@ public class QualityFindingWithSpecs : BaseSpecification<QualityFinding>
     {
         AddInclude(x => x.Facility!);
         AddInclude(x => x.Assessment!);
+        AddInclude(x => x.Department!);
     }
 
     private static Expression<Func<QualityFinding, bool>> BuildListPredicate(FindingListFilter f) =>

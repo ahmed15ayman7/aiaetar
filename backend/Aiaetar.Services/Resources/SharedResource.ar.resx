@@ -713,4 +713,21 @@
   <data name="Manuals.NotReady" xml:space="preserve"><value>المنشأة دي مالهاش دليل جاهز للأسئلة.</value></data>
   <data name="Manuals.PageNotFound" xml:space="preserve"><value>الصفحة دي مش موجودة في الدليل.</value></data>
   <data name="Manuals.Unavailable" xml:space="preserve"><value>خدمة قراءة الدليل مش متاحة دلوقتي. جرّب بعد شوية.</value></data>
+  <data name="FacilityAccounts.OwnerByInstitute" xml:space="preserve"><value>حساب المدير العام يضيفه المعهد أو يعدّله فقط.</value></data>
+  <data name="FacilityAccounts.HeadNeedsDepartment" xml:space="preserve"><value>اختر القسم الذي يرأسه.</value></data>
+  <data name="FacilityDepartments.NotFound" xml:space="preserve"><value>القسم غير موجود.</value></data>
+  <data name="FacilityDepartments.Exists" xml:space="preserve"><value>هذا القسم موجود بالفعل.</value></data>
+  <data name="FacilityDepartments.InUse" xml:space="preserve"><value>يوجد مستخدمون أو مخالفات على هذا القسم. انقلهم أولًا.</value></data>
+  <data name="FacilityDepartments.Added" xml:space="preserve"><value>تمت إضافة القسم.</value></data>
+  <data name="FacilityDepartments.Deleted" xml:space="preserve"><value>تم حذف القسم.</value></data>
+  <data name="Holdings.Exists" xml:space="preserve"><value>توجد شركة قابضة بهذا الاسم.</value></data>
+  <data name="Holdings.NotFound" xml:space="preserve"><value>الشركة القابضة غير موجودة.</value></data>
+  <data name="Holdings.Created" xml:space="preserve"><value>تمت إضافة الشركة القابضة.</value></data>
+  <data name="Cohorts.NoReceipt" xml:space="preserve"><value>لا يوجد إيصال ينتظر المراجعة لهذه الدورة.</value></data>
+  <data name="Cohorts.ReceiptRejected" xml:space="preserve"><value>أُعيد الإيصال إلى المنشأة.</value></data>
+  <data name="Cohorts.NothingDue" xml:space="preserve"><value>لا يوجد مبلغ مستحق لهذه الدورة.</value></data>
+  <data name="Badges.ConditionAccepted" xml:space="preserve"><value>اعتمد المعهد هذا الشرط بالفعل.</value></data>
+  <data name="FacilityRequests.NotFound" xml:space="preserve"><value>الطلب غير موجود.</value></data>
+  <data name="FacilityRequests.Sent" xml:space="preserve"><value>أُرسل الطلب {0} إلى المعهد.</value></data>
+  <data name="Portal.Sent" xml:space="preserve"><value>أُرسل إلى المعهد.</value></data>
 </root>

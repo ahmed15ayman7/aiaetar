@@ -392,6 +392,12 @@ namespace Aiaetar.Data.Migrations
                     b.Property<int>("Position")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SubmittedFileId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(400)
@@ -951,6 +957,20 @@ namespace Aiaetar.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<DateTime?>("ContractReceiptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ContractReceiptFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContractReceiptRef")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ContractReceiptRejection")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -959,6 +979,9 @@ namespace Aiaetar.Data.Migrations
 
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date");
+
+                    b.Property<Guid?>("FacilityId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("FacilityName")
                         .HasMaxLength(200)
@@ -1008,6 +1031,8 @@ namespace Aiaetar.Data.Migrations
                     b.HasIndex("Code")
                         .IsUnique()
                         .HasFilter("\"DeletedAt\" IS NULL");
+
+                    b.HasIndex("FacilityId");
 
                     b.HasIndex("ProgramId", "StartDate");
 
@@ -1393,6 +1418,9 @@ namespace Aiaetar.Data.Migrations
                     b.Property<Guid?>("CreatedById")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("DiscountAmount")
                         .HasColumnType("decimal(10,2)");
 
@@ -1462,6 +1490,8 @@ namespace Aiaetar.Data.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DepartmentId");
 
                     b.HasIndex("PersonId");
 
@@ -1574,6 +1604,16 @@ namespace Aiaetar.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<DateOnly?>("ContractEndsOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ContractNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateOnly?>("ContractStartsOn")
+                        .HasColumnType("date");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1586,6 +1626,9 @@ namespace Aiaetar.Data.Migrations
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
+
+                    b.Property<Guid?>("HoldingId")
+                        .HasColumnType("uuid");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
@@ -1631,9 +1674,52 @@ namespace Aiaetar.Data.Migrations
                         .IsUnique()
                         .HasFilter("\"CommercialRegister\" IS NOT NULL AND \"DeletedAt\" IS NULL");
 
+                    b.HasIndex("HoldingId");
+
                     b.HasIndex("DeletedAt", "Name");
 
                     b.ToTable("Facilities");
+                });
+
+            modelBuilder.Entity("Aiaetar.Data.Entities.FacilityActivity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ActorNameAr")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ActorRole")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FacilityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FacilityId", "At");
+
+                    b.ToTable("FacilityActivities", (string)null);
                 });
 
             modelBuilder.Entity("Aiaetar.Data.Entities.FacilityAssessment", b =>
@@ -1754,6 +1840,37 @@ namespace Aiaetar.Data.Migrations
                     b.ToTable("FacilityAssessments");
                 });
 
+            modelBuilder.Entity("Aiaetar.Data.Entities.FacilityDepartment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FacilityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("NameAr")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FacilityId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("FacilityDepartments", (string)null);
+                });
+
             modelBuilder.Entity("Aiaetar.Data.Entities.FacilityManual", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1838,6 +1955,98 @@ namespace Aiaetar.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("FacilityManualPages", (string)null);
+                });
+
+            modelBuilder.Entity("Aiaetar.Data.Entities.FacilityRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("FacilityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("HandledById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Reply")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.HasIndex("FacilityId", "CreatedAt");
+
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.ToTable("FacilityRequests", (string)null);
+                });
+
+            modelBuilder.Entity("Aiaetar.Data.Entities.Holding", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NameAr")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("Holdings", (string)null);
                 });
 
             modelBuilder.Entity("Aiaetar.Data.Entities.InAppNotification", b =>
@@ -2741,6 +2950,13 @@ namespace Aiaetar.Data.Migrations
                     b.Property<Guid?>("CreatedById")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DepartmentNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
                     b.Property<DateOnly?>("DueOn")
                         .HasColumnType("date");
 
@@ -2807,12 +3023,14 @@ namespace Aiaetar.Data.Migrations
 
                     b.HasIndex("AssessmentId");
 
-                    b.HasIndex("FacilityId");
+                    b.HasIndex("DepartmentId");
 
                     b.HasIndex("Number")
                         .IsUnique();
 
                     b.HasIndex("ResolutionFileId");
+
+                    b.HasIndex("FacilityId", "CreatedAt");
 
                     b.HasIndex("Status", "DueOn");
 
@@ -3361,13 +3579,16 @@ namespace Aiaetar.Data.Migrations
                     b.Property<int>("Count")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("FacilityId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("FirstAskedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Key")
                         .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)");
+                        .HasMaxLength(340)
+                        .HasColumnType("character varying(340)");
 
                     b.Property<DateTime>("LastAskedAt")
                         .HasColumnType("timestamp with time zone");
@@ -3378,6 +3599,8 @@ namespace Aiaetar.Data.Migrations
                         .HasColumnType("character varying(300)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FacilityId");
 
                     b.HasIndex("Key")
                         .IsUnique();
@@ -3402,12 +3625,22 @@ namespace Aiaetar.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("boolean");
+
+                    b.Property<Guid?>("FacilityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FacilityRole")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
 
                     b.Property<string>("FullName")
                         .IsRequired()
@@ -3420,6 +3653,10 @@ namespace Aiaetar.Data.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("JobTitle")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
 
                     b.Property<DateTime?>("LastLoginAt")
                         .HasColumnType("timestamp with time zone");
@@ -3470,6 +3707,10 @@ namespace Aiaetar.Data.Migrations
                         .HasColumnType("character varying(256)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("FacilityId");
 
                     b.HasIndex("IsActive");
 
@@ -4097,11 +4338,18 @@ namespace Aiaetar.Data.Migrations
 
             modelBuilder.Entity("Aiaetar.Data.Entities.Cohort", b =>
                 {
+                    b.HasOne("Aiaetar.Data.Entities.Facility", "Facility")
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Aiaetar.Data.Entities.TrainingProgram", "Program")
                         .WithMany("Cohorts")
                         .HasForeignKey("ProgramId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Facility");
 
                     b.Navigation("Program");
                 });
@@ -4133,6 +4381,11 @@ namespace Aiaetar.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Aiaetar.Data.Entities.FacilityDepartment", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Aiaetar.Data.Entities.Person", "Person")
                         .WithMany()
                         .HasForeignKey("PersonId")
@@ -4141,7 +4394,30 @@ namespace Aiaetar.Data.Migrations
 
                     b.Navigation("Cohort");
 
+                    b.Navigation("Department");
+
                     b.Navigation("Person");
+                });
+
+            modelBuilder.Entity("Aiaetar.Data.Entities.Facility", b =>
+                {
+                    b.HasOne("Aiaetar.Data.Entities.Holding", "Holding")
+                        .WithMany()
+                        .HasForeignKey("HoldingId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Holding");
+                });
+
+            modelBuilder.Entity("Aiaetar.Data.Entities.FacilityActivity", b =>
+                {
+                    b.HasOne("Aiaetar.Data.Entities.Facility", "Facility")
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Facility");
                 });
 
             modelBuilder.Entity("Aiaetar.Data.Entities.FacilityAssessment", b =>
@@ -4150,6 +4426,17 @@ namespace Aiaetar.Data.Migrations
                         .WithMany()
                         .HasForeignKey("FacilityId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Facility");
+                });
+
+            modelBuilder.Entity("Aiaetar.Data.Entities.FacilityDepartment", b =>
+                {
+                    b.HasOne("Aiaetar.Data.Entities.Facility", "Facility")
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Facility");
@@ -4177,6 +4464,17 @@ namespace Aiaetar.Data.Migrations
                         .HasForeignKey("ManualId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Aiaetar.Data.Entities.FacilityRequest", b =>
+                {
+                    b.HasOne("Aiaetar.Data.Entities.Facility", "Facility")
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Facility");
                 });
 
             modelBuilder.Entity("Aiaetar.Data.Entities.InAppNotification", b =>
@@ -4294,6 +4592,11 @@ namespace Aiaetar.Data.Migrations
                         .HasForeignKey("AssessmentId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Aiaetar.Data.Entities.FacilityDepartment", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Aiaetar.Data.Entities.Facility", "Facility")
                         .WithMany()
                         .HasForeignKey("FacilityId")
@@ -4306,6 +4609,8 @@ namespace Aiaetar.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Assessment");
+
+                    b.Navigation("Department");
 
                     b.Navigation("Facility");
                 });
@@ -4367,6 +4672,31 @@ namespace Aiaetar.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Program");
+                });
+
+            modelBuilder.Entity("Aiaetar.Data.Entities.UnansweredQuestion", b =>
+                {
+                    b.HasOne("Aiaetar.Data.Entities.Facility", null)
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("Aiaetar.Data.Entities.User", b =>
+                {
+                    b.HasOne("Aiaetar.Data.Entities.FacilityDepartment", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Aiaetar.Data.Entities.Facility", "Facility")
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Department");
+
+                    b.Navigation("Facility");
                 });
 
             modelBuilder.Entity("Aiaetar.Data.Entities.UserPermission", b =>

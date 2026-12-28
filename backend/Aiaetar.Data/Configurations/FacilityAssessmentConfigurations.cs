@@ -76,8 +76,13 @@ public class QualityFindingConfigurations : IEntityTypeConfiguration<QualityFind
         builder.Property(x => x.Resolution).HasMaxLength(2000);
         builder.Property(x => x.VerificationNote).HasMaxLength(1000);
 
+        builder.Property(x => x.DepartmentNote).HasMaxLength(300);
+
         builder.HasIndex(x => x.Number).IsUnique();
         builder.HasIndex(x => new { x.Status, x.DueOn });
+        // The facility's own list in its portal.
+        builder.HasIndex(x => new { x.FacilityId, x.CreatedAt });
+        builder.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(x => x.Facility).WithMany().HasForeignKey(x => x.FacilityId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<StoredFile>().WithMany().HasForeignKey(x => x.ResolutionFileId).OnDelete(DeleteBehavior.Restrict);

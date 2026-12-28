@@ -25,7 +25,7 @@ public static class TestUserMirror
         try
         {
             var live = services.GetRequiredKeyedService<AiaetarDbContext>(DataEnvironment.Live);
-            var users = await live.Users.IgnoreQueryFilters().AsNoTracking().ToListAsync(cancellationToken);
+            var users = await live.Users.IgnoreQueryFilters().AsNoTracking().Where(u => u.FacilityId == null).ToListAsync(cancellationToken);
             var copies = await test.Users.IgnoreQueryFilters().ToDictionaryAsync(u => u.Id, cancellationToken);
             foreach (var user in users)
             {

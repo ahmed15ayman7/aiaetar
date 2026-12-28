@@ -44,6 +44,19 @@ public class FacilitiesController(IFacilityService facilityService) : Controller
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateFacilityDto dto) =>
         new ResultActionResult<FacilityDetailsDto>(await facilityService.UpdateAsync(User.GetUserId(), id, dto));
 
+    [HttpGet("/api/v{version:apiVersion}/holdings")]
+    [Authorize(Policy = Permissions.FacilitiesView)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Holdings() =>
+        new ResultActionResult<IReadOnlyList<HoldingDto>>(await facilityService.ListHoldingsAsync());
+
+    [HttpPost("/api/v{version:apiVersion}/holdings")]
+    [Authorize(Policy = Permissions.FacilitiesManage)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreateHolding([FromBody] CreateHoldingDto dto) =>
+        new ResultActionResult<HoldingDto>(await facilityService.CreateHoldingAsync(dto));
+
     // Retire, never delete: issued certificates keep pointing at the facility.
     [HttpPost("{id:guid}/deactivate")]
     [Authorize(Policy = Permissions.FacilitiesManage)]

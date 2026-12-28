@@ -34,6 +34,20 @@ public class FacilityAssessmentWithSpecs : BaseSpecification<FacilityAssessment>
     public static FacilityAssessmentWithSpecs AuditedSinceOrOpen(DateOnly from) =>
         new(x => x.AuditDate >= from || x.Status != AssessmentStatus.Approved);
 
+    // What a facility sees of its own assessments: the approved ones, newest first.
+    public static FacilityAssessmentWithSpecs ApprovedOf(Guid facilityId, int take)
+    {
+        var spec = new FacilityAssessmentWithSpecs(x => x.FacilityId == facilityId && x.Status == AssessmentStatus.Approved);
+        spec.AddInclude(x => x.Items);
+        spec.AddInclude(x => x.FollowUps);
+        spec.AddInclude("Measurement.Answers");
+        spec.ApplyOrderByDescending(x => x.AuditDate);
+        spec.ApplyThenBy(x => x.Id);
+        spec.ApplyPaging(0, take);
+        spec.ApplySplitQuery();
+        return spec;
+    }
+
     private FacilityAssessmentWithSpecs(Expression<Func<FacilityAssessment, bool>> criteria)
         : base(criteria)
     {

@@ -12,6 +12,9 @@ public class Enrollment
     public Guid CohortId { get; set; }
     public Guid PersonId { get; set; }
 
+    // The trainee's department in the facility that booked the cohort, set by that facility in its portal.
+    public Guid? DepartmentId { get; set; }
+
     public EnrollmentStatus Status { get; set; } = EnrollmentStatus.Registered;
     public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
 
@@ -61,6 +64,7 @@ public class Enrollment
     public byte[] RowVersion { get; set; } = Guid.NewGuid().ToByteArray();
 
     public Cohort? Cohort { get; set; }
+    public FacilityDepartment? Department { get; set; }
     public Person? Person { get; set; }
 
     [NotMapped]

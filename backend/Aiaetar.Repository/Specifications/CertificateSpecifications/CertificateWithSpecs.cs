@@ -91,6 +91,10 @@ public class CertificateWithSpecs : BaseSpecification<Certificate>
     // A lost-certificate link: every issued certificate of the person (any status but draft).
     public static CertificateWithSpecs AllIssuedForPerson(Guid personId) => ForVerification(x => x.Serial != null && x.PersonId == personId);
 
+    // The certificates issued in a facility's own name, for its portal.
+    public static CertificateWithSpecs OfFacility(Guid facilityId, Guid? id = null) =>
+        new(x => x.FacilityId == facilityId && (id == null || x.Id == id) && x.Serial != null);
+
     // The CEO's daily digest: how many are waiting for approval.
     public static CertificateWithSpecs AwaitingApproval() =>
         new(x => x.Versions.Any(v => v.State == CertificateVersionState.PendingApproval));

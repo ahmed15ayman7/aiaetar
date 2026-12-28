@@ -69,6 +69,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         return await scope.ServiceProvider.GetRequiredService<IBulkIssueService>().RunQueuedAsync();
     }
 
+    // The facility portal's sample rows: only its own tests ask for them, since they change the seeded cohort and counts.
+    public async Task SeedPortalAsync()
+    {
+        await using var scope = Services.CreateAsyncScope();
+        await MockDataSeeder.SeedPortalAsync(scope.ServiceProvider.GetRequiredService<AiaetarDbContext>());
+    }
+
     // One pass of ManualReadingJob.
     public async Task<bool> ReadNextManualAsync()
     {

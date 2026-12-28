@@ -265,8 +265,26 @@ public class AuthService(
             TwoFactorEnabled = user.TwoFactorEnabled,
             TwoFactorRequired = PermissionCalculator.RequiresTwoFactor(permissions),
             Permissions = permissions.Order().ToList(),
-            TestEnvironmentAvailable = dataEnvironment.TestAvailable,
+            Portal = await PortalAsync(user),
+            TestEnvironmentAvailable = user.FacilityId is null && dataEnvironment.TestAvailable,
         });
+    }
+
+    private async Task<PortalInfoDto?> PortalAsync(User user)
+    {
+        if (user.FacilityId is not { } facilityId)
+            return null;
+        var member = (await unitOfWork.Repository<User, Guid>().ListAllWithSpecAsync(UserWithSpecs.OfFacility(facilityId, user.Id))).Single();
+        var facility = member.Facility;
+        return new PortalInfoDto
+        {
+            Open = facility is { IsActive: true, DeletedAt: null },
+            Facility = LocalizedText.Pick(facility?.Name ?? string.Empty, facility?.NameAr),
+            Holding = facility?.Holding is { } holding ? LocalizedText.Pick(holding.Name, holding.NameAr) : null,
+            Role = member.FacilityRole!.Value.ToString(),
+            DepartmentId = member.DepartmentId,
+            Department = member.Department is { } department ? LocalizedText.Pick(department.Name, department.NameAr) : null,
+        };
     }
 
     public async Task<ServiceResult> ChangePasswordAsync(Guid userId, Guid sessionId, ChangePasswordDto dto)

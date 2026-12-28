@@ -27,6 +27,7 @@ using Aiaetar.Services.Services.IntegrationService.Webhooks;
 using Aiaetar.Services.Services.SettingsService;
 using Aiaetar.Services.Services.PeopleService;
 using Aiaetar.Services.Services.PermissionService;
+using Aiaetar.Services.Services.PortalService;
 using Aiaetar.Services.Services.ProgramService;
 using Aiaetar.Services.Services.PromotionService;
 using Aiaetar.Services.Services.StepUpService;
@@ -65,6 +66,12 @@ public static class ServiceRegistration
         // People registry
         services.AddScoped<IPeopleService, PeopleService>();
         services.AddScoped<IFacilityService, FacilityService>();
+        services.AddScoped<IPortalAccess, PortalAccess>();
+        services.AddScoped<IFacilityAccountService, FacilityAccountService>();
+        services.AddScoped<IFacilityRequestService, FacilityRequestService>();
+        services.AddScoped<IPortalOverviewService, PortalOverviewService>();
+        services.AddScoped<IPortalFindingService, PortalFindingService>();
+        services.AddScoped<IPortalWorkService, PortalWorkService>();
         services.AddScoped<IBadgeService, BadgeService>();
         services.AddScoped<IAssessmentService, AssessmentService>();
         services.AddScoped<IFindingService, FindingService>();

@@ -713,4 +713,21 @@
   <data name="Manuals.NotReady" xml:space="preserve"><value>This facility has no manual ready for questions.</value></data>
   <data name="Manuals.PageNotFound" xml:space="preserve"><value>The manual has no such page.</value></data>
   <data name="Manuals.Unavailable" xml:space="preserve"><value>The manual service is not available right now. Try again shortly.</value></data>
+  <data name="FacilityAccounts.OwnerByInstitute" xml:space="preserve"><value>Only the institute can add or change a general manager.</value></data>
+  <data name="FacilityAccounts.HeadNeedsDepartment" xml:space="preserve"><value>Choose the department this person heads.</value></data>
+  <data name="FacilityDepartments.NotFound" xml:space="preserve"><value>Department not found.</value></data>
+  <data name="FacilityDepartments.Exists" xml:space="preserve"><value>This department already exists.</value></data>
+  <data name="FacilityDepartments.InUse" xml:space="preserve"><value>People or findings belong to this department. Move them first.</value></data>
+  <data name="FacilityDepartments.Added" xml:space="preserve"><value>Department added.</value></data>
+  <data name="FacilityDepartments.Deleted" xml:space="preserve"><value>Department removed.</value></data>
+  <data name="Holdings.Exists" xml:space="preserve"><value>A holding company with this name already exists.</value></data>
+  <data name="Holdings.NotFound" xml:space="preserve"><value>Holding company not found.</value></data>
+  <data name="Holdings.Created" xml:space="preserve"><value>Holding company added.</value></data>
+  <data name="Cohorts.NoReceipt" xml:space="preserve"><value>There is no receipt waiting for this course.</value></data>
+  <data name="Cohorts.ReceiptRejected" xml:space="preserve"><value>The receipt went back to the facility.</value></data>
+  <data name="Cohorts.NothingDue" xml:space="preserve"><value>There is nothing to pay for this course.</value></data>
+  <data name="Badges.ConditionAccepted" xml:space="preserve"><value>The institute already accepted this condition.</value></data>
+  <data name="FacilityRequests.NotFound" xml:space="preserve"><value>Request not found.</value></data>
+  <data name="FacilityRequests.Sent" xml:space="preserve"><value>Request {0} was sent to the institute.</value></data>
+  <data name="Portal.Sent" xml:space="preserve"><value>Sent to the institute.</value></data>
 </root>

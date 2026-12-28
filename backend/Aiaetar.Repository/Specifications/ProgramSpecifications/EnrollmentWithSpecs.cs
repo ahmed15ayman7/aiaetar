@@ -43,6 +43,19 @@ public class EnrollmentWithSpecs : BaseSpecification<Enrollment>
     // Every registration in a cohort, withdrawn ones too: a withdrawn trainee can't be registered again.
     public static EnrollmentWithSpecs AllInCohort(Guid cohortId) => new(x => x.CohortId == cohortId);
 
+    // The trainees of a facility's own cohorts, for its portal: everyone, one department's, or one person's by email.
+    public static EnrollmentWithSpecs OfFacility(Guid facilityId, Guid? departmentId, string? email)
+    {
+        var spec = new EnrollmentWithSpecs(x => x.Cohort!.FacilityId == facilityId && x.Cohort.Type == CohortType.Contract
+            && x.Status != EnrollmentStatus.Withdrawn
+            && (departmentId == null || x.DepartmentId == departmentId)
+            && (email == null || x.Person!.Email!.ToLower() == email));
+        spec.AddInclude(x => x.Person!);
+        return spec;
+    }
+
+    public static EnrollmentWithSpecs OfFacility(Guid facilityId, Guid id) => new(x => x.Id == id && x.Cohort!.FacilityId == facilityId);
+
     // The trainee's private receipt link, looked up by the SHA-256 of its 32-byte token (high entropy, so a unique
     // hash index is safe here, unlike a short OTP).
     public static EnrollmentWithSpecs ByReceiptLink(string tokenHash) => new(x => x.ReceiptLinkTokenHash == tokenHash, fullIncludes: true);

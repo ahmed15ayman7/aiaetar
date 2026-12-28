@@ -95,6 +95,35 @@ public static class InAppNotificationEvents
                 ("cohort", enrollment.Cohort?.Code),
                 ("amount", (enrollment.PaidAmount ?? enrollment.AmountDue).ToString(System.Globalization.CultureInfo.InvariantCulture))));
 
+    // ---- What a facility sends from its portal ------------------------------------------------------------
+
+    public static InAppNotificationRequest FacilityRequestReceived(FacilityRequest request, Facility facility) =>
+        FromFacility(InAppNotificationTypes.FacilityRequestReceived, Permissions.FacilitiesManage, facility, request.Id, request.CreatedAt,
+            request.Number, request.Title, "request");
+
+    public static InAppNotificationRequest FindingEvidenceSubmitted(QualityFinding finding, Facility facility, DateTime at) =>
+        FromFacility(InAppNotificationTypes.FacilityEvidenceSubmitted, Permissions.QualityManage, facility, finding.Id, at,
+            finding.Number, finding.Requirement, "finding");
+
+    public static InAppNotificationRequest BadgeEvidenceSubmitted(Badge badge, BadgeCondition condition, DateTime at) =>
+        FromFacility(InAppNotificationTypes.FacilityEvidenceSubmitted, Permissions.BadgesDraft, badge.Facility!, badge.Id, at,
+            badge.Number, condition.TitleAr ?? condition.Title, "badge");
+
+    public static InAppNotificationRequest ContractReceiptSubmitted(Cohort cohort, Facility facility, DateTime at) =>
+        FromFacility(InAppNotificationTypes.FacilityReceiptSubmitted, Permissions.PaymentsConfirm, facility, cohort.Id, at,
+            cohort.Code, cohort.ContractReceiptRef, "cohort");
+
+    // "target" is the kind of record RelatedId names, so the admin app knows which page to open.
+    private static InAppNotificationRequest FromFacility(
+        string type, string permission, Facility facility, Guid id, DateTime at, string? serial, string? title, string target) =>
+        new(type, InAppNotificationAudience.ToPermission(permission), Dedupe(type, id, at), id,
+            Payload(
+                ("name", facility.Name),
+                ("nameAr", facility.NameAr),
+                ("serial", serial),
+                ("title", title),
+                ("target", target)));
+
     // ---- What the public site sends in -------------------------------------------------------------------
 
     public static InAppNotificationRequest MagazineSubmissionReceived(MagazineSubmission submission) =>

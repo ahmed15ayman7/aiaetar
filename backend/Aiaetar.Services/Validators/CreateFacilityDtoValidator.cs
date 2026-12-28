@@ -22,6 +22,9 @@ public class CreateFacilityDtoValidator : AbstractValidator<CreateFacilityDto>
         RuleFor(x => x.Phone).MaximumLength(32);
         RuleFor(x => x.Address).MaximumLength(300);
         RuleFor(x => x.AddressAr).MaximumLength(300);
+        RuleFor(x => x.ContractNumber).MaximumLength(50);
+        RuleFor(x => x.ContractEndsOn).GreaterThanOrEqualTo(x => x.ContractStartsOn).WithMessage(localizer["Validation.EndBeforeStart"])
+            .When(x => x.ContractStartsOn is not null && x.ContractEndsOn is not null);
     }
 }
 

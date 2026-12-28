@@ -24,6 +24,11 @@ public static class InAppNotificationTypes
     // A trainee sent a transfer receipt: someone has to confirm the payment.
     public const string ReceiptSubmitted = "payment.receipt-submitted";
 
+    // From a facility's portal: a request, evidence for a finding or a badge, a transfer for its contract.
+    public const string FacilityRequestReceived = "facility.request-received";
+    public const string FacilityEvidenceSubmitted = "facility.evidence-submitted";
+    public const string FacilityReceiptSubmitted = "facility.receipt-submitted";
+
     // The public site: a writer sent an article or a new version of one; a visitor reported a certificate that did
     // not verify.
     public const string MagazineSubmissionReceived = "magazine.submission-received";
@@ -52,6 +57,9 @@ public static class InAppNotificationTypes
         AssessmentReviewed,
         AssessmentReturned,
         ReceiptSubmitted,
+        FacilityRequestReceived,
+        FacilityEvidenceSubmitted,
+        FacilityReceiptSubmitted,
         MagazineSubmissionReceived,
         MagazineSubmissionRevised,
         VerificationReportReceived,

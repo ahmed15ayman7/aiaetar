@@ -18,6 +18,10 @@ public class CohortConfigurations : IEntityTypeConfiguration<Cohort>
         builder.Property(x => x.FacilityNameAr).HasMaxLength(200);
         builder.Property(x => x.ContractPaymentRef).HasMaxLength(64);
 
+        builder.Property(x => x.ContractReceiptRef).HasMaxLength(64);
+        builder.Property(x => x.ContractReceiptRejection).HasMaxLength(500);
+        builder.HasOne(x => x.Facility).WithMany().HasForeignKey(x => x.FacilityId).OnDelete(DeleteBehavior.Restrict);
+
         builder.HasIndex(x => x.Code).IsUnique().HasFilter("\"DeletedAt\" IS NULL");
 
         // The cohorts list: soonest start first, filtered by status, type or program.

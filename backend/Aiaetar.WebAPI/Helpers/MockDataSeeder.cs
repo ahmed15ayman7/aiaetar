@@ -51,6 +51,7 @@ public static class MockDataSeeder
         await SeedAuditAsync(context);
         await SeedUnansweredQuestionsAsync(context);
         await SeedRegistrationsAsync(context);
+        await SeedPortalAsync(context);
     }
 
     // Two registration pages: an open one with every question type and a request in each status, and a closed one.
@@ -91,9 +92,212 @@ public static class MockDataSeeder
     }
 
     // What the assistant could not answer: a much-asked question, one asked once, one already masked, one at the cap.
+    // A facility portal with all four roles and something on every page (Red Sea), a second facility to prove the two
+    // never see each other (Nile), and a third whose portal is empty (Oasis). Every account uses DevPassword.
+    public static async Task SeedPortalAsync(AiaetarDbContext context)
+    {
+        if (await context.FacilityDepartments.AnyAsync())
+            return;
+
+        var now = DateTime.UtcNow;
+        var today = DateOnly.FromDateTime(now);
+        var hasher = new PasswordHasher<User>();
+        var redSea = await context.Facilities.FirstAsync(f => f.Name.StartsWith("Red Sea"));
+        var nile = await context.Facilities.FirstAsync(f => f.Name.StartsWith("Nile"));
+        var oasis = await context.Facilities.FirstAsync(f => f.Name.StartsWith("Oasis"));
+        var qualityId = await context.Users.Where(u => u.Email == "quality@dev.aiaetar.local").Select(u => u.Id).FirstAsync();
+
+        var holding = new Holding { Name = "Sample Coast Holding", NameAr = "الساحل القابضة (عينة)", CreatedAt = now, UpdatedAt = now };
+        context.Holdings.Add(holding);
+        redSea.HoldingId = holding.Id;
+        redSea.ContractNumber = $"AG-{today.Year}-014";
+        redSea.ContractStartsOn = today.AddDays(-200);
+        redSea.ContractEndsOn = today.AddDays(165);
+
+        FacilityDepartment Department(Facility facility, string name, string? nameAr) => new() { FacilityId = facility.Id, Name = name, NameAr = nameAr, CreatedAt = now, UpdatedAt = now };
+        var safety = Department(redSea, "Safety and maintenance", "السلامة والصيانة");
+        var housekeeping = Department(redSea, "Housekeeping", "الإشراف الداخلي");
+        var kitchen = Department(redSea, "Kitchen", "المطبخ");
+        // No Arabic name, and nobody in it.
+        var residents = Department(redSea, "Resident services", null);
+        var nileKitchen = Department(nile, "Central kitchen", "المطبخ المركزي");
+        context.FacilityDepartments.AddRange(safety, housekeeping, kitchen, residents, nileKitchen);
+        await context.SaveChangesAsync();
+
+        User Account(string email, string name, string? nameAr, Facility facility, FacilityRole role, string job, FacilityDepartment? department = null, bool active = true)
+        {
+            var user = Make($"{email}@dev.aiaetar.local", name, nameAr, PreferredLanguage.Ar, active);
+            user.FacilityId = facility.Id;
+            user.FacilityRole = role;
+            user.DepartmentId = department?.Id;
+            user.JobTitle = job;
+            user.PasswordHash = hasher.HashPassword(user, DevPassword);
+            return user;
+        }
+
+        var manager = Account("facility-gm", "Sample General Manager", "المدير العام (عينة)", redSea, FacilityRole.GeneralManager, "المدير العام");
+        var quality = Account("facility-quality", "Sample Quality Manager", "مسؤول الجودة (عينة)", redSea, FacilityRole.QualityManager, "مدير الجودة");
+        var head = Account("facility-head", "Sample Safety Head", "رئيس السلامة (عينة)", redSea, FacilityRole.DepartmentHead, "رئيس قسم السلامة", safety);
+        var employee = Account("facility-employee", "Sample Employee", "موظف (عينة)", redSea, FacilityRole.Employee, "فني صيانة", safety);
+        var invited = Account("facility-invited", "Sample Invited Head", null, redSea, FacilityRole.DepartmentHead, "رئيس الإشراف", housekeeping);
+        invited.PasswordHash = null;
+        invited.LastLoginAt = null;
+        context.Users.AddRange(manager, quality, head, employee, invited,
+            Account("facility-stopped", "Sample Former Head", "رئيس سابق (عينة)", redSea, FacilityRole.DepartmentHead, "رئيس المطبخ", kitchen, active: false),
+            Account("nile-gm", "Sample Nile Manager", "مدير النيل (عينة)", nile, FacilityRole.GeneralManager, "المدير العام"),
+            Account("oasis-gm", "Sample Oasis Manager", "مدير واحة (عينة)", oasis, FacilityRole.GeneralManager, "المدير العام"));
+
+        // Findings: one waiting for its department, one overdue, one nobody took yet.
+        QualityFinding Finding(int serial, FindingClass kind, string requirement, string evidence, int openedDaysAgo, int dueInDays, FacilityDepartment? department) => new()
+        {
+            FacilityId = redSea.Id,
+            Number = $"NCR-{now.Year}-{serial:0000}",
+            Class = kind,
+            Requirement = requirement,
+            Evidence = evidence,
+            Responsible = "المشغّل",
+            DueOn = today.AddDays(dueInDays),
+            DepartmentId = department?.Id,
+            DepartmentNote = department is null ? null : "راجع مع المقاول وارفع صورة بعد التركيب",
+            CreatedById = qualityId,
+            CreatedAt = now.AddDays(-openedDaysAgo),
+            UpdatedAt = now.AddDays(-openedDaysAgo),
+        };
+        context.QualityFindings.AddRange(
+            Finding(9001, FindingClass.Major, "إضاءة الطوارئ في سلالم الهروب", "كشافان لا يعملان في السلم الشرقي", 20, 6, safety),
+            Finding(9002, FindingClass.Minor, "سجل فحص المصاعد الشهري", "لا يوجد سجل لآخر شهرين", 45, -4, safety),
+            Finding(9003, FindingClass.Minor, "تخزين مواد التنظيف", "عبوات بدون بطاقات تعريف", 12, 18, null));
+        foreach (var finding in await context.QualityFindings.Where(f => f.FacilityId == redSea.Id && f.Status != FindingStatus.Open).ToListAsync())
+            finding.DepartmentId = finding.Status == FindingStatus.Closed ? safety.Id : residents.Id;
+
+        // An earlier assessment, so readiness has something to be compared with.
+        context.FacilityAssessments.Add(new FacilityAssessment
+        {
+            FacilityId = redSea.Id,
+            Number = $"FAR-{now.Year - 1}-901",
+            Type = AssessmentType.IntegratedInternalAudit,
+            Stage = ProjectStage.InOperation,
+            Status = AssessmentStatus.Approved,
+            AuditDate = today.AddDays(-250),
+            LeadAuditor = "Sample Lead Auditor",
+            Standards = ["ISO9001"],
+            CreatedById = qualityId,
+            ApprovedAt = now.AddDays(-245),
+            CreatedAt = now.AddDays(-250),
+            UpdatedAt = now.AddDays(-245),
+            Items = Enumerable.Range(1, 78).Select(position => new AssessmentItem
+            {
+                Position = position,
+                Result = position % 9 == 0 ? ItemResult.Unmet : position % 5 == 0 ? ItemResult.Partial : ItemResult.Met,
+            }).ToList(),
+        });
+
+        // A badge inside its renewal window: one condition renewed, the rest still to send.
+        context.Badges.Add(new Badge
+        {
+            FacilityId = redSea.Id,
+            Type = BadgeType.Iso45001,
+            Scope = "Hurghada resort",
+            ScopeAr = "منتجع الغردقة",
+            Number = $"BDG-OHS-{now.Year}-09001",
+            VerifyCode = "SAMPLEBDG1",
+            Status = BadgeStatus.Issued,
+            CurrentVersion = 1,
+            IssuedAt = now.AddDays(-325),
+            ExpiresAt = now.AddDays(40),
+            CreatedById = qualityId,
+            Conditions = Aiaetar.Services.Services.BadgeService.BadgeConditionCatalog.All.Select((c, i) => new BadgeCondition
+            {
+                Position = i + 1,
+                Title = c.Title,
+                TitleAr = c.TitleAr,
+                CompletedAt = i == 0 ? now.AddDays(-2) : now.AddDays(-330),
+                CompletedById = qualityId,
+            }).ToList(),
+        });
+
+        // The seeded contract cohort is this facility's: it is still due. An older one is paid.
+        var cohort = await context.Cohorts.Include(c => c.Enrollments).FirstAsync(c => c.Type == CohortType.Contract);
+        cohort.FacilityId = redSea.Id;
+        cohort.FacilityName = redSea.Name;
+        cohort.FacilityNameAr = redSea.NameAr;
+        FacilityDepartment?[] spread = [safety, housekeeping, kitchen, null];
+        foreach (var (enrollment, i) in cohort.Enrollments.Select((e, i) => (e, i)))
+        {
+            enrollment.DepartmentId = spread[i % spread.Length]?.Id;
+            enrollment.Status = i % 3 == 0 ? EnrollmentStatus.Completed : enrollment.Status;
+        }
+        if (cohort.Enrollments.FirstOrDefault() is { } own)
+            (await context.People.FirstAsync(p => p.Id == own.PersonId)).Email = employee.Email;
+        context.Cohorts.Add(new Cohort
+        {
+            ProgramId = cohort.ProgramId,
+            Code = $"{cohort.Code}-P",
+            Type = CohortType.Contract,
+            Status = CohortStatus.Completed,
+            StartDate = today.AddDays(-150),
+            EndDate = today.AddDays(-148),
+            Location = "Hurghada",
+            LocationAr = "الغردقة",
+            FacilityId = redSea.Id,
+            FacilityName = redSea.Name,
+            FacilityNameAr = redSea.NameAr,
+            ContractAmount = 32000,
+            ContractPaid = true,
+            ContractPaymentRef = "SAMPLE-TRF-01",
+            ContractPaymentConfirmedAt = now.AddDays(-140),
+        });
+
+        FacilityRequest Ask(int serial, Facility facility, User by, FacilityRequestKind kind, FacilityRequestStatus status, string title, string? details, string? reply, int daysAgo) => new()
+        {
+            FacilityId = facility.Id,
+            Number = $"REQ-{now.Year}-{serial:0000}",
+            Kind = kind,
+            Status = status,
+            Title = title,
+            Details = details,
+            Reply = reply,
+            CreatedById = by.Id,
+            CreatedAt = now.AddDays(-daysAgo),
+            UpdatedAt = now.AddDays(-daysAgo),
+        };
+        context.FacilityRequests.AddRange(
+            Ask(1, redSea, quality, FacilityRequestKind.Training, FacilityRequestStatus.InProgress, "دورة إسعافات أولية لموظفي الاستقبال", "١٥ موظفًا، ويفضّل أول الشهر القادم", "جارٍ تحديد المدرب", 9),
+            Ask(2, redSea, manager, FacilityRequestKind.Question, FacilityRequestStatus.Done, "موعد زيارة التحقق", null, "الزيارة في موعدها المسجل في لوحة البداية.", 30),
+            Ask(3, redSea, quality, FacilityRequestKind.BadgeRenewal, FacilityRequestStatus.Received, new string('ط', 200), null, null, 1),
+            Ask(4, nile, manager, FacilityRequestKind.Complaint, FacilityRequestStatus.Received, "تأخر إصدار شهادة", null, null, 3));
+        context.DocumentSerialCounters.Add(new DocumentSerialCounter { Kind = "REQ", Year = now.Year, LastValue = 4 });
+
+        FacilityActivity Did(User by, string type, string subject, int hoursAgo) => new()
+        {
+            FacilityId = by.FacilityId!.Value,
+            ActorName = by.FullName,
+            ActorNameAr = by.FullNameAr,
+            ActorRole = by.FacilityRole!.Value,
+            Type = type,
+            Subject = subject,
+            At = now.AddHours(-hoursAgo),
+        };
+        context.FacilityActivities.AddRange(
+            Did(quality, "finding.assigned", $"NCR-{now.Year}-9001 · Safety and maintenance", 30),
+            Did(manager, "user.added", employee.FullName, 220),
+            Did(quality, "request.sent", $"REQ-{now.Year}-0001", 216));
+
+        context.UnansweredQuestions.Add(new UnansweredQuestion
+        {
+            FacilityId = redSea.Id,
+            Question = "مين المسؤول عن فحص خزان السولار؟",
+            Key = $"{redSea.Id:N}:مين المسؤول عن فحص خزان السولار",
+            Count = 3,
+            FirstAskedAt = now.AddDays(-6),
+            LastAskedAt = now.AddDays(-1),
+        });
+        await context.SaveChangesAsync();
+    }
+
     public static async Task SeedUnansweredQuestionsAsync(AiaetarDbContext context)
     {
-        if (await context.UnansweredQuestions.AnyAsync())
+        if (await context.UnansweredQuestions.AnyAsync(q => q.FacilityId == null))
             return;
 
         var now = DateTime.UtcNow;

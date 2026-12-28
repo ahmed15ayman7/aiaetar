@@ -135,6 +135,7 @@ public static class AssessmentMappings
             Evidence = finding.Evidence,
             Responsible = finding.Responsible,
             DueOn = finding.DueOn,
+            Department = finding.Department is { } department ? LocalizedText.Pick(department.Name, department.NameAr) : null,
             Overdue = finding.Status != FindingStatus.Closed && finding.DueOn < today,
             Resolution = finding.Resolution,
             ResolutionFileId = finding.ResolutionFileId,

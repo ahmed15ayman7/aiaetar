@@ -65,6 +65,8 @@ public static class BadgeMappings
             Position = c.Position,
             Title = LocalizedText.Pick(c.Title, c.TitleAr),
             AttachmentFileId = c.AttachmentFileId,
+            SubmittedFileId = c.SubmittedFileId,
+            SubmittedAt = c.SubmittedAt,
             CompletedAt = c.CompletedAt,
             IsComplete = c.CompletedAt is not null && c.AttachmentFileId is not null,
         }).ToList(),

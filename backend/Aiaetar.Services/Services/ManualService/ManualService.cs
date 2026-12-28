@@ -101,7 +101,7 @@ public class ManualService(
             : ServiceResult<ManualPageDto>.Ok(new ManualPageDto { Number = page.Number, Text = page.Text });
     }
 
-    public async Task<ServiceResult<ManualReplyDto>> AskAsync(Guid facilityId, ChatRequestDto request, CancellationToken cancellationToken)
+    public async Task<ServiceResult<ManualReplyDto>> AskAsync(Guid facilityId, ChatRequestDto request, bool byFacility, CancellationToken cancellationToken)
     {
         if (await CurrentAsync(facilityId) is not { } manual
             || await unitOfWork.Repository<Facility, Guid>().GetByIdAsync(facilityId) is not { } facility)
@@ -117,12 +117,23 @@ public class ManualService(
         if (await FindAsync(asked, FirstPages) is not { } first)
             return ServiceResult<ManualReplyDto>.Fail(localizer["Manuals.Unavailable"], "Manuals.Unavailable", 503);
 
-        var reply = await runner.RunAsync(Prompt(LocalizedText.Pick(facility.Name, facility.NameAr), manual.PageCount, first), request, [Search], RunSearchAsync, cancellationToken);
+        var reply = await runner.RunAsync(Prompt(LocalizedText.Pick(facility.Name, facility.NameAr), manual.PageCount, first, byFacility), request, [Search], RunSearchAsync, cancellationToken);
         if (!reply.Success)
             return ServiceResult<ManualReplyDto>.Fail(localizer["Manuals.Unavailable"], "Manuals.Unavailable", 503);
 
         logger.LogInformation("Answered a question from manual {ManualId}, having shown {Pages} pages", manual.Id, shown.Count);
-        return ServiceResult<ManualReplyDto>.Ok(ManualText.ReadReply(reply.Data!, shown));
+        
+        var text = reply.Data!;
+        if (text.TrimEnd().EndsWith(NotCovered, StringComparison.Ordinal))
+        {
+            text = text.TrimEnd()[..^NotCovered.Length];
+            // The facility's managers see what their manual is missing: the question alone, never who asked it.
+            var (question, key) = AssistantToolbox.Unanswerable(request.Messages[^1].Content);
+            if (byFacility && key.Length > 0)
+                await unitOfWork.RecordUnansweredQuestionAsync($"{facilityId:N}:{key}", question, timeProvider.GetUtcNow().UtcDateTime, facilityId, cancellationToken);
+        }
+
+        return ServiceResult<ManualReplyDto>.Ok(ManualText.ReadReply(text, shown));
 
         // The closest pages not shown yet, in reading order; null when the model is not answering.
         async Task<string?> FindAsync(string query, int take)
@@ -160,8 +171,10 @@ public class ManualService(
         }
     }
 
-    private static string Prompt(string facility, int pageCount, string pages) => $"""
-        You answer questions about one document: the operating manual of the facility "{facility}" ({pageCount} pages). You are talking to staff of the institute that assesses it.
+    private const string NotCovered = "NOT_COVERED";
+
+    private static string Prompt(string facility, int pageCount, string pages, bool byFacility) => $"""
+        You answer questions about one document: the operating manual of the facility "{facility}" ({pageCount} pages). You are talking to {(byFacility ? "someone who works there" : "staff of the institute that assesses it")}.
 
         How to answer:
         - Answer only from the manual pages given here and those search_manual returns. Never add anything from general knowledge, even if it is common practice.
@@ -173,7 +186,7 @@ public class ManualService(
 
         After an answer taken from the manual, end with a line holding only the word SOURCES, then one line for each page you used:
         <page number> | <the words of that page the answer rests on, copied exactly, 5 to 30 words>
-        Leave SOURCES out when the manual does not cover the question. Do not write page numbers in the answer itself.
+        Leave SOURCES out when the manual does not cover the question; then, if it was a real question about the work, end with a line holding only {NotCovered}. Do not write page numbers in the answer itself.
 
         Manual pages closest to the question:
         {pages}

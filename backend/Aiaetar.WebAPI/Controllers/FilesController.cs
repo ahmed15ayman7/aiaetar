@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 
 using Asp.Versioning;
 
+using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Services.FileService;
 using Aiaetar.WebAPI.Helpers;
 
@@ -12,7 +13,7 @@ namespace Aiaetar.WebAPI.Controllers;
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/files")]
-[Authorize]
+[Authorize(Policy = PortalPolicies.Staff)]
 public class FilesController(IFileService fileService) : ControllerBase
 {
     [HttpGet("{id:guid}")]

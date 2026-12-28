@@ -35,6 +35,14 @@ public class CohortWithSpecs : BaseSpecification<Cohort>
     public static CohortWithSpecs OpenForRegistration(IReadOnlyCollection<Guid> programIds, DateOnly today) =>
         new(x => programIds.Contains(x.ProgramId) && x.Type == CohortType.Open && x.Status == CohortStatus.Open && x.StartDate >= today);
 
+    // The contract cohorts booked by a facility, for its portal.
+    public static CohortWithSpecs OfFacility(Guid facilityId, Guid? id = null)
+    {
+        var spec = new CohortWithSpecs(x => x.FacilityId == facilityId && x.Type == CohortType.Contract && (id == null || x.Id == id));
+        spec.AddInclude(x => x.Program!);
+        return spec;
+    }
+
     private CohortWithSpecs(Expression<Func<Cohort, bool>> criteria)
         : base(criteria)
     {

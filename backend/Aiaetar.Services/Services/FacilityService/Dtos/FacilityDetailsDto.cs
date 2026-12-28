@@ -18,6 +18,10 @@ public class FacilityDetailsDto
     public string? Phone { get; set; }
     public string? Address { get; set; }
     public string? AddressAr { get; set; }
+    public Guid? HoldingId { get; set; }
+    public string? ContractNumber { get; set; }
+    public DateOnly? ContractStartsOn { get; set; }
+    public DateOnly? ContractEndsOn { get; set; }
     public Guid? LogoFileId { get; set; }
     public bool IsActive { get; set; }
     public DateTime CreatedAt { get; set; }
