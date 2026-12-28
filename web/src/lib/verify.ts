@@ -46,6 +46,27 @@ export async function verifyByCode(code: string): Promise<{ status: Verification
   return { status, records: certificate ? [{ status, certificate }] : [] };
 }
 
+// What the system says about any other document it issues: a transcript, a report or a facility's manual.
+export type VerifiedDocument = {
+  status: "Valid" | "Expired" | "Withdrawn";
+  kindName: string;
+  kindNameAr: string;
+  title: string;
+  titleAr?: string | null;
+  holderName: string;
+  number: string;
+  issuedAt?: string | null;
+  expiresAt?: string | null;
+  disclaimer: string;
+};
+
+// The QR path of those documents: /verify/document/{code}. Only a 404 says there is no such document.
+export async function verifyDocument(code: string): Promise<VerifiedDocument | "NotFound" | "Unavailable"> {
+  const result = await backend.get<VerifiedDocument>(`/api/v1/public/documents/${encodeURIComponent(code)}`, await callerHeaders());
+  if (!result.ok) return result.status === 404 ? "NotFound" : "Unavailable";
+  return result.data ?? "Unavailable";
+}
+
 // Without the QR: a serial or an ID number, always with the holder's first name.
 export async function searchCertificates(input: {
   serial?: string;

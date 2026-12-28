@@ -14,9 +14,16 @@ second person, and the same states as a certificate (`Draft`, `PendingApproval`,
 | `InternalAudit` | `IAR` | Facility | Prepared outside, uploaded as a PDF. |
 | `ImplementationSupport` | `ISR` | Facility | Prepared outside, uploaded as a PDF. |
 | `FollowUp` | `FIR` | Facility | Prepared outside, uploaded as a PDF. |
+| `Manual` | `MAN` | Facility | An operating manual written for the facility, uploaded as a PDF once its QR is printed in it. |
 
-The four uploaded kinds cannot be drafted without their PDF: upload it through `POST /documents/files` first, then
+The four uploaded reports cannot be drafted without their PDF: upload it through `POST /documents/files` first, then
 send its file id as `sourceFileId`. Submission refuses a report whose PDF is missing.
+
+A manual is the exception, because its QR sits inside the PDF: `POST /documents` with `kind: Manual` and a
+`facilityId` answers a draft that already carries `verifyCode` and `verifyUrl`. Place that QR in the book, upload the
+finished PDF, and put its id on the draft with `PUT /documents/{id}` (`sourceFileId`, which works on any uploaded
+kind's draft). Approval keeps the code. The book's own code (`AIAETAR-…`) belongs in the title, so a reader can compare
+the page with the cover. This register does not feed the assistant: that is the PDF uploaded on the facility's page.
 
 ## The transcript
 
@@ -35,8 +42,8 @@ the person's name as it was at drafting, so a later rename never rewrites an iss
 (second factor, with a reason) → `Withdrawn`.
 
 The number is `DOC-{code}-{year}-{00001}`, allocated atomically through `DocumentSerialCounters` at approval. The
-verify code is 10 characters from the QR alphabet, the same rule as certificates and badges, and resolves to
-`/verify/document/{code}`.
+verify code (allocated at approval too, except a manual's) is 10 characters from the QR alphabet, the same rule as certificates and badges, and resolves to
+`/verify/document/{code}` on the public site (`web/src/app/(app)/verify/document/[code]`).
 
 ## Public page
 
@@ -73,10 +80,11 @@ is stored as a name snapshot plus an id, so a document keeps saying what it said
 
 ## Tests
 
-`Aiaetar.WebAPI.Tests/Integration/Controllers/DocumentTests.cs` — six tests: the transcript generated from a completed
+`Aiaetar.WebAPI.Tests/Integration/Controllers/DocumentTests.cs` — seven tests: the transcript generated from a completed
 enrollment, refusal for an enrollment that has not completed and for an unknown one, the uploaded report's PDF
 requirement and its facility requirement, the CEO approval and the public page, the preparer's approval refused and
-withdrawal visible on the page, and a draft absent from the public page.
+withdrawal visible on the page, a manual keeping its code from
+draft to public page, and a draft absent from the public page.
 
 ## Deviations and gaps
 

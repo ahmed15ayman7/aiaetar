@@ -145,6 +145,48 @@ public class DocumentTests
     }
 
     [Fact]
+    public async Task A_manual_keeps_the_code_printed_in_it_from_the_draft_to_the_public_page()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (officer, _) = await OfficerAsync(client);
+        var (ceo, _) = await client.LoginCeoAsync();
+        var facilityId = await FacilityAsync(client, officer);
+
+        // The code is there before the PDF, and answers nothing until the manual is approved.
+        var (_, draft) = await client.SendAsync(HttpMethod.Post, Documents,
+            new { kind = "Manual", facilityId, title = "SOP manual", titleAr = "دليل الإجراءات" }, officer);
+        var id = draft["data"]!["id"]!.GetValue<string>();
+        var code = draft["data"]!["verifyCode"]!.GetValue<string>();
+        draft["data"]!["verifyUrl"]!.GetValue<string>().Should().EndWith($"/verify/document/{code}");
+        var (hidden, _) = await client.SendAsync(HttpMethod.Get, $"{Public}/{code}");
+        hidden.Should().Be(HttpStatusCode.NotFound);
+
+        var (early, earlyBody) = await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/submit", new { }, officer);
+        early.Should().Be(HttpStatusCode.Conflict);
+        earlyBody.ErrorCode().Should().Be("Documents.SourceMissing");
+        var (unknown, _) = await client.SendAsync(HttpMethod.Put, $"{Documents}/{id}", new { sourceFileId = Guid.NewGuid() }, officer);
+        unknown.Should().Be(HttpStatusCode.NotFound);
+
+        var (_, uploaded) = await client.SendFormAsync($"{Documents}/files", new Dictionary<string, string>(), SampleFiles.Pdf, "manual.pdf", officer);
+        var fileId = uploaded["data"]!["id"]!.GetValue<string>();
+        var (_, updated) = await client.SendAsync(HttpMethod.Put, $"{Documents}/{id}", new { sourceFileId = fileId }, officer);
+        updated["data"]!["sourceFileId"]!.GetValue<string>().Should().Be(fileId);
+        updated["data"]!["title"]!.GetValue<string>().Should().Be("SOP manual");
+
+        await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/submit", new { }, officer);
+        var (_, issued) = await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/approve",
+            new { twoFactorCode = CertificateLifecycleTests.CeoCode() }, ceo);
+        issued["data"]!["verifyCode"]!.GetValue<string>().Should().Be(code);
+        issued["data"]!["number"]!.GetValue<string>().Should().StartWith("DOC-MAN-");
+
+        var (_, page) = await client.SendAsync(HttpMethod.Get, $"{Public}/{code}");
+        page["data"]!["status"]!.GetValue<string>().Should().Be("Valid");
+        page["data"]!["titleAr"]!.GetValue<string>().Should().Be("دليل الإجراءات");
+        page["data"]!["kindNameAr"]!.GetValue<string>().Should().Be("دليل تشغيل");
+    }
+
+    [Fact]
     public async Task A_draft_is_invisible_to_the_public_page()
     {
         await using var factory = new ApiFactory();

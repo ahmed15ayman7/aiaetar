@@ -15,6 +15,10 @@ public enum DocumentKind
     InternalAudit = 4,
     ImplementationSupport = 5,
     FollowUp = 6,
+
+    // An operating manual the institute writes for a facility. Its QR is printed inside the book, so the code
+    // exists from the draft on and the PDF follows once the QR is in it.
+    Manual = 7,
 }
 
 public static class DocumentKindCodes
@@ -26,6 +30,7 @@ public static class DocumentKindCodes
         DocumentKind.ReadinessAssessment => "RAR",
         DocumentKind.InternalAudit => "IAR",
         DocumentKind.ImplementationSupport => "ISR",
+        DocumentKind.Manual => "MAN",
         _ => "FIR",
     };
 
@@ -36,6 +41,7 @@ public static class DocumentKindCodes
         DocumentKind.ReadinessAssessment => "Readiness assessment report",
         DocumentKind.InternalAudit => "Internal audit report",
         DocumentKind.ImplementationSupport => "System-implementation support report",
+        DocumentKind.Manual => "Operating manual",
         _ => "Follow-up and improvement report",
     };
 
@@ -46,11 +52,13 @@ public static class DocumentKindCodes
         DocumentKind.ReadinessAssessment => "تقرير تقييم الجاهزية",
         DocumentKind.InternalAudit => "تقرير المراجعة الداخلية",
         DocumentKind.ImplementationSupport => "تقرير دعم تطبيق النظام",
+        DocumentKind.Manual => "دليل تشغيل",
         _ => "تقرير المتابعة والتحسين",
     };
 
-    // The four reports the institute prepares outside the system and uploads as a PDF.
+    // The four reports and the manual: prepared outside the system and uploaded as a PDF.
     public static bool IsUploaded(this DocumentKind kind) => kind is
         DocumentKind.ReadinessAssessment or DocumentKind.InternalAudit
-        or DocumentKind.ImplementationSupport or DocumentKind.FollowUp;
+        or DocumentKind.ImplementationSupport or DocumentKind.FollowUp
+        or DocumentKind.Manual;
 }
