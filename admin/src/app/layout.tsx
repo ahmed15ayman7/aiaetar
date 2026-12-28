@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 
+import { Pickers } from "@/components/pickers";
 import { Toaster, ToastProvider } from "@/components/ui/toast";
 import { direction, type Locale } from "@/i18n/config";
 import { THEME_COOKIE, defaultTheme, isTheme } from "@/lib/theme";
@@ -43,6 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <ToastProvider>
             {children}
             <Toaster />
+            <Pickers />
           </ToastProvider>
         </NextIntlClientProvider>
       </body>

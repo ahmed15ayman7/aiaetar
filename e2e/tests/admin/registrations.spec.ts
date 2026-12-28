@@ -39,7 +39,9 @@ test("staff add a question, a visitor answers it on the site, and the request is
     await form.getByLabel(label, { exact: true }).fill(value);
   await form.getByRole("button", { name: "Send registration" }).click();
   await expect(form.getByText("This field is required.")).toBeVisible(); // the new question
-  await form.getByLabel(question).selectOption("مسائي");
+  // The site's own list, opened and chosen from as a visitor does.
+  await form.getByLabel(question).click();
+  await visitor.locator("#picker-popup").getByRole("option", { name: "مسائي" }).click();
   await form.getByRole("button", { name: "Send registration" }).click();
   await expect(visitor.getByText("Your registration has been received")).toBeVisible();
 

@@ -1,7 +1,9 @@
 import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+
+import { FileInput } from "@/components/file-input";
 
 // The design system's pieces as the prototype renders them (classes from prototype.css: ai-btn, ai-badge, ai-field, ai-card, notice, ph).
 
@@ -101,12 +103,25 @@ function FieldNote({ id, hint, error }: { id?: string; hint?: string; error?: st
 
 type Extra = { label: string; hint?: string; error?: string };
 
+// A day, typed as YYYY-MM-DD or picked from the calendar in components/pickers.tsx, which looks for data-date. Not
+// type="date": the browser writes that one in the system's own order and look.
+export function DateInput({ className = "", ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  const t = useTranslations("picker");
+  return (
+    <span className="ai-date">
+      <input {...props} type="text" data-date="" role="combobox" aria-haspopup="dialog" aria-controls="picker-popup" aria-expanded={false} dir="ltr" inputMode="numeric" autoComplete="off" maxLength={10} placeholder={t("dateFormat")} className={`ai-input ai-mono ${className}`} />
+      <CalendarDays className="ai-icon" aria-hidden />
+    </span>
+  );
+}
+
 export function Field({ label, hint, error, className = "", id, ...props }: InputHTMLAttributes<HTMLInputElement> & Extra) {
   const fieldId = id ?? (props.name ? `f-${props.name}` : undefined);
+  const Input = props.type === "date" ? DateInput : props.type === "file" ? FileInput : "input";
   return (
     <label htmlFor={fieldId} className={`ai-field${error ? " ai-field-error" : ""} ${className}`}>
       {fieldLabel(label, props.required)}
-      <input
+      <Input
         {...props}
         id={fieldId}
         aria-invalid={error ? true : undefined}

@@ -5,13 +5,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { FormFooter, useForm, type Values } from "@/components/form";
-import { Field, SelectField, TextareaField } from "@/components/ui/field";
+import { Pickers } from "@/components/ui/pickers";
+import { DateField, Field, SelectField, TextareaField } from "@/components/ui/field";
 import { answerError, type RegistrationQuestion } from "@/lib/registration-rules";
 import * as rules from "@/lib/rules";
 
 const input = "h-11 border-[#b98251]/40 bg-white/5 text-white";
 
-const inputTypes = { Text: "text", Number: "number", Date: "date" } as const;
+const inputTypes = { Text: "text", Number: "number" } as const;
 
 // Name, email and phone are asked on every page; the rest are the questions staff wrote for this program.
 export function RegistrationForm({ slug, questions }: { slug: string; questions: RegistrationQuestion[] }) {
@@ -84,10 +85,12 @@ export function RegistrationForm({ slug, questions }: { slug: string; questions:
               {q.options.map((option) => <option key={option}>{option}</option>)}
             </SelectField>
           );
-        return <Field key={q.id} type={inputTypes[q.type]} step={q.type === "Number" ? "any" : undefined} className={`${input} [color-scheme:dark]`} {...props} />;
+        if (q.type === "Date") return <DateField key={q.id} className={input} {...props} />;
+        return <Field key={q.id} type={inputTypes[q.type]} step={q.type === "Number" ? "any" : undefined} className={input} {...props} />;
       })}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       <FormFooter form={form} submit={t("submit")} />
+      <Pickers />
     </form>
   );
 }

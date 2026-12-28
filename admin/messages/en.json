@@ -12,6 +12,21 @@
       "permissions": "Permissions set per user, and a 2FA code for sensitive actions"
     }
   },
+  "picker": {
+    "choose": "Choose",
+    "search": "Search the list",
+    "none": "No match.",
+    "calendar": "Calendar",
+    "dateFormat": "YYYY-MM-DD",
+    "today": "Today",
+    "clear": "Clear",
+    "nextMonth": "Next month",
+    "previousMonth": "Previous month",
+    "nextYear": "Next year",
+    "previousYear": "Previous year",
+    "chooseFile": "Choose a file",
+    "noFile": "No file chosen"
+  },
   "common": {
     "submit": "Continue",
     "back": "Back",
@@ -1053,6 +1068,7 @@
       "needPdf": "The issue needs its PDF before it can be scheduled or published.",
       "scheduleHint": "Cairo wall-clock time; the system stores it in UTC. A time in the past is refused.",
       "scheduledAt": "Publish at",
+      "scheduledTime": "Time",
       "published": "The issue is published.",
       "scheduled": "The issue is scheduled for the time you chose."
     },
@@ -2067,6 +2083,20 @@
     "size": "Size",
     "color": "Colour",
     "highlight": "Highlight",
+    "colors": {
+      "black": "Black",
+      "navy": "Navy",
+      "gold": "Gold",
+      "red": "Red",
+      "green": "Green",
+      "blue": "Blue",
+      "gray": "Gray",
+      "yellow": "Yellow",
+      "lightGreen": "Light green",
+      "lightBlue": "Light blue",
+      "pink": "Pink",
+      "none": "White"
+    },
     "sizes": {
       "2": "Small",
       "3": "Normal",

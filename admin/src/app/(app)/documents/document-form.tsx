@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Alert, Button, Field, Select, Textarea } from "@/components/ui";
 import { Check } from "lucide-react";
+import { FileInput } from "@/components/file-input";
 import { FormFooter, useForm, type Values } from "@/components/form";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
@@ -253,8 +254,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
             <div className="flex flex-col gap-2">
               <span className="text-sm font-semibold text-ink">{t("sourceFile")}</span>
               <div className="flex flex-wrap items-center gap-3">
-                <input
-                  type="file"
+                <FileInput
                   accept="application/pdf"
                   aria-label={t("sourceFile")}
                   onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(file); }}

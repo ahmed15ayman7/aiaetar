@@ -1,4 +1,16 @@
 {
+  "picker": {
+    "choose": "Choose",
+    "search": "Search the list",
+    "none": "No match.",
+    "calendar": "Calendar",
+    "today": "Today",
+    "clear": "Clear",
+    "nextMonth": "Next month",
+    "previousMonth": "Previous month",
+    "nextYear": "Next year",
+    "previousYear": "Previous year"
+  },
   "meta": {
     "siteName": "American Institute of Applied Education for Tourism & Administrative Research",
     "instituteShort": "AIAETAR",

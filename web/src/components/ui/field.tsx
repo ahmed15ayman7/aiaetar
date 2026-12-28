@@ -18,7 +18,7 @@ export function Field({
   error,
   className,
   ...props
-}: ComponentProps<"input"> & { label: string; hint?: string; error?: string }) {
+}: ComponentProps<"input"> & { label: string; hint?: string; error?: string; "data-date"?: string }) {
   const id = props.id ?? (props.name ? `f-${props.name}` : undefined);
   return (
     <div className="space-y-2">
@@ -40,6 +40,15 @@ export function Field({
         </p>
       ) : null}
     </div>
+  );
+}
+
+// A day, typed as YYYY-MM-DD or picked from the calendar in pickers.tsx, which looks for data-date. Not type="date": the
+// browser writes that one in the system's own order and look.
+export function DateField(props: ComponentProps<typeof Field>) {
+  return (
+    <Field placeholder="YYYY-MM-DD" {...props} type="text" data-date="" role="combobox" aria-haspopup="dialog" aria-controls="picker-popup" aria-expanded={false}
+      dir="ltr" inputMode="numeric" autoComplete="off" maxLength={10} />
   );
 }
 

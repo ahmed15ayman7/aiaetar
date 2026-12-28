@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { FileInput } from "@/components/file-input";
 import { FormFooter, useAction, useForm } from "@/components/form";
 import { Alert, Button, Card, Field, FieldError, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -57,7 +58,7 @@ function Resolve({ id }: { id: string }) {
       <Textarea label={t("resolution")} required rows={3} maxLength={2000} hint={t("resolutionHint")} {...form.field("resolution")} />
       <div className="ai-field">
         <label className="ai-field-label" htmlFor="f-file">{t("proof")}<span className="ai-req" aria-hidden>*</span></label>
-        <input id="f-file" name="file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" aria-describedby={form.errors.file ? "f-file-error" : undefined} />
+        <FileInput id="f-file" name="file" accept="application/pdf,image/png,image/jpeg,image/webp" aria-describedby={form.errors.file ? "f-file-error" : undefined} />
         <FieldError name="file" error={form.errors.file} />
       </div>
       <FormFooter form={form} submit={t("resolve")} />

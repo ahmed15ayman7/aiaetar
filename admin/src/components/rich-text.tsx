@@ -20,6 +20,10 @@ const FONTS = ["Tajawal", "Cairo", "Amiri", "Arial", "Georgia", "Times New Roman
 // execCommand's sizes 1-7, written as CSS keywords (x-small ... xxx-large) once styleWithCSS is on.
 const SIZES = [2, 3, 4, 5, 6, 7];
 
+// What the author may write and mark with; saved in the article itself, so these are values and not theme tokens.
+const INKS = { black: "#000000", navy: "#0c2c59", gold: "#9a6c3a", red: "#b42318", green: "#1f6b47", blue: "#1d4ed8", gray: "#5a6470" };
+const MARKS = { yellow: "#ffff00", lightGreen: "#c6f6d5", lightBlue: "#bfdbfe", pink: "#fbcfe8", none: "#ffffff" };
+
 // The article body as a page, not as HTML: the toolbar styles the selection and the result goes into a hidden textarea,
 // so the form's draft, auto save and blur work as they do for any field. Both the BFF and the API clean what is saved
 // to the same short list of tags and text styles, so pasting from Word keeps the words and loses the rest.
@@ -94,14 +98,13 @@ export function RichText({ label, hint, dir, defaultValue, ...field }: Wiring & 
           <option value="">{t("size")}</option>
           {SIZES.map((s) => <option key={s} value={s}>{t(`sizes.${s}`)}</option>)}
         </select>
-        <label className="flex items-center gap-1 text-sm" title={t("color")}>
-          <span>{t("color")}</span>
-          <input type="color" aria-label={t("color")} onChange={(e) => run("foreColor", e.target.value)} />
-        </label>
-        <label className="flex items-center gap-1 text-sm" title={t("highlight")}>
-          <span>{t("highlight")}</span>
-          <input type="color" defaultValue="#ffff00" aria-label={t("highlight")} onChange={(e) => run("hiliteColor", e.target.value)} />
-        </label>
+        {([["color", "foreColor", INKS], ["highlight", "hiliteColor", MARKS]] as const).map(([key, command, colors]) => (
+          <select key={key} className="ai-select" style={{ inlineSize: "auto" }} aria-label={t(key)} defaultValue=""
+            onChange={(e) => { if (e.target.value) run(command, e.target.value); e.target.value = ""; }}>
+            <option value="">{t(key)}</option>
+            {Object.entries(colors).map(([name, value]) => <option key={name} value={value} data-swatch={value}>{t(`colors.${name}`)}</option>)}
+          </select>
+        ))}
       </div>
       {/* The error colour belongs to the page and its note, not to the toolbar's selects. */}
       <div className={field.error ? "ai-field-error contents" : "contents"}>

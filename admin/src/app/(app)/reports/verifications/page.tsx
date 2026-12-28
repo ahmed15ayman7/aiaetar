@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { DataTable } from "@/components/data-table";
-import { Card, PageHead, Pagination, StatusBadge, buttonClass } from "@/components/ui";
+import { buttonClass, Card, DateInput, PageHead, Pagination, StatusBadge } from "@/components/ui";
 import { dateTime, pageHref, pageNumber } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
@@ -66,11 +66,11 @@ export default async function VerificationsPage({ searchParams }: { searchParams
       <form method="get" action={PATH} className="ai-card flex flex-wrap items-end gap-4 p-4">
         <label className="ai-field">
           <span className="ai-field-label">{t("from")}</span>
-          <input type="date" name="from" defaultValue={f.from} className="ai-input" />
+          <DateInput name="from" defaultValue={f.from} />
         </label>
         <label className="ai-field">
           <span className="ai-field-label">{t("to")}</span>
-          <input type="date" name="to" defaultValue={f.to} className="ai-input" />
+          <DateInput name="to" defaultValue={f.to} />
         </label>
         <label className="ai-field">
           <span className="ai-field-label">{t("result")}</span>

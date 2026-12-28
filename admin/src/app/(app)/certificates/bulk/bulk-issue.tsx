@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { FileInput } from "@/components/file-input";
 import { useAction, useForm, type Values } from "@/components/form";
 import { Alert, Button, Card, Field } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
@@ -193,8 +194,7 @@ export function BulkIssue({ cohorts, templates }: { cohorts: CohortOption[]; tem
             <label className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-line-strong bg-surface-sunken p-8 text-center">
               <Upload aria-hidden className="text-accent-ink" />
               <span className="font-semibold text-ink">{t("chooseFile")}</span>
-              <input
-                type="file"
+              <FileInput
                 id="f-file"
                 name="file"
                 accept=".xlsx"

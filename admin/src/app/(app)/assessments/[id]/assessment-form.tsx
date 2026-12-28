@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { FormFooter, useAction, useForm } from "@/components/form";
 import { useToast } from "@/components/ui/toast";
-import { Alert, Button, Card, Field, Select, StatusBadge, Textarea } from "@/components/ui";
+import { Alert, Button, Card, DateInput, Field, Select, StatusBadge, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
 import { firstError } from "@/lib/form-errors";
 import { day } from "@/lib/format";
@@ -299,7 +299,7 @@ function GatesStep({ a, editable, manage, edit, before, onFollowUps }: {
                 <tr key={x.position}>
                   <td>{x.action}</td>
                   <td>{editable ? <input className="ai-input" style={{ minWidth: 170 }} maxLength={200} aria-label={`${t("plan.responsible")}: ${x.action}`} defaultValue={x.responsible} onChange={(e) => row(x.position, { responsible: e.target.value })} /> : x.responsible}</td>
-                  <td>{editable ? <input className="ai-input ai-mono" type="date" aria-label={`${t("plan.dueOn")}: ${x.action}`} defaultValue={x.dueOn ?? ""} onChange={(e) => row(x.position, { dueOn: e.target.value })} /> : <span className="ai-mono">{day(x.dueOn)}</span>}</td>
+                  <td>{editable ? <DateInput aria-label={`${t("plan.dueOn")}: ${x.action}`} defaultValue={x.dueOn ?? ""} onChange={(e) => row(x.position, { dueOn: e.target.value })} /> : <span className="ai-mono">{day(x.dueOn)}</span>}</td>
                   <td><StatusBadge status={x.critical ? "Major" : "Minor"} label={t(x.critical ? "plan.critical" : "plan.high")} /></td>
                 </tr>
               ))}

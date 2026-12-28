@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 
+import { FileInput } from "@/components/file-input";
 import { FormFooter, useForm, type Values } from "@/components/form";
 import { Alert, Card, Field, FieldError } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
@@ -119,8 +120,7 @@ export function CorrectionForm({ id, current }: { id: string; current: Current }
         <Field label={t("reasonDetails")} required maxLength={900} hint={t("reasonDetailsHint")} {...form.field("reason")} />
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold text-ink">{t("document")}</span>
-          <input
-            type="file"
+          <FileInput
             id="f-file"
             name="file"
             accept=".jpg,.jpeg,.png,.pdf"
