@@ -848,7 +848,8 @@
       "ReadinessAssessment": "تقييم جاهزية (RAR)",
       "InternalAudit": "مراجعة داخلية (IAR)",
       "ImplementationSupport": "دعم تنفيذ (ISR)",
-      "FollowUp": "متابعة (FIR)"
+      "FollowUp": "متابعة (FIR)",
+      "Manual": "دليل تشغيل (MAN)"
     },
     "kindLabel": "نوع الوثيقة"
   },
@@ -873,6 +874,9 @@
     "chooseFacility": "اختار المنشأة",
     "sourceFile": "ملف التقرير (PDF)",
     "sourceFileHint": "التقرير بيتجهز بره النظام ويتحمّل PDF، وبعدها بيتحوّل لمسودة.",
+    "manualFileHint": "ممكن تسيبها دلوقتي: احفظ المسودة، خد الـ QR وحطه في الكتاب، وبعدها ارفع الـ PDF من صفحة الوثيقة قبل ما تبعتها للاعتماد.",
+    "printedCode": "كود QR مطبوع (اختياري)",
+    "printedCodeHint": "لو الـ QR اتحط في الكتاب قبل تسجيله هنا، اكتب الـ 10 حروف اللي في آخر رابطه. غير كده سيبه فاضي والسيستم هيطلّع كود.",
     "uploaded": "اتحمّل: {name}",
     "title": "العنوان",
     "titleHint": "اختياري؛ لو سيبته فاضي النظام بيسمّي الوثيقة بنوعها.",
@@ -889,6 +893,7 @@
     "withdrawalReason": "سبب السحب",
     "verification": "صفحة التحقق",
     "verificationHint": "الرمز اللي في الـ QR.",
+    "verificationDraft": "حط الـ QR ده جوه الكتاب. اللي هيمسحه هيلاقي بيانات الوثيقة بعد الاعتماد بس.",
     "verificationPending": "الرمز بيطلع وقت الاعتماد.",
     "openFile": "افتح الملف",
     "action": {
@@ -915,7 +920,8 @@
       "ReadinessAssessment": "تقييم جاهزية (RAR)",
       "InternalAudit": "مراجعة داخلية (IAR)",
       "ImplementationSupport": "دعم تنفيذ (ISR)",
-      "FollowUp": "متابعة (FIR)"
+      "FollowUp": "متابعة (FIR)",
+      "Manual": "دليل تشغيل (MAN)"
     },
     "kindLabel": "نوع الوثيقة",
     "tabDetails": "التفاصيل",
@@ -940,6 +946,7 @@
     "stepData": "البيانات",
     "stepReview": "المراجعة",
     "howUploaded": "ملف PDF متجهز برّه النظام",
+    "howManual": "دليل للمنشأة: الـ QR بيطلع مع المسودة علشان يتحط جوه الكتاب",
     "howGenerated": "بيتولّد من تسجيل مكتمل",
     "howWritten": "بتتكتب هنا",
     "reviewNote": "ده بيحفظ مسودة. مفيش حاجة بتتنشر غير بعد الاعتماد.",

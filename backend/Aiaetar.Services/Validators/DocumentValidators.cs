@@ -16,6 +16,9 @@ public class CreateDocumentDtoValidator : AbstractValidator<CreateDocumentDto>
         RuleFor(x => x.TitleAr).MaximumLength(200);
         RuleFor(x => x.Summary).MaximumLength(4000);
         RuleFor(x => x.SummaryAr).MaximumLength(4000);
+        // The QR alphabet: no I, L, O or U.
+        RuleFor(x => x.VerifyCode).Matches("^\\s*[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{10}\\s*$")
+            .When(x => !string.IsNullOrEmpty(x.VerifyCode)).WithMessage(localizer["Documents.CodeInvalid"]);
     }
 }
 

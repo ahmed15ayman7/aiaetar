@@ -13,7 +13,7 @@ public class DocumentQueryDto
 
 public class CreateDocumentDto
 {
-    // ResultsTranscript, ProfessionalAssessment, ReadinessAssessment, InternalAudit, ImplementationSupport, FollowUp.
+    // ResultsTranscript, ProfessionalAssessment, ReadinessAssessment, InternalAudit, ImplementationSupport, FollowUp, Manual.
     public required string Kind { get; set; }
 
     public string? Title { get; set; }
@@ -27,9 +27,12 @@ public class CreateDocumentDto
     public string? Summary { get; set; }
     public string? SummaryAr { get; set; }
 
-    // The four reports prepared outside the system arrive as an uploaded PDF.
+    // The four reports prepared outside the system arrive as an uploaded PDF; a manual's PDF may follow the draft.
     public Guid? FacilityId { get; set; }
     public Guid? SourceFileId { get; set; }
+
+    // Only for a manual whose QR was printed before it was drafted: the code in that QR.
+    public string? VerifyCode { get; set; }
 }
 
 public class UpdateDocumentDto
@@ -38,6 +41,9 @@ public class UpdateDocumentDto
     public string? TitleAr { get; set; }
     public string? Summary { get; set; }
     public string? SummaryAr { get; set; }
+
+    // Puts this PDF in place of the draft's current one.
+    public Guid? SourceFileId { get; set; }
 }
 
 public class ApproveDocumentDto
@@ -94,7 +100,9 @@ public class PublicDocumentDto
 {
     public string Status { get; set; } = string.Empty;
     public string? KindName { get; set; }
+    public string? KindNameAr { get; set; }
     public string? Title { get; set; }
+    public string? TitleAr { get; set; }
     public string? HolderName { get; set; }
     public string? Number { get; set; }
     public DateTime? IssuedAt { get; set; }

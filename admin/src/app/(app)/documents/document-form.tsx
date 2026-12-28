@@ -12,17 +12,15 @@ import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import * as rules from "@/lib/rules";
 import { documentKinds, isUploaded, type DocumentKind } from "./document-kinds";
-
-// The API's own limit for a document upload (UploadLimits.DocumentRequestBytes, 10 MB plus the multipart overhead),
-// checked here so a 12 MB file is refused at the point of choosing it rather than by a 413 with no field to blame.
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+import { uploadSource } from "./upload-source";
 
 type Enrollment = { id: string; personName: string; cohortCode: string; programTitle: string };
 type Facility = { id: string; name: string };
 type Person = { id: string; fullName: string; email?: string | null };
 
 // Draft a document. The kind decides the form: a transcript is generated from a completed enrollment, the
-// professional assessment is written here, and the four reports arrive as the PDF prepared outside the system.
+// professional assessment is written here, and the reports arrive as the PDF prepared outside the system. A manual
+// may wait for its PDF: the draft gives the QR that is printed inside it.
 export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollment[]; facilities: Facility[] }) {
   const t = useTranslations("document");
   const common = useTranslations("common");
@@ -34,7 +32,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
   const [people, setPeople] = useState<Person[]>([]);
   const [searching, setSearching] = useState(false);
   const [step, setStep] = useState(0);
-  const [v, setV] = useState({ enrollmentId: "", facilityId: "", summary: "", summaryAr: "", title: "", titleAr: "" });
+  const [v, setV] = useState({ enrollmentId: "", facilityId: "", summary: "", summaryAr: "", title: "", titleAr: "", verifyCode: "" });
   const set = (name: keyof typeof v) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [name]: e.target.value }));
   // A step gate ("choose an enrollment first") is not a field error: it belongs to the step, not to a value.
   const [gate, setGate] = useState<string | null>(null);
@@ -47,9 +45,11 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
     titleAr: rules.maxLength(values.titleAr, 200),
     summary: rules.maxLength(values.summary, 4000),
     summaryAr: rules.maxLength(values.summaryAr, 4000),
+    verifyCode: rules.maxLength(values.verifyCode, 10),
   });
-  const form = useForm<{ id: string }>({ fields: ["title", "titleAr", "summary", "summaryAr"], check, success: t("created") });
+  const form = useForm<{ id: string }>({ fields: ["title", "titleAr", "summary", "summaryAr", "verifyCode"], check, success: t("created") });
   const busy = form.busy || uploading;
+  const needsFile = isUploaded(kind) && kind !== "Manual";
 
   async function search(text: string) {
     setSearching(true);
@@ -59,26 +59,15 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
   }
 
   async function upload(file: File) {
-    // The type the picker offers and the size the API accepts, checked before the bytes are sent.
-    if (file.type !== "application/pdf") {
-      toast(t("fileNotPdf"), "error");
-      return;
-    }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      toast(t("fileTooBig"), "error");
-      return;
-    }
     setUploading(true);
     setGate(null);
-    const data = new FormData();
-    data.append("file", file);
-    const stored = await api.upload<{ id: string }>("documents/files", data);
+    const stored = await uploadSource(file);
     setUploading(false);
-    if (!stored.success || !stored.data) {
-      toast(stored.message ?? common("error"), "error");
+    if (!("id" in stored)) {
+      toast("problem" in stored ? t(stored.problem) : stored.message ?? common("error"), "error");
       return;
     }
-    setFileId(stored.data.id);
+    setFileId(stored.id);
     setFileName(file.name);
     toast(t("fileUploaded", { name: file.name }));
   }
@@ -90,7 +79,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
       if (kind === "ProfessionalAssessment" && !person) return t("choosePerson");
       if (isUploaded(kind) && !v.facilityId) return t("chooseFacility");
     }
-    if (from === 2 && isUploaded(kind) && !fileId) return t("chooseFile");
+    if (from === 2 && needsFile && !fileId) return t("chooseFile");
     return null;
   }
   function go(to: number) {
@@ -125,13 +114,14 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
       body.summaryAr = text("summaryAr") || null;
     }
     if (isUploaded(kind)) {
-      if (!text("facilityId") || !fileId) {
+      if (!text("facilityId") || (needsFile && !fileId)) {
         const message = text("facilityId") ? t("chooseFile") : t("chooseFacility");
         setGate(message);
         return { success: false, statusCode: 0, message };
       }
       body.facilityId = text("facilityId");
       body.sourceFileId = fileId;
+      if (kind === "Manual") body.verifyCode = text("verifyCode") || null;
     }
     const result = await api.post<{ id: string }>("documents", body);
     if (result.success) {
@@ -179,7 +169,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
               className={`rounded-lg border px-4 py-3 text-start ${kind === k ? "border-accent bg-surface-sunken text-heading" : "border-line text-ink hover:bg-surface-sunken"}`}
             >
               <span className="block font-semibold">{t(`kindNames.${k}`)}</span>
-              <span className="block text-[13px] text-ink-muted">{t(isUploaded(k) ? "howUploaded" : k === "ResultsTranscript" ? "howGenerated" : "howWritten")}</span>
+              <span className="block text-[13px] text-ink-muted">{t(k === "Manual" ? "howManual" : isUploaded(k) ? "howUploaded" : k === "ResultsTranscript" ? "howGenerated" : "howWritten")}</span>
             </button>
           ))}
         </div>
@@ -262,13 +252,14 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
                 />
                 {fileName ? <span className="text-sm text-valid">{t("uploaded", { name: fileName })}</span> : null}
               </div>
-              <p className="text-[13px] text-ink-muted">{t("sourceFileHint")}</p>
+              <p className="text-[13px] text-ink-muted">{t(kind === "Manual" ? "manualFileHint" : "sourceFileHint")}</p>
             </div>
           ) : null}
           {kind === "ResultsTranscript" ? <p className="rounded-lg bg-surface-sunken px-4 py-3 text-sm text-ink-muted">{t("transcriptNote")}</p> : null}
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label={t("title")} hint={t("titleHint")} maxLength={200} value={v.title} onChange={set("title")} {...form.field("title")} />
             <Field label={t("titleAr")} hint={t("titleArHint")} dir="rtl" maxLength={200} value={v.titleAr} onChange={set("titleAr")} {...form.field("titleAr")} />
+            {kind === "Manual" ? <Field label={t("printedCode")} hint={t("printedCodeHint")} dir="ltr" maxLength={10} value={v.verifyCode} onChange={set("verifyCode")} {...form.field("verifyCode")} /> : null}
           </div>
         </>
       ) : null}

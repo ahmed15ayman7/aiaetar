@@ -389,6 +389,12 @@
   <data name="Documents.SourceNotFound" xml:space="preserve">
     <value>That uploaded file was not found.</value>
   </data>
+  <data name="Documents.CodeTaken" xml:space="preserve">
+    <value>This code already belongs to another document.</value>
+  </data>
+  <data name="Documents.CodeInvalid" xml:space="preserve">
+    <value>The code is 10 letters and digits, as in the QR link.</value>
+  </data>
   <data name="Documents.Disclaimer" xml:space="preserve">
     <value>A document issued by AIAETAR. Its validity can be checked on this page.</value>
   </data>
