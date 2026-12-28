@@ -91,3 +91,22 @@ export async function searchCertificates(input: {
 
   return { status: records.length > 0 ? "Valid" : "NotFound", records };
 }
+
+// What the system says about a facility's qualification badge. It never carries the reason for a suspension or a withdrawal.
+export type VerifiedBadge = {
+  status: "Valid" | "Expired" | "Suspended" | "Withdrawn";
+  facilityName?: string | null;
+  field?: string | null;
+  scope?: string | null;
+  number?: string | null;
+  issuedAt?: string | null;
+  expiresAt?: string | null;
+  disclaimer: string;
+};
+
+// A badge's QR path: /verify/badge/{code}. Only a 404 says there is no such badge.
+export async function verifyBadge(code: string): Promise<VerifiedBadge | "NotFound" | "Unavailable"> {
+  const result = await backend.get<VerifiedBadge>(`/api/v1/public/badges/${encodeURIComponent(code)}`, await callerHeaders());
+  if (!result.ok) return result.status === 404 ? "NotFound" : "Unavailable";
+  return result.data ?? "Unavailable";
+}
