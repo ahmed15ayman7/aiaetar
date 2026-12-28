@@ -7,6 +7,7 @@ import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { FacilityForm, type Facility } from "../facility-form";
 import { FacilityActions } from "./facility-actions";
+import { ManualSection, type Manuals } from "./manual-section";
 import { DeleteButton } from "@/components/delete-button";
 import { PromoteButton } from "@/components/promote-button";
 import { inTestEnvironment } from "@/lib/server/environment";
@@ -23,10 +24,11 @@ export default async function FacilityPage({ params }: { params: Promise<{ id: s
   const canManage = me.permissions.includes("facilities.manage");
 
   const { id } = await params;
-  const [t, nav, result, inTest] = await Promise.all([
+  const [t, nav, result, manuals, inTest] = await Promise.all([
     getTranslations("facility"),
     getTranslations("nav"),
     backendGet<Details>(`facilities/${id}`),
+    backendGet<Manuals>(`facilities/${id}/manual`),
     inTestEnvironment(),
   ]);
   if (!result.success || !result.data) notFound();
@@ -59,6 +61,8 @@ export default async function FacilityPage({ params }: { params: Promise<{ id: s
           ]}
         />
       </Card>
+
+      <ManualSection facilityId={f.id} initial={manuals.data ?? {}} canManage={canManage} />
 
       {canManage ? (
         <Card title={t("editTitle")}>

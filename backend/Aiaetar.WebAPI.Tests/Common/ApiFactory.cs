@@ -22,6 +22,7 @@ using Aiaetar.Services.Services.AssistantService;
 using Aiaetar.Services.Services.BulkIssueService;
 using Aiaetar.Services.Services.CertificatePdfService;
 using Aiaetar.Services.Services.FileService;
+using Aiaetar.Services.Services.ManualService;
 using Aiaetar.Services.Services.NotificationService;
 using Aiaetar.Services.Services.VerificationService;
 using Aiaetar.WebAPI.Helpers;
@@ -68,6 +69,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         return await scope.ServiceProvider.GetRequiredService<IBulkIssueService>().RunQueuedAsync();
     }
 
+    // One pass of ManualReadingJob.
+    public async Task<bool> ReadNextManualAsync()
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IManualReadingService>().ReadNextAsync(CancellationToken.None);
+    }
+
     public ApiFactory()
     {
         _connection.Open();
@@ -83,6 +91,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public FakeEmailSender Email { get; } = new();
     public FakeChatModel Chat { get; } = new();
+    public FakeManualPdfReader ManualPdf { get; } = new();
     public TestTimeProvider Clock { get; } = new();
 
     // What the email jobs do on their next cycle, run on demand.
@@ -147,11 +156,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<IChatModel>();
             services.AddSingleton<IChatModel>(Chat);
+            services.RemoveAll<IManualPdfReader>();
+            services.AddSingleton<IManualPdfReader>(ManualPdf);
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(Email);
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
-            foreach (var job in new[] { typeof(EmailDispatchJob), typeof(NotificationSchedulerJob), typeof(BulkIssueProcessingJob) })
+            foreach (var job in new[] { typeof(EmailDispatchJob), typeof(NotificationSchedulerJob), typeof(BulkIssueProcessingJob), typeof(ManualReadingJob) })
                 services.Remove(services.Single(d => d.ImplementationType == job));
 
             services.RemoveAll<ITurnstileVerifier>();

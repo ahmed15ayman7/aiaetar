@@ -32,4 +32,7 @@ public enum FileBucket
 
     // A photograph on the about page's leadership block, once the entry that carries it is published.
     Team,
+
+    // Facilities' operating manuals. Confidential to the facility and the institute's staff.
+    Manuals,
 }

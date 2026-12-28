@@ -1,7 +1,6 @@
 using System.Text;
 
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using Aiaetar.Data.Entities;
@@ -23,25 +22,20 @@ namespace Aiaetar.Services.Services.AssistantService;
 public class AssistantService(
     IUnitOfWork unitOfWork,
     IChatModel model,
+    ChatRunner runner,
     AssistantToolbox toolbox,
     StaffToolbox staffToolbox,
     IPermissionService permissions,
     IOptions<UrlSettings> urls,
-    IStringLocalizer<SharedResource> localizer,
-    ILogger<AssistantService> logger) : IAssistantService
+    IStringLocalizer<SharedResource> localizer) : IAssistantService
 {
-    // The model may ask for live data in up to two rounds; the third offers no tools, so it has to answer.
-    private const int Rounds = 3;
-    private const int CallsPerRound = 3;
-    private const string TooManyCalls = """{"error":"too many lookups at once"}""";
-
     public async Task<ServiceResult<ChatReplyDto>> ChatAsync(ChatRequestDto request, VerificationContext context, CancellationToken cancellationToken)
     {
         if (!model.IsConfigured)
             return Unavailable();
 
         var entries = await unitOfWork.Repository<KnowledgeEntry, Guid>().ListAllWithSpecAsync(KnowledgeEntryWithSpecs.PublishedForPublic());
-        return await RunAsync(PublicPrompt(entries), request, AssistantToolbox.Definitions, call => toolbox.RunAsync(call, context), entries.Count, cancellationToken);
+        return await RunAsync(PublicPrompt(entries), request, AssistantToolbox.Definitions, call => toolbox.RunAsync(call, context), cancellationToken);
     }
 
     public async Task<ServiceResult<ChatReplyDto>> StaffChatAsync(Guid userId, ChatRequestDto request, CancellationToken cancellationToken)
@@ -54,44 +48,14 @@ public class AssistantService(
         var entries = (await unitOfWork.Repository<KnowledgeEntry, Guid>().ListAllWithSpecAsync(KnowledgeEntryWithSpecs.PublishedForStaff()))
             .Where(e => e.Permission is null || held.Contains(e.Permission))
             .ToList();
-        return await RunAsync(StaffPrompt(entries), request, StaffToolbox.For(held), call => staffToolbox.RunAsync(call, held), entries.Count, cancellationToken);
+        return await RunAsync(StaffPrompt(entries), request, StaffToolbox.For(held), call => staffToolbox.RunAsync(call, held), cancellationToken);
     }
 
-    // With no tools to offer, a reply that asks for one anyway is no answer.
     private async Task<ServiceResult<ChatReplyDto>> RunAsync(string system, ChatRequestDto request, IReadOnlyList<ChatTool> tools,
-        Func<ToolCall, Task<string>> run, int entries, CancellationToken cancellationToken)
+        Func<ToolCall, Task<string>> run, CancellationToken cancellationToken)
     {
-        var turns = new List<ChatTurn> { new("system", system) };
-        turns.AddRange(request.Messages.Select(m => new ChatTurn(m.Role, m.Content.Trim())));
-
-        for (var round = 1; round <= Rounds; round++)
-        {
-            var reply = await model.CompleteAsync(turns, round < Rounds ? tools : [], cancellationToken);
-            if (reply is null)
-                return Unavailable();
-
-            if (reply.ToolCalls.Count == 0)
-            {
-                if (string.IsNullOrWhiteSpace(reply.Content))
-                    return Unavailable();
-                logger.LogInformation("Assistant answered a {Turns}-message conversation from {Entries} published entries in {Rounds} rounds",
-                    request.Messages.Count, entries, round);
-                return ServiceResult<ChatReplyDto>.Ok(new ChatReplyDto { Reply = reply.Content });
-            }
-
-            if (tools.Count == 0)
-                return Unavailable();
-
-            // The model needs an answer for every call id; calls past the cap are refused, not run.
-            turns.Add(new ChatTurn("assistant", reply.Content, reply.ToolCalls));
-            for (var i = 0; i < reply.ToolCalls.Count; i++)
-            {
-                var call = reply.ToolCalls[i];
-                turns.Add(new ChatTurn("tool", i < CallsPerRound ? await run(call) : TooManyCalls, ToolCallId: call.Id));
-            }
-        }
-
-        return Unavailable();
+        var reply = await runner.RunAsync(system, request, tools, run, cancellationToken);
+        return reply.Success ? ServiceResult<ChatReplyDto>.Ok(new ChatReplyDto { Reply = reply.Data! }) : Unavailable();
     }
 
     private ServiceResult<ChatReplyDto> Unavailable() =>

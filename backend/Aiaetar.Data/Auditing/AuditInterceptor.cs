@@ -27,6 +27,7 @@ public sealed class AuditInterceptor(IAuditContext context) : SaveChangesInterce
         typeof(AuditEntry), typeof(EmailMessage), typeof(VerificationAttempt), typeof(UserSession), typeof(RefreshToken),
         typeof(CertificateSerialCounter), typeof(IdentityUserToken<Guid>), typeof(IdentityUserClaim<Guid>),
         typeof(IdentityUserLogin<Guid>), typeof(IdentityRoleClaim<Guid>), typeof(BulkIssueRow), typeof(WebhookDelivery),
+        typeof(FacilityManualPage),
         // Its key is the raw credential id; PasskeyService writes PasskeyAdded / PasskeyRemoved instead.
         typeof(IdentityUserPasskey<Guid>), typeof(IdentityPasskeyData),
     ];
@@ -36,6 +37,7 @@ public sealed class AuditInterceptor(IAuditContext context) : SaveChangesInterce
     [
         "UpdatedAt", "RowVersion", "ConcurrencyStamp", "SecurityStamp", "LastLoginAt", "LastUsedAt", "AccessFailedCount",
         "SearchText", "NormalizedEmail", "NormalizedUserName", "NormalizedName", "ProcessedRows", "SucceededRows", "FailedRows",
+        "PagesRead", "NextAttemptAt", "Attempts",
     ];
 
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)

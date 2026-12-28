@@ -23,7 +23,13 @@ public class FileService(
     ILogger<FileService> logger) : IFileService
 {
     // Scope: receipts up to 5 MB. Supporting documents may be scanned letters: 10 MB.
-    public static long MaxBytes(FileBucket bucket) => bucket == FileBucket.Receipts ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
+    // A whole operating manual, often scanned: 50 MB.
+    public static long MaxBytes(FileBucket bucket) => bucket switch
+    {
+        FileBucket.Receipts => 5 * 1024 * 1024,
+        FileBucket.Manuals => 50 * 1024 * 1024,
+        _ => 10 * 1024 * 1024,
+    };
 
     // Who may open a file, by bucket.
     private static readonly Dictionary<FileBucket, string[]> ReadPermissions = new()
@@ -38,6 +44,7 @@ public class FileService(
         [FileBucket.Programs] = [Permissions.PeopleView],
         [FileBucket.Trainers] = [Permissions.ContentManage],
         [FileBucket.Team] = [Permissions.ContentManage],
+        [FileBucket.Manuals] = [Permissions.FacilitiesView],
     };
 
     public async Task<ServiceResult<StoredFile>> StageUploadAsync(FileBucket bucket, Stream content, string? originalName, Guid? uploadedById)
@@ -52,7 +59,14 @@ public class FileService(
             return ServiceResult<StoredFile>.Fail(localizer["Files.Empty"], "Files.Empty");
 
         var bytes = buffer.ToArray();
-        if (FileTypeDetector.Detect(bytes) is not { } type)
+        var detected = FileTypeDetector.Detect(bytes);
+        if (bucket == FileBucket.Manuals && detected?.ContentType != "application/pdf")
+        {
+            logger.LogWarning("Upload refused: a manual must be a PDF");
+            return ServiceResult<StoredFile>.Fail(localizer["Files.PdfOnly"], "Files.PdfOnly", 415);
+        }
+
+        if (detected is not { } type)
         {
             logger.LogWarning("Upload refused: not a JPEG, PNG or PDF");
             return ServiceResult<StoredFile>.Fail(localizer["Files.TypeNotAllowed"], "Files.TypeNotAllowed", 415);
