@@ -708,4 +708,9 @@
   <data name="Validation.Date" xml:space="preserve"><value>اكتب تاريخًا صحيحًا.</value></data>
   <data name="Validation.Slug" xml:space="preserve"><value>حروف إنجليزي وأرقام وشرطات بس، زي ims.</value></data>
   <data name="Validation.ChoiceOptions" xml:space="preserve"><value>اكتب من 1 لـ 50 اختيار، كل واحد لحد 200 حرف.</value></data>
+  <data name="Files.PdfOnly" xml:space="preserve"><value>مسموح بملف PDF بس.</value></data>
+  <data name="Manuals.Uploaded" xml:space="preserve"><value>الدليل اترفع، والسيستم بيقراه دلوقتي.</value></data>
+  <data name="Manuals.NotReady" xml:space="preserve"><value>المنشأة دي مالهاش دليل جاهز للأسئلة.</value></data>
+  <data name="Manuals.PageNotFound" xml:space="preserve"><value>الصفحة دي مش موجودة في الدليل.</value></data>
+  <data name="Manuals.Unavailable" xml:space="preserve"><value>خدمة قراءة الدليل مش متاحة دلوقتي. جرّب بعد شوية.</value></data>
 </root>

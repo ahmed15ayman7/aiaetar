@@ -45,7 +45,7 @@ export function AssistantWidget() {
       const response = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next.slice(-MAX_TURNS) }),
+        body: JSON.stringify({ messages: next.slice(-MAX_TURNS).map((m) => ({ ...m, content: m.content.slice(0, MAX_LENGTH) })) }),
       });
       const body = (await response.json().catch(() => null)) as {
         reply?: string;

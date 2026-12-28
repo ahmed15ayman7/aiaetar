@@ -75,6 +75,33 @@ public class OpenAiChatModelTests
         sent["messages"]![2]!["tool_call_id"]!.GetValue<string>().Should().Be("call_0");
     }
 
+    [Fact]
+    public async Task It_embeds_texts_and_refuses_an_incomplete_answer()
+    {
+        var handler = new Handler(HttpStatusCode.OK, """{"data":[{"embedding":[1,0]},{"embedding":[0,1]}]}""");
+
+        var vectors = await Model(handler).EmbedAsync(["a", "b"], TestContext.Current.CancellationToken);
+
+        vectors.Should().BeEquivalentTo(new[] { new[] { 1f, 0f }, new[] { 0f, 1f } });
+        handler.Request!.RequestUri!.ToString().Should().Be("https://api.openai.com/v1/embeddings");
+        (await Model(handler).EmbedAsync(["a", "b", "c"], TestContext.Current.CancellationToken)).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("نص", "stop", "نص", true)]
+    [InlineData("BLANK", "stop", "", true)]
+    [InlineData("UNREADABLE", "stop", "", false)]
+    [InlineData("نص مقطوع", "length", "", false)]
+    public async Task It_reads_a_page_picture(string content, string finish, string text, bool readable)
+    {
+        var handler = new Handler(HttpStatusCode.OK, $$"""{"choices":[{"message":{"content":"{{content}}"},"finish_reason":"{{finish}}"}]}""");
+
+        var page = await Model(handler).ReadPictureAsync([1, 2], TestContext.Current.CancellationToken);
+
+        page.Should().Be(new PictureText(text, readable));
+        handler.Sent.Should().Contain("data:image/jpeg;base64,AQI=");
+    }
+
     [Theory]
     [InlineData("  My phone is 010 1234 5678, call me ", "My phone is •••, call me", "my phone is call me")]
     [InlineData("رقمي القومي ٢٩٨٠١٠١١٢٣٤٥٦٧", "رقمي القومي •••", "رقمي القومي")]

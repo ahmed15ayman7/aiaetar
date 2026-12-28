@@ -63,6 +63,8 @@ public class AiaetarDbContext(DbContextOptions<AiaetarDbContext> options, IField
     public DbSet<TrainerProfile> TrainerProfiles => Set<TrainerProfile>();
     public DbSet<TeamMemberProfile> TeamMemberProfiles => Set<TeamMemberProfile>();
     public DbSet<KnowledgeEntry> KnowledgeEntries => Set<KnowledgeEntry>();
+    public DbSet<FacilityManual> FacilityManuals => Set<FacilityManual>();
+    public DbSet<FacilityManualPage> FacilityManualPages => Set<FacilityManualPage>();
     public DbSet<UnansweredQuestion> UnansweredQuestions => Set<UnansweredQuestion>();
     public DbSet<BulkIssueJob> BulkIssueJobs => Set<BulkIssueJob>();
     public DbSet<BulkIssueRow> BulkIssueRows => Set<BulkIssueRow>();

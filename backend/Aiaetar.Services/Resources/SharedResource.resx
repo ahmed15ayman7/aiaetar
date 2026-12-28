@@ -708,4 +708,9 @@
   <data name="Validation.Date" xml:space="preserve"><value>Enter a valid date.</value></data>
   <data name="Validation.Slug" xml:space="preserve"><value>Use English letters, digits and dashes only, e.g. ims.</value></data>
   <data name="Validation.ChoiceOptions" xml:space="preserve"><value>Write 1 to 50 choices, up to 200 characters each.</value></data>
+  <data name="Files.PdfOnly" xml:space="preserve"><value>Only PDF files are allowed.</value></data>
+  <data name="Manuals.Uploaded" xml:space="preserve"><value>The manual is uploaded and is being read now.</value></data>
+  <data name="Manuals.NotReady" xml:space="preserve"><value>This facility has no manual ready for questions.</value></data>
+  <data name="Manuals.PageNotFound" xml:space="preserve"><value>The manual has no such page.</value></data>
+  <data name="Manuals.Unavailable" xml:space="preserve"><value>The manual service is not available right now. Try again shortly.</value></data>
 </root>

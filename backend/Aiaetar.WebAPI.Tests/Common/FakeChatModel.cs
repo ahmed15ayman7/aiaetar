@@ -18,4 +18,19 @@ public sealed class FakeChatModel : IChatModel
             return Task.FromResult<ChatReply?>(scripted);
         return Task.FromResult(Reply is null ? null : new ChatReply(Reply, []));
     }
+
+    // One dimension per known word, so a question lands on the page that shares its words.
+    private static readonly string[] Words = ["حريق", "لحوم", "إجازات"];
+    public bool Embeds { get; set; } = true;
+    public PictureText? Picture { get; set; } = new("نص الصفحة الممسوحة ضوئيًا عن اللحوم");
+    public int PicturesRead { get; private set; }
+
+    public Task<IReadOnlyList<float[]>?> EmbedAsync(IReadOnlyList<string> texts, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<float[]>?>(Embeds ? [.. texts.Select(t => Words.Select(w => t.Contains(w) ? 1f : 0f).ToArray())] : null);
+
+    public Task<PictureText?> ReadPictureAsync(byte[] jpeg, CancellationToken cancellationToken)
+    {
+        PicturesRead++;
+        return Task.FromResult(Picture);
+    }
 }

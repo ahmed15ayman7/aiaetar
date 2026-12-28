@@ -40,7 +40,7 @@ export function AssistantWidget() {
     setDraft("");
     setError(null);
     setBusy(true);
-    const result = await api.post<{ reply: string }>("assistant/chat", { messages: next.slice(-MAX_TURNS) });
+    const result = await api.post<{ reply: string }>("assistant/chat", { messages: next.slice(-MAX_TURNS).map((m) => ({ ...m, content: m.content.slice(0, MAX_LENGTH) })) });
     setBusy(false);
     if (result.success && result.data?.reply) setTurns([...next, { role: "assistant", content: result.data.reply }]);
     else setError(result.statusCode === 429 ? t("tooMany") : result.statusCode === 503 ? t("unavailable") : result.message || t("unavailable"));

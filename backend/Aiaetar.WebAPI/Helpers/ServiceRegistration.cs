@@ -20,6 +20,7 @@ using Aiaetar.Services.Services.DepartmentService;
 using Aiaetar.Services.Services.DocumentService;
 using Aiaetar.Services.Services.ContactMessageService;
 using Aiaetar.Services.Services.MagazineService;
+using Aiaetar.Services.Services.ManualService;
 using Aiaetar.Services.Services.FacilityService;
 using Aiaetar.Services.Services.IntegrationService;
 using Aiaetar.Services.Services.IntegrationService.Webhooks;
@@ -111,12 +112,18 @@ public static class ServiceRegistration
         services.AddScoped<ITeamService, TeamService>();
         services.AddScoped<IKnowledgeService, KnowledgeService>();
 
-        // The site's assistant and its language model (OpenAI, plain HTTP). A reply that takes longer than this is
-        // no use to a visitor waiting in the chat window.
-        services.AddHttpClient<IChatModel, OpenAiChatModel>(c => c.Timeout = TimeSpan.FromSeconds(30));
+        // The assistants and their language model (OpenAI, plain HTTP). OpenAiChatModel sets a limit per kind of call.
+        services.AddHttpClient<IChatModel, OpenAiChatModel>(c => c.Timeout = Timeout.InfiniteTimeSpan);
+        services.AddScoped<ChatRunner>();
         services.AddScoped<AssistantToolbox>();
         services.AddScoped<StaffToolbox>();
         services.AddScoped<IAssistantService, AssistantService>();
+
+        // Facilities' operating manuals: read in the background, then answered from
+        services.AddSingleton<IManualPdfReader, PopplerPdfReader>();
+        services.AddScoped<IManualService, ManualService>();
+        services.AddScoped<IManualReadingService, ManualReadingService>();
+        services.AddHostedService<ManualReadingJob>();
         services.AddScoped<IRecycleBinService, RecycleBinService>();
         services.AddScoped<IPasskeyService, PasskeyService>();
 

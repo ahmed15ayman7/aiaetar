@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // The server does not announce what it runs on.
   poweredByHeader: false,
+  // Room for a facility's manual (50 MB and its form); past this, Next cuts a body short on its way through proxy.ts.
+  experimental: { proxyClientMaxBodySize: "51mb" },
   async headers() {
     const shared = [
       { key: "X-Content-Type-Options", value: "nosniff" },
