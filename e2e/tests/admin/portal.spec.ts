@@ -31,10 +31,11 @@ test.describe("facility portal", () => {
     await page.goto("/facilities");
     await expect(page).toHaveURL(/\/portal$/);
     for (const closed of ["payments", "users", "requests", "badges"]) {
-      expect((await page.request.get(`/portal/${closed}`)).status(), closed).toBe(404);
+      await page.goto(`/portal/${closed}`);
+      await expect(page.getByRole("heading", { name: "الصفحة مش موجودة" }), closed).toBeVisible();
       await expect(page.locator(`nav a[href="/portal/${closed}"]`)).toHaveCount(0);
     }
-    expect((await page.request.get("/api/backend/facilities")).status()).toBe(403);
+    expect(await page.evaluate(async () => (await fetch("/api/backend/facilities")).status)).toBe(403);
     await page.goto("/portal/findings");
     await expect(page.getByText("NCR-", { exact: false }).first()).toBeVisible();
     await expect(page.getByText("NCR-2", { exact: false }).filter({ hasText: "-9003" })).toHaveCount(0);
@@ -58,7 +59,7 @@ test.describe("facility portal", () => {
 
     const ceo = await institute(browser);
     await ceo.goto("/findings?q=9001");
-    await ceo.getByRole("link", { name: /-9001$/ }).first().click();
+    await ceo.locator("a[href^='/findings/']:not([href$='/new'])").first().click();
     await expect(ceo.getByText("السلامة والصيانة")).toBeVisible();
     await expect(ceo.getByText("الكشافات اتغيرت واتجربت.")).toBeVisible();
     await ceo.context().close();

@@ -6,8 +6,8 @@ printed approval minutes and the contracts module build on it.
 ## What it holds
 
 A facility is an organisation the institute deals with: the body a contract cohort belongs to, and the holder of the
-organisation certificates. It is a registry record, not a login: the people who work there are `Person` records with
-roles, and none of them signs in.
+organisation certificates. The people who sign in for it are facility accounts, described in
+[facility-portal.md](facility-portal.md).
 
 | Field | Notes |
 |---|---|
@@ -17,6 +17,7 @@ roles, and none of them signs in.
 | Sites, `SitesAr` | The departments and sites a qualification scope covers. The badge guide (condition 6) does not let a scope reach a branch that is not listed |
 | Email, phone, address (both languages) | Contact data, shown to staff only |
 | Logo file id | Column ready; the upload endpoint lands with the files work |
+| Holding, contract number and dates | Optional; the portal shows them to the general manager |
 | `IsActive` | Retiring keeps the row, because certificates already issued in the facility's name point at it |
 | `SearchText` | Names, register, activity and email, lowercased, rewritten on every save |
 
@@ -70,5 +71,5 @@ Six facilities, so every screen has something to show:
 |---|---|
 | Contact people per facility (general manager, quality manager) as `Person` roles | With the notifications that address them (badge expiry) |
 | Logo and document upload | Files feature in R1b |
-| Contract value, dates and linked programs | Contracts module (R2) |
+| Contract value and linked programs | Contracts module (R2) |
 | Facility certificates in bulk issue (an .xlsx of facilities rather than people) | With the bulk-issue follow-up, when the institute asks for it |

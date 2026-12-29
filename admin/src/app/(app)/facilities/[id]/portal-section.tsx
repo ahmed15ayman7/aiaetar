@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -55,9 +56,9 @@ export function PortalSection({ facilityId, accounts, departments }: { facilityI
       <h3 className="ai-field-label" style={{ marginTop: 20 }}>{t("departments")}</h3>
       <ul className="ai-row" style={{ flexWrap: "wrap", margin: "8px 0 16px" }}>
         {departments.length ? departments.map((d) => (
-          <li key={d.id} className="count-pill">
-            {d.name}{" "}
-            <button type="button" aria-label={t("deleteDepartment", { name: d.name })} disabled={action.busy} onClick={() => void action.run(() => api.del(`${base}/departments/${d.id}`), t("departmentDeleted"), refresh)}>×</button>
+          <li key={d.id} className="flex items-center gap-2 rounded-full border border-line px-3 py-1 text-sm">
+            {d.name}
+            <button type="button" className="text-ink-muted hover:text-revoked" aria-label={t("deleteDepartment", { name: d.name })} disabled={action.busy} onClick={() => void action.run(() => api.del(`${base}/departments/${d.id}`), t("departmentDeleted"), refresh)}><X size={14} aria-hidden /></button>
           </li>
         )) : <li className="muted small">{t("noDepartments")}</li>}
       </ul>
