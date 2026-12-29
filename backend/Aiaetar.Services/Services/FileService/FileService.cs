@@ -23,11 +23,12 @@ public class FileService(
     ILogger<FileService> logger) : IFileService
 {
     // Scope: receipts up to 5 MB. Supporting documents may be scanned letters: 10 MB.
-    // A whole operating manual, often scanned: 50 MB.
+    // A whole operating manual, often scanned: 50 MB. A logo is inlined in every report it prints on: 2 MB.
     public static long MaxBytes(FileBucket bucket) => bucket switch
     {
         FileBucket.Receipts => 5 * 1024 * 1024,
         FileBucket.Manuals => 50 * 1024 * 1024,
+        FileBucket.Logos => 2 * 1024 * 1024,
         _ => 10 * 1024 * 1024,
     };
 
@@ -45,6 +46,7 @@ public class FileService(
         [FileBucket.Trainers] = [Permissions.ContentManage],
         [FileBucket.Team] = [Permissions.ContentManage],
         [FileBucket.Manuals] = [Permissions.FacilitiesView],
+        [FileBucket.Logos] = [Permissions.FacilitiesView],
     };
 
     public async Task<ServiceResult<StoredFile>> StageUploadAsync(FileBucket bucket, Stream content, string? originalName, Guid? uploadedById)
@@ -64,6 +66,12 @@ public class FileService(
         {
             logger.LogWarning("Upload refused: a manual must be a PDF");
             return ServiceResult<StoredFile>.Fail(localizer["Files.PdfOnly"], "Files.PdfOnly", 415);
+        }
+
+        if (bucket == FileBucket.Logos && detected?.ContentType == "application/pdf")
+        {
+            logger.LogWarning("Upload refused: a logo must be an image");
+            return ServiceResult<StoredFile>.Fail(localizer["Files.ImageOnly"], "Files.ImageOnly", 415);
         }
 
         if (detected is not { } type)

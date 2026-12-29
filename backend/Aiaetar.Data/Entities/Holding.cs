@@ -8,6 +8,9 @@ public class Holding
     public required string Name { get; set; }
     public string? NameAr { get; set; }
 
+    // Printed beside the facility's own logo on its reports.
+    public Guid? LogoFileId { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

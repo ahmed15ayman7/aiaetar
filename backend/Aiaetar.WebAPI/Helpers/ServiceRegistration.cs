@@ -66,6 +66,7 @@ public static class ServiceRegistration
         // People registry
         services.AddScoped<IPeopleService, PeopleService>();
         services.AddScoped<IFacilityService, FacilityService>();
+        services.AddScoped<IReportLogos, ReportLogos>();
         services.AddScoped<IPortalAccess, PortalAccess>();
         services.AddScoped<IFacilityAccountService, FacilityAccountService>();
         services.AddScoped<IFacilityRequestService, FacilityRequestService>();

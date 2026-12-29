@@ -11,6 +11,7 @@ using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.AssessmentService.Dtos;
 using Aiaetar.Services.Services.CertificatePdfService;
+using Aiaetar.Services.Services.FacilityService;
 using Aiaetar.Services.Services.FileService.Dtos;
 
 namespace Aiaetar.Services.Services.AssessmentService;
@@ -18,6 +19,7 @@ namespace Aiaetar.Services.Services.AssessmentService;
 public class MeasurementService(
     IUnitOfWork unitOfWork,
     IPdfRenderer renderer,
+    IReportLogos reportLogos,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<MeasurementService> logger) : IMeasurementService
@@ -189,7 +191,7 @@ public class MeasurementService(
             only = parsed;
         }
 
-        var pdf = await renderer.RenderAsync(MeasurementReportHtmlBuilder.Build(measurement, await SignerAsync(measurement), Today, only));
+        var pdf = await renderer.RenderAsync(MeasurementReportHtmlBuilder.Build(measurement, await SignerAsync(measurement), Today, only, await reportLogos.ForAsync(measurement.Assessment!.Facility)));
         logger.LogInformation("Rendered measurement {Number} for {Party}", measurement.Number, only?.ToString() ?? "everyone");
         return ServiceResult<FileDownload>.Ok(new FileDownload(new MemoryStream(pdf), "application/pdf", $"{measurement.Number}{(only is null ? "" : $"-{only}")}.pdf"));
     }

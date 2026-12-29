@@ -27,7 +27,7 @@ export type Facility = {
   contractEndsOn?: string | null;
   isActive?: boolean;
 };
-export type Holding = { id: string; name: string };
+export type Holding = { id: string; name: string; logoFileId?: string | null };
 
 const optional = ["nameAr", "commercialRegister", "email", "phone", "activity", "activityAr", "address", "addressAr", "sites", "sitesAr", "holdingId", "contractNumber", "contractStartsOn", "contractEndsOn"] as const;
 

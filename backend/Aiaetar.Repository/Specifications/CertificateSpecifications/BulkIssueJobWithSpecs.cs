@@ -12,6 +12,7 @@ public class BulkIssueJobWithSpecs : BaseSpecification<BulkIssueJob>
     {
         AddInclude("Rows");
         AddInclude("Cohort.Program");
+        AddInclude("Cohort.Facility.Holding");
         AddInclude(x => x.Template!);
         ApplySplitQuery();
     }

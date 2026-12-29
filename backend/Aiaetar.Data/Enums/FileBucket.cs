@@ -35,4 +35,7 @@ public enum FileBucket
 
     // Facilities' operating manuals. Confidential to the facility and the institute's staff.
     Manuals,
+
+    // Facilities' and holding companies' logos, printed on their reports.
+    Logos,
 }

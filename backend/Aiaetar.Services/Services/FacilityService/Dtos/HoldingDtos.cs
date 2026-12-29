@@ -5,6 +5,7 @@ public class HoldingDto
 {
     public Guid Id { get; set; }
     public required string Name { get; set; }
+    public Guid? LogoFileId { get; set; }
 }
 
 public class CreateHoldingDto
