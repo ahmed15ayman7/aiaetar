@@ -29,6 +29,8 @@ export const metadata: Metadata = {
   },
   description:
     "Excellence in applied training and research for tourism and administrative professions.",
+  // The site speaks both languages itself; a browser's machine translation gets the institute's terms wrong.
+  other: { google: "notranslate" },
 };
 
 export default function RootLayout({
@@ -39,7 +41,8 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`h-full ${montserrat.variable} ${openSans.variable} ${cairo.variable}`}
+      translate="no"
+      className={`notranslate h-full ${montserrat.variable} ${openSans.variable} ${cairo.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-full">

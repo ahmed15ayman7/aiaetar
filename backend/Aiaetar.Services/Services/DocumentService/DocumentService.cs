@@ -13,6 +13,8 @@ using Aiaetar.Repository.Specifications.Paginated;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.DocumentService.Dtos;
+using Aiaetar.Services.Services.FileService;
+using Aiaetar.Services.Services.FileService.Dtos;
 using Aiaetar.Services.Services.StepUpService;
 using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.Services.Settings;
@@ -26,6 +28,7 @@ public class DocumentService(
     IUnitOfWork unitOfWork,
     IStepUpService stepUp,
     IInAppNotificationService inApp,
+    IFileService fileService,
     TimeProvider timeProvider,
     IOptions<UrlSettings> urls,
     IStringLocalizer<SharedResource> localizer,
@@ -197,13 +200,10 @@ public class DocumentService(
 
     public async Task<ServiceResult<PublicDocumentDto>> VerifyAsync(string code)
     {
-        var normalized = new string(code.ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray())
-            .Replace('O', '0').Replace('I', '1').Replace('L', '1');
-
-        var document = await unitOfWork.Repository<Document, Guid>().GetByIdWithSpecAsync(DocumentWithSpecs.ByVerifyCode(normalized));
-        if (document is null || document.Status is DocumentStatus.Draft or DocumentStatus.PendingApproval)
+        var document = await FindPublicAsync(code);
+        if (document is null)
         {
-            logger.LogInformation("Document verification missed for {Code}", normalized);
+            logger.LogInformation("Document verification missed for {Code}", new string(code.Where(char.IsLetterOrDigit).ToArray()));
             return ServiceResult<PublicDocumentDto>.NotFound(localizer["Documents.VerifyNotFound"], "Documents.VerifyNotFound");
         }
 
@@ -225,8 +225,35 @@ public class DocumentService(
             Number = document.Number,
             IssuedAt = document.IssuedAt,
             ExpiresAt = document.ExpiresAt,
+            HasFile = PublicFileId(document, arabic: false) is not null,
+            HasFileAr = PublicFileId(document, arabic: true) is not null,
             Disclaimer = localizer["Documents.Disclaimer"],
         });
+    }
+
+    public async Task<ServiceResult<FileDownload>> GetPublicFileAsync(string code, bool arabic)
+    {
+        var document = await FindPublicAsync(code);
+        var download = document is not null && PublicFileId(document, arabic) is { } fileId ? await fileService.OpenTrustedAsync(fileId) : null;
+        return download is null
+            ? ServiceResult<FileDownload>.NotFound(localizer["Files.NotFound"], "Files.NotFound")
+            : ServiceResult<FileDownload>.Ok(download with { FileName = $"AIAETAR-{document!.Number}-{(arabic ? "ar" : "en")}.pdf" });
+    }
+
+    // A manual is a book its readers open from the QR printed in it. The other uploaded kinds are reports about the
+    // facility (an internal audit, a readiness assessment), so their files stay inside. Nothing opens after withdrawal.
+    private static Guid? PublicFileId(Document document, bool arabic) =>
+        document.Kind.IsBook() && document.Status == DocumentStatus.Issued
+            ? arabic ? document.SourceFileArId : document.SourceFileId
+            : null;
+
+    // What a code answers in public: never a draft or a document still waiting for approval.
+    private async Task<Document?> FindPublicAsync(string code)
+    {
+        var normalized = new string(code.ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray())
+            .Replace('O', '0').Replace('I', '1').Replace('L', '1');
+        var document = await unitOfWork.Repository<Document, Guid>().GetByIdWithSpecAsync(DocumentWithSpecs.ByVerifyCode(normalized));
+        return document?.Status is DocumentStatus.Draft or DocumentStatus.PendingApproval ? null : document;
     }
 
     private async Task<(Document? Document, string? Error, string? ErrorCode, int StatusCode)> TranscriptAsync(Guid callerId, CreateDocumentDto dto)

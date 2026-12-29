@@ -57,6 +57,10 @@ verify code (allocated at approval too, except a manual's) is 10 characters from
 in public words (`Valid`, `Withdrawn`, `Expired`), the kind name, the title, the holder, the number and the dates.
 A draft or a document waiting for approval is not on the page at all: it answers 404.
 
+`GET /api/v1/public/documents/{code}/file?lang=ar|en` answers a manual's PDF (`Manual`, `InstitutionalManual`) while it
+is issued, so whoever has the code can read and download it; `hasFile` and `hasFileAr` say which languages exist. The
+site shows it as a flipbook in the visitor's language. The four reports never open there: they are about the facility.
+
 ## Permissions
 
 | Permission | Who has it | Second factor |
@@ -78,6 +82,7 @@ A draft or a document waiting for approval is not on the page at all: it answers
 | POST | `/api/v1/documents/{id}/approve` | `documents.approve` |
 | POST | `/api/v1/documents/{id}/withdraw` | `documents.approve` |
 | GET | `/api/v1/public/documents/{code}` | anonymous |
+| GET | `/api/v1/public/documents/{code}/file` | anonymous |
 
 ## Migration
 
@@ -86,10 +91,10 @@ is stored as a name snapshot plus an id, so a document keeps saying what it said
 
 ## Tests
 
-`Aiaetar.WebAPI.Tests/Integration/Controllers/DocumentTests.cs` — ten tests: the transcript generated from a completed
+`Aiaetar.WebAPI.Tests/Integration/Controllers/DocumentTests.cs` — eleven tests: the transcript generated from a completed
 enrollment, refusal for an enrollment that has not completed and for an unknown one, the uploaded report's PDF
 requirement and its facility requirement, the CEO approval and the public page, the approver's own document approved, withdrawal
-visible on the page, a manual keeping its code from draft to public page, a printed manual bringing its own code, a file in each language, and a draft absent from the public page.
+visible on the page, a manual keeping its code from draft to public page, a printed manual bringing its own code, a file in each language, only a manual in force opening its file in public, and a draft absent from the public page.
 
 ## Deviations and gaps
 

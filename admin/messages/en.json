@@ -904,7 +904,7 @@
     "sourceFileId": "English file (PDF)",
     "sourceFileArId": "Arabic file (PDF)",
     "sourceFileHint": "The report is prepared outside the system and uploaded as a PDF; it becomes a draft. Upload both languages, or at least one.",
-    "manualFileHint": "You can leave these for now: save the draft, place its QR in the book, then upload the PDF in one or both languages from the document page before sending it for approval.",
+    "manualFileHint": "You can leave these for now: save the draft, place its QR in the book, then upload the PDF in one or both languages from the document page before sending it for approval. Once approved, anyone with the QR can read and download the manual on the site.",
     "printedCode": "Printed QR code (optional)",
     "printedCodeHint": "If the book already carries a QR, type the 10 characters at the end of its link. Otherwise leave this empty and a code is issued.",
     "uploaded": "Uploaded: {name}",
@@ -1942,9 +1942,16 @@
     "loadFailed": "The message could not be read. Reload the page.",
     "back": "All messages"
   },
+  "error": {
+    "title": "This page didn't open",
+    "body": "Something failed in the system. Try again in a moment. If it keeps happening, send the error reference to the system administrator.",
+    "retry": "Try again",
+    "reference": "Error reference:"
+  },
   "notFound": {
     "title": "This page isn't open to your role, or doesn't exist",
-    "body": "Go back home and pick a section from the menu."
+    "body": "Go back home and pick a section from the menu.",
+    "bodyFull": "Check the address, or go back home."
   },
   "search": {
     "title": "Quick search",

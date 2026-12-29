@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BadgeCheck, ShieldAlert, ShieldX } from "lucide-react";
 
+import { Flipbook } from "@/components/verify/flipbook";
 import { verifyDocument } from "@/lib/verify";
 
 // The page behind the QR of every document that is not a certificate or a badge, a facility's manual included. It
@@ -42,6 +43,7 @@ export default async function VerifyDocumentPage({ params }: { params: Promise<{
         ["Valid Until | صالحة حتى", doc.expiresAt ? date(doc.expiresAt) : null],
       ].filter(([, value]) => value)
     : [];
+  const files = [...(doc?.hasFileAr ? ["ar" as const] : []), ...(doc?.hasFile ? ["en" as const] : [])];
 
   return (
     <div className="py-16">
@@ -80,6 +82,12 @@ export default async function VerifyDocumentPage({ params }: { params: Promise<{
           </div>
         ) : null}
       </div>
+
+      {doc && files.length > 0 ? (
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <Flipbook code={code} number={doc.number} files={files} />
+        </div>
+      ) : null}
     </div>
   );
 }
