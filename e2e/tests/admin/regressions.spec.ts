@@ -197,7 +197,7 @@ test("a certificate's PDF can be framed by the admin's own pages, and its pages 
   await signInAsCeo(page);
   await page.goto("/certificates?status=Revoked");
   await page.getByRole("button", { name: "إجراءات الصف" }).first().click();
-  await expect(page.getByRole("menuitem", { name: "تحميل PDF" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "معاينة PDF" })).toBeVisible();
   await page.getByRole("menuitem", { name: "فتح الصفحة" }).click();
   await page.waitForURL(/certificates\/[0-9a-f-]{36}/);
   const src = (await page.locator("iframe").getAttribute("src"))!;

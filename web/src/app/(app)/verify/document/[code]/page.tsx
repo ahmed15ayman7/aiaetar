@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BadgeCheck, ShieldAlert, ShieldX } from "lucide-react";
+import { cache } from "react";
 
 import { Flipbook } from "@/components/verify/flipbook";
 import { verifyDocument } from "@/lib/verify";
@@ -8,10 +9,43 @@ import { verifyDocument } from "@/lib/verify";
 // asks the system on each request, so a document withdrawn a minute ago does not still read as valid here.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Verify document | التحقق من الوثيقة",
-  robots: { index: false, follow: false },
-};
+const SITE = "https://aiaetar.com";
+
+// The segment arrives encoded, and a person can send anything in it, "%FF" included: that is not a code we hold.
+// Asked once per request, for the page and for its link preview.
+const find = cache(async (segment: string) => {
+  let code = "";
+  try {
+    code = decodeURIComponent(segment);
+  } catch {}
+  return { code, found: code ? await verifyDocument(code) : ("NotFound" as const) };
+});
+
+// What a chat app shows when the link is shared: the document's own name, number and cover. Search engines stay out:
+// the page belongs to whoever holds the code.
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
+  const { code, found } = await find((await params).code);
+  const robots = { index: false, follow: false };
+  if (typeof found === "string") return { title: "Verify document | التحقق من الوثيقة", robots };
+
+  const title = `${found.titleAr || found.title} · ${found.holderName}`;
+  const description = [
+    banner[found.status].titleAr,
+    ...(found.titleAr && found.titleAr !== found.title ? [found.title] : []),
+    `رقم الوثيقة ${found.number}`,
+    ...(found.issuedAt ? [`صدرت ${date(found.issuedAt)}`] : []),
+    ...(found.expiresAt ? [`صالحة حتى ${date(found.expiresAt)}`] : []),
+  ].join(" · ");
+  const images = found.hasFile || found.hasFileAr ? [{ url: `/api/document-cover/${encodeURIComponent(code)}`, width: 1200, height: 630, alt: title }] : [];
+  return {
+    metadataBase: new URL(SITE),
+    title,
+    description,
+    robots,
+    openGraph: { type: "article", siteName: "AIAETAR", title, description, url: `/verify/document/${encodeURIComponent(code)}`, images },
+    twitter: { card: images.length ? "summary_large_image" : "summary", title, description, images },
+  };
+}
 
 const banner = {
   Valid: { icon: BadgeCheck, title: "Document is authentic", titleAr: "هذه الوثيقة أصيلة وصادرة عن المعهد", tone: "border-green-500/40 bg-green-500/10 text-green-300" },
@@ -24,13 +58,7 @@ const banner = {
 const date = (value: string) => new Date(value).toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric" });
 
 export default async function VerifyDocumentPage({ params }: { params: Promise<{ code: string }> }) {
-  // The segment arrives encoded, and a person can send anything in it, "%FF" included: that is not a code we hold.
-  let code = "";
-  try {
-    code = decodeURIComponent((await params).code);
-  } catch {}
-
-  const found = code ? await verifyDocument(code) : "NotFound";
+  const { code, found } = await find((await params).code);
   const doc = typeof found === "string" ? null : found;
   const { icon: Icon, title, titleAr, tone } = banner[typeof found === "string" ? found : found.status];
   const rows = doc
@@ -85,7 +113,7 @@ export default async function VerifyDocumentPage({ params }: { params: Promise<{
 
       {doc && files.length > 0 ? (
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
-          <Flipbook code={code} number={doc.number} files={files} />
+          <Flipbook source={`/api/verify-document/${encodeURIComponent(code)}`} name={doc.number} files={files} />
         </div>
       ) : null}
     </div>

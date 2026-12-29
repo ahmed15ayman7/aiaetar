@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // The server does not announce what it runs on.
   poweredByHeader: false,
+  // A native module: draws a document's cover on the server.
+  serverExternalPackages: ["@napi-rs/canvas"],
   async headers() {
     return [
       {
