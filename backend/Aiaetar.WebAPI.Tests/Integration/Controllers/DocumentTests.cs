@@ -208,6 +208,35 @@ public class DocumentTests
     }
 
     [Fact]
+    public async Task A_document_carries_an_Arabic_and_an_English_file_and_either_is_enough()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (officer, _) = await OfficerAsync(client);
+        var facilityId = await FacilityAsync(client, officer);
+        async Task<string> Upload(string name) =>
+            (await client.SendFormAsync($"{Documents}/files", new Dictionary<string, string>(), SampleFiles.Pdf, name, officer)).Body["data"]!["id"]!.GetValue<string>();
+        var arabic = await Upload("ar.pdf");
+        var english = await Upload("en.pdf");
+
+        var (_, draft) = await client.SendAsync(HttpMethod.Post, Documents, new { kind = "InternalAudit", facilityId, sourceFileArId = arabic }, officer);
+        var path = $"{Documents}/{draft["data"]!["id"]!.GetValue<string>()}";
+        draft["data"]!["sourceFileArId"]!.GetValue<string>().Should().Be(arabic);
+        draft["data"]!["sourceFileId"].Should().BeNull();
+
+        // The second language arrives without touching the first, and an unknown file is refused.
+        var (_, both) = await client.SendAsync(HttpMethod.Put, path, new { sourceFileId = english }, officer);
+        both["data"]!["sourceFileArId"]!.GetValue<string>().Should().Be(arabic);
+        both["data"]!["sourceFileId"]!.GetValue<string>().Should().Be(english);
+        var (unknown, _) = await client.SendAsync(HttpMethod.Put, path, new { sourceFileArId = Guid.NewGuid() }, officer);
+        unknown.Should().Be(HttpStatusCode.NotFound);
+
+        var (_, arabicOnly) = await client.SendAsync(HttpMethod.Post, Documents, new { kind = "FollowUp", facilityId, sourceFileArId = arabic }, officer);
+        var (submitted, _) = await client.SendAsync(HttpMethod.Post, $"{Documents}/{arabicOnly["data"]!["id"]!.GetValue<string>()}/submit", new { }, officer);
+        submitted.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task A_draft_is_invisible_to_the_public_page()
     {
         await using var factory = new ApiFactory();

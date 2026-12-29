@@ -50,8 +50,12 @@ test("a manual's QR comes with its draft and opens the public page after approva
   await visitor.goto(publicPage);
   await expect(visitor.getByText("لا توجد وثيقة معتمدة بهذا الرمز")).toBeVisible();
 
-  await page.locator("input[type=file]").setInputFiles({ name: "manual.pdf", mimeType: "application/pdf", buffer: PDF });
-  await expect(page.getByRole("link", { name: "افتح الملف" })).toBeVisible();
+  // One file in each language, each opening from its own row.
+  const open = page.getByRole("link", { name: "افتح الملف" });
+  await page.getByLabel("الملف بالعربي (PDF)").setInputFiles({ name: "manual-ar.pdf", mimeType: "application/pdf", buffer: PDF });
+  await expect(open).toHaveCount(1);
+  await page.getByLabel("الملف بالإنجليزي (PDF)").setInputFiles({ name: "manual-en.pdf", mimeType: "application/pdf", buffer: PDF });
+  await expect(open).toHaveCount(2);
   const record = page.url();
   const sent = page.waitForResponse((r) => r.url().endsWith("/submit"));
   await page.getByRole("button", { name: /للاعتماد/ }).click();

@@ -14,4 +14,9 @@ export type DocumentKind = (typeof documentKinds)[number];
 
 export const uploadedKinds: readonly DocumentKind[] = ["ReadinessAssessment", "InternalAudit", "ImplementationSupport", "FollowUp", "Manual"];
 
+// An uploaded document's PDF in each language, as the API names them. One of the two is enough.
+export const sourceFields = ["sourceFileId", "sourceFileArId"] as const;
+
+export type SourceField = (typeof sourceFields)[number];
+
 export const isUploaded = (kind: string): kind is DocumentKind => uploadedKinds.includes(kind as DocumentKind);

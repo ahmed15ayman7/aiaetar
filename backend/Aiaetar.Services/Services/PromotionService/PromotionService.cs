@@ -387,7 +387,7 @@ public class PromotionService(
         document.UpdatedAt = now;
         document.RowVersion = Guid.NewGuid().ToByteArray();
 
-        await CopyFilesAsync(document.SourceFileId);
+        await CopyFilesAsync(document.SourceFileId, document.SourceFileArId);
         await live.CopyInAsync([document]);
         _records++;
         return null;

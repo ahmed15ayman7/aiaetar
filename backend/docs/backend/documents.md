@@ -17,11 +17,11 @@ second person, and the same states as a certificate (`Draft`, `PendingApproval`,
 | `Manual` | `MAN` | Facility | An operating manual written for the facility, uploaded as a PDF once its QR is printed in it. |
 
 The four uploaded reports cannot be drafted without their PDF: upload it through `POST /documents/files` first, then
-send its file id as `sourceFileId`. Submission refuses a report whose PDF is missing.
+send its file id as `sourceFileId` (English) or `sourceFileArId` (Arabic). A document may carry both; one is enough. Submission refuses a report whose PDF is missing.
 
 A manual is the exception, because its QR sits inside the PDF: `POST /documents` with `kind: Manual` and a
 `facilityId` answers a draft that already carries `verifyCode` and `verifyUrl`. Place that QR in the book, upload the
-finished PDF, and put its id on the draft with `PUT /documents/{id}` (`sourceFileId`, which works on any uploaded
+finished PDF, and put its id on the draft with `PUT /documents/{id}` (`sourceFileId` and `sourceFileArId`, which work on any uploaded
 kind's draft). When the book was printed first, send the
 code in its QR as `verifyCode` on creation (409 `Documents.CodeTaken` if a document ever held it). Approval keeps the code. The book's own code (`AIAETAR-…`) belongs in the title, so a reader can compare
 the page with the cover. This register does not feed the assistant: that is the PDF uploaded on the facility's page.
@@ -81,11 +81,11 @@ is stored as a name snapshot plus an id, so a document keeps saying what it said
 
 ## Tests
 
-`Aiaetar.WebAPI.Tests/Integration/Controllers/DocumentTests.cs` — eight tests: the transcript generated from a completed
+`Aiaetar.WebAPI.Tests/Integration/Controllers/DocumentTests.cs` — nine tests: the transcript generated from a completed
 enrollment, refusal for an enrollment that has not completed and for an unknown one, the uploaded report's PDF
 requirement and its facility requirement, the CEO approval and the public page, the preparer's approval refused and
 withdrawal visible on the page, a manual keeping its code from
-draft to public page, a printed manual bringing its own code, and a draft absent from the public page.
+draft to public page, a printed manual bringing its own code, a file in each language, and a draft absent from the public page.
 
 ## Deviations and gaps
 

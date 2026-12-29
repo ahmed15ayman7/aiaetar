@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useState, type FormEvent } from "react";
 
 import { Alert, Button, Field, Select, Textarea } from "@/components/ui";
 import { Check } from "lucide-react";
@@ -11,7 +11,7 @@ import { FormFooter, useForm, type Values } from "@/components/form";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import * as rules from "@/lib/rules";
-import { documentKinds, isUploaded, type DocumentKind } from "./document-kinds";
+import { documentKinds, isUploaded, sourceFields, type DocumentKind, type SourceField } from "./document-kinds";
 import { uploadSource } from "./upload-source";
 
 type Enrollment = { id: string; personName: string; cohortCode: string; programTitle: string };
@@ -26,8 +26,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
   const common = useTranslations("common");
   const router = useRouter();
   const [kind, setKind] = useState<DocumentKind>("ResultsTranscript");
-  const [fileId, setFileId] = useState<string | null>(null);
-  const [fileName, setFileName] = useState<string | null>(null);
+  const [files, setFiles] = useState<Partial<Record<SourceField, { id: string; name: string }>>>({});
   const [person, setPerson] = useState<Person | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
   const [searching, setSearching] = useState(false);
@@ -49,7 +48,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
   });
   const form = useForm<{ id: string }>({ fields: ["title", "titleAr", "summary", "summaryAr", "verifyCode"], check, success: t("created") });
   const busy = form.busy || uploading;
-  const needsFile = isUploaded(kind) && kind !== "Manual";
+  const lacksFile = isUploaded(kind) && kind !== "Manual" && !sourceFields.some((x) => files[x]);
 
   async function search(text: string) {
     setSearching(true);
@@ -58,7 +57,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
     setPeople(result.data?.items ?? []);
   }
 
-  async function upload(file: File) {
+  async function upload(field: SourceField, file: File) {
     setUploading(true);
     setGate(null);
     const stored = await uploadSource(file);
@@ -67,8 +66,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
       toast("problem" in stored ? t(stored.problem) : stored.message ?? common("error"), "error");
       return;
     }
-    setFileId(stored.id);
-    setFileName(file.name);
+    setFiles((x) => ({ ...x, [field]: { id: stored.id, name: file.name } }));
     toast(t("fileUploaded", { name: file.name }));
   }
 
@@ -79,7 +77,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
       if (kind === "ProfessionalAssessment" && !person) return t("choosePerson");
       if (isUploaded(kind) && !v.facilityId) return t("chooseFacility");
     }
-    if (from === 2 && needsFile && !fileId) return t("chooseFile");
+    if (from === 2 && lacksFile) return t("chooseFile");
     return null;
   }
   function go(to: number) {
@@ -114,13 +112,13 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
       body.summaryAr = text("summaryAr") || null;
     }
     if (isUploaded(kind)) {
-      if (!text("facilityId") || (needsFile && !fileId)) {
+      if (!text("facilityId") || lacksFile) {
         const message = text("facilityId") ? t("chooseFile") : t("chooseFacility");
         setGate(message);
         return { success: false, statusCode: 0, message };
       }
       body.facilityId = text("facilityId");
-      body.sourceFileId = fileId;
+      for (const field of sourceFields) body[field] = files[field]?.id ?? null;
       if (kind === "Manual") body.verifyCode = text("verifyCode") || null;
     }
     const result = await api.post<{ id: string }>("documents", body);
@@ -132,7 +130,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
   });
 
   // Anything entered counts as unsaved until the draft is created.
-  const dirty = !busy && (step > 0 || fileId !== null || person !== null || Object.values(v).some(Boolean));
+  const dirty = !busy && (step > 0 || Object.keys(files).length > 0 || person !== null || Object.values(v).some(Boolean));
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -165,7 +163,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
               key={k}
               type="button"
               aria-pressed={kind === k}
-              onClick={() => { setKind(k); setGate(null); form.reset(); setFileId(null); setFileName(null); }}
+              onClick={() => { setKind(k); setGate(null); form.reset(); setFiles({}); }}
               className={`rounded-lg border px-4 py-3 text-start ${kind === k ? "border-accent bg-surface-sunken text-heading" : "border-line text-ink hover:bg-surface-sunken"}`}
             >
               <span className="block font-semibold">{t(`kindNames.${k}`)}</span>
@@ -242,15 +240,20 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
           ) : null}
           {isUploaded(kind) ? (
             <div className="flex flex-col gap-2">
-              <span className="text-sm font-semibold text-ink">{t("sourceFile")}</span>
-              <div className="flex flex-wrap items-center gap-3">
-                <FileInput
-                  accept="application/pdf"
-                  aria-label={t("sourceFile")}
-                  onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(file); }}
-                  className="text-sm text-ink"
-                />
-                {fileName ? <span className="text-sm text-valid">{t("uploaded", { name: fileName })}</span> : null}
+              <div className="grid gap-5 sm:grid-cols-2">
+                {sourceFields.map((field) => (
+                  <div key={field} className="flex flex-col gap-2">
+                    <span className="text-sm font-semibold text-ink">{t(field)}</span>
+                    <FileInput
+                      accept="application/pdf"
+                      aria-label={t(field)}
+                      disabled={uploading}
+                      onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(field, file); }}
+                      className="text-sm text-ink"
+                    />
+                    {files[field] ? <span className="text-sm text-valid">{t("uploaded", { name: files[field].name })}</span> : null}
+                  </div>
+                ))}
               </div>
               <p className="text-[13px] text-ink-muted">{t(kind === "Manual" ? "manualFileHint" : "sourceFileHint")}</p>
             </div>
@@ -273,7 +276,9 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
             <dd>{holderLabel}</dd>
             <dt className="text-ink-muted">{t("title")}</dt>
             <dd>{v.title || t(`kindNames.${kind}`)}</dd>
-            {fileName ? (<><dt className="text-ink-muted">{t("sourceFile")}</dt><dd dir="ltr">{fileName}</dd></>) : null}
+            {sourceFields.map((field) => files[field] ? (
+              <Fragment key={field}><dt className="text-ink-muted">{t(field)}</dt><dd><bdi>{files[field].name}</bdi></dd></Fragment>
+            ) : null)}
           </dl>
           <div className="relative flex min-h-48 flex-col items-center justify-center gap-2 overflow-hidden rounded-md border border-line bg-surface-sunken p-6 text-center">
             <span className="text-sm font-bold tracking-widest text-accent-ink">AIAETAR</span>
