@@ -389,6 +389,17 @@
     "loadMore": "Load more",
     "loading": "Loading…"
   },
+  "status": {
+    "notFoundTitle": "This page doesn't exist",
+    "notFoundBody": "The link may be old, or the address may have a typo. If you scanned a QR code, check the number printed beside it.",
+    "home": "Back to home",
+    "verify": "Verify a certificate",
+    "errorTitle": "This page couldn't open",
+    "errorBody": "Something failed on our side. Try again in a moment, and contact us if it keeps happening.",
+    "retry": "Try again",
+    "contact": "Contact us",
+    "reference": "Error reference:"
+  },
   "form": {
     "required": "This field is required.",
     "maxLength": "Must be {max} characters or fewer.",

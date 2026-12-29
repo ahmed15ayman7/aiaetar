@@ -1941,9 +1941,16 @@
     "loadFailed": "The message could not be read. Reload the page.",
     "back": "All messages"
   },
+  "error": {
+    "title": "This page didn't open",
+    "body": "Something failed in the system. Try again in a moment. If it keeps happening, send the error reference to the system administrator.",
+    "retry": "Try again",
+    "reference": "Error reference:"
+  },
   "notFound": {
     "title": "This page isn't open to your role, or doesn't exist",
-    "body": "Go back home and pick a section from the menu."
+    "body": "Go back home and pick a section from the menu.",
+    "bodyFull": "Check the address, or go back home."
   },
   "search": {
     "title": "Quick search",
