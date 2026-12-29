@@ -51,6 +51,8 @@ export type VerifiedDocument = {
   status: "Valid" | "Expired" | "Withdrawn";
   kindName: string;
   kindNameAr: string;
+  hasFile?: boolean;
+  hasFileAr?: boolean;
   title: string;
   titleAr?: string | null;
   holderName: string;
