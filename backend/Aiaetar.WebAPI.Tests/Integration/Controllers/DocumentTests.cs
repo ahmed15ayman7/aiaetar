@@ -119,7 +119,7 @@ public class DocumentTests
     }
 
     [Fact]
-    public async Task The_preparer_cannot_approve_and_a_withdrawn_report_leaves_the_valid_list()
+    public async Task An_officer_without_the_permission_cannot_approve_and_a_withdrawn_report_leaves_the_valid_list()
     {
         await using var factory = new ApiFactory();
         var client = factory.CreateClient();
@@ -145,7 +145,28 @@ public class DocumentTests
     }
 
     [Fact]
-    public async Task A_manual_keeps_the_code_printed_in_it_from_the_draft_to_the_public_page()
+    public async Task Whoever_may_approve_documents_approves_one_they_prepared()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        var id = await UploadedReportAsync(client, ceo, await FacilityAsync(client, ceo), "InternalAudit");
+        await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/submit", new { }, ceo);
+
+        // Still never without the second factor.
+        var (wrongCode, _) = await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/approve", new { twoFactorCode = "000000" }, ceo);
+        var (status, issued) = await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/approve",
+            new { twoFactorCode = CertificateLifecycleTests.CeoCode() }, ceo);
+
+        wrongCode.Should().NotBe(HttpStatusCode.OK);
+        status.Should().Be(HttpStatusCode.OK, issued.ToJsonString());
+        issued["data"]!["status"]!.GetValue<string>().Should().Be("Issued");
+    }
+
+    [Theory]
+    [InlineData("Manual", "DOC-MAN-", "دليل تشغيل")]
+    [InlineData("InstitutionalManual", "DOC-INS-", "الدليل المؤسسي")]
+    public async Task A_manual_keeps_the_code_printed_in_it_from_the_draft_to_the_public_page(string kind, string numberPrefix, string kindNameAr)
     {
         await using var factory = new ApiFactory();
         var client = factory.CreateClient();
@@ -155,7 +176,7 @@ public class DocumentTests
 
         // The code is there before the PDF, and answers nothing until the manual is approved.
         var (_, draft) = await client.SendAsync(HttpMethod.Post, Documents,
-            new { kind = "Manual", facilityId, title = "SOP manual", titleAr = "دليل الإجراءات" }, officer);
+            new { kind, facilityId, title = "SOP manual", titleAr = "دليل الإجراءات" }, officer);
         var id = draft["data"]!["id"]!.GetValue<string>();
         var code = draft["data"]!["verifyCode"]!.GetValue<string>();
         draft["data"]!["verifyUrl"]!.GetValue<string>().Should().EndWith($"/verify/document/{code}");
@@ -178,12 +199,12 @@ public class DocumentTests
         var (_, issued) = await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/approve",
             new { twoFactorCode = CertificateLifecycleTests.CeoCode() }, ceo);
         issued["data"]!["verifyCode"]!.GetValue<string>().Should().Be(code);
-        issued["data"]!["number"]!.GetValue<string>().Should().StartWith("DOC-MAN-");
+        issued["data"]!["number"]!.GetValue<string>().Should().StartWith(numberPrefix);
 
         var (_, page) = await client.SendAsync(HttpMethod.Get, $"{Public}/{code}");
         page["data"]!["status"]!.GetValue<string>().Should().Be("Valid");
         page["data"]!["titleAr"]!.GetValue<string>().Should().Be("دليل الإجراءات");
-        page["data"]!["kindNameAr"]!.GetValue<string>().Should().Be("دليل تشغيل");
+        page["data"]!["kindNameAr"]!.GetValue<string>().Should().Be(kindNameAr);
     }
 
     [Fact]

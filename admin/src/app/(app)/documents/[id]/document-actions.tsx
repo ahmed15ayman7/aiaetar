@@ -7,12 +7,13 @@ import { useState } from "react";
 import { FormFooter, useAction, useForm, type Values } from "@/components/form";
 import { Alert, Button, Field } from "@/components/ui";
 import { Dialog } from "@/components/dialog";
+import { usePasskeyButton } from "@/components/passkey-button";
 import { api } from "@/lib/api";
 import * as rules from "@/lib/rules";
 
 type Mode = "approve" | "withdraw";
 
-// Submit, approve (second factor, never the preparer) or withdraw with a reason. The backend re-checks the state,
+// Submit, approve (second factor: the code or a passkey) or withdraw with a reason. The backend re-checks the state,
 // the permission and the second factor; this only hides what cannot succeed.
 export function DocumentActions({ id, status, can }: { id: string; status: string; can: { draft: boolean; approve: boolean } }) {
   const t = useTranslations("document.action");
@@ -43,6 +44,10 @@ export function DocumentActions({ id, status, can }: { id: string; status: strin
     success: () => t(`done.${mode}`),
   });
 
+  const approve = (twoFactorCode: string) => api.post(`documents/${id}/approve`, { twoFactorCode });
+  const approved = () => { setMode(null); router.refresh(); };
+  const passkey = usePasskeyButton({ open: mode === "approve", run: approve, success: t("done.approve"), onSuccess: approved, disabled: form.busy });
+
   const buttons: (readonly [Mode | "submit", string, "primary" | "outline" | "danger"])[] = [
     ...(can.draft && status === "Draft" ? [["submit", t("submit"), "primary"] as const] : []),
     ...(can.approve && status === "PendingApproval" ? [["approve", t("approve"), "primary"] as const] : []),
@@ -69,7 +74,7 @@ export function DocumentActions({ id, status, can }: { id: string; status: strin
               variant={variant}
               disabled={form.busy}
               aria-expanded={mode === key}
-              onClick={() => { setMode(key); setPending(null); form.reset(); }}
+              onClick={() => { setMode(key); setPending(null); form.reset(); passkey.reset(); }}
             >
               {label}
             </Button>
@@ -115,20 +120,24 @@ export function DocumentActions({ id, status, can }: { id: string; status: strin
               setPending({ reason: values.reason, code: values.code });
               return null;
             }
-            return api.post(`documents/${id}/approve`, { twoFactorCode: values.code });
-          }, () => { if (mode === "approve") { setMode(null); router.refresh(); } })}
+            return approve(values.code);
+          }, () => { if (mode === "approve") approved(); })}
           className="flex flex-col gap-4"
           noValidate
         >
           {mode === "withdraw" ? <Alert>{t("withdrawNotice")}</Alert> : null}
           {mode === "withdraw" ? <Field label={t("reason")} required hint={t("reasonHint")} {...form.field("reason")} /> : null}
           <Field label={t("code")} required inputMode="numeric" autoComplete="one-time-code" hint={t("codeHint")} {...form.field("code")} />
+          {mode === "approve" ? passkey.failure : null}
           <FormFooter
-            form={form}
+            form={{ ...form, busy: form.busy || passkey.busy }}
+            className="flex flex-wrap justify-end gap-3"
             submit={mode === "withdraw" ? t("withdraw") : buttons.find(([k]) => k === mode)?.[1]}
             variant={mode === "withdraw" ? "danger" : "primary"}
             cancel={{ label: common("cancel"), onClick: () => setMode(null) }}
-          />
+          >
+            {mode === "approve" ? passkey.button : null}
+          </FormFooter>
         </form>
       ) : null}
       </Dialog>

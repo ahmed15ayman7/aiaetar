@@ -13,7 +13,8 @@ public class DocumentQueryDto
 
 public class CreateDocumentDto
 {
-    // ResultsTranscript, ProfessionalAssessment, ReadinessAssessment, InternalAudit, ImplementationSupport, FollowUp, Manual.
+    // ResultsTranscript, ProfessionalAssessment, ReadinessAssessment, InternalAudit, ImplementationSupport, FollowUp, Manual,
+    // InstitutionalManual.
     public required string Kind { get; set; }
 
     public string? Title { get; set; }

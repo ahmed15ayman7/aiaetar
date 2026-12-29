@@ -20,8 +20,8 @@ using Aiaetar.Services.Settings;
 namespace Aiaetar.Services.Services.DocumentService;
 
 // The rest of the document register: the results transcript, the professional assessment report and the four
-// reports the institute prepares outside the system. Same lifecycle as a certificate: draft, approval by a second
-// person with their second factor, a number, a QR, and a public page that never shows more than it should.
+// reports the institute prepares outside the system. Same lifecycle as a certificate: draft, approval with the
+// approver's second factor (whoever prepared it may approve it too, unlike a certificate), a number, a QR, and a public page that never shows more than it should.
 public class DocumentService(
     IUnitOfWork unitOfWork,
     IStepUpService stepUp,
@@ -146,8 +146,6 @@ public class DocumentService(
             return NotFound(id);
         if (document.Status != DocumentStatus.PendingApproval)
             return Fail(localizer["Documents.NotPending"], "Documents.NotPending", 409);
-        if (document.CreatedById == callerId)
-            return Fail(localizer["Documents.SelfApproval"], "Documents.SelfApproval", 403);
 
         var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
         if (!verified.Success)
@@ -292,7 +290,7 @@ public class DocumentService(
         if (dto.FacilityId is not { } facilityId)
             return (null, localizer["Documents.FacilityRequired"], "Documents.FacilityRequired", 400);
         // A manual is drafted first: its QR goes into the book, and the finished PDF comes after. Submission still needs it.
-        if (dto.SourceFileId is null && dto.SourceFileArId is null && kind != DocumentKind.Manual)
+        if (dto.SourceFileId is null && dto.SourceFileArId is null && !kind.IsBook())
             return (null, localizer["Documents.SourceMissing"], "Documents.SourceMissing", 400);
 
         var facility = await unitOfWork.Repository<Facility, Guid>().GetByIdAsync(facilityId);
@@ -301,7 +299,7 @@ public class DocumentService(
         if (!await AreDocumentFilesAsync(dto.SourceFileId, dto.SourceFileArId))
             return (null, localizer["Documents.SourceNotFound"], "Documents.SourceNotFound", 404);
 
-        var printed = kind == DocumentKind.Manual && dto.VerifyCode is { Length: > 0 } code ? code.Trim().ToUpperInvariant() : null;
+        var printed = kind.IsBook() && dto.VerifyCode is { Length: > 0 } code ? code.Trim().ToUpperInvariant() : null;
         if (printed is not null && await unitOfWork.Repository<Document, Guid>().CountWithSpecAsync(DocumentWithSpecs.HoldingVerifyCode(printed)) > 0)
             return (null, localizer["Documents.CodeTaken"], "Documents.CodeTaken", 409);
 
@@ -318,7 +316,7 @@ public class DocumentService(
             SummaryAr = dto.SummaryAr?.Trim(),
             SourceFileId = dto.SourceFileId,
             SourceFileArId = dto.SourceFileArId,
-            VerifyCode = kind == DocumentKind.Manual ? printed ?? NewVerifyCode() : null,
+            VerifyCode = kind.IsBook() ? printed ?? NewVerifyCode() : null,
             Status = DocumentStatus.Draft,
             CreatedById = callerId,
             CreatedAt = now,

@@ -362,9 +362,6 @@
   <data name="Documents.NotIssued" xml:space="preserve">
     <value>الوثيقة دي مش صادرة.</value>
   </data>
-  <data name="Documents.SelfApproval" xml:space="preserve">
-    <value>اللي جهّز الوثيقة مايعتمدوهاش بنفسه.</value>
-  </data>
   <data name="Documents.VerifyNotFound" xml:space="preserve">
     <value>مفيش وثيقة بالكود ده.</value>
   </data>
