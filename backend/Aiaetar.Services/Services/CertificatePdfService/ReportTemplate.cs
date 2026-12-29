@@ -13,8 +13,7 @@ public sealed record ReportCover(
     DateOnly Date,
     string? Issue,
     string? Facility,
-    IReadOnlyList<string> Logos,
-    bool Draft = false);
+    IReadOnlyList<string> Logos);
 
 // The look every report the system prints shares with the institute's books: navy cover with the seal and the
 // facility's logos, the same header and footer on every inner page, and the back cover. Portrait A4.
@@ -24,7 +23,6 @@ public static class ReportTemplate
 
     public static string Build(ReportCover cover, string body, string styles = "")
     {
-        var status = cover.Draft ? "مسودة للمراجعة · DRAFT" : null;
         return $$"""
             <!doctype html>
             <html lang="ar" dir="rtl">
@@ -39,7 +37,6 @@ public static class ReportTemplate
             </style>
             </head>
             <body>
-            {{(cover.Draft ? "<div class=\"draft\">مسودة · DRAFT</div>" : "")}}
             <section class="sheet cover">
               {{CoverArt}}
               <img class="mark" src="{{CertificateAssets.NqiEosMark.Value}}" alt="NQI EOS"><b class="ref">{{Reference}}</b>
@@ -49,7 +46,7 @@ public static class ReportTemplate
                 {{(cover.Logos.Count == 0 ? "" : $"<div class=\"logos\">{string.Concat(cover.Logos.Select(l => $"<img src=\"{l}\" alt=\"\">"))}</div>")}}
                 <b>{{E(cover.Facility)}}</b>
               </div>
-              <div class="title"><b>{{E(cover.KindAr)}}</b><strong>{{E(cover.TitleAr)}}</strong><span>{{E(cover.TitleEn)}}</span><small>{{status}}</small></div>
+              <div class="title"><b>{{E(cover.KindAr)}}</b><strong>{{E(cover.TitleAr)}}</strong><span>{{E(cover.TitleEn)}}</span></div>
               <div class="band">
                 <div>كود الوثيقة<b>{{E(cover.Code)}}</b></div>
                 <div>تاريخ الإصدار<b>{{cover.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}}</b></div>
@@ -72,17 +69,18 @@ public static class ReportTemplate
     }
 
     // Header and footer live in the page's margin boxes, so the browser repeats them on every inner page and counts.
-    // The two top boxes overlap by .4mm: side by side they left a white hairline.
+    // The top boxes overlap by .4mm: side by side they left a white hairline.
     private static string PageRules(ReportCover cover)
     {
-        const string bar = "linear-gradient(#0c2c59 0 4mm, #b98a3e 4mm 5.2mm, transparent 5.2mm)";
+        // Flat shapes, not a CSS gradient: one that ends in transparent prints as a PDF shading some viewers show pink.
+        var bar = $"url(\"{Svg("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 5.2\" preserveAspectRatio=\"none\"><path fill=\"#0c2c59\" d=\"M0 0H10V4.1H0Z\"/><path fill=\"#b98a3e\" d=\"M0 4H10V5.2H0Z\"/></svg>")}\") no-repeat left top / 100% 5.2mm";
         var strip = LogoStrip([CertificateAssets.NqiEosMark.Value, .. cover.Logos.Reverse()], out var width);
         var right = string.Join("  |  ", new[] { cover.Issue, cover.Code }.Where(x => x is not null));
         return $$"""
             @page {
               size: A4 portrait; margin: 34mm 16mm 19mm;
-              @top-left-corner { content: ""; background: {{bar}}; }
-              @top-right-corner { content: ""; background: {{bar}}; }
+              @top-left-corner { content: ""; width: 16.4mm; margin-right: -.4mm; background: {{bar}}; }
+              @top-right-corner { content: ""; width: 16.4mm; margin-left: -.4mm; background: {{bar}}; }
               @top-left { content: ""; margin-bottom: 4mm; width: {{width}}mm; border-bottom: .3mm solid #d9b978; background: url("{{strip}}") no-repeat left 10mm / {{width}}mm 14mm, {{bar}}; }
               @top-right {
                 content: "{{Css(CertificateHtmlBuilder.InstituteNameAr)}}\A {{Css(CertificateHtmlBuilder.InstituteNameEn)}}"; white-space: pre-line; text-align: right; direction: rtl;
@@ -110,8 +108,10 @@ public static class ReportTemplate
         var images = string.Concat(logos.Select((logo, i) =>
             $"<image href=\"{logo}\" x=\"{i * (slot + gap)}\" y=\"0\" width=\"{slot}\" height=\"14\" preserveAspectRatio=\"{(i == 0 ? "xMinYMid" : "xMidYMid")} meet\"/>"));
         var svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {width} 14\" width=\"{width}mm\" height=\"14mm\">{images}</svg>";
-        return $"data:image/svg+xml;base64,{Convert.ToBase64String(Encoding.UTF8.GetBytes(svg))}";
+        return Svg(svg);
     }
+
+    private static string Svg(string svg) => $"data:image/svg+xml;base64,{Convert.ToBase64String(Encoding.UTF8.GetBytes(svg))}";
 
     private const string Gradients = """
         <defs><linearGradient id="n" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#143a73"/><stop offset=".55" stop-color="#0c2c59"/><stop offset="1" stop-color="#081f42"/></linearGradient>
@@ -150,7 +150,7 @@ public static class ReportTemplate
         .logos img { width: 34mm; height: 26mm; object-fit: contain; }
         .title { top: 176mm; left: 15mm; right: 15mm; }
         .title b { font-size: 13pt; color: #e3c27d; } .title strong { font-size: 23pt; line-height: 1.4; margin: 2mm 0; }
-        .title span { font-size: 12pt; color: #ead9b3; direction: ltr; } .title small { font-size: 11pt; color: #fff; margin-top: 5mm; }
+        .title span { font-size: 12pt; color: #ead9b3; direction: ltr; }
         .band { bottom: 0; left: 6mm; right: 12mm; height: 46mm; display: flex; align-items: center; justify-content: space-between; color: var(--navy); font-size: 9pt; }
         .band b { font-size: 9pt; direction: ltr; margin-top: 1mm; } .band .foot { width: 31mm; } .band .foot img { width: 100%; display: block; }
         .back > div { top: 60mm; left: 15mm; right: 15mm; } .back .seal { height: 60mm; margin-bottom: 6mm; }
@@ -170,7 +170,6 @@ public static class ReportTemplate
         .signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; margin-top: 6mm; }
         .sig { border-top: .4mm solid var(--navy); padding-top: 2mm; break-inside: avoid; min-height: 24mm; }
         .sig p { margin: 2mm 0 0; }
-        .draft { position: fixed; top: 45%; left: 0; right: 0; text-align: center; font-size: 60pt; font-weight: 700; color: rgba(163, 38, 38, .1); transform: rotate(-24deg); }
         """;
 
     private static string E(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);

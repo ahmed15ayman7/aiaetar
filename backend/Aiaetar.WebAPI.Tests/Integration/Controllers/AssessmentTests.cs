@@ -176,7 +176,7 @@ public class AssessmentTests
     }
 
     [Fact]
-    public async Task The_report_is_marked_as_a_draft_until_it_is_approved()
+    public async Task The_report_prints_before_and_after_the_approval_without_a_draft_mark()
     {
         await using var factory = new ApiFactory();
         var client = factory.CreateClient();
@@ -186,7 +186,7 @@ public class AssessmentTests
         string Of(string status) => list["data"]!["items"]!.AsArray().First(a => a!["status"]!.GetValue<string>() == status)!["id"]!.GetValue<string>();
 
         (await client.GetRawAsync($"{Assessments}/{Of("Draft")}/report", quality)).StatusCode.Should().Be(HttpStatusCode.OK);
-        renderer.LastHtml.Should().Contain("DRAFT");
+        renderer.LastHtml.Should().NotContain("DRAFT").And.NotContain("مسودة");
         (await client.GetRawAsync($"{Assessments}/{Of("Approved")}/report", quality)).StatusCode.Should().Be(HttpStatusCode.OK);
         renderer.LastHtml.Should().NotContain("DRAFT").And.Contain("ليس شهادة مطابقة ISO");
     }

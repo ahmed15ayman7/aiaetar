@@ -6,7 +6,7 @@ using static Aiaetar.Services.Services.AssessmentService.AssessmentReportHtmlBui
 
 namespace Aiaetar.Services.Services.AssessmentService;
 
-// Form MQ on paper, in Arabic with English beneath: the whole measurement for signature (a draft until it is closed),
+// Form MQ on paper, in Arabic with English beneath: the whole measurement for signature,
 // or one party's questions to hand over, with room for what hasn't been answered.
 public static class MeasurementReportHtmlBuilder
 {
@@ -45,7 +45,7 @@ public static class MeasurementReportHtmlBuilder
 
         var cover = new ReportCover(only is null ? "تقرير قياس الجاهزية" : "أسئلة القياس", "أسئلة القياس والتحقق من جاهزية نظام الإدارة المتكامل",
             "Measurement and verification of the integrated management system's readiness", measurement.Number, SignedOn(only is null ? measurement.ClosedAt : null) ?? today, $"Rev.{measurement.Revision:00}",
-            assessment.Facility?.NameAr ?? assessment.Facility?.Name, logos, Draft: only is null && measurement.ClosedAt is null);
+            assessment.Facility?.NameAr ?? assessment.Facility?.Name, logos);
         return ReportTemplate.Build(cover, $$"""
             <div class="facts">{{facts}}</div>
             {{(only is null ? Summary(score) : "")}}
