@@ -124,6 +124,19 @@ export function Flipbook({ code, number, files }: { code: string; number: string
   const toLeft = () => turn(rtl ? 1 : -1);
   const toRight = () => turn(rtl ? -1 : 1);
 
+  // The arrow keys turn the book from anywhere on the page, except where they already mean something: a field being
+  // typed in, or a browser shortcut (Alt and an arrow goes back).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if ((e.target as Element).closest?.("input, textarea, select, [contenteditable]")) return;
+      if (e.key === "ArrowLeft") toLeft();
+      if (e.key === "ArrowRight") toRight();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   // A closed book, front or back cover, sits in the middle rather than on its own half.
   const closed = !double ? 0 : turned === 0 ? -1 : shown.length === 1 ? 1 : 0;
   const shift = (closed * (rtl ? -1 : 1) * pageWidth) / 2;
@@ -132,7 +145,7 @@ export function Flipbook({ code, number, files }: { code: string; number: string
     <button
       type="button"
       onClick={go}
-      // Not `disabled`: a disabled button drops the focus, and the arrow keys with it.
+      // Not `disabled`: a disabled button drops the keyboard focus at the last page.
       aria-disabled={disabled}
       aria-label={label}
       title={label}
@@ -150,10 +163,6 @@ export function Flipbook({ code, number, files }: { code: string; number: string
       role={full ? "dialog" : "region"}
       aria-modal={full || undefined}
       aria-label={t.book}
-      onKeyDown={(e) => {
-        if (e.key === "ArrowLeft") toLeft();
-        if (e.key === "ArrowRight") toRight();
-      }}
       className={full ? "fixed inset-0 z-[100] flex flex-col bg-[#071a36]" : "mt-6 flex flex-col overflow-hidden rounded-2xl border border-[#c4854a]/30 bg-black/20 shadow-2xl"}
     >
       {lang !== locale ? <p className="px-4 pt-3 text-center text-sm text-slate-300">{t.only}</p> : null}

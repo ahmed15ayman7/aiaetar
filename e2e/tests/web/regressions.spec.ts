@@ -192,3 +192,15 @@ test("an empty catalogue says so in words instead of looking like an empty site"
   await page.goto("/programs");
   await expect(page.locator("article")).toHaveCount((await publishedPrograms(request)).length);
 });
+
+test("a missing address answers 404 with the site's own page, header included, in the visitor's language", async ({ page }) => {
+  for (const path of ["/no/such/page", "/magazine/issues/not-a-period"]) {
+    expect((await page.goto(path))!.status(), path).toBe(404);
+    await expect(page.getByRole("heading", { level: 1, name: "This page doesn't exist" })).toBeVisible();
+    await expect(page.getByRole("banner")).toHaveCount(1);
+  }
+  await page.getByRole("button", { name: "AR", exact: true }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "هذه الصفحة غير موجودة" })).toBeVisible();
+  await page.getByRole("link", { name: "العودة إلى الرئيسية" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
