@@ -2,17 +2,20 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 
 using Aiaetar.Data.Entities;
+using Aiaetar.Data.Enums;
 using Aiaetar.Repository.Interfaces;
 using Aiaetar.Repository.Specifications.FacilitySpecifications;
 using Aiaetar.Repository.Specifications.Paginated;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.FacilityService.Dtos;
+using Aiaetar.Services.Services.FileService;
 
 namespace Aiaetar.Services.Services.FacilityService;
 
 public class FacilityService(
     IUnitOfWork unitOfWork,
+    IFileService fileService,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<FacilityService> logger) : IFacilityService
@@ -92,6 +95,43 @@ public class FacilityService(
         await unitOfWork.SaveChangesAsync();
 
         return ServiceResult<FacilityDetailsDto>.Ok(facility.ToDetailsDto(), localizer["Facilities.Updated"]);
+    }
+
+    public async Task<ServiceResult<FacilityDetailsDto>> UploadLogoAsync(Guid callerId, Guid id, Stream content, string? originalName)
+    {
+        var repo = unitOfWork.Repository<Facility, Guid>();
+        if (await repo.GetByIdWithSpecAsync(new FacilityWithSpecs(id)) is not { } facility)
+            return NotFound(id);
+
+        var staged = await fileService.StageUploadAsync(FileBucket.Logos, content, originalName, callerId);
+        if (!staged.Success)
+            return staged.AsFailure<FacilityDetailsDto>();
+
+        facility.LogoFileId = staged.Data!.Id;
+        facility.UpdatedById = callerId;
+        facility.UpdatedAt = Now;
+        repo.Update(facility);
+        await unitOfWork.SaveChangesAsync();
+        logger.LogInformation("Facility {FacilityId} logo replaced by {CallerId}", id, callerId);
+        return ServiceResult<FacilityDetailsDto>.Ok(facility.ToDetailsDto(), localizer["Records.Updated"]);
+    }
+
+    public async Task<ServiceResult<HoldingDto>> UploadHoldingLogoAsync(Guid callerId, Guid id, Stream content, string? originalName)
+    {
+        var repo = unitOfWork.Repository<Holding, Guid>();
+        if (await repo.GetByIdAsync(id) is not { } holding)
+            return ServiceResult<HoldingDto>.NotFound(localizer["Holdings.NotFound"], "Holdings.NotFound");
+
+        var staged = await fileService.StageUploadAsync(FileBucket.Logos, content, originalName, callerId);
+        if (!staged.Success)
+            return staged.AsFailure<HoldingDto>();
+
+        holding.LogoFileId = staged.Data!.Id;
+        holding.UpdatedAt = Now;
+        repo.Update(holding);
+        await unitOfWork.SaveChangesAsync();
+        logger.LogInformation("Holding {HoldingId} logo replaced by {CallerId}", id, callerId);
+        return ServiceResult<HoldingDto>.Ok(holding.ToDto(), localizer["Records.Updated"]);
     }
 
     // Retiring, not deleting: certificates issued in the facility's name keep pointing at it.

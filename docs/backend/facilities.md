@@ -16,7 +16,7 @@ organisation certificates. The people who sign in for it are facility accounts, 
 | Activity, `ActivityAr` | e.g. hotels and resorts |
 | Sites, `SitesAr` | The departments and sites a qualification scope covers. The badge guide (condition 6) does not let a scope reach a branch that is not listed |
 | Email, phone, address (both languages) | Contact data, shown to staff only |
-| Logo file id | Column ready; the upload endpoint lands with the files work |
+| Logo file id | JPEG or PNG up to 2 MB. Printed on the facility's reports, with the logo of its holding beside it when that has one |
 | Holding, contract number and dates | Optional; the portal shows them to the general manager |
 | `IsActive` | Retiring keeps the row, because certificates already issued in the facility's name point at it |
 | `SearchText` | Names, register, activity and email, lowercased, rewritten on every save |
@@ -32,6 +32,8 @@ Records are never hard-deleted. Retiring is the way out, and a retired facility 
 | POST | `/facilities` | `facilities.manage` | register |
 | PUT | `/facilities/{id}` | `facilities.manage` | edit, including reactivating |
 | POST | `/facilities/{id}/deactivate` | `facilities.manage` | retire |
+| POST | `/facilities/{id}/logo` | `facilities.manage` | multipart `file`; replaces the logo |
+| POST | `/holdings/{id}/logo` | `facilities.manage` | the same for a holding; shows on the reports of all its facilities |
 
 A duplicate commercial register answers **409 `Facilities.DuplicateCommercialRegister`**; retiring twice answers
 **409 `Facilities.AlreadyInactive`**. Both carry the stable `errorCode`, with messages in the request's language.
@@ -70,6 +72,6 @@ Six facilities, so every screen has something to show:
 | What | Where it lands |
 |---|---|
 | Contact people per facility (general manager, quality manager) as `Person` roles | With the notifications that address them (badge expiry) |
-| Logo and document upload | Files feature in R1b |
+| Document upload | Files feature in R1b |
 | Contract value and linked programs | Contracts module (R2) |
 | Facility certificates in bulk issue (an .xlsx of facilities rather than people) | With the bulk-issue follow-up, when the institute asks for it |

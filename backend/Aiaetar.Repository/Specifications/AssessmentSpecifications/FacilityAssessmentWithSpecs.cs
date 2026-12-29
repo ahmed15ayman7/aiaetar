@@ -12,7 +12,7 @@ public class FacilityAssessmentWithSpecs : BaseSpecification<FacilityAssessment>
     public FacilityAssessmentWithSpecs(Guid id)
         : base(x => x.Id == id)
     {
-        AddInclude(x => x.Facility!);
+        AddInclude("Facility.Holding");
         AddInclude(x => x.Items);
         AddInclude(x => x.FollowUps);
         AddInclude(x => x.Findings);

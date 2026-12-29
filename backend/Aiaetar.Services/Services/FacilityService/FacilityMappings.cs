@@ -12,7 +12,7 @@ public static class FacilityMappings
             .Where(v => !string.IsNullOrWhiteSpace(v)))
         .ToLowerInvariant();
 
-    public static HoldingDto ToDto(this Holding holding) => new() { Id = holding.Id, Name = LocalizedText.Pick(holding.Name, holding.NameAr) };
+    public static HoldingDto ToDto(this Holding holding) => new() { Id = holding.Id, Name = LocalizedText.Pick(holding.Name, holding.NameAr), LogoFileId = holding.LogoFileId };
 
     public static FacilityProfileDto ToProfileDto(this Facility facility) => new()
     {

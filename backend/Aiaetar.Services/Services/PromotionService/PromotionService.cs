@@ -202,7 +202,12 @@ public class PromotionService(
             return "Promotion.RegisterTaken";
 
         if (facility.HoldingId is { } holdingId && !await live.Repository<Holding, Guid>().ExistsAsync(holdingId))
-            await live.CopyInAsync([(await testData.Repository<Holding, Guid>().GetByIdAsync(holdingId))!]);
+        {
+            var holding = (await testData.Repository<Holding, Guid>().GetByIdAsync(holdingId))!;
+            await CopyFilesAsync(holding.LogoFileId);
+            await live.CopyInAsync([holding]);
+        }
+
         await CopyFilesAsync(facility.LogoFileId);
         await live.CopyInAsync([facility]);
         _records++;

@@ -14,6 +14,7 @@ using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.AssessmentService.Dtos;
 using Aiaetar.Services.Services.CertificatePdfService;
+using Aiaetar.Services.Services.FacilityService;
 using Aiaetar.Services.Services.FileService.Dtos;
 using Aiaetar.Services.Services.InAppNotificationService;
 using Aiaetar.Services.Services.StepUpService;
@@ -25,6 +26,7 @@ public class AssessmentService(
     IStepUpService stepUp,
     IInAppNotificationService inApp,
     IPdfRenderer renderer,
+    IReportLogos reportLogos,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<AssessmentService> logger) : IAssessmentService
@@ -269,7 +271,7 @@ public class AssessmentService(
         if (assessment is null)
             return NotFound(id).AsFailure<FileDownload>();
 
-        var pdf = await renderer.RenderAsync(AssessmentReportHtmlBuilder.Build(assessment, await NamesAsync(assessment), Today));
+        var pdf = await renderer.RenderAsync(AssessmentReportHtmlBuilder.Build(assessment, await NamesAsync(assessment), Today, await reportLogos.ForAsync(assessment.Facility)));
         logger.LogInformation("Rendered the report of assessment {Number}", assessment.Number);
         return ServiceResult<FileDownload>.Ok(new FileDownload(new MemoryStream(pdf), "application/pdf", $"{assessment.Number}.pdf"));
     }

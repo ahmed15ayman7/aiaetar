@@ -8,6 +8,7 @@ using Aiaetar.Repository.Specifications;
 using Aiaetar.Repository.Specifications.CertificateSpecifications;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
+using Aiaetar.Services.Services.FacilityService;
 using Aiaetar.Services.Services.FileService.Dtos;
 
 namespace Aiaetar.Services.Services.CertificatePdfService;
@@ -23,6 +24,7 @@ public interface IBatchMinutesPdfService
 public class BatchMinutesPdfService(
     IUnitOfWork unitOfWork,
     IPdfRenderer renderer,
+    IReportLogos reportLogos,
     TimeProvider timeProvider,
     IStringLocalizer<SharedResource> localizer,
     ILogger<BatchMinutesPdfService> logger) : IBatchMinutesPdfService
@@ -50,7 +52,7 @@ public class BatchMinutesPdfService(
 
         var model = new BatchMinutesModel(
             BatchRef: $"CERT-F04-{job.Id.ToString()[..8].ToUpperInvariant()}",
-            IssuedOnText: Now.ToString("yyyy-MM-dd"),
+            IssuedOn: DateOnly.FromDateTime(Now),
             TemplateNameAr: job.Template?.NameAr ?? job.Template?.Name ?? string.Empty,
             CohortText: job.Cohort is null ? string.Empty : $"{job.Cohort.Code} · {job.Cohort.Program?.TitleAr ?? job.Cohort.Program?.Title}",
             PreparedBy: preparedBy,
@@ -58,6 +60,8 @@ public class BatchMinutesPdfService(
             TotalRows: job.TotalRows,
             SucceededRows: job.SucceededRows,
             FailedRows: job.FailedRows,
+            FacilityAr: job.Cohort?.Facility is { } facility ? facility.NameAr ?? facility.Name : null,
+            Logos: await reportLogos.ForAsync(job.Cohort?.Facility),
             Rows: job.Rows
                 .OrderBy(r => r.RowNumber)
                 .Select(r => new BatchMinutesHtmlBuilder.Row(

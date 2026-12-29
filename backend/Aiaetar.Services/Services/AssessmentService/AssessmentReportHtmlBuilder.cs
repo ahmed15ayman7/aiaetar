@@ -28,7 +28,7 @@ public static class AssessmentReportHtmlBuilder
         (FindingClass.Opportunity, "OFI", "Include in the improvement plan", "إدراجها في خطة التحسين"),
     ];
 
-    public static string Build(FacilityAssessment assessment, IReadOnlyDictionary<Guid, string> names, DateOnly today)
+    public static string Build(FacilityAssessment assessment, IReadOnlyDictionary<Guid, string> names, DateOnly today, IReadOnlyList<string> logos)
     {
         var score = AssessmentScoring.Calculate(assessment.Items);
         var answers = assessment.Items.ToDictionary(i => i.Position);
@@ -91,20 +91,10 @@ public static class AssessmentReportHtmlBuilder
             .Where(p => p.Item2 is not null)
             .Select(p => $"<div class=\"sig\"><b>استلام نتائج المراجعة</b><small>{p.Item1} · {E(p.Item2)}</small><p>&nbsp;</p><span>الاسم والتوقيع والتاريخ</span></div>"));
 
-        return $$"""
-            <!doctype html>
-            <html lang="ar" dir="rtl">
-            <head>
-            <meta charset="utf-8">
-            <title>{{E(assessment.Number)}}</title>
-            <style>
-            {{Styles}}
-            </style>
-            </head>
-            <body>
-            {{(approved ? "" : "<div class=\"draft\">مسودة · DRAFT</div>")}}
-            <header><img src="{{CertificateAssets.Seal.Value}}" alt=""><div><b>{{E(CertificateHtmlBuilder.InstituteNameAr)}}</b><span>{{E(CertificateHtmlBuilder.InstituteNameEn)}}</span></div></header>
-            <h1>تقرير المراجعة الداخلية ومراقبة وتوكيد جودة نظم الإدارة المتكاملة<span>Internal IMS Audit &amp; Quality Monitoring and Assurance Report</span></h1>
+        var cover = new ReportCover("تقرير مراجعة داخلية", "تقرير المراجعة الداخلية ومراقبة وتوكيد جودة نظم الإدارة المتكاملة",
+            "Internal IMS Audit & Quality Monitoring and Assurance Report", assessment.Number, SignedOn(approved ? assessment.ApprovedAt : null) ?? today, $"Rev.{assessment.Revision:00}",
+            assessment.Facility?.NameAr ?? assessment.Facility?.Name, logos, Draft: !approved);
+        return ReportTemplate.Build(cover, $$"""
             <div class="facts">{{facts}}</div>
 
             <div class="verdict {{verdictClass}}"><b>{{verdictAr}}</b><small>{{verdictEn}}</small></div>
@@ -149,39 +139,14 @@ public static class AssessmentReportHtmlBuilder
 
             <h2>تحفظات مهنية<span>Professional reservations</span></h2>
             <ol>{{string.Concat(Reservations.Select(r => $"<li>{r.Ar}<small>{r.En}</small></li>"))}}</ol>
-            <p class="mono">{{E(assessment.Number)}} · {{Day(today)}} · AIAETAR</p>
-            </body>
-            </html>
-            """;
+            """, Styles);
     }
 
-    // The look both assessment documents share (this report and MeasurementReportHtmlBuilder).
-    internal static string Styles => $$"""
-            {{CertificateAssets.FontFaces.Value}}
-            @page { size: A4 portrait; margin: 14mm 12mm; }
-            :root { --navy:#0c2c59; --gold:#b98251; --ink:#14233a; --muted:#5a6470; --red:#a32626; --green:#1d6b45; --amber:#8a5a10; }
-            * { box-sizing: border-box; }
-            body { font-family: 'Cairo', sans-serif; color: var(--ink); margin: 0; font-size: 9.5pt; line-height: 1.55; }
-            header { display: flex; align-items: center; gap: 5mm; border-bottom: 1mm solid var(--navy); padding-bottom: 4mm; }
-            header img { width: 20mm; }
-            header b { font-size: 11pt; color: var(--navy); display: block; }
-            header span { font-size: 8pt; color: var(--muted); }
-            h1 { font-size: 15pt; color: var(--navy); margin: 6mm 0 4mm; line-height: 1.4; }
-            h1 span, h2 span { display: block; font-size: 9pt; font-weight: 400; color: var(--muted); }
-            h2 { font-size: 12.5pt; color: var(--navy); margin: 7mm 0 2mm; padding-bottom: 1mm; border-bottom: .4mm solid var(--gold); break-after: avoid; break-inside: avoid; }
-            h3 { font-size: 10.5pt; margin: 4mm 0 1.5mm; break-after: avoid; }
-            h3 span { font-weight: 400; font-size: 8.5pt; color: var(--muted); }
-            small { display: block; font-size: 7.8pt; color: var(--muted); }
-            table { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
-            thead { display: table-header-group; }
-            tr { break-inside: avoid; }
-            th { background: var(--navy); color: #fff; padding: 1.6mm 2mm; text-align: right; font-weight: 700; }
-            td { border-bottom: .25mm solid #d8dbe0; padding: 1.5mm 2mm; vertical-align: top; }
+    // What both assessment documents (this report and MeasurementReportHtmlBuilder) add to the shared template.
+    internal const string Styles = """
             .items td:nth-child(1) { width: 12mm; } .items td:nth-child(3) { width: 24mm; } .items td:nth-child(4) { width: 24mm; } .items td:nth-child(5) { width: 42mm; }
-            em { font-style: normal; color: var(--red); font-size: 7.8pt; font-weight: 700; }
-            .mono { font-family: 'DejaVu Sans Mono', monospace; font-size: 8pt; direction: ltr; unicode-bidi: isolate; }
             .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6mm; }
-            .facts div { display: grid; grid-template-columns: 32mm 1fr; border-bottom: .25mm solid #d8dbe0; padding: 1.4mm 0; }
+            .facts div { display: grid; grid-template-columns: 32mm 1fr; border-bottom: .25mm solid var(--rule); padding: 1.4mm 0; }
             .facts b { color: var(--navy); }
             .verdict { padding: 4mm 5mm; border-inline-start: 1.6mm solid; margin: 5mm 0; break-inside: avoid; }
             .verdict b { font-size: 14pt; }
@@ -192,10 +157,6 @@ public static class AssessmentReportHtmlBuilder
             .counts div { border: .25mm solid #d8dbe0; padding: 2mm; }
             .counts b { display: block; font-size: 13pt; color: var(--navy); }
             ul, ol { margin: 1mm 0; padding-inline-start: 5mm; }
-            .signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; margin-top: 6mm; }
-            .sig { border-top: .4mm solid var(--ink); padding-top: 2mm; break-inside: avoid; min-height: 24mm; }
-            .sig p { margin: 2mm 0 0; }
-            .draft { position: fixed; top: 45%; left: 0; right: 0; text-align: center; font-size: 60pt; font-weight: 700; color: rgba(163, 38, 38, .1); transform: rotate(-24deg); }
             """;
 
     internal static string Fact(string ar, string en, string? value) =>
@@ -247,6 +208,8 @@ public static class AssessmentReportHtmlBuilder
         FollowUpKind.ReadinessMeeting => "اجتماع الجاهزية النهائي",
         _ => "مراجعة سنوية",
     };
+
+    internal static DateOnly? SignedOn(DateTime? at) => at is { } signed ? DateOnly.FromDateTime(Helper.CairoTime.FromUtc(signed)) : null;
 
     internal static string Day(DateOnly date) => date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 

@@ -16,6 +16,9 @@ public static class CertificateAssets
 
     public static readonly Lazy<string> NqiEos = new(() => $"data:image/png;base64,{Convert.ToBase64String(NqiEosPng.Value)}");
 
+    // The same marks on a transparent ground, for the reports' navy and gold.
+    public static readonly Lazy<string> NqiEosMark = new(() => DataUri("Images.nqi-eos-mark.png", "image/png"));
+
     public static readonly Lazy<string> FontFaces = new(() => string.Join('\n',
         Face("Cairo", 400, "cairo-arabic-400"), Face("Cairo", 700, "cairo-arabic-700"),
         Face("Cairo", 400, "cairo-latin-400"), Face("Cairo", 700, "cairo-latin-700"),

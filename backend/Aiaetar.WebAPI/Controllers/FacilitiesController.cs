@@ -57,6 +57,33 @@ public class FacilitiesController(IFacilityService facilityService) : Controller
     public async Task<IActionResult> CreateHolding([FromBody] CreateHoldingDto dto) =>
         new ResultActionResult<HoldingDto>(await facilityService.CreateHoldingAsync(dto));
 
+    // Multipart: the logo alone, a JPEG or PNG.
+    [HttpPost("{id:guid}/logo")]
+    [RequestSizeLimit(UploadLimits.LogoRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = UploadLimits.LogoRequestBytes)]
+    [Authorize(Policy = Permissions.FacilitiesManage)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status415UnsupportedMediaType)]
+    public async Task<IActionResult> UploadLogo(Guid id, IFormFile file)
+    {
+        await using var content = file.OpenReadStream();
+        return new ResultActionResult<FacilityDetailsDto>(await facilityService.UploadLogoAsync(User.GetUserId(), id, content, file.FileName));
+    }
+
+    [HttpPost("/api/v{version:apiVersion}/holdings/{id:guid}/logo")]
+    [RequestSizeLimit(UploadLimits.LogoRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = UploadLimits.LogoRequestBytes)]
+    [Authorize(Policy = Permissions.FacilitiesManage)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status415UnsupportedMediaType)]
+    public async Task<IActionResult> UploadHoldingLogo(Guid id, IFormFile file)
+    {
+        await using var content = file.OpenReadStream();
+        return new ResultActionResult<HoldingDto>(await facilityService.UploadHoldingLogoAsync(User.GetUserId(), id, content, file.FileName));
+    }
+
     // Retire, never delete: issued certificates keep pointing at the facility.
     [HttpPost("{id:guid}/deactivate")]
     [Authorize(Policy = Permissions.FacilitiesManage)]

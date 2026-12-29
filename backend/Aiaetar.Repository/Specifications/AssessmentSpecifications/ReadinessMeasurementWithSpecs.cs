@@ -8,7 +8,7 @@ public class ReadinessMeasurementWithSpecs : BaseSpecification<ReadinessMeasurem
     public ReadinessMeasurementWithSpecs(Guid assessmentId)
         : base(x => x.AssessmentId == assessmentId && x.Assessment!.DeletedAt == null)
     {
-        AddInclude("Assessment.Facility");
+        AddInclude("Assessment.Facility.Holding");
         AddInclude(x => x.Answers);
         ApplySplitQuery();
     }

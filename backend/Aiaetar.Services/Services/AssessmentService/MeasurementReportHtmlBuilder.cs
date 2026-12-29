@@ -10,7 +10,7 @@ namespace Aiaetar.Services.Services.AssessmentService;
 // or one party's questions to hand over, with room for what hasn't been answered.
 public static class MeasurementReportHtmlBuilder
 {
-    public static string Build(ReadinessMeasurement measurement, string? closedBy, DateOnly today, AssessmentCatalog.Party? only)
+    public static string Build(ReadinessMeasurement measurement, string? closedBy, DateOnly today, AssessmentCatalog.Party? only, IReadOnlyList<string> logos)
     {
         var assessment = measurement.Assessment!;
         var score = MeasurementScoring.Calculate(measurement.Answers);
@@ -43,22 +43,10 @@ public static class MeasurementReportHtmlBuilder
         var signatures = string.Concat(signers.Select(p =>
             $"<div class=\"sig\"><b>{E(AssessmentCatalog.PartyName(p).NameAr)}</b><small>{E(measurement.CompanyOf(p) ?? AssessmentCatalog.PartyName(p).Name)}</small><p>&nbsp;</p><span>الاسم والتوقيع والتاريخ</span></div>"));
 
-        return $$"""
-            <!doctype html>
-            <html lang="ar" dir="rtl">
-            <head>
-            <meta charset="utf-8">
-            <title>{{E(measurement.Number)}}</title>
-            <style>
-            {{Styles}}
-            .questions { table-layout: fixed; } .questions td { overflow-wrap: anywhere; } .questions small { unicode-bidi: plaintext; text-align: right; } .together { break-inside: avoid; } .date { white-space: nowrap; }
-            .questions th:nth-child(1) { width: 18mm; } .questions th:nth-child(3) { width: 40mm; } .questions th:nth-child(4) { width: 27mm; } .questions th:nth-child(5) { width: 36mm; }
-            </style>
-            </head>
-            <body>
-            {{(only is null && measurement.ClosedAt is null ? "<div class=\"draft\">مسودة · DRAFT</div>" : "")}}
-            <header><img src="{{CertificateAssets.Seal.Value}}" alt=""><div><b>{{E(CertificateHtmlBuilder.InstituteNameAr)}}</b><span>{{E(CertificateHtmlBuilder.InstituteNameEn)}}</span></div></header>
-            <h1>أسئلة القياس والتحقق من جاهزية نظام الإدارة المتكامل<span>Measurement and verification of the integrated management system's readiness</span></h1>
+        var cover = new ReportCover(only is null ? "تقرير قياس الجاهزية" : "أسئلة القياس", "أسئلة القياس والتحقق من جاهزية نظام الإدارة المتكامل",
+            "Measurement and verification of the integrated management system's readiness", measurement.Number, SignedOn(only is null ? measurement.ClosedAt : null) ?? today, $"Rev.{measurement.Revision:00}",
+            assessment.Facility?.NameAr ?? assessment.Facility?.Name, logos, Draft: only is null && measurement.ClosedAt is null);
+        return ReportTemplate.Build(cover, $$"""
             <div class="facts">{{facts}}</div>
             {{(only is null ? Summary(score) : "")}}
 
@@ -74,11 +62,14 @@ public static class MeasurementReportHtmlBuilder
               {{signatures}}
             </div>
             </section>
-            <p class="mono">{{E(measurement.Number)}} · {{Day(today)}} · AIAETAR</p>
-            </body>
-            </html>
-            """;
+            """, Styles + QuestionStyles);
     }
+
+    private const string QuestionStyles = """
+
+            .questions { table-layout: fixed; } .questions td { overflow-wrap: anywhere; } .questions small { unicode-bidi: plaintext; text-align: right; } .together { break-inside: avoid; } .date { white-space: nowrap; }
+            .questions th:nth-child(1) { width: 18mm; } .questions th:nth-child(3) { width: 40mm; } .questions th:nth-child(4) { width: 27mm; } .questions th:nth-child(5) { width: 36mm; }
+            """;
 
     private static string Summary(MeasurementScore score)
     {

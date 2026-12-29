@@ -51,6 +51,12 @@ How it's built:
   - Moving to a CA-issued certificate later only means changing that value. See `backend/README.md` to create one.
 - **Fingerprint:** `PdfSha256` on the version is the SHA-256 of the stored signed file. Public verification can compare an uploaded PDF against it.
 
+## Reports
+
+The assessment report, the readiness measurement and the certificate batch minutes share one look, the institute's book
+template: `ReportTemplate.Build` adds the cover, the header and footer of each page and the back cover around a report's
+own body. `ReportLogos` supplies the facility's logo and its holding's; a report with no facility prints without them.
+
 ## File storage
 
 | Bucket | What | Who can open it |
@@ -58,6 +64,7 @@ How it's built:
 | `certificates` | signed PDFs, `{serial}/v{n}-{id}.pdf` | `certificates.view` |
 | `documents` | supporting documents for corrections | `certificates.view` |
 | `receipts` | InstaPay receipts | `payments.confirm` or `programs.manage` |
+| `logos` | facilities' and holdings' logos, images only | `facilities.view` |
 
 How storage works:
 

@@ -42,7 +42,7 @@ public class Facility : ISoftDeletable
     // What each FacilityRole opens in the portal, once the general manager changed it. A role not here has the default.
     public Dictionary<string, List<string>> PortalRoleSections { get; set; } = [];
 
-    // The facility's logo (file storage exists; the upload endpoint lands with the files feature in R1b).
+    // Printed on the facility's reports, beside its holding's.
     public Guid? LogoFileId { get; set; }
 
     // Retiring a facility keeps it for the certificates already issued in its name.

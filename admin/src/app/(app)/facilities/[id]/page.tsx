@@ -10,6 +10,7 @@ import { FacilityForm, type Facility, type Holding } from "../facility-form";
 import { NewHolding } from "../new-holding";
 import { FacilityActions } from "./facility-actions";
 import { PortalSection } from "./portal-section";
+import { LogoSection } from "./logo-section";
 import { ManualSection, type Manuals } from "./manual-section";
 import { DeleteButton } from "@/components/delete-button";
 import { PromoteButton } from "@/components/promote-button";
@@ -18,7 +19,7 @@ import { inTestEnvironment } from "@/lib/server/environment";
 // The detail rows are data for <Detail>, which keys each row when it renders it.
 /* eslint-disable react/jsx-key */
 
-type Details = Facility & { id: string; displayName: string; createdAt: string; updatedAt: string };
+type Details = Facility & { id: string; displayName: string; logoFileId?: string | null; createdAt: string; updatedAt: string };
 
 // One facility: what the registry holds, in both languages, and the way to correct or retire it.
 export default async function FacilityPage({ params }: { params: Promise<{ id: string }> }) {
@@ -39,6 +40,7 @@ export default async function FacilityPage({ params }: { params: Promise<{ id: s
   ]);
   if (!result.success || !result.data) notFound();
   const f = result.data;
+  const holding = holdings.data?.find((h) => h.id === f.holdingId);
 
   return (
     <div className="flex flex-col gap-6">
@@ -62,7 +64,7 @@ export default async function FacilityPage({ params }: { params: Promise<{ id: s
             [t("phone"), f.phone ? <bdi className="font-mono" dir="ltr">{f.phone}</bdi> : null],
             [t("address"), f.address],
             [t("addressAr"), f.addressAr ? <span dir="rtl">{f.addressAr}</span> : null],
-            [t("holding"), holdings.data?.find((h) => h.id === f.holdingId)?.name],
+            [t("holding"), holding?.name],
             [t("contractNumber"), f.contractNumber ? <bdi className="font-mono">{f.contractNumber}</bdi> : null],
             [t("contractPeriod"), f.contractStartsOn || f.contractEndsOn ? <span className="font-mono">{day(f.contractStartsOn)} – {day(f.contractEndsOn)}</span> : null],
             [t("createdAt"), <span className="font-mono">{day(f.createdAt)}</span>],
@@ -70,6 +72,14 @@ export default async function FacilityPage({ params }: { params: Promise<{ id: s
           ]}
         />
       </Card>
+
+      <LogoSection
+        canManage={canManage}
+        logos={[
+          { path: `facilities/${f.id}/logo`, name: f.displayName || f.name || "", fileId: f.logoFileId },
+          ...(holding ? [{ path: `holdings/${holding.id}/logo`, name: holding.name, fileId: holding.logoFileId, holding: true }] : []),
+        ]}
+      />
 
       <ManualSection facilityId={f.id} initial={manuals.data ?? {}} canManage={canManage} />
 
