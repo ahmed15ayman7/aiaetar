@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Download } from "lucide-react";
 
+import { Flipbook } from "@/components/verify/flipbook";
 import { magazineIssue, periodOf } from "@/lib/magazine";
 
 // The reader the API's ReadUrl points at: {site}/magazine/issues/{year}-{month}/read#p={page}. Each page image
@@ -34,18 +34,19 @@ export default async function ReadIssuePage({ params }: { params: Promise<{ peri
             <h1 className="font-heading mt-2 text-2xl font-extrabold text-white" dir="auto">{issue.title}</h1>
             {issue.titleAr ? <p className="font-heading text-lg text-[#ebd190]" dir="rtl">{issue.titleAr}</p> : null}
           </div>
-          {issue.pdfUrl ? (
-            <a href={issue.pdfUrl} className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold text-white hover:bg-white/5">
-              <Download className="size-4" aria-hidden /> PDF
-            </a>
-          ) : null}
         </div>
 
-        {pages.length === 0 ? (
+        {/* The issue is one file; its title tells which way it turns. */}
+        {issue.pdfUrl ? (
+          <div className="mb-10">
+            <Flipbook source={`/api/magazine-pdf/${periodOf(issue)}`} name={`magazine-${periodOf(issue)}`} files={[/[\u0600-\u06ff]/.test(issue.title) ? "ar" : "en"]} />
+          </div>
+        ) : null}
+
+        {pages.length === 0 ? (issue.pdfUrl ? null :
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-8 py-12 text-center">
             <p className="font-heading text-lg font-bold text-white">This issue has no page images yet</p>
             <p className="mt-1 text-sm text-slate-400" dir="rtl">لا توجد صور صفحات لهذا العدد بعد.</p>
-            {issue.pdfUrl ? <p className="mt-3 text-sm text-slate-400">The PDF above is available.</p> : null}
           </div>
         ) : (
           <ol className="flex flex-col gap-6">

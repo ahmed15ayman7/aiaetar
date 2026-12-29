@@ -13,12 +13,12 @@ type Book = { url: string; pdf: PDFDocumentProxy; ratio: number };
 
 const words = {
   en: {
-    loading: "Opening the manual…", failed: "The manual could not be opened here. You can still download it.", only: "This manual is available in Arabic only.",
-    next: "Next page", previous: "Previous page", full: "Full screen", exit: "Exit full screen", download: "Download PDF", page: "Page", book: "Manual reader",
+    loading: "Opening the file…", failed: "The file could not be opened here. You can still download it.", only: "This file is available in Arabic only.",
+    next: "Next page", previous: "Previous page", full: "Full screen", exit: "Exit full screen", download: "Download PDF", page: "Page", book: "Reader",
   },
   ar: {
-    loading: "جارٍ فتح الدليل…", failed: "تعذّر فتح الدليل هنا، ويمكنك تحميله.", only: "هذا الدليل متاح بالإنجليزية فقط.",
-    next: "الصفحة التالية", previous: "الصفحة السابقة", full: "شاشة كاملة", exit: "إنهاء الشاشة الكاملة", download: "تحميل الدليل PDF", page: "صفحة", book: "قارئ الدليل",
+    loading: "جارٍ فتح الملف…", failed: "تعذّر فتح الملف هنا، ويمكنك تحميله.", only: "هذا الملف متاح بالإنجليزية فقط.",
+    next: "الصفحة التالية", previous: "الصفحة السابقة", full: "شاشة كاملة", exit: "إنهاء الشاشة الكاملة", download: "تحميل PDF", page: "صفحة", book: "القارئ",
   },
 };
 
@@ -29,13 +29,14 @@ export const fileLang = (locale: Lang, files: Lang[]): Lang => (files.includes(l
 export const facing = (turned: number, double: boolean, pages: number) =>
   (double ? [turned * 2, turned * 2 + 1] : [turned + 1]).filter((n) => n >= 1 && n <= pages);
 
-// A manual's PDF as a book whose leaves turn, right to left when the file is Arabic. The PDF is drawn in the browser.
-export function Flipbook({ code, number, files }: { code: string; number: string; files: Lang[] }) {
+// `source` is this site's own route to the file, which takes the language.
+// A public PDF as a book whose leaves turn, right to left when the file is Arabic. The PDF is drawn in the browser.
+export function Flipbook({ source, name, files }: { source: string; name: string; files: Lang[] }) {
   const locale = useLanguageStore((s) => s.locale);
   const t = words[locale];
   const lang = fileLang(locale, files);
   const rtl = lang === "ar";
-  const url = `/api/verify-document/${encodeURIComponent(code)}?lang=${lang}`;
+  const url = `${source}?lang=${lang}`;
 
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -244,7 +245,7 @@ export function Flipbook({ code, number, files }: { code: string; number: string
           {full ? <Minimize className="size-4" aria-hidden /> : <Expand className="size-4" aria-hidden />}
           {full ? t.exit : t.full}
         </button>
-        <DownloadPdf key={url} url={url} source={url} filename={`AIAETAR-${number}-${lang}.pdf`} label={t.download} />
+        <DownloadPdf key={url} url={url} source={url} filename={`AIAETAR-${name}-${lang}.pdf`} label={t.download} />
       </div>
     </div>
   );
