@@ -41,8 +41,10 @@ Each facility may belong to one `Holding`. The holding's own dashboard is not bu
 
 Each one raises an in-app notification for the staff who hold the matching permission. There is no online payment.
 
-A contract cohort shows in the portal only when it carries a `FacilityId`, chosen when the cohort is opened. Cohorts
-recorded before the portal hold a typed name only and stay out of it until they are linked.
+A contract cohort shows in the portal only when it carries a `FacilityId`, chosen when the cohort is opened or
+later on `/facilities/cohorts`, the screen that links the cohorts recorded before the portal with a typed name only.
+A cohort can move to another facility until the first one sends a receipt (409 `Cohorts.HasFacilityReceipt`); its
+trainees' departments and the last rejection note are cleared when it moves.
 
 ## Endpoints
 
@@ -50,6 +52,7 @@ recorded before the portal hold a typed name only and stay out of it until they 
 - `/api/v1/facilities/{id}/accounts` and `/departments` (`facilities.manage`).
 - `/api/v1/facility-requests` (`facilities.view` to read, `facilities.manage` to answer).
 - `/api/v1/holdings` (`facilities.view` / `facilities.manage`).
+- `PUT /api/v1/cohorts/{id}/facility` (`programs.manage`); `GET /api/v1/cohorts?linked=false`.
 - `POST /api/v1/cohorts/{id}/contract-receipt/reject` (`payments.confirm`); `GET /api/v1/cohorts?receiptWaiting=true`.
 
 ## Development data

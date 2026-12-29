@@ -15,6 +15,7 @@ public class CohortProfileDto
     public decimal Fee { get; set; }
     public int? Capacity { get; set; }
     public int EnrolledCount { get; set; }
+    public Guid? FacilityId { get; set; }
     public string? FacilityName { get; set; }
     public bool ContractPaid { get; set; }
     public decimal? ContractAmount { get; set; }

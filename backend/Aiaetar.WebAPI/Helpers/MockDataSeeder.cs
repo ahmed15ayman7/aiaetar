@@ -247,6 +247,19 @@ public static class MockDataSeeder
             ContractPaymentRef = "SAMPLE-TRF-01",
             ContractPaymentConfirmedAt = now.AddDays(-140),
         });
+        // Recorded before the portal: a typed name, no link.
+        context.Cohorts.Add(new Cohort
+        {
+            ProgramId = cohort.ProgramId,
+            Code = $"{cohort.Code}-U",
+            Type = CohortType.Contract,
+            Status = CohortStatus.Completed,
+            StartDate = today.AddDays(-200),
+            EndDate = today.AddDays(-198),
+            FacilityName = "Nile Catering Co.",
+            FacilityNameAr = "النيل للتموين",
+            ContractAmount = 18000,
+        });
 
         FacilityRequest Ask(int serial, Facility facility, User by, FacilityRequestKind kind, FacilityRequestStatus status, string title, string? details, string? reply, int daysAgo) => new()
         {

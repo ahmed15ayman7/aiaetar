@@ -1,4 +1,4 @@
-import { Building2 } from "lucide-react";
+import { Building2, Link2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -42,12 +42,20 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: P
         title={nav("facilities")}
         subtitle={t("subtitle")}
         actions={
-          canManage ? (
-            <Link href="/facilities/new" className={buttonClass("primary")}>
-              <Building2 size={16} aria-hidden />
-              {t("add")}
-            </Link>
-          ) : null
+          <>
+            {["programs.manage", "people.view"].every((p) => me.permissions.includes(p)) ? (
+              <Link href="/facilities/cohorts" className={buttonClass("outline")}>
+                <Link2 size={16} aria-hidden />
+                {t("linkCohorts")}
+              </Link>
+            ) : null}
+            {canManage ? (
+              <Link href="/facilities/new" className={buttonClass("primary")}>
+                <Building2 size={16} aria-hidden />
+                {t("add")}
+              </Link>
+            ) : null}
+          </>
         }
       />
 

@@ -11,6 +11,9 @@ public class CohortQueryDto
 
     // Contract cohorts whose facility uploaded a transfer receipt nobody has answered yet.
     public bool ReceiptWaiting { get; set; }
+
+    // Contract cohorts linked to a registered facility (true) or carrying a typed name only (false).
+    public bool? Linked { get; set; }
     public int PageIndex { get; set; } = 1;
     public int PageSize { get; set; } = 25;
 }

@@ -176,6 +176,61 @@ public class PortalTests
     }
 
     [Fact]
+    public async Task An_unlinked_cohort_joins_a_portal_and_never_carries_one_facilitys_receipt_to_another()
+    {
+        await using var factory = new ApiFactory();
+        await factory.SeedPortalAsync();
+        var client = factory.CreateClient();
+        var (redSea, nile, staff) = (await TokenAsync(client, "facility-gm"), await TokenAsync(client, "nile-gm"), (await client.LoginCeoAsync()).Access);
+        var receipt = new Dictionary<string, string> { ["reference"] = "TRF-9" };
+        async Task<JsonArray> ListAsync(string linked) => (await Get(client, $"/api/v1/cohorts?linked={linked}", staff)).Body["data"]!["items"]!.AsArray();
+        async Task<int> PaymentsAsync(string token) => (await Get(client, $"{Portal}/payments", token)).Body["data"]!["payments"]!.AsArray().Count;
+        async Task<string> FacilityAsync(string token) => (await Get(client, $"{Portal}/facility", token)).Body["data"]!["name"]!.GetValue<string>();
+        var facilities = (await Get(client, "/api/v1/facilities?pageSize=100", staff)).Body["data"]!["items"]!.AsArray();
+        async Task<string> FacilityIdAsync(string token) { var name = await FacilityAsync(token); return Id(facilities.Single(f => f!["name"]!.GetValue<string>() == name)); }
+        var (redSeaId, nileId) = (await FacilityIdAsync(redSea), await FacilityIdAsync(nile));
+        Task<(HttpStatusCode Status, JsonNode Body)> LinkAsync(string cohortId, string? facilityId, string token) =>
+            client.SendAsync(HttpMethod.Put, $"/api/v1/cohorts/{cohortId}/facility", new { facilityId }, token);
+
+        var id = Id((await ListAsync("false")).Should().ContainSingle().Subject);
+        (await ListAsync("true")).Should().HaveCount(2).And.OnlyContain(c => c!["facilityId"] != null);
+        var (before, redSeaBefore) = (await PaymentsAsync(nile), await PaymentsAsync(redSea));
+
+        (await LinkAsync(id, nileId, nile)).Status.Should().Be(HttpStatusCode.Forbidden);
+        (await LinkAsync(id, Guid.NewGuid().ToString(), staff)).Status.Should().Be(HttpStatusCode.BadRequest);
+        var open = (await Get(client, "/api/v1/cohorts?type=Open", staff)).Body["data"]!["items"]![0];
+        (await LinkAsync(Id(open), nileId, staff)).Status.Should().Be(HttpStatusCode.BadRequest);
+
+        var (linked, body) = await LinkAsync(id, nileId, staff);
+        linked.Should().Be(HttpStatusCode.OK, body.ToJsonString());
+        (await PaymentsAsync(nile)).Should().Be(before + 1);
+        (await ListAsync("false")).Should().BeEmpty();
+
+        // The wrong facility was chosen: it moves while nothing was sent, and stays once a receipt is.
+        (await LinkAsync(id, redSeaId, staff)).Status.Should().Be(HttpStatusCode.OK);
+        (await PaymentsAsync(nile)).Should().Be(before);
+        (await PaymentsAsync(redSea)).Should().Be(redSeaBefore + 1);
+        (await client.SendFormAsync($"{Portal}/payments/{id}/receipt", receipt, SampleFiles.Pdf, "a.pdf", redSea)).Status.Should().Be(HttpStatusCode.OK);
+        var (refused, why) = await LinkAsync(id, nileId, staff);
+        refused.Should().Be(HttpStatusCode.Conflict);
+        why["errorCode"]!.GetValue<string>().Should().Be("Cohorts.HasFacilityReceipt");
+
+        // Sent back, the cohort is free again and the note to the first facility does not follow it.
+        (await client.SendAsync(HttpMethod.Post, $"/api/v1/cohorts/{id}/contract-receipt/reject", new { reason = "غلط" }, staff)).Status.Should().Be(HttpStatusCode.OK);
+        (await LinkAsync(id, nileId, staff)).Status.Should().Be(HttpStatusCode.OK);
+        (await Get(client, $"{Portal}/payments", nile)).Body["data"]!["payments"]!.AsArray().Single(p => p!["cohortId"]!.GetValue<string>() == id)!["rejection"].Should().BeNull();
+
+        // The departments of the facility it leaves do not follow the trainees either.
+        var trained = (await Get(client, $"{Portal}/training", redSea)).Body["data"]!["trainees"]!.AsArray().First(e => e!["departmentId"] is not null)!["cohortId"]!.GetValue<string>();
+        (await LinkAsync(trained, nileId, staff)).Status.Should().Be(HttpStatusCode.OK);
+        (await Get(client, $"{Portal}/training", nile)).Body["data"]!["trainees"]!.AsArray().Where(e => e!["cohortId"]!.GetValue<string>() == trained)
+            .Should().NotBeEmpty().And.OnlyContain(e => e!["departmentId"] == null);
+
+        (await LinkAsync(id, null, staff)).Body["data"]!["facilityName"]!.GetValue<string>().Should().NotBeEmpty("an unlinked cohort keeps the name it prints");
+        (await ListAsync("false")).Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task Badge_evidence_waits_until_the_institute_accepts_that_very_file()
     {
         await using var factory = new ApiFactory();

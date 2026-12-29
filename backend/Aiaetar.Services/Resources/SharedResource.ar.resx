@@ -727,6 +727,7 @@
   <data name="Holdings.NotFound" xml:space="preserve"><value>الشركة القابضة غير موجودة.</value></data>
   <data name="Holdings.Created" xml:space="preserve"><value>تمت إضافة الشركة القابضة.</value></data>
   <data name="Cohorts.NoReceipt" xml:space="preserve"><value>لا يوجد إيصال ينتظر المراجعة لهذه الدورة.</value></data>
+  <data name="Cohorts.HasFacilityReceipt" xml:space="preserve"><value>المنشأة المرتبطة رفعت إيصال تحويل لهذه الدورة. أعد الإيصال أولًا إن كان ينتظر المراجعة؛ ولا يمكن تغيير المنشأة بعد تأكيد سداد إيصالها.</value></data>
   <data name="Cohorts.ReceiptRejected" xml:space="preserve"><value>أُعيد الإيصال إلى المنشأة.</value></data>
   <data name="Cohorts.NothingDue" xml:space="preserve"><value>لا يوجد مبلغ مستحق لهذه الدورة.</value></data>
   <data name="Badges.ConditionAccepted" xml:space="preserve"><value>اعتمد المعهد هذا الشرط بالفعل.</value></data>

@@ -49,6 +49,13 @@ public class CohortsController(ICohortService cohortService, IEnrollmentService 
     public async Task<IActionResult> Register(Guid id, [FromBody] CreateEnrollmentDto dto) =>
         new ResultActionResult<EnrollmentDetailsDto>(await enrollmentService.RegisterAsync(User.GetUserId(), id, dto));
 
+    [HttpPut("{id:guid}/facility")]
+    [Authorize(Policy = Permissions.ProgramsManage)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> LinkFacility(Guid id, [FromBody] LinkCohortFacilityDto dto) =>
+        new ResultActionResult<CohortDetailsDto>(await cohortService.LinkFacilityAsync(User.GetUserId(), id, dto));
+
     // A facility pays once for the whole cohort. Needs a 2FA session and a fresh code (step-up).
     [HttpPost("{id:guid}/contract-payment/confirm")]
     [Authorize(Policy = Permissions.PaymentsConfirm)]

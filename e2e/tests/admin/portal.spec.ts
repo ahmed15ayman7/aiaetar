@@ -176,6 +176,30 @@ test.describe("facility portal", () => {
     await expect(page.getByRole("listitem").filter({ hasText: "Sample Owner" })).toContainText("مستني يقبل الدعوة");
   });
 
+  test("an old contract cohort is linked and shows in that facility's portal", async ({ page, browser }) => {
+    await signInAsCeo(page);
+    await page.goto("/facilities");
+    await page.getByRole("link", { name: "ربط دفعات التعاقد" }).click();
+    await page.getByRole("link", { name: "مش مربوطة" }).click();
+    await expect(page).toHaveURL(/linked=false/);
+    const row = page.getByRole("row").filter({ hasText: "النيل للتموين" });
+    const code = (await row.locator(".ai-mono").first().innerText()).trim();
+    await row.getByRole("button", { name: `اربط الدفعة ${code}` }).click();
+    // Nothing is chosen for the person: saving without a facility is refused.
+    await modal(page).locator("button[type=submit]").click();
+    await expect(modal(page).locator(".ai-field-error")).toBeVisible();
+    await modal(page).locator("select[name=facilityId]").selectOption({ label: "النيل لخدمات التموين" }, { force: true });
+    await modal(page).locator("button[type=submit]").click();
+    await expect(modal(page)).toHaveCount(0);
+    await expect(row).toHaveCount(0);
+
+    const nile = await (await browser.newContext()).newPage();
+    await signInTo(nile, "nile-gm");
+    await nile.goto("/portal/payments");
+    await expect(nile.getByText(code).first()).toBeVisible();
+    await nile.context().close();
+  });
+
   test("language, theme and search work from any page", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));

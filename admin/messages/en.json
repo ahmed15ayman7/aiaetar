@@ -624,7 +624,8 @@
     "empty": "No facilities match this filter.",
     "page": "Page {page} of {pages} · {total} facilities",
     "prev": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "linkCohorts": "Link contract cohorts"
   },
   "manual": {
     "title": "Operating manual",
@@ -3573,5 +3574,23 @@
     "open": "Open",
     "openOf": "Open request {number}",
     "saved": "Reply saved. The facility can read it."
+  },
+  "facilityCohorts": {
+    "title": "Link contract cohorts",
+    "subtitle": "A linked cohort shows in the facility's portal with its training and payment. An unlinked one only carries a typed name.",
+    "state": "Link",
+    "linked": "Linked",
+    "unlinked": "Not linked",
+    "empty": "No contract cohorts here.",
+    "facility": "Facility",
+    "action": "Action",
+    "link": "Link",
+    "change": "Change",
+    "linkOf": "Link cohort {code}",
+    "changeOf": "Change the facility of cohort {code}",
+    "choose": "Choose the facility",
+    "unlink": "No link",
+    "hint": "People at the chosen facility will see the cohort, and its general manager will see the payment.",
+    "saved": "Link saved."
   }
 }

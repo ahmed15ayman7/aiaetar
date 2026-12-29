@@ -38,7 +38,8 @@ public class CohortService(
             query.TrainerId,
             query.From,
             query.To,
-            query.ReceiptWaiting), paging);
+            query.ReceiptWaiting,
+            query.Linked), paging);
         var repo = unitOfWork.Repository<Cohort, Guid>();
         var cohorts = await repo.ListAllWithSpecAsync(spec);
         var total = await repo.CountWithSpecAsync(spec);
@@ -104,6 +105,9 @@ public class CohortService(
         if (dto.FacilityId is { } facilityId && !await unitOfWork.Repository<Facility, Guid>().ExistsAsync(facilityId))
             return ServiceResult<CohortDetailsDto>.Fail(localizer["Facilities.NotFound"], "Facilities.NotFound");
 
+        if (await LeaveFacilityAsync(cohort, type == CohortType.Contract ? dto.FacilityId : null) is { } facilityError)
+            return facilityError;
+
         var now = Now;
         Apply(cohort, dto, now);
 
@@ -113,11 +117,55 @@ public class CohortService(
         foreach (var personId in wanted.Where(p => cohort.Trainers.All(t => t.PersonId != p)))
             cohort.Trainers.Add(new CohortTrainer { PersonId = personId, CreatedAt = now, UpdatedAt = now });
 
-        await SaveWithConcurrencyAsync(cohort);
+        if (!await SaveWithConcurrencyAsync(cohort))
+            return ServiceResult<CohortDetailsDto>.Conflict(localizer["Common.ChangedConcurrently"], "Common.ChangedConcurrently");
         await ProgramService.InvalidatePublicCatalogAsync(cache);
 
         var reloaded = await LoadAsync(id);
         return ServiceResult<CohortDetailsDto>.Ok(reloaded!.ToDetailsDto(enrolled), localizer["Cohorts.Updated"]);
+    }
+
+    public async Task<ServiceResult<CohortDetailsDto>> LinkFacilityAsync(Guid callerId, Guid id, LinkCohortFacilityDto dto)
+    {
+        logger.LogInformation("User {CallerId} linking cohort {CohortId} to facility {FacilityId}", callerId, id, dto.FacilityId);
+        var cohort = await LoadAsync(id);
+        if (cohort is null)
+            return NotFound(id);
+        if (cohort.Type != CohortType.Contract)
+            return ServiceResult<CohortDetailsDto>.Fail(localizer["Cohorts.NotContract"], "Cohorts.NotContract");
+
+        var facility = dto.FacilityId is { } facilityId ? await unitOfWork.Repository<Facility, Guid>().GetByIdAsync(facilityId) : null;
+        if (dto.FacilityId is not null && facility is null)
+            return ServiceResult<CohortDetailsDto>.Fail(localizer["Facilities.NotFound"], "Facilities.NotFound");
+        if (await LeaveFacilityAsync(cohort, facility?.Id) is { } facilityError)
+            return facilityError;
+
+        cohort.FacilityId = facility?.Id;
+        // Unlinked, the cohort keeps the names it prints.
+        if (facility is not null)
+            (cohort.FacilityName, cohort.FacilityNameAr) = (facility.Name, facility.NameAr);
+        cohort.UpdatedAt = Now;
+        return await SaveWithConcurrencyAsync(cohort)
+            ? ServiceResult<CohortDetailsDto>.Ok(cohort.ToDetailsDto(await CountAsync(id)), localizer["Cohorts.Updated"])
+            : ServiceResult<CohortDetailsDto>.Conflict(localizer["Common.ChangedConcurrently"], "Common.ChangedConcurrently");
+    }
+
+    // What one facility put on a cohort must never show in another's portal: its receipt keeps the cohort where it is,
+    // and its departments and the note sent to it go when the cohort moves.
+    private async Task<ServiceResult<CohortDetailsDto>?> LeaveFacilityAsync(Cohort cohort, Guid? next)
+    {
+        if (cohort.FacilityId is null || cohort.FacilityId == next)
+            return null;
+        if (cohort.ContractReceiptFileId is not null)
+        {
+            logger.LogWarning("Cohort {CohortId} holds a receipt of facility {FacilityId} and cannot move", cohort.Id, cohort.FacilityId);
+            return ServiceResult<CohortDetailsDto>.Conflict(localizer["Cohorts.HasFacilityReceipt"], "Cohorts.HasFacilityReceipt");
+        }
+
+        cohort.ContractReceiptRejection = null;
+        foreach (var enrollment in await unitOfWork.Repository<Enrollment, Guid>().ListAllWithSpecForUpdateAsync(EnrollmentWithSpecs.AllInCohort(cohort.Id)))
+            enrollment.DepartmentId = null;
+        return null;
     }
 
     public async Task<ServiceResult<CohortDetailsDto>> ConfirmContractPaymentAsync(Guid callerId, Guid id, ConfirmContractPaymentDto dto)

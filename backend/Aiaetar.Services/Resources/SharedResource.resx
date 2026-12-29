@@ -727,6 +727,7 @@
   <data name="Holdings.NotFound" xml:space="preserve"><value>Holding company not found.</value></data>
   <data name="Holdings.Created" xml:space="preserve"><value>Holding company added.</value></data>
   <data name="Cohorts.NoReceipt" xml:space="preserve"><value>There is no receipt waiting for this course.</value></data>
+  <data name="Cohorts.HasFacilityReceipt" xml:space="preserve"><value>The linked facility sent a transfer receipt for this course. Send the receipt back first if it is waiting; the facility cannot be changed once its receipt is confirmed.</value></data>
   <data name="Cohorts.ReceiptRejected" xml:space="preserve"><value>The receipt went back to the facility.</value></data>
   <data name="Cohorts.NothingDue" xml:space="preserve"><value>There is nothing to pay for this course.</value></data>
   <data name="Badges.ConditionAccepted" xml:space="preserve"><value>The institute already accepted this condition.</value></data>

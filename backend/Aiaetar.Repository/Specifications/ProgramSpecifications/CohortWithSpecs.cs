@@ -56,7 +56,8 @@ public class CohortWithSpecs : BaseSpecification<Cohort>
             && (f.TrainerPersonId == null || x.Trainers.Any(t => t.PersonId == f.TrainerPersonId))
             && (f.From == null || x.EndDate >= f.From)
             && (f.To == null || x.StartDate <= f.To)
-            && (!f.ReceiptWaiting || (x.ContractReceiptAt != null && !x.ContractPaid));
+            && (!f.ReceiptWaiting || (x.ContractReceiptAt != null && !x.ContractPaid))
+            && (f.Linked == null || (x.Type == CohortType.Contract && (x.FacilityId != null) == f.Linked));
 }
 
-public sealed record CohortListFilter(Guid? ProgramId, CohortType? Type, CohortStatus? Status, Guid? TrainerPersonId, DateOnly? From, DateOnly? To, bool ReceiptWaiting = false);
+public sealed record CohortListFilter(Guid? ProgramId, CohortType? Type, CohortStatus? Status, Guid? TrainerPersonId, DateOnly? From, DateOnly? To, bool ReceiptWaiting = false, bool? Linked = null);

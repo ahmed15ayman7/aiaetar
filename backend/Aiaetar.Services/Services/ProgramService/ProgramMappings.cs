@@ -75,6 +75,7 @@ public static class ProgramMappings
         Fee = c.EffectiveFee(),
         Capacity = c.Capacity,
         EnrolledCount = enrolledCount,
+        FacilityId = c.FacilityId,
         FacilityName = c.FacilityName is null ? null : LocalizedText.Pick(c.FacilityName, c.FacilityNameAr),
         ContractPaid = c.ContractPaid,
         ContractAmount = c.ContractAmount,
