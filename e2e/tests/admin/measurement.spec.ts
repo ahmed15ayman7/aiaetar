@@ -75,8 +75,8 @@ test("a readiness measurement goes from evidence to a decision, a closure and an
 test("the measurement fits a phone", async ({ page }) => {
   await signInAsCeo(page);
   await page.goto("/assessments?status=Approved");
-  // The list is newest first, and the seeded measurement is on the oldest.
-  await page.goto(`${await page.locator("tbody a[href^='/assessments/']").last().getAttribute("href")}/measurement`);
+  // The seeded measurement is on this year's first assessment.
+  await page.goto(`${await page.locator("tbody a[href^='/assessments/']", { hasText: `FAR-${new Date().getFullYear()}-001` }).getAttribute("href")}/measurement`);
   await page.setViewportSize({ width: 390, height: 844 });
   for (const step of ["الأسئلة والأدلة", "الملخص والقرار", "الاعتماد"]) {
     await page.getByRole("button", { name: step, exact: true }).first().click();
