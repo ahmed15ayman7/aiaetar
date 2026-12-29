@@ -99,7 +99,8 @@ public class DocumentDetailsDto
     public string? WithdrawalReason { get; set; }
 }
 
-// The public page behind a document's QR: what the document is, who holds it, its number and validity.
+// The public page behind a document's QR: what the document is, who holds it, its number and validity, and which
+// languages of a manual can be read there.
 public class PublicDocumentDto
 {
     public string Status { get; set; } = string.Empty;
@@ -111,5 +112,7 @@ public class PublicDocumentDto
     public string? Number { get; set; }
     public DateTime? IssuedAt { get; set; }
     public DateTime? ExpiresAt { get; set; }
+    public bool HasFile { get; set; }
+    public bool HasFileAr { get; set; }
     public string Disclaimer { get; set; } = string.Empty;
 }

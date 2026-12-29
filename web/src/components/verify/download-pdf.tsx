@@ -8,7 +8,8 @@ import { useState } from "react";
 // has "Save to Files"), a blob download everywhere else. If the file cannot be fetched at all it opens the direct URL, so
 // the button is never a dead end. The file is fetched from this site's own route, which works from any host name of
 // the site; the href stays the system's real URL for the printed link and for no-script use.
-export function DownloadPdf({ url, code, filename }: { url: string; code: string; filename: string }) {
+// `source` is that route.
+export function DownloadPdf({ url, source, filename, label }: { url: string; source: string; filename: string; label: string }) {
   const [busy, setBusy] = useState(false);
 
   async function save(e: React.MouseEvent<HTMLAnchorElement>) {
@@ -17,7 +18,7 @@ export function DownloadPdf({ url, code, filename }: { url: string; code: string
     setBusy(true);
     let file: File;
     try {
-      const response = await fetch(`/api/verify-pdf/${encodeURIComponent(code)}`);
+      const response = await fetch(source);
       if (!response.ok) throw new Error(String(response.status));
       const blob = await response.blob();
       if (blob.size === 0) throw new Error("empty");
@@ -60,7 +61,7 @@ export function DownloadPdf({ url, code, filename }: { url: string; code: string
       className="inline-flex items-center gap-2 rounded-xl border border-[#c4854a]/50 px-4 py-2 text-sm font-semibold text-[#ebd190] transition hover:bg-white/5"
     >
       {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Download className="size-4" aria-hidden />}
-      {busy ? "Preparing the file… | جارٍ تجهيز الملف" : "Download PDF | تحميل الشهادة"}
+      {busy ? "Preparing the file… | جارٍ تجهيز الملف" : label}
     </a>
   );
 }

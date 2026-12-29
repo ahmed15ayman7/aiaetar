@@ -257,6 +257,43 @@ public class DocumentTests
         submitted.Should().Be(HttpStatusCode.OK);
     }
 
+    [Theory]
+    [InlineData("Manual", true)]
+    [InlineData("InternalAudit", false)]
+    public async Task Only_a_manual_in_force_opens_its_file_from_the_public_page(string kind, bool opens)
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        var facilityId = await FacilityAsync(client, ceo);
+        var (_, uploaded) = await client.SendFormAsync($"{Documents}/files", new Dictionary<string, string>(), SampleFiles.Pdf, "ar.pdf", ceo);
+        var sourceFileArId = uploaded["data"]!["id"]!.GetValue<string>();
+        var (_, draft) = await client.SendAsync(HttpMethod.Post, Documents, new { kind, facilityId, sourceFileArId }, ceo);
+        var id = draft["data"]!["id"]!.GetValue<string>();
+
+        // A manual's code exists from the draft, and must not open the file before approval.
+        if (opens)
+            (await client.GetRawAsync($"{Public}/{draft["data"]!["verifyCode"]!.GetValue<string>()}/file?lang=ar")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/submit", new { }, ceo);
+        var (_, issued) = await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/approve",
+            new { twoFactorCode = CertificateLifecycleTests.CeoCode() }, ceo);
+        var page = $"{Public}/{issued["data"]!["verifyCode"]!.GetValue<string>()}";
+
+        var (_, shown) = await client.SendAsync(HttpMethod.Get, page);
+        shown["data"]!["hasFileAr"]!.GetValue<bool>().Should().Be(opens);
+        shown["data"]!["hasFile"]!.GetValue<bool>().Should().BeFalse();
+        var arabic = await client.GetRawAsync($"{page}/file?lang=ar");
+        arabic.StatusCode.Should().Be(opens ? HttpStatusCode.OK : HttpStatusCode.NotFound);
+        if (opens)
+            (await arabic.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken)).Should().Equal(SampleFiles.Pdf);
+        (await client.GetRawAsync($"{page}/file?lang=en")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/withdraw",
+            new { reason = "Replaced", twoFactorCode = CertificateLifecycleTests.CeoCode() }, ceo);
+        (await client.GetRawAsync($"{page}/file?lang=ar")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     [Fact]
     public async Task A_draft_is_invisible_to_the_public_page()
     {
