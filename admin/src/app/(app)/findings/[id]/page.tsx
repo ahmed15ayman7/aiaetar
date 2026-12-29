@@ -34,6 +34,7 @@ export default async function FindingPage({ params }: { params: Promise<{ id: st
           [t("requirement"), f.requirement],
           [t("evidence"), <span style={{ whiteSpace: "pre-line" }}>{f.evidence}</span>],
           [t("responsible"), f.responsible],
+          [t("department"), f.department],
           [t("dueOn"), <span className={f.overdue ? "text-revoked" : ""}><span className="ai-mono">{day(f.dueOn)}</span>{f.overdue ? ` · ${t("overdue")}` : ""}</span>],
           [t("assessment"), f.assessmentId ? <Link href={`/assessments/${f.assessmentId}`} className="ai-mono text-accent-ink underline" dir="ltr">{f.assessmentNumber}</Link> : null],
           [t("item"), f.itemPosition ? <><span className="ai-mono">{itemNumber(f.itemPosition)}</span> · {f.itemText}</> : null],

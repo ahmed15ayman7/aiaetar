@@ -12,7 +12,7 @@ public interface IManualService
     // A page of the manual in use, for checking an answer against its source.
     Task<ServiceResult<ManualPageDto>> GetPageAsync(Guid facilityId, int number);
 
-    Task<ServiceResult<ManualReplyDto>> AskAsync(Guid facilityId, ChatRequestDto request, CancellationToken cancellationToken);
+    Task<ServiceResult<ManualReplyDto>> AskAsync(Guid facilityId, ChatRequestDto request, bool byFacility, CancellationToken cancellationToken);
 }
 
 // The background half: reads an uploaded manual into pages. One manual per call; false when none was due.

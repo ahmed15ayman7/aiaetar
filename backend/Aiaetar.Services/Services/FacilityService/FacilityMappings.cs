@@ -12,6 +12,8 @@ public static class FacilityMappings
             .Where(v => !string.IsNullOrWhiteSpace(v)))
         .ToLowerInvariant();
 
+    public static HoldingDto ToDto(this Holding holding) => new() { Id = holding.Id, Name = LocalizedText.Pick(holding.Name, holding.NameAr) };
+
     public static FacilityProfileDto ToProfileDto(this Facility facility) => new()
     {
         Id = facility.Id,
@@ -37,6 +39,10 @@ public static class FacilityMappings
         Phone = facility.Phone,
         Address = facility.Address,
         AddressAr = facility.AddressAr,
+        HoldingId = facility.HoldingId,
+        ContractNumber = facility.ContractNumber,
+        ContractStartsOn = facility.ContractStartsOn,
+        ContractEndsOn = facility.ContractEndsOn,
         LogoFileId = facility.LogoFileId,
         IsActive = facility.IsActive,
         CreatedAt = facility.CreatedAt,

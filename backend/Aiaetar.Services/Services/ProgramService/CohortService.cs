@@ -37,7 +37,8 @@ public class CohortService(
             query.Status is null ? null : Enum.Parse<CohortStatus>(query.Status, true),
             query.TrainerId,
             query.From,
-            query.To), paging);
+            query.To,
+            query.ReceiptWaiting), paging);
         var repo = unitOfWork.Repository<Cohort, Guid>();
         var cohorts = await repo.ListAllWithSpecAsync(spec);
         var total = await repo.CountWithSpecAsync(spec);
@@ -62,6 +63,8 @@ public class CohortService(
 
         if (await CheckTrainersAsync(dto.TrainerIds) is { } trainerError)
             return trainerError;
+        if (dto.FacilityId is { } facilityId && !await unitOfWork.Repository<Facility, Guid>().ExistsAsync(facilityId))
+            return ServiceResult<CohortDetailsDto>.Fail(localizer["Facilities.NotFound"], "Facilities.NotFound");
 
         // "{program}-{year}-{nn}": the next number after the highest used for this program this year.
         var year = dto.StartDate.Year;
@@ -98,6 +101,8 @@ public class CohortService(
 
         if (await CheckTrainersAsync(dto.TrainerIds) is { } trainerError)
             return trainerError;
+        if (dto.FacilityId is { } facilityId && !await unitOfWork.Repository<Facility, Guid>().ExistsAsync(facilityId))
+            return ServiceResult<CohortDetailsDto>.Fail(localizer["Facilities.NotFound"], "Facilities.NotFound");
 
         var now = Now;
         Apply(cohort, dto, now);
@@ -164,6 +169,25 @@ public class CohortService(
         return ServiceResult<CohortDetailsDto>.Ok(reloaded!.ToDetailsDto(await CountAsync(id)), localizer["Cohorts.ContractPaid"]);
     }
 
+    public async Task<ServiceResult<CohortDetailsDto>> RejectContractReceiptAsync(Guid callerId, Guid id, RejectContractReceiptDto dto)
+    {
+        logger.LogInformation("User {CallerId} sending back the contract receipt of cohort {CohortId}", callerId, id);
+        var cohort = await LoadAsync(id);
+        if (cohort is null)
+            return NotFound(id);
+        if (cohort.ContractPaid || cohort.ContractReceiptAt is null)
+            return ServiceResult<CohortDetailsDto>.Conflict(localizer["Cohorts.NoReceipt"], "Cohorts.NoReceipt");
+
+        cohort.ContractReceiptFileId = null;
+        cohort.ContractReceiptRef = null;
+        cohort.ContractReceiptAt = null;
+        cohort.ContractReceiptRejection = dto.Reason.Trim();
+        cohort.UpdatedAt = Now;
+        return await SaveWithConcurrencyAsync(cohort)
+            ? ServiceResult<CohortDetailsDto>.Ok(cohort.ToDetailsDto(await CountAsync(id)), localizer["Cohorts.ReceiptRejected"])
+            : ServiceResult<CohortDetailsDto>.Conflict(localizer["Common.ChangedConcurrently"], "Common.ChangedConcurrently");
+    }
+
     private void Apply(Cohort cohort, CohortFieldsDto dto, DateTime now)
     {
         cohort.Type = Enum.Parse<CohortType>(dto.Type, true);
@@ -177,6 +201,7 @@ public class CohortService(
         cohort.Fee = contract ? null : dto.Fee;
         cohort.FacilityName = contract ? dto.FacilityName?.Trim() : null;
         cohort.FacilityNameAr = contract ? dto.FacilityNameAr?.Trim() : null;
+        cohort.FacilityId = contract ? dto.FacilityId : null;
         cohort.ContractAmount = contract ? dto.ContractAmount : null;
         cohort.UpdatedAt = now;
     }

@@ -13,4 +13,10 @@ public class CreateFacilityDto
     public string? Phone { get; set; }
     public string? Address { get; set; }
     public string? AddressAr { get; set; }
+
+    // The contract with the institute, and the company that owns the facility.
+    public Guid? HoldingId { get; set; }
+    public string? ContractNumber { get; set; }
+    public DateOnly? ContractStartsOn { get; set; }
+    public DateOnly? ContractEndsOn { get; set; }
 }

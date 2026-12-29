@@ -14,6 +14,10 @@ public class BadgeCondition
     public string? TitleAr { get; set; }
 
     public Guid? AttachmentFileId { get; set; }
+    // What the facility sent from its portal, waiting for the institute to accept it as the evidence.
+    public Guid? SubmittedFileId { get; set; }
+    public DateTime? SubmittedAt { get; set; }
+
     public DateTime? CompletedAt { get; set; }
     public Guid? CompletedById { get; set; }
 

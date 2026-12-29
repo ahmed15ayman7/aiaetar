@@ -51,6 +51,8 @@ public class FacilityService(
         var register = NormalizeRegister(dto.CommercialRegister);
         if (register is not null && await FindByRegisterAsync(register) is not null)
             return Duplicate();
+        if (await HoldingMissingAsync(dto))
+            return HoldingNotFound();
 
         var now = Now;
         var facility = new Facility
@@ -82,6 +84,8 @@ public class FacilityService(
         var register = NormalizeRegister(dto.CommercialRegister);
         if (register is not null && await FindByRegisterAsync(register) is { } other && other.Id != id)
             return Duplicate();
+        if (await HoldingMissingAsync(dto))
+            return HoldingNotFound();
 
         Apply(facility, dto, register, callerId, Now);
         repo.Update(facility);
@@ -115,6 +119,30 @@ public class FacilityService(
         return ServiceResult<FacilityDetailsDto>.Ok(facility.ToDetailsDto(), localizer["Facilities.Deactivated"]);
     }
 
+    public async Task<ServiceResult<IReadOnlyList<HoldingDto>>> ListHoldingsAsync() =>
+        ServiceResult<IReadOnlyList<HoldingDto>>.Ok((await unitOfWork.Repository<Holding, Guid>().ListAllAsync())
+            .Select(h => h.ToDto()).OrderBy(h => h.Name, StringComparer.CurrentCulture).ToList());
+
+    public async Task<ServiceResult<HoldingDto>> CreateHoldingAsync(CreateHoldingDto dto)
+    {
+        var name = dto.Name.Trim();
+        var repo = unitOfWork.Repository<Holding, Guid>();
+        if ((await repo.ListAllAsync()).Any(h => string.Equals(h.Name, name, StringComparison.OrdinalIgnoreCase)))
+            return ServiceResult<HoldingDto>.Conflict(localizer["Holdings.Exists"], "Holdings.Exists");
+        var now = Now;
+        var holding = new Holding { Name = name, NameAr = string.IsNullOrWhiteSpace(dto.NameAr) ? null : dto.NameAr.Trim(), CreatedAt = now, UpdatedAt = now };
+        await repo.AddAsync(holding);
+        await unitOfWork.SaveChangesAsync();
+        logger.LogInformation("Holding {HoldingId} added", holding.Id);
+        return ServiceResult<HoldingDto>.Created(holding.ToDto(), localizer["Holdings.Created"]);
+    }
+
+    private async Task<bool> HoldingMissingAsync(CreateFacilityDto dto) =>
+        dto.HoldingId is { } id && !await unitOfWork.Repository<Holding, Guid>().ExistsAsync(id);
+
+    private ServiceResult<FacilityDetailsDto> HoldingNotFound() =>
+        ServiceResult<FacilityDetailsDto>.Fail(localizer["Holdings.NotFound"], "Holdings.NotFound");
+
     private void Apply(Facility facility, CreateFacilityDto dto, string? register, Guid callerId, DateTime now)
     {
         facility.Name = dto.Name.Trim();
@@ -128,6 +156,10 @@ public class FacilityService(
         facility.Phone = dto.Phone?.Trim();
         facility.Address = dto.Address?.Trim();
         facility.AddressAr = dto.AddressAr?.Trim();
+        facility.HoldingId = dto.HoldingId;
+        facility.ContractNumber = string.IsNullOrWhiteSpace(dto.ContractNumber) ? null : dto.ContractNumber.Trim();
+        facility.ContractStartsOn = dto.ContractStartsOn;
+        facility.ContractEndsOn = dto.ContractEndsOn;
         if (dto is UpdateFacilityDto update)
             facility.IsActive = update.IsActive;
         facility.SearchText = FacilityMappings.BuildSearchText(

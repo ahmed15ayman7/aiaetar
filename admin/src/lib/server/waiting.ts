@@ -12,12 +12,13 @@ type Page<T> = { totalItems: number; items: T[] };
 // notifications and the home page read the same answer. Only the queues their permissions open.
 export const waitingFor = cache(async () => {
   const me = await currentUser();
-  const [docs, transfers] = await Promise.all([
+  const [docs, transfers, contracts] = await Promise.all([
     me.permissions.includes("certificates.approve") ? backendGet<Page<QueueItem>>("certificates/approvals?pageSize=5") : null,
     me.permissions.includes("payments.confirm") ? backendGet<Page<unknown>>("enrollments?paymentStatus=ReceiptSubmitted&pageSize=1") : null,
+    me.permissions.includes("payments.confirm") ? backendGet<Page<unknown>>("cohorts?receiptWaiting=true&pageSize=1") : null,
   ]);
   return {
     docs: docs ? { count: docs.data?.totalItems ?? 0, items: docs.data?.items ?? [], href: "/approvals?tab=docs" } : null,
-    transfers: transfers ? { count: transfers.data?.totalItems ?? 0, href: "/approvals?tab=pay" } : null,
+    transfers: transfers ? { count: (transfers.data?.totalItems ?? 0) + (contracts?.data?.totalItems ?? 0), href: "/approvals?tab=pay" } : null,
   };
 });

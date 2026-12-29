@@ -125,6 +125,9 @@ public static class IdentityServiceExtension
                 .RequireAuthenticatedUser()
                 .AddRequirements(new PermissionRequirement(permission.Code)));
 
+        foreach (var (name, roles) in Aiaetar.Services.Authorization.PortalPolicies.Roles)
+            authorization.AddPolicy(name, policy => policy.RequireAuthenticatedUser().AddRequirements(new AccountKindRequirement(roles)));
+
         // One policy per partner scope: [Authorize(AuthenticationSchemes = ApiKeyFormat.Scheme, Policy = ApiScopes.Policy(...))].
         foreach (var scope in Aiaetar.Services.Authorization.ApiScopes.All)
             authorization.AddPolicy(Aiaetar.Services.Authorization.ApiScopes.Policy(scope.Code), policy => policy
@@ -132,6 +135,7 @@ public static class IdentityServiceExtension
                 .RequireClaim(Aiaetar.WebAPI.Authentication.ApiKeyAuthenticationHandler.ScopeClaim, scope.Code));
 
         services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
+        services.AddScoped<IAuthorizationHandler, AccountKindHandler>();
         services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, ServiceResultAuthorizationResultHandler>();
 
         return services;

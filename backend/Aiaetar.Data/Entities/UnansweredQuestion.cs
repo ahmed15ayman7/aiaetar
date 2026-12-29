@@ -5,6 +5,9 @@ namespace Aiaetar.Data.Entities;
 public class UnansweredQuestion
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
+    // Set when it was asked in that facility's portal: then it is the facility's, not the institute's.
+    public Guid? FacilityId { get; set; }
+
     public required string Question { get; set; }
     public required string Key { get; set; }
     public int Count { get; set; } = 1;

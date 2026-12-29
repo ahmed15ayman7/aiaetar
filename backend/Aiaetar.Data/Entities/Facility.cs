@@ -1,7 +1,7 @@
 namespace Aiaetar.Data.Entities;
 
 // A facility the institute deals with: a cohort's contracting organisation, or the holder of a facility certificate
-// (scope: R1b). Contact people are Persons with roles; they never sign in.
+// (scope: R1b). Its own people sign in to the facility portal (User.FacilityId).
 public class Facility : ISoftDeletable
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
@@ -31,6 +31,14 @@ public class Facility : ISoftDeletable
     public string? Address { get; set; }
     public string? AddressAr { get; set; }
 
+    public Guid? HoldingId { get; set; }
+
+    // The facility's current contract with the institute, shown in its portal.
+    [System.ComponentModel.DataAnnotations.MaxLength(50)]
+    public string? ContractNumber { get; set; }
+    public DateOnly? ContractStartsOn { get; set; }
+    public DateOnly? ContractEndsOn { get; set; }
+
     // The facility's logo (file storage exists; the upload endpoint lands with the files feature in R1b).
     public Guid? LogoFileId { get; set; }
 
@@ -46,4 +54,6 @@ public class Facility : ISoftDeletable
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime? DeletedAt { get; set; }
+
+    public Holding? Holding { get; set; }
 }

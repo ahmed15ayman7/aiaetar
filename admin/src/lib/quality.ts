@@ -23,7 +23,7 @@ export type PlanRow = { position: number; action: string; critical: boolean; res
 export type Finding = {
   id: string; number: string; facilityId: string; facilityName: string; assessmentId?: string | null; assessmentNumber?: string | null;
   itemPosition?: number | null; itemText?: string | null; class: (typeof findingClasses)[number]; status: (typeof findingStatuses)[number];
-  requirement: string; evidence: string; responsible: string; dueOn?: string | null; overdue: boolean; resolution?: string | null;
+  requirement: string; evidence: string; responsible: string; department?: string | null; dueOn?: string | null; overdue: boolean; resolution?: string | null;
   resolutionFileId?: string | null; resolvedAt?: string | null; verificationNote?: string | null; closedAt?: string | null; createdAt: string; resolvedByCaller: boolean;
 };
 

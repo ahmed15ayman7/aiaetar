@@ -40,12 +40,14 @@ public class PermissionService(
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var user = await unitOfWork.Repository<User, Guid>().GetByIdWithSpecAsync(new UserWithSpecs(userId));
-        var permissions = user is { IsActive: true } ? PermissionCalculator.Compute(user) : [];
+        // A facility's own account holds no institute permission, whatever rows it may have.
+        var isStaff = user is { IsActive: true, FacilityId: null };
+        var permissions = isStaff ? PermissionCalculator.Compute(user!) : [];
 
         // A live approval delegation lends certificates.approve. The cache entry ends at the next start or end of a
         // delegation, so the permission appears and disappears on time instead of up to 15 minutes late.
         var lifetime = CacheLifetime;
-        if (user is { IsActive: true })
+        if (isStaff)
         {
             var delegations = await unitOfWork.Repository<ApprovalDelegation, Guid>()
                 .ListAllWithSpecAsync(ApprovalDelegationWithSpecs.ForDelegate(userId, now));

@@ -55,5 +55,5 @@ public class FacilityManualsController(IManualService manualService) : Controlle
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> Chat(Guid facilityId, [FromBody] ChatRequestDto dto, CancellationToken cancellationToken) =>
-        new ResultActionResult<ManualReplyDto>(await manualService.AskAsync(facilityId, dto, cancellationToken));
+        new ResultActionResult<ManualReplyDto>(await manualService.AskAsync(facilityId, dto, byFacility: false, cancellationToken));
 }

@@ -17,4 +17,8 @@ public class CohortProfileDto
     public int EnrolledCount { get; set; }
     public string? FacilityName { get; set; }
     public bool ContractPaid { get; set; }
+    public decimal? ContractAmount { get; set; }
+    public string? ContractReceiptRef { get; set; }
+    public Guid? ContractReceiptFileId { get; set; }
+    public DateTime? ContractReceiptAt { get; set; }
 }

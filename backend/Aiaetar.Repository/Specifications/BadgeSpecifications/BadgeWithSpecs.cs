@@ -31,6 +31,15 @@ public class BadgeWithSpecs : BaseSpecification<Badge>
     public static BadgeWithSpecs ForFacility(Guid facilityId) =>
         new(x => x.FacilityId == facilityId && x.Status != BadgeStatus.Withdrawn, withFacility: false);
 
+    // The same with the conditions, for the facility's own portal.
+    public static BadgeWithSpecs ForPortal(Guid facilityId, Guid? id = null)
+    {
+        var spec = new BadgeWithSpecs(x => x.FacilityId == facilityId && (id == null || x.Id == id) && x.Status != BadgeStatus.Withdrawn, withFacility: true);
+        spec.AddInclude(x => x.Conditions);
+        spec.ApplyOrderByDescending(x => x.CreatedAt);
+        return spec;
+    }
+
     // Issued badges that expire within the window: the 60-day renewal warning.
     public static BadgeWithSpecs ExpiringBefore(DateTime limit) =>
         new(x => x.Status == BadgeStatus.Issued && x.ExpiresAt != null && x.ExpiresAt <= limit, withFacility: true);

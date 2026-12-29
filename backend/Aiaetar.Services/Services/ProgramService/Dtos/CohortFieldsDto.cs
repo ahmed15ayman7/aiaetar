@@ -19,6 +19,8 @@ public abstract class CohortFieldsDto
     // Contract cohorts only.
     public string? FacilityName { get; set; }
     public string? FacilityNameAr { get; set; }
+    // The registered facility the contract is for: it sees the course and the payment in its portal.
+    public Guid? FacilityId { get; set; }
     public decimal? ContractAmount { get; set; }
 
     // People holding the Trainer role.

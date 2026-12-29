@@ -24,6 +24,8 @@ public class FacilityConfigurations : IEntityTypeConfiguration<Facility>
         // One facility per commercial register; unregistered facilities (null) are not compared.
         builder.HasIndex(x => x.CommercialRegister).IsUnique().HasFilter("\"CommercialRegister\" IS NOT NULL AND \"DeletedAt\" IS NULL");
 
+        builder.HasOne(x => x.Holding).WithMany().HasForeignKey(x => x.HoldingId).OnDelete(DeleteBehavior.Restrict);
+
         // The registry list: live facilities by name.
         builder.HasIndex(x => new { x.DeletedAt, x.Name });
     }

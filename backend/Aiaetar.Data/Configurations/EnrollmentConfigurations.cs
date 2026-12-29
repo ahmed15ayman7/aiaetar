@@ -27,6 +27,8 @@ public class EnrollmentConfigurations : IEntityTypeConfiguration<Enrollment>
         // The public receipt page finds the enrollment by its link token's hash (a 32-byte token: safe to index).
         builder.HasIndex(x => x.ReceiptLinkTokenHash).IsUnique();
 
+        builder.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.SetNull);
+
         builder.HasOne(x => x.Person)
             .WithMany()
             .HasForeignKey(x => x.PersonId)

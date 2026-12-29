@@ -12,7 +12,8 @@ public class UnansweredQuestionConfigurations : IEntityTypeConfiguration<Unanswe
         builder.ToTable("UnansweredQuestions");
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Question).HasMaxLength(300);
-        builder.Property(x => x.Key).HasMaxLength(300);
+        builder.Property(x => x.Key).HasMaxLength(340);
+        builder.HasOne<Facility>().WithMany().HasForeignKey(x => x.FacilityId).OnDelete(DeleteBehavior.Cascade);
         // The upsert's conflict target, and one row per question.
         builder.HasIndex(x => x.Key).IsUnique();
         // The screen lists the most asked first.

@@ -41,7 +41,7 @@ public interface IUnitOfWork : IAsyncDisposable
     // before the counter existed, so an old number is never handed out twice.
     Task<int> NextDocumentSerialAsync(string kind, int year, int floor = 0, CancellationToken cancellationToken = default);
     // Records a question the assistant could not answer: a new row, or one more ask of the same question (one upsert).
-    Task RecordUnansweredQuestionAsync(string key, string question, DateTime now, CancellationToken cancellationToken = default);
+    Task RecordUnansweredQuestionAsync(string key, string question, DateTime now, Guid? facilityId = null, CancellationToken cancellationToken = default);
     Task IncrementMagazineMetricAsync(string subject, Guid? issueId, Guid? articleId, string kind, DateOnly day, CancellationToken cancellationToken = default);
 
     // Files a stranger uploaded through the public magazine form (no uploader) that no submission or version uses,

@@ -25,6 +25,8 @@ public class FindingDto
     public string Requirement { get; set; } = string.Empty;
     public string Evidence { get; set; } = string.Empty;
     public string Responsible { get; set; } = string.Empty;
+    // The facility's own department, once its manager assigned it.
+    public string? Department { get; set; }
     public DateOnly? DueOn { get; set; }
     public bool Overdue { get; set; }
     public string? Resolution { get; set; }

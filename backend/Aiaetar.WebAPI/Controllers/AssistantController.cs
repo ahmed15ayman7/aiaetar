@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.RateLimiting;
 
 using Asp.Versioning;
 
+using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Services.AssistantService;
 using Aiaetar.Services.Services.AssistantService.Dtos;
 using Aiaetar.WebAPI.Extensions;
@@ -17,7 +18,7 @@ namespace Aiaetar.WebAPI.Controllers;
 [ApiVersion("1.0")]
 [LiveData]
 [Route("api/v{version:apiVersion}/assistant")]
-[Authorize]
+[Authorize(Policy = PortalPolicies.Staff)]
 public class AssistantController(IAssistantService assistant) : ControllerBase
 {
     [HttpPost("chat")]

@@ -22,6 +22,13 @@ public class CohortDetailsDto
     public decimal? FeeOverride { get; set; }
     public decimal EffectiveFee { get; set; }
     public int EnrolledCount { get; set; }
+    public Guid? FacilityId { get; set; }
+
+    // The transfer the facility sent from its portal, waiting to be confirmed or sent back.
+    public string? ContractReceiptRef { get; set; }
+    public Guid? ContractReceiptFileId { get; set; }
+    public DateTime? ContractReceiptAt { get; set; }
+    public string? ContractReceiptRejection { get; set; }
     public decimal? ContractAmount { get; set; }
     public bool ContractPaid { get; set; }
     public string? ContractPaymentRef { get; set; }

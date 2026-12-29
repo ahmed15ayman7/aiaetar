@@ -57,6 +57,13 @@ public class CohortsController(ICohortService cohortService, IEnrollmentService 
     public async Task<IActionResult> ConfirmContractPayment(Guid id, [FromBody] ConfirmContractPaymentDto dto) =>
         new ResultActionResult<CohortDetailsDto>(await cohortService.ConfirmContractPaymentAsync(User.GetUserId(), id, dto));
 
+    [HttpPost("{id:guid}/contract-receipt/reject")]
+    [Authorize(Policy = Permissions.PaymentsConfirm)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RejectContractReceipt(Guid id, [FromBody] RejectContractReceiptDto dto) =>
+        new ResultActionResult<CohortDetailsDto>(await cohortService.RejectContractReceiptAsync(User.GetUserId(), id, dto));
+
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = Permissions.ProgramsManage)]
     [ProducesResponseType(StatusCodes.Status200OK)]

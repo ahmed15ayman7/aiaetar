@@ -6,6 +6,7 @@ import { PageHead, Pagination, StatusBadge } from "@/components/ui";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { ApprovalQueue, type QueueItem } from "./approval-queue";
+import { ContractReceipts, type ContractReceipt } from "./contract-receipts";
 import { DelegationPanel, type Delegate, type Delegation } from "./delegation-panel";
 
 type Paged<T> = { items: T[]; pageIndex: number; totalPages: number; totalItems: number };
@@ -34,7 +35,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const tab = tabs.find((x) => x === asked.tab) ?? tabs[0];
   const page = (x: string) => (x === tab ? Math.max(1, Number(asked.page) || 1) : 1);
 
-  const [t, nav, list, docs, pay, delegations, users] = await Promise.all([
+  const [t, nav, list, docs, pay, delegations, users, contracts] = await Promise.all([
     getTranslations("approvals"),
     getTranslations("nav"),
     getTranslations("certificates"),
@@ -42,6 +43,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
     tabs.includes("pay") ? backendGet<Paged<PayRow>>(`enrollments?paymentStatus=ReceiptSubmitted&pageIndex=${page("pay")}&pageSize=${PAGE}`) : null,
     can("certificates.delegate") ? backendGet<Delegation[]>("certificates/delegations") : null,
     can("certificates.delegate") && can("users.manage") ? backendGet<Paged<User>>("users?isActive=true&pageSize=100") : null,
+    tabs.includes("pay") ? backendGet<Paged<ContractReceipt>>("cohorts?receiptWaiting=true&pageSize=100") : null,
   ]);
   const docPage = docs?.data ?? empty;
   const payPage = pay?.data ?? empty;
@@ -91,7 +93,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
           {tabs.map((x) => (
             <Link key={x} href={`/approvals?tab=${x}`} aria-current={tab === x ? "page" : undefined} className="tab">
               {t(`${x}.tab`)}
-              <span className="n">{(x === "docs" ? docPage : payPage).totalItems}</span>
+              <span className="n">{x === "docs" ? docPage.totalItems : payPage.totalItems + (contracts?.data?.totalItems ?? 0)}</span>
             </Link>
           ))}
         </nav>
@@ -102,6 +104,8 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
       ) : (
         <ApprovalQueue key="pay" kind="pay" title={t("pay.title")} rows={payRows} headers={[t("pay.trainee"), t("pay.program"), t("pay.amount"), t("pay.against"), t("pay.ref"), t("pay.receipt"), t("pay.uploaded")]} />
       )}
+
+      {tab === "pay" && contracts?.data?.items.length ? <ContractReceipts rows={contracts.data.items} /> : null}
 
       <Pagination
         pageIndex={current.pageIndex}

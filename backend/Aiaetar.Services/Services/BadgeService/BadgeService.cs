@@ -114,12 +114,15 @@ public class BadgeService(
         var badge = await LoadAsync(id);
         if (badge is null)
             return NotFound(id);
-        if (badge.Status is not (BadgeStatus.Draft or BadgeStatus.PendingApproval))
-            return Fail(localizer["Badges.NotEditable"], "Badges.NotEditable", 409);
 
         var condition = badge.Conditions.FirstOrDefault(c => c.Position == position);
         if (condition is null)
             return Fail(localizer["Badges.ConditionNotFound"], "Badges.ConditionNotFound", 404);
+
+        // An issued badge changes only by accepting what its facility sent for the renewal.
+        if (badge.Status is not (BadgeStatus.Draft or BadgeStatus.PendingApproval)
+            && (badge.Status == BadgeStatus.Withdrawn || condition.SubmittedFileId != dto.FileId))
+            return Fail(localizer["Badges.NotEditable"], "Badges.NotEditable", 409);
 
         if (await unitOfWork.Repository<StoredFile, Guid>().GetByIdAsync(dto.FileId) is null)
             return Fail(localizer["Badges.EvidenceNotFound"], "Badges.EvidenceNotFound", 400);
@@ -128,6 +131,8 @@ public class BadgeService(
         condition.AttachmentFileId = dto.FileId;
         condition.CompletedAt = now;
         condition.CompletedById = callerId;
+        condition.SubmittedFileId = null;
+        condition.SubmittedAt = null;
         badge.UpdatedAt = now;
         await unitOfWork.SaveChangesAsync();
 

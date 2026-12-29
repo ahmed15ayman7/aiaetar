@@ -216,7 +216,7 @@ public class UserService(
     public async Task<ServiceResult> ResendInvitationAsync(Guid callerId, Guid id)
     {
         logger.LogInformation("User {CallerId} re-sending the invitation of {UserId}", callerId, id);
-        var user = await userManager.FindByIdAsync(id.ToString());
+        var user = await LoadAsync(id);
         if (user is null)
         {
             logger.LogWarning("User {UserId} not found", id);
@@ -274,7 +274,8 @@ public class UserService(
             }).ToList(),
         });
 
-    private Task<User?> LoadAsync(Guid id) => unitOfWork.Repository<User, Guid>().GetByIdWithSpecAsync(new UserWithSpecs(id));
+    // Staff only: a facility's accounts are managed from the facility (FacilityAccountService).
+    private Task<User?> LoadAsync(Guid id) => unitOfWork.Repository<User, Guid>().GetByIdWithSpecAsync(UserWithSpecs.Staff(id));
 
     private static string? CurrentRole(User user) => user.UserRoles.Select(r => r.Role?.Name).FirstOrDefault();
 

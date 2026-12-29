@@ -161,7 +161,8 @@
     },
     "trainers": "Trainers",
     "team": "Leadership & team",
-    "registrations": "Program registrations"
+    "registrations": "Program registrations",
+    "facilityRequests": "Facility requests"
   },
   "home": {
     "welcome": "Welcome, {name}",
@@ -195,7 +196,8 @@
       "trainers": "The faculty page: who teaches, what they teach, and their photographs.",
       "recycleBin": "Deleted records, kept for a while: restore them or remove them for good.",
       "team": "The people on the about page's leadership block: the institute's management and its expert faculty.",
-      "registrations": "A registration page for each program with its own questions, and the requests it received."
+      "registrations": "A registration page for each program with its own questions, and the requests it received.",
+      "facilityRequests": "What facilities ask for from their portal, and the reply."
     },
     "morning": "Good morning, {name}",
     "evening": "Good evening, {name}",
@@ -590,7 +592,17 @@
     },
     "reasonHint": "The reason is recorded and sent to the person who prepared the document.",
     "codeHint": "6 digits from your authenticator app.",
-    "reviewFailed": "The selection could not be reviewed. Nothing was approved."
+    "reviewFailed": "The selection could not be reviewed. Nothing was approved.",
+    "contract": {
+      "title": "Facility receipts",
+      "confirm": "Confirm payment",
+      "confirmTitle": "Confirm the payment of {name}",
+      "confirmNote": "The cohort is recorded as paid and its trainees can receive certificates.",
+      "backTitle": "Reject the receipt of {name}",
+      "backNote": "The facility sees the reason in its portal and uploads a new receipt.",
+      "confirmed": "Payment confirmed.",
+      "sentBack": "Receipt rejected. The facility can see the reason."
+    }
   },
   "facilities": {
     "subtitle": "The organisations the institute works with: hotels, resorts, healthcare facilities and companies, with each one's qualification scope. A retired facility stays in the register.",
@@ -695,7 +707,18 @@
     "activityHint": "What the facility does, in a few words.",
     "addressHint": "Street and city.",
     "stateHint": "A retired facility keeps its history and takes no new cohorts.",
-    "retired": "Facility retired. It takes no new certificate or badge."
+    "retired": "Facility retired. It takes no new certificate or badge.",
+    "holding": "Holding company",
+    "holdingHint": "Optional. A facility belongs to one holding.",
+    "noHolding": "No holding",
+    "newHolding": "New holding company",
+    "addHolding": "Add holding",
+    "holdingAdded": "Holding added. Pick it from the list.",
+    "contractNumber": "Contract number",
+    "contractHint": "The general manager sees it in the facility portal.",
+    "contractStartsOn": "Contract starts",
+    "contractEndsOn": "Contract ends",
+    "contractPeriod": "Contract period"
   },
   "badges": {
     "subtitle": "Qualification badges for facilities: one badge per facility and field, valid for 12 months, each with a public verification page.",
@@ -806,7 +829,11 @@
       "replace": "Replace evidence",
       "note": "Every condition carries its evidence. The badge cannot go for approval before all eight are met.",
       "saved": "Evidence saved.",
-      "failed": "The evidence could not be saved."
+      "failed": "The evidence could not be saved.",
+      "submitted": "Sent by the facility · {date}",
+      "accept": "Accept",
+      "acceptOf": "Accept the evidence for condition {position}",
+      "accepted": "Evidence accepted."
     },
     "facilityAr": "Facility (Arabic)",
     "version": "Version",
@@ -1605,7 +1632,10 @@
     "imagePreview": "Programme picture",
     "registration": "Registration page",
     "noRegistration": "This program has no registration page yet. Add one to get a link and a QR for applicants.",
-    "addRegistration": "Add a registration page"
+    "addRegistration": "Add a registration page",
+    "cohortFacility": "Contracted facility",
+    "cohortFacilityHint": "The chosen facility sees the cohort and its payment in its portal.",
+    "cohortFacilityOther": "Not registered"
   },
   "users": {
     "subtitle": "Staff accounts, their roles and two-factor status.",
@@ -1761,6 +1791,11 @@
       },
       "registration": {
         "received": "New registration from {name} for {title}."
+      },
+      "facility": {
+        "request-received": "New request from {name}: {title} ({serial}).",
+        "evidence-submitted": "{name} sent evidence for your review: {title} ({serial}).",
+        "receipt-submitted": "{name} uploaded transfer receipt {title} for cohort {serial}."
       }
     },
     "markAll": "Mark all read",
@@ -2775,7 +2810,8 @@
     "backNote": "Reason",
     "backNoteHint": "The person responsible sees this.",
     "verificationNote": "Check note",
-    "selfVerify": "You recorded the evidence, so someone else has to check it."
+    "selfVerify": "You recorded the evidence, so someone else has to check it.",
+    "department": "Department in the facility"
   },
   "trainers": {
     "title": "Trainers",
@@ -2915,5 +2951,627 @@
     "addQuestion": "Add a question",
     "save": "Save",
     "saved": "Saved, and the page is updated on the website."
+  },
+  "portal": {
+    "by": "Facility portal · AIAETAR",
+    "sections": "Portal sections",
+    "menu": "Menu",
+    "search": "Search the portal",
+    "searchHint": "A page, a finding, or a name",
+    "noHits": "Nothing matches that.",
+    "section": "Page",
+    "trainee": "Trainee",
+    "theme": "Light and dark",
+    "alerts": "Alerts: {count}",
+    "alertsTitle": "Needs you soon",
+    "noAlerts": "Nothing is due in the next two weeks.",
+    "account": "Your account",
+    "money": "EGP {amount}",
+    "empty": "Nothing here yet.",
+    "asTable": "Show “{title}” as a table",
+    "asTableShort": "Show as table",
+    "less": "Less",
+    "more": "More",
+    "clearSearch": "Clear search",
+    "close": "Close",
+    "due": {
+      "late": "{days, plural, one {# day} other {# days}} late",
+      "today": "Today",
+      "left": "{days, plural, one {# day} other {# days}} left"
+    },
+    "groups": {
+      "follow": "Follow-up",
+      "learn": "Knowledge and training",
+      "institute": "With the institute",
+      "admin": "Administration"
+    },
+    "nav": {
+      "home": "Home",
+      "readiness": "Readiness",
+      "findings": "Findings",
+      "badges": "Badges and certificates",
+      "assistant": "Smart assistant",
+      "guides": "Manuals and documents",
+      "training": "Training",
+      "myTraining": "My training",
+      "requests": "Requests",
+      "payments": "Contract and payments",
+      "users": "Users",
+      "facility": "Facility details",
+      "activity": "Activity log"
+    },
+    "role": {
+      "GeneralManager": "General manager",
+      "QualityManager": "Quality manager",
+      "DepartmentHead": "Department head",
+      "Employee": "Employee"
+    },
+    "task": {
+      "Finding": "Close a finding: {title}",
+      "Badge": "Renew the {title} badge",
+      "Payment": "Pay for {title}"
+    },
+    "status": {
+      "Draft": "Being prepared",
+      "PendingApproval": "Being prepared",
+      "Issued": "Valid",
+      "Suspended": "Suspended",
+      "Withdrawn": "Withdrawn",
+      "Revoked": "Revoked",
+      "Expired": "Expired"
+    },
+    "pages": {
+      "label": "Pages",
+      "newer": "Newer",
+      "older": "Older",
+      "at": "Page {page} of {pages}"
+    },
+    "file": {
+      "type": "The file must be a PDF, PNG or JPG.",
+      "size": "The file is over 10 MB.",
+      "remove": "Remove the file",
+      "drop": "Drop the file here, or click to choose it",
+      "rules": "PDF or image, up to 10 MB"
+    },
+    "intro": {
+      "title": "Facility portal",
+      "sub": "American Institute of Applied Education for Tourism & Administrative Research"
+    },
+    "login": {
+      "title": "Sign in to the portal",
+      "sub": "With the email your invitation came to.",
+      "pitch": "Everything about your facility at the institute, in one place",
+      "readiness": "Readiness and findings as they change",
+      "badges": "Badges, certificates and their renewal dates",
+      "assistant": "An assistant that answers your staff from the facility's manual"
+    },
+    "closed": {
+      "title": "The portal is closed",
+      "sub": "The portal of {facility} is stopped for now. Contact the institute if you need anything."
+    },
+    "failed": {
+      "title": "This page didn't open",
+      "sub": "The system didn't answer. Try again in a moment.",
+      "retry": "Try again"
+    },
+    "missing": {
+      "title": "Page not found",
+      "sub": "The link may be old, or your account doesn't include this page.",
+      "back": "Back to home"
+    },
+    "dial": {
+      "label": "{met} of {total} items met",
+      "short": "{met} of {total} items",
+      "met": "Met",
+      "missing": "Missing",
+      "critical": "Critical and open",
+      "unreviewed": "Not reviewed yet",
+      "items": "{count, plural, one {# item} other {# items}}"
+    },
+    "hero": {
+      "decision": "The institute's decision on assessment",
+      "findings": "Open findings",
+      "details": "Assessment details",
+      "title": {
+        "Ready": "The facility is ready to operate",
+        "Conditional": "The facility is conditionally ready",
+        "NotReady": "The facility isn't ready yet: {critical, plural, one {# critical item open} other {# critical items open}}",
+        "Incomplete": "The assessment isn't complete"
+      },
+      "text": {
+        "Ready": "Every required item is met. Reviewed by {auditor}.",
+        "Conditional": "No critical item is open; {open, plural, one {# item is} other {# items are}} left to complete. Reviewed by {auditor}.",
+        "NotReady": "The critical items must close before any other decision. {open, plural, one {# item is} other {# items are}} missing in all. Reviewed by {auditor}.",
+        "Incomplete": "Some items haven't been reviewed yet. Reviewed by {auditor}."
+      }
+    },
+    "trend": {
+      "title": "Readiness over time",
+      "sub": "Share of items met at each approved assessment. The dot colour is the decision",
+      "assessment": "Assessment",
+      "date": "Date",
+      "share": "Share",
+      "verdict": "Decision",
+      "empty": "The line appears after the first approved assessment."
+    },
+    "flow": {
+      "title": "Findings raised and closed",
+      "sub": "Last 6 months",
+      "month": "Month",
+      "opened": "Raised",
+      "closed": "Closed"
+    },
+    "home": {
+      "sub": "Where you stand with the institute on {date}",
+      "newRequest": "New request",
+      "noAssessment": "No approved assessment yet",
+      "noAssessmentSub": "Once the institute approves the first assessment, its decision and the seven gates appear here.",
+      "findings": "Findings not closed",
+      "overdue": "{count} overdue",
+      "noneOverdue": "None overdue",
+      "training": "Finished training",
+      "ofTrainees": "of {count}",
+      "trainingNote": "Across all courses",
+      "noTrainees": "No trainees yet",
+      "badge": "Next badge to expire",
+      "days": "days",
+      "conditions": "Renewal conditions: {done} of {all}",
+      "badges": "Badges",
+      "noBadges": "No valid badge",
+      "due": "Amount due",
+      "currency": "EGP",
+      "dueNote": "Upload the transfer receipt",
+      "nothingDue": "Nothing is due",
+      "requests": "Open requests",
+      "requestsNote": "With the institute now",
+      "life": "Validity",
+      "lifeSub": "Badges and certificates",
+      "document": "Document",
+      "from": "From",
+      "until": "Until",
+      "valid": "Valid",
+      "soon": "Ends within 60 days",
+      "today": "Today",
+      "noValidity": "No valid documents yet."
+    },
+    "tasks": {
+      "title": "What needs you",
+      "sub": "Nearest date first",
+      "subDue": "Nearest date first · {amount} due",
+      "less": "Show less",
+      "all": "Show all ({count})",
+      "do": {
+        "Finding": "Upload evidence",
+        "Badge": "Complete conditions",
+        "Payment": "Upload receipt"
+      },
+      "empty": "Nothing needs you right now."
+    },
+    "dates": {
+      "title": "Dates",
+      "sub": "Institute visits and due dates",
+      "visit": {
+        "RegisterUpdate": "Register update",
+        "FieldVisit": "Field visit",
+        "ReadinessMeeting": "Readiness meeting",
+        "AnnualReview": "Annual review"
+      },
+      "ends": "Expires: {title}",
+      "count": "{count, plural, one {# date} other {# dates}}",
+      "next": "Next date",
+      "empty": "No dates after this day."
+    },
+    "readiness": {
+      "title": "Readiness and assessments",
+      "sub": "From the last assessment the institute approved. Read only.",
+      "none": "No approved assessment yet",
+      "noneSub": "The institute will schedule the first assessment; its result appears here once approved.",
+      "groups": "Items met by group",
+      "groupsSub": "The vertical mark is the previous assessment",
+      "group": "Group",
+      "met": "Met",
+      "previous": "Previous",
+      "now": "Now",
+      "before": "Before",
+      "missingShort": "Missing",
+      "notApplicable": "Doesn't apply to you: {groups}",
+      "missing": "Missing items",
+      "missingSub": "{count, plural, one {# item} other {# items}}, critical first",
+      "critical": "Critical",
+      "allMet": "Every item is met.",
+      "plan": "Corrective plan",
+      "action": "Action",
+      "owner": "Responsible",
+      "due": "Due",
+      "priority": "Priority",
+      "normal": "Normal",
+      "noPlan": "The plan has no actions.",
+      "log": "Assessment log",
+      "measurement": "Measurement: {answered} of {total} questions answered",
+      "number": "Number",
+      "date": "Date",
+      "verdict": "Decision",
+      "conclusion": "The institute's conclusion",
+      "internal": "This is the institute's internal review. It isn't an ISO certificate, nor a replacement for any official licence."
+    },
+    "findings": {
+      "title": "Findings and actions",
+      "titleHead": "Your department's findings",
+      "sub": "A finding closes after the institute verifies the evidence.",
+      "unassigned": "No department",
+      "load": "Open findings by department",
+      "loadSub": "Click a department to filter the table.",
+      "average": "Average time to close: {days, plural, one {# day} other {# days}}.",
+      "department": "Department",
+      "count": "Count",
+      "hasMajor": "Includes a major finding",
+      "noMajor": "No major finding",
+      "noneOpen": "No open findings.",
+      "list": "Findings list",
+      "all": "All",
+      "allClasses": "All classes",
+      "search": "Search findings",
+      "noMatch": "No finding matches.",
+      "empty": "No findings recorded.",
+      "finding": "Finding",
+      "open": "Open",
+      "openOne": "Open {number}",
+      "dialog": {
+        "view": "Finding details",
+        "fix": "Closing evidence",
+        "assign": "Assign responsibility"
+      },
+      "steps": {
+        "raised": "Raised",
+        "sent": "Evidence in",
+        "verify": "Verification",
+        "closed": "Closed"
+      },
+      "note": "Assignment note",
+      "evidence": "Evidence file",
+      "sentBack": "The institute sent it back, because:",
+      "upload": "Upload closing evidence",
+      "assign": "Assign",
+      "reviewing": "The institute is reviewing the evidence. If it isn't enough, the finding reopens with the reason.",
+      "what": "What did you do, and what was the cause?",
+      "send": "Send for verification",
+      "sent": "The institute has the evidence and will verify it.",
+      "assigned": "Assignment saved.",
+      "noteLabel": "Note to the department head (optional)",
+      "assignHint": "The department head sees it on their page and uploads the evidence. The institute's due date doesn't change."
+    },
+    "badges": {
+      "title": "Badges and certificates",
+      "sub": "Each number opens the verification page on the institute's site.",
+      "badges": "Badges",
+      "noBadges": "No badges issued to the facility yet.",
+      "renewSoon": "Needs renewal",
+      "until": "Valid until {date}",
+      "issued": "Issued {date}",
+      "renewals": "Renewal",
+      "noRenewals": "No badge expires within 60 days.",
+      "renew": "Renew the {badge} badge",
+      "renewSub": "Expires {date}. Upload a document for each condition, then send the request.",
+      "sendRenewal": "Send renewal request",
+      "withInstitute": "With the institute",
+      "requestTitle": "Renew badge {badge}, number {number}",
+      "requestSent": "The institute has your renewal request.",
+      "progress": "{done} of {all}",
+      "accepted": "Accepted",
+      "waiting": "With the institute",
+      "upload": "Upload",
+      "replace": "Replace",
+      "conditionTitle": "Condition document",
+      "conditionSent": "The institute has the document.",
+      "signedCopy": "Signed document",
+      "certificates": "Certificates",
+      "noCertificates": "No certificates issued to the facility.",
+      "openFile": "Open",
+      "allowed": "Approved wording",
+      "copy": "Copy",
+      "copied": "Wording copied.",
+      "copyFailed": "Couldn't copy. Select the text and copy it.",
+      "wording": "{facility}: Qualification programme completed – aligned with {badges}. Qualified by the American Institute of Applied Education for Tourism & Administrative Research (AIAETAR).",
+      "forbidden": "Never write “ISO Certified” or “ISO Approved”: the badge isn't an ISO certificate from an accredited certification body."
+    },
+    "assistant": {
+      "title": "Smart assistant",
+      "sub": "Answers only from the manual of {facility}, for its staff only.",
+      "hello": "Ask me about any procedure in the facility's manual",
+      "noManual": "No manual is ready for questions yet",
+      "noManualSub": "The institute uploads the facility's manual; after that the assistant can answer.",
+      "samples": {
+        "one": "What are the evacuation steps in a fire?",
+        "two": "How do I report a work injury?",
+        "three": "Who is responsible for reviewing the records?"
+      },
+      "yourQuestion": "Your question",
+      "placeholder": "Type your question",
+      "ask": "Ask",
+      "openManual": "Open manual",
+      "how": "How it answers",
+      "howSub": "Every answer comes from a page of the manual, with its number. If the answer isn't there, it says so and doesn't guess.",
+      "unanswered": "Unanswered questions",
+      "unansweredSub": "Without the asker's name",
+      "askToAdd": "Ask to add them",
+      "noneUnanswered": "Every question found an answer.",
+      "privacy": "Don't type personal data. Questions are sent to an AI service (OpenAI) to be answered."
+    },
+    "guides": {
+      "title": "Manuals and documents",
+      "sub": "Current issues only. Hand any older printed copy to the document controller.",
+      "manual": "Operating manual",
+      "meta": "{pages} pages · {date}",
+      "open": "Open the original file",
+      "ask": "Ask the assistant about it",
+      "page": "Page {page}",
+      "unreadable": "This page's text couldn't be read. Open the original file.",
+      "failed": "The page didn't open. Try again.",
+      "previous": "Previous",
+      "next": "Next",
+      "goTo": "Page number",
+      "of": "of {pages}",
+      "go": "Go",
+      "noManual": "The institute hasn't uploaded the facility's manual yet.",
+      "documents": "Institute documents",
+      "noDocuments": "No documents issued to the facility.",
+      "document": "Document",
+      "kind": "Type",
+      "number": "Number",
+      "issued": "Issued",
+      "openFile": "Open"
+    },
+    "training": {
+      "mine": "My training",
+      "mineSub": "Your own courses only.",
+      "myCourses": "My courses",
+      "noneMine": "No courses are registered to your email.",
+      "title": "Training",
+      "sub": "The facility's courses with the institute, and each department's competence.",
+      "subHead": "Your department's training.",
+      "request": "Request a course",
+      "map": "Competence map",
+      "mapSub": "Share of enrolled staff who finished each course. Darker is higher",
+      "noMap": "Set each trainee's department in the table below, and the map appears here.",
+      "nobody": "None enrolled",
+      "doneOf": "{done} of {all}",
+      "courses": "Courses",
+      "noCourses": "No courses for the facility yet.",
+      "course": "Course",
+      "dates": "Dates",
+      "to": "to {date}",
+      "finished": "Finished",
+      "status": "Status",
+      "department": "Department",
+      "noDepartment": "No department",
+      "allDepartments": "All departments",
+      "departmentOf": "Department of {name}",
+      "moved": "Department saved.",
+      "trainees": "Trainees",
+      "traineesSub": "Set each person's department so its head can see them.",
+      "employee": "Employee",
+      "search": "Employee name",
+      "noMatch": "No employee matches.",
+      "noTrainees": "No trainees yet.",
+      "trainee": {
+        "Registered": "Enrolled",
+        "Completed": "Finished"
+      },
+      "cohort": {
+        "Planned": "Planned",
+        "Open": "Open",
+        "InProgress": "Running",
+        "Completed": "Finished",
+        "Cancelled": "Cancelled"
+      }
+    },
+    "requests": {
+      "title": "Requests",
+      "sub": "Every request to the institute has a number and a status, instead of emails.",
+      "new": "New request",
+      "all": "All requests",
+      "empty": "No requests sent yet.",
+      "reply": "The institute's reply",
+      "kind": {
+        "Question": "Question",
+        "Training": "Training course",
+        "ContractRenewal": "Contract renewal",
+        "BadgeRenewal": "Badge renewal",
+        "DetailsChange": "Change of details",
+        "DocumentCorrection": "Document correction",
+        "ManualAddition": "Addition to the manual",
+        "Complaint": "Complaint"
+      },
+      "status": {
+        "Received": "Received",
+        "InProgress": "In progress",
+        "Done": "Done"
+      },
+      "sent": "Request saved as {number}.",
+      "wantCourse": "{program}, {count} staff",
+      "wantStart": "Preferred start: {date}",
+      "wantDepartments": "Departments: {departments}",
+      "kindLabel": "Request type",
+      "course": "Course",
+      "count": "Number of staff",
+      "start": "Preferred start",
+      "departments": "Departments taking part",
+      "titleLabel": "The request in one line",
+      "details": "Details (optional)",
+      "send": "Send request"
+    },
+    "payments": {
+      "title": "Contract and payments",
+      "sub": "The facility transfers once for each course and uploads the receipt; the institute confirms it.",
+      "standing": "Where payments stand",
+      "state": {
+        "Due": "Due",
+        "Sent": "Awaiting confirmation",
+        "Paid": "Paid"
+      },
+      "byMonth": "Payments by course month",
+      "thousands": "In thousands of EGP",
+      "month": "Month",
+      "amount": "Amount",
+      "status": "Status",
+      "empty": "No payments for the facility.",
+      "courses": "Course payments",
+      "course": "Course",
+      "reference": "Reference",
+      "rejected": "Receipt refused: {reason}",
+      "openReceipt": "Open receipt",
+      "upload": "Upload receipt",
+      "contract": "Contract",
+      "contractShort": "Institute contract",
+      "renew": "Request renewal",
+      "ends": "Ends {date}",
+      "noContract": "The contract dates aren't recorded yet.",
+      "running": "Running",
+      "soon": "Ends within 60 days",
+      "today": "Today",
+      "sendTitle": "Transfer receipt",
+      "referenceLabel": "Transfer reference",
+      "receipt": "Receipt",
+      "send": "Send receipt",
+      "sent": "The institute has the receipt and will confirm it."
+    },
+    "users": {
+      "title": "Users",
+      "sub": "A stopped user can't sign in, and loses the assistant and manuals.",
+      "add": "Add user",
+      "accounts": "Facility accounts",
+      "user": "User",
+      "role": "Role",
+      "department": "Department",
+      "active": "Active",
+      "activeOf": "{name} is active",
+      "always": "Always",
+      "resend": "Resend invitation",
+      "resent": "Invitation sent again.",
+      "edit": "Edit",
+      "editOf": "Edit {name}",
+      "started": "{name} can sign in now.",
+      "stopped": "{name} is stopped and signed out.",
+      "who": "Who sees what",
+      "section": "Section",
+      "ownData": "Own data",
+      "ownDepartment": "Own department",
+      "yes": "Yes",
+      "no": "No",
+      "saved": "Changes saved.",
+      "added": "The invitation was sent to their email.",
+      "name": "Name",
+      "job": "Job title",
+      "email": "Work email",
+      "emailHint": "They get an invitation to choose a password.",
+      "sees": {
+        "Employee": "Sees the manuals, the assistant and their own training.",
+        "DepartmentHead": "Sees their department's findings and training, and uploads closing evidence. Choose the department.",
+        "QualityManager": "Sees everything except payments and users."
+      }
+    },
+    "facility": {
+      "title": "Facility details",
+      "sub": "Shown on certificates, badges and the verification page.",
+      "main": "Main details",
+      "askChange": "Request a change",
+      "name": "Name",
+      "holding": "Holding company",
+      "register": "Commercial register",
+      "activity": "Activity",
+      "sites": "Sites covered",
+      "contract": "Contract",
+      "until": "until {date}",
+      "mainNote": "These change by a request to the institute, because issued documents and the badge scope depend on them.",
+      "contact": "Contact",
+      "edit": "Edit",
+      "address": "Address",
+      "email": "Email",
+      "phone": "Phone",
+      "saved": "Contact details saved.",
+      "departments": "Departments",
+      "departmentsSub": "Findings and trainees are assigned to them",
+      "addDepartment": "Add department",
+      "noDepartments": "No departments yet.",
+      "removeOf": "Remove {name}",
+      "removeTitle": "Remove {name}?",
+      "removeSub": "A department with findings or users can't be removed.",
+      "remove": "Remove department",
+      "departmentRemoved": "Department removed.",
+      "departmentAdded": "Department added.",
+      "departmentNameAr": "Department name in Arabic",
+      "departmentName": "Department name in English"
+    },
+    "activity": {
+      "title": "Activity log",
+      "sub": "Who did what, and when. Read only.",
+      "all": "All actions",
+      "empty": "No activity recorded yet.",
+      "did": {
+        "user": {
+          "added": "Added user {subject}",
+          "updated": "Changed {subject}'s account",
+          "started": "Enabled {subject}",
+          "stopped": "Stopped {subject}"
+        },
+        "department": {
+          "added": "Added department {subject}",
+          "removed": "Removed department {subject}"
+        },
+        "finding": {
+          "assigned": "Assigned finding {subject}",
+          "unassigned": "Unassigned finding {subject}",
+          "resolved": "Uploaded closing evidence for {subject}"
+        },
+        "badge": {
+          "evidence": "Uploaded a condition document: {subject}"
+        },
+        "payment": {
+          "receipt": "Uploaded the receipt for {subject}"
+        },
+        "request": {
+          "sent": "Sent request {subject}"
+        },
+        "facility": {
+          "contacts": "Changed the contact details"
+        }
+      }
+    }
+  },
+  "facilityPortal": {
+    "title": "Facility portal",
+    "hint": "These accounts open the facility portal only. Start with the general manager, who adds the rest.",
+    "requests": "Facility requests",
+    "noAccounts": "No accounts yet.",
+    "active": "Active",
+    "stopped": "Stopped",
+    "invited": "Invitation pending",
+    "departments": "Facility departments",
+    "noDepartments": "No departments yet.",
+    "departmentName": "Department (English)",
+    "departmentNameAr": "Department (Arabic)",
+    "addDepartment": "Add department",
+    "departmentAdded": "Department added.",
+    "departmentDeleted": "Department deleted.",
+    "deleteDepartment": "Delete {name}",
+    "name": "Name (English)",
+    "nameAr": "Name (Arabic)",
+    "state": "State",
+    "language": "Invitation language"
+  },
+  "facilityRequests": {
+    "subtitle": "Each request has a number and a state. The facility reads the reply in its portal.",
+    "state": "State",
+    "empty": "No requests.",
+    "number": "Number",
+    "request": "Request",
+    "facility": "Facility",
+    "sentAt": "Sent",
+    "reply": "Reply",
+    "replyHint": "A finished request needs a reply.",
+    "answer": "Reply",
+    "open": "Open",
+    "openOf": "Open request {number}",
+    "saved": "Reply saved. The facility can read it."
   }
 }

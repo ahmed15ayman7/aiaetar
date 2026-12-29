@@ -163,6 +163,10 @@ public class PromotionService(
         if (trainerIds.Where(id => !inLive.Contains(id)).ToList() is { Count: > 0 } missing && await CopyPeopleAsync(missing) is { } refused)
             return refused;
 
+        if (await CopyMissingHolderAsync(null, cohort.FacilityId) is { } noFacility)
+            return noFacility;
+
+        await CopyFilesAsync(cohort.ContractReceiptFileId);
         await live.CopyInAsync([cohort]);
         await live.SaveChangesAsync();
         await live.DeleteChildrenAsync<CohortTrainer>(nameof(CohortTrainer.CohortId), [cohort.Id]);
@@ -197,6 +201,8 @@ public class PromotionService(
             && (await live.Repository<Facility, Guid>().ListAllWithSpecAsync(FacilityWithSpecs.ByCommercialRegister(register))).Any(f => f.Id != facility.Id))
             return "Promotion.RegisterTaken";
 
+        if (facility.HoldingId is { } holdingId && !await live.Repository<Holding, Guid>().ExistsAsync(holdingId))
+            await live.CopyInAsync([(await testData.Repository<Holding, Guid>().GetByIdAsync(holdingId))!]);
         await CopyFilesAsync(facility.LogoFileId);
         await live.CopyInAsync([facility]);
         _records++;

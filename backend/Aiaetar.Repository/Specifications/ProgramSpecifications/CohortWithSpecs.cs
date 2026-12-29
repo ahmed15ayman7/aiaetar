@@ -35,6 +35,14 @@ public class CohortWithSpecs : BaseSpecification<Cohort>
     public static CohortWithSpecs OpenForRegistration(IReadOnlyCollection<Guid> programIds, DateOnly today) =>
         new(x => programIds.Contains(x.ProgramId) && x.Type == CohortType.Open && x.Status == CohortStatus.Open && x.StartDate >= today);
 
+    // The contract cohorts booked by a facility, for its portal.
+    public static CohortWithSpecs OfFacility(Guid facilityId, Guid? id = null)
+    {
+        var spec = new CohortWithSpecs(x => x.FacilityId == facilityId && x.Type == CohortType.Contract && (id == null || x.Id == id));
+        spec.AddInclude(x => x.Program!);
+        return spec;
+    }
+
     private CohortWithSpecs(Expression<Func<Cohort, bool>> criteria)
         : base(criteria)
     {
@@ -47,7 +55,8 @@ public class CohortWithSpecs : BaseSpecification<Cohort>
             && (f.Status == null || x.Status == f.Status)
             && (f.TrainerPersonId == null || x.Trainers.Any(t => t.PersonId == f.TrainerPersonId))
             && (f.From == null || x.EndDate >= f.From)
-            && (f.To == null || x.StartDate <= f.To);
+            && (f.To == null || x.StartDate <= f.To)
+            && (!f.ReceiptWaiting || (x.ContractReceiptAt != null && !x.ContractPaid));
 }
 
-public sealed record CohortListFilter(Guid? ProgramId, CohortType? Type, CohortStatus? Status, Guid? TrainerPersonId, DateOnly? From, DateOnly? To);
+public sealed record CohortListFilter(Guid? ProgramId, CohortType? Type, CohortStatus? Status, Guid? TrainerPersonId, DateOnly? From, DateOnly? To, bool ReceiptWaiting = false);

@@ -222,10 +222,10 @@ public class UnitOfWork(AiaetarDbContext context) : IUnitOfWork
             RETURNING "LastValue" AS "Value"
             """).ToListAsync(cancellationToken)).Single();
 
-    public async Task RecordUnansweredQuestionAsync(string key, string question, DateTime now, CancellationToken cancellationToken = default) =>
+    public async Task RecordUnansweredQuestionAsync(string key, string question, DateTime now, Guid? facilityId = null, CancellationToken cancellationToken = default) =>
         await context.Database.ExecuteSqlAsync($"""
-            INSERT INTO "UnansweredQuestions" ("Id", "Question", "Key", "Count", "FirstAskedAt", "LastAskedAt")
-            VALUES ({Guid.CreateVersion7()}, {question}, {key}, 1, {now}, {now})
+            INSERT INTO "UnansweredQuestions" ("Id", "FacilityId", "Question", "Key", "Count", "FirstAskedAt", "LastAskedAt")
+            VALUES ({Guid.CreateVersion7()}, {facilityId}, {question}, {key}, 1, {now}, {now})
             ON CONFLICT ("Key") DO UPDATE SET "Count" = "UnansweredQuestions"."Count" + 1, "LastAskedAt" = {now}
             """, cancellationToken);
 
