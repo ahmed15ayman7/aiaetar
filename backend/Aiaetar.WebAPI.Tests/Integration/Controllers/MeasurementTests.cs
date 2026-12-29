@@ -73,7 +73,7 @@ public class MeasurementTests
     }
 
     [Fact]
-    public async Task The_report_is_a_draft_until_the_closure_and_a_party_gets_only_its_own_questions()
+    public async Task The_report_opens_before_the_closure_and_a_party_gets_only_its_own_questions()
     {
         await using var factory = new ApiFactory();
         var client = factory.CreateClient();
@@ -81,9 +81,9 @@ public class MeasurementTests
         var url = $"{Assessments}/{await AssessmentAsync(client, quality, "Approved")}/measurement/report";
 
         (await client.GetRawAsync(url, quality)).StatusCode.Should().Be(HttpStatusCode.OK);
-        factory.PdfRenderer.LastHtml.Should().Contain("DRAFT").And.Contain("غير مسموح بالتشغيل").And.Contain("FMC-01");
+        factory.PdfRenderer.LastHtml.Should().NotContain("DRAFT").And.Contain("غير مسموح بالتشغيل").And.Contain("FMC-01");
         (await client.GetRawAsync($"{url}?party=Owner", quality)).StatusCode.Should().Be(HttpStatusCode.OK);
-        factory.PdfRenderer.LastHtml.Should().NotContain("DRAFT").And.Contain("OWN-01").And.NotContain("FMC-01");
+        factory.PdfRenderer.LastHtml.Should().Contain("OWN-01").And.NotContain("FMC-01");
         (await client.GetRawAsync($"{url}?party=9", quality)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 

@@ -6,8 +6,8 @@ using Aiaetar.Services.Services.CertificatePdfService;
 
 namespace Aiaetar.Services.Services.AssessmentService;
 
-// The final internal audit report (form FAR-001), Arabic with English beneath, portrait A4. Before the last signature
-// it prints with a draft mark, so a preview can't be handed over as the report.
+// The final internal audit report (form FAR-001), Arabic with English beneath, portrait A4. It carries no
+// draft mark before the last signature, as the institute asked: the empty signature lines are what tells them apart.
 public static class AssessmentReportHtmlBuilder
 {
     private static readonly (string En, string Ar)[] Reservations =
@@ -93,7 +93,7 @@ public static class AssessmentReportHtmlBuilder
 
         var cover = new ReportCover("تقرير مراجعة داخلية", "تقرير المراجعة الداخلية ومراقبة وتوكيد جودة نظم الإدارة المتكاملة",
             "Internal IMS Audit & Quality Monitoring and Assurance Report", assessment.Number, SignedOn(approved ? assessment.ApprovedAt : null) ?? today, $"Rev.{assessment.Revision:00}",
-            assessment.Facility?.NameAr ?? assessment.Facility?.Name, logos, Draft: !approved);
+            assessment.Facility?.NameAr ?? assessment.Facility?.Name, logos);
         return ReportTemplate.Build(cover, $$"""
             <div class="facts">{{facts}}</div>
 
