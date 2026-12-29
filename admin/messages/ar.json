@@ -849,7 +849,8 @@
       "InternalAudit": "مراجعة داخلية (IAR)",
       "ImplementationSupport": "دعم تنفيذ (ISR)",
       "FollowUp": "متابعة (FIR)",
-      "Manual": "دليل تشغيل (MAN)"
+      "Manual": "دليل تشغيل (MAN)",
+      "InstitutionalManual": "الدليل المؤسسي (INS)"
     },
     "kindLabel": "نوع الوثيقة"
   },
@@ -922,7 +923,8 @@
       "InternalAudit": "مراجعة داخلية (IAR)",
       "ImplementationSupport": "دعم تنفيذ (ISR)",
       "FollowUp": "متابعة (FIR)",
-      "Manual": "دليل تشغيل (MAN)"
+      "Manual": "دليل تشغيل (MAN)",
+      "InstitutionalManual": "الدليل المؤسسي (INS)"
     },
     "kindLabel": "نوع الوثيقة",
     "tabDetails": "التفاصيل",
@@ -948,6 +950,7 @@
     "stepReview": "المراجعة",
     "howUploaded": "ملف PDF متجهز برّه النظام",
     "howManual": "دليل للمنشأة: الـ QR بيطلع مع المسودة علشان يتحط جوه الكتاب",
+    "howInstitutional": "كتاب المنشأة المؤسسي بالعربي والإنجليزي، والـ QR بيطلع مع المسودة",
     "howGenerated": "بيتولّد من تسجيل مكتمل",
     "howWritten": "بتتكتب هنا",
     "reviewNote": "ده بيحفظ مسودة. مفيش حاجة بتتنشر غير بعد الاعتماد.",

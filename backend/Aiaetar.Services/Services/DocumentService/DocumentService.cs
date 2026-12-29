@@ -292,7 +292,7 @@ public class DocumentService(
         if (dto.FacilityId is not { } facilityId)
             return (null, localizer["Documents.FacilityRequired"], "Documents.FacilityRequired", 400);
         // A manual is drafted first: its QR goes into the book, and the finished PDF comes after. Submission still needs it.
-        if (dto.SourceFileId is null && dto.SourceFileArId is null && kind != DocumentKind.Manual)
+        if (dto.SourceFileId is null && dto.SourceFileArId is null && !kind.IsBook())
             return (null, localizer["Documents.SourceMissing"], "Documents.SourceMissing", 400);
 
         var facility = await unitOfWork.Repository<Facility, Guid>().GetByIdAsync(facilityId);
@@ -301,7 +301,7 @@ public class DocumentService(
         if (!await AreDocumentFilesAsync(dto.SourceFileId, dto.SourceFileArId))
             return (null, localizer["Documents.SourceNotFound"], "Documents.SourceNotFound", 404);
 
-        var printed = kind == DocumentKind.Manual && dto.VerifyCode is { Length: > 0 } code ? code.Trim().ToUpperInvariant() : null;
+        var printed = kind.IsBook() && dto.VerifyCode is { Length: > 0 } code ? code.Trim().ToUpperInvariant() : null;
         if (printed is not null && await unitOfWork.Repository<Document, Guid>().CountWithSpecAsync(DocumentWithSpecs.HoldingVerifyCode(printed)) > 0)
             return (null, localizer["Documents.CodeTaken"], "Documents.CodeTaken", 409);
 
@@ -318,7 +318,7 @@ public class DocumentService(
             SummaryAr = dto.SummaryAr?.Trim(),
             SourceFileId = dto.SourceFileId,
             SourceFileArId = dto.SourceFileArId,
-            VerifyCode = kind == DocumentKind.Manual ? printed ?? NewVerifyCode() : null,
+            VerifyCode = kind.IsBook() ? printed ?? NewVerifyCode() : null,
             Status = DocumentStatus.Draft,
             CreatedById = callerId,
             CreatedAt = now,

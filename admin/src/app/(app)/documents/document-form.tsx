@@ -11,7 +11,7 @@ import { FormFooter, useForm, type Values } from "@/components/form";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import * as rules from "@/lib/rules";
-import { documentKinds, isUploaded, sourceFields, type DocumentKind, type SourceField } from "./document-kinds";
+import { documentKinds, isBook, isUploaded, sourceFields, type DocumentKind, type SourceField } from "./document-kinds";
 import { uploadSource } from "./upload-source";
 
 type Enrollment = { id: string; personName: string; cohortCode: string; programTitle: string };
@@ -48,7 +48,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
   });
   const form = useForm<{ id: string }>({ fields: ["title", "titleAr", "summary", "summaryAr", "verifyCode"], check, success: t("created") });
   const busy = form.busy || uploading;
-  const lacksFile = isUploaded(kind) && kind !== "Manual" && !sourceFields.some((x) => files[x]);
+  const lacksFile = isUploaded(kind) && !isBook(kind) && !sourceFields.some((x) => files[x]);
 
   async function search(text: string) {
     setSearching(true);
@@ -119,7 +119,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
       }
       body.facilityId = text("facilityId");
       for (const field of sourceFields) body[field] = files[field]?.id ?? null;
-      if (kind === "Manual") body.verifyCode = text("verifyCode") || null;
+      if (isBook(kind)) body.verifyCode = text("verifyCode") || null;
     }
     const result = await api.post<{ id: string }>("documents", body);
     if (result.success) {
@@ -167,7 +167,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
               className={`rounded-lg border px-4 py-3 text-start ${kind === k ? "border-accent bg-surface-sunken text-heading" : "border-line text-ink hover:bg-surface-sunken"}`}
             >
               <span className="block font-semibold">{t(`kindNames.${k}`)}</span>
-              <span className="block text-[13px] text-ink-muted">{t(k === "Manual" ? "howManual" : isUploaded(k) ? "howUploaded" : k === "ResultsTranscript" ? "howGenerated" : "howWritten")}</span>
+              <span className="block text-[13px] text-ink-muted">{t(k === "InstitutionalManual" ? "howInstitutional" : k === "Manual" ? "howManual" : isUploaded(k) ? "howUploaded" : k === "ResultsTranscript" ? "howGenerated" : "howWritten")}</span>
             </button>
           ))}
         </div>
@@ -255,14 +255,14 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
                   </div>
                 ))}
               </div>
-              <p className="text-[13px] text-ink-muted">{t(kind === "Manual" ? "manualFileHint" : "sourceFileHint")}</p>
+              <p className="text-[13px] text-ink-muted">{t(isBook(kind) ? "manualFileHint" : "sourceFileHint")}</p>
             </div>
           ) : null}
           {kind === "ResultsTranscript" ? <p className="rounded-lg bg-surface-sunken px-4 py-3 text-sm text-ink-muted">{t("transcriptNote")}</p> : null}
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label={t("title")} hint={t("titleHint")} maxLength={200} value={v.title} onChange={set("title")} {...form.field("title")} />
             <Field label={t("titleAr")} hint={t("titleArHint")} dir="rtl" maxLength={200} value={v.titleAr} onChange={set("titleAr")} {...form.field("titleAr")} />
-            {kind === "Manual" ? <Field label={t("printedCode")} hint={t("printedCodeHint")} dir="ltr" maxLength={10} value={v.verifyCode} onChange={set("verifyCode")} {...form.field("verifyCode")} /> : null}
+            {isBook(kind) ? <Field label={t("printedCode")} hint={t("printedCodeHint")} dir="ltr" maxLength={10} value={v.verifyCode} onChange={set("verifyCode")} {...form.field("verifyCode")} /> : null}
           </div>
         </>
       ) : null}

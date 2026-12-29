@@ -15,11 +15,12 @@ second person, and the same states as a certificate (`Draft`, `PendingApproval`,
 | `ImplementationSupport` | `ISR` | Facility | Prepared outside, uploaded as a PDF. |
 | `FollowUp` | `FIR` | Facility | Prepared outside, uploaded as a PDF. |
 | `Manual` | `MAN` | Facility | An operating manual written for the facility, uploaded as a PDF once its QR is printed in it. |
+| `InstitutionalManual` | `INS` | Facility | The facility's institutional manual, drafted and uploaded the same way. |
 
 The four uploaded reports cannot be drafted without their PDF: upload it through `POST /documents/files` first, then
 send its file id as `sourceFileId` (English) or `sourceFileArId` (Arabic). A document may carry both; one is enough. Submission refuses a report whose PDF is missing.
 
-A manual is the exception, because its QR sits inside the PDF: `POST /documents` with `kind: Manual` and a
+A manual is the exception, because its QR sits inside the PDF: `POST /documents` with `kind: Manual` (or `InstitutionalManual`) and a
 `facilityId` answers a draft that already carries `verifyCode` and `verifyUrl`. Place that QR in the book, upload the
 finished PDF, and put its id on the draft with `PUT /documents/{id}` (`sourceFileId` and `sourceFileArId`, which work on any uploaded
 kind's draft). When the book was printed first, send the

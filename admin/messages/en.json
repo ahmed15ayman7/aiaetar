@@ -849,7 +849,8 @@
       "InternalAudit": "Internal audit (IAR)",
       "ImplementationSupport": "Implementation support (ISR)",
       "FollowUp": "Follow-up (FIR)",
-      "Manual": "Operating manual (MAN)"
+      "Manual": "Operating manual (MAN)",
+      "InstitutionalManual": "Institutional manual (INS)"
     },
     "kindLabel": "Document kind"
   },
@@ -922,7 +923,8 @@
       "InternalAudit": "Internal audit (IAR)",
       "ImplementationSupport": "Implementation support (ISR)",
       "FollowUp": "Follow-up (FIR)",
-      "Manual": "Operating manual (MAN)"
+      "Manual": "Operating manual (MAN)",
+      "InstitutionalManual": "Institutional manual (INS)"
     },
     "kindLabel": "Document kind",
     "tabDetails": "Details",
@@ -948,6 +950,7 @@
     "stepReview": "Review",
     "howUploaded": "A PDF prepared outside the system",
     "howManual": "For a facility: the QR comes with the draft, to print inside the book",
+    "howInstitutional": "The facility's institutional book in Arabic and English; the QR comes with the draft",
     "howGenerated": "Generated from a completed enrollment",
     "howWritten": "Written here",
     "reviewNote": "This saves a draft. Nothing is published until it is approved.",

@@ -19,6 +19,9 @@ public enum DocumentKind
     // An operating manual the institute writes for a facility. Its QR is printed inside the book, so the code
     // exists from the draft on and the PDF follows once the QR is in it.
     Manual = 7,
+
+    // The facility's institutional manual (its policies, governance and structure). Drafted and printed the same way.
+    InstitutionalManual = 8,
 }
 
 public static class DocumentKindCodes
@@ -31,6 +34,7 @@ public static class DocumentKindCodes
         DocumentKind.InternalAudit => "IAR",
         DocumentKind.ImplementationSupport => "ISR",
         DocumentKind.Manual => "MAN",
+        DocumentKind.InstitutionalManual => "INS",
         _ => "FIR",
     };
 
@@ -42,6 +46,7 @@ public static class DocumentKindCodes
         DocumentKind.InternalAudit => "Internal audit report",
         DocumentKind.ImplementationSupport => "System-implementation support report",
         DocumentKind.Manual => "Operating manual",
+        DocumentKind.InstitutionalManual => "Institutional manual",
         _ => "Follow-up and improvement report",
     };
 
@@ -53,12 +58,16 @@ public static class DocumentKindCodes
         DocumentKind.InternalAudit => "تقرير المراجعة الداخلية",
         DocumentKind.ImplementationSupport => "تقرير دعم تطبيق النظام",
         DocumentKind.Manual => "دليل تشغيل",
+        DocumentKind.InstitutionalManual => "الدليل المؤسسي",
         _ => "تقرير المتابعة والتحسين",
     };
 
-    // The four reports and the manual: prepared outside the system and uploaded as a PDF.
+    // The books written for a facility: the QR is printed inside, so the code comes with the draft and the PDF after it.
+    public static bool IsBook(this DocumentKind kind) => kind is DocumentKind.Manual or DocumentKind.InstitutionalManual;
+
+    // The four reports and the books: prepared outside the system and uploaded as a PDF.
     public static bool IsUploaded(this DocumentKind kind) => kind is
         DocumentKind.ReadinessAssessment or DocumentKind.InternalAudit
         or DocumentKind.ImplementationSupport or DocumentKind.FollowUp
-        or DocumentKind.Manual;
+        || kind.IsBook();
 }
