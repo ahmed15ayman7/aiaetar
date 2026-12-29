@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import { day } from "@/lib/format";
 import { splitQuote } from "@/lib/quote";
 
-type Manual = {
+export type Manual = {
   id: string; fileId: string; fileName: string; status: "Reading" | "Ready" | "Failed"; failure?: string | null;
   pageCount: number; pagesRead: number; unreadablePages: number[]; createdAt: string;
 };
@@ -194,7 +194,7 @@ function Ask({ facilityId }: { facilityId: string }) {
   );
 }
 
-function PageText({ shown }: { shown: Shown }) {
+export function PageText({ shown }: { shown: Shown }) {
   const t = useTranslations("manual");
   const [before, quote, after] = splitQuote(shown.text, shown.quote);
   const mark = useRef<HTMLElement>(null);

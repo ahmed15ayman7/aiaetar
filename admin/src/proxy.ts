@@ -6,7 +6,7 @@ import { refreshOnce } from "@/lib/server/refresh";
 import { ACCESS_COOKIE, REFRESH_COOKIE, accessTokenStale, cookieOptions, sessionCookies } from "@/lib/server/session";
 
 // Pages reachable without a session: signing in, and the pages emails link to.
-const PUBLIC_PAGES = ["/login", "/forgot-password", "/reset-password", "/set-password", "/not-me"];
+const PUBLIC_PAGES = ["/login", "/forgot-password", "/reset-password", "/set-password", "/not-me", "/portal/login"];
 
 // Keeps the session alive (refreshes the access token before it expires) and sends anyone without one to sign in.
 async function session(request: NextRequest) {
@@ -39,7 +39,7 @@ async function session(request: NextRequest) {
     return response;
   }
 
-  const login = new URL("/login", request.url);
+  const login = new URL(/^\/portal(\/|$)/.test(pathname) ? "/portal/login" : "/login", request.url);
   if (pathname !== "/") login.searchParams.set("next", `${pathname}${search}`);
   const response = NextResponse.redirect(login);
   for (const name of [ACCESS_COOKIE, REFRESH_COOKIE]) response.cookies.delete(name);

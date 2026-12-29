@@ -12,6 +12,7 @@ import { THEME_COOKIE, defaultTheme, isTheme } from "@/lib/theme";
 // The dashboard: the prototype's shell (navy sidebar on the start side, right in Arabic; the header card above the page).
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await currentUser();
+  if (me.portal) redirect("/portal");
   const cookieStore = await cookies();
   const theme = cookieStore.get(THEME_COOKIE)?.value;
   // Still offered to a user switched to test on a deployment that has since lost its test database, so they can

@@ -3,6 +3,8 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
+import type { Portal } from "@/lib/portal";
+
 import { backendGet } from "./backend";
 
 export type CurrentUser = {
@@ -16,6 +18,8 @@ export type CurrentUser = {
   twoFactorRequired: boolean;
   permissions: string[];
   testEnvironmentAvailable?: boolean;
+  // Set for a facility's own account, which has the portal and nothing else.
+  portal?: Portal | null;
 };
 
 // The signed-in user, once per request. No session (or a dead one) goes to sign-in.
