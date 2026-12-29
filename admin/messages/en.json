@@ -345,6 +345,7 @@
     "preview": "Preview",
     "versions": "Versions",
     "history": "History",
+    "fullScreen": "Full-screen preview",
     "pdf": "Download PDF",
     "pdfNone": "The signed PDF is made once the document is approved.",
     "pdfPending": "The signed PDF is being made. Refresh in a moment.",
@@ -634,7 +635,7 @@
     "failed": "Reading stopped",
     "none": "No manual",
     "meta": "{pages, plural, one {# page} other {# pages}} · uploaded {date}",
-    "download": "Download file",
+    "download": "Preview file",
     "unreadable": "{count, plural, one {# page could not be read, so no answer comes from it} other {# pages could not be read, so no answer comes from them}}: {pages}. Upload a clearer copy if you have one.",
     "noneYet": "No manual has been uploaded for this facility yet.",
     "upload": "Upload the operating manual",
@@ -1318,7 +1319,7 @@
     "count": "{count} documents",
     "empty": "Nothing in the library yet.",
     "loadFailed": "The library could not be read just now.",
-    "openInTab": "Open in a new tab",
+    "openInTab": "Full-screen preview",
     "add": "Add document",
     "editTitle": "Edit document details",
     "added": "Document added to the library.",
@@ -1809,6 +1810,17 @@
     "markAll": "Mark all read",
     "registers": "Also waiting in the registers"
   },
+  "viewer": {
+    "title": "File preview",
+    "loading": "Opening the file…",
+    "failed": "The file did not open. Try again.",
+    "zoom": "Zoom",
+    "download": "Download file",
+    "close": "Close preview",
+    "next": "Next page",
+    "previous": "Previous page",
+    "page": "Page {page}"
+  },
   "table": {
     "columns": "Columns",
     "columnFilter": "Column filters",
@@ -1823,7 +1835,7 @@
     "actions": "Actions",
     "rowActions": "Row actions",
     "open": "Open page",
-    "pdf": "Download PDF",
+    "pdf": "Preview PDF",
     "receipt": "View receipt",
     "review": "Review in the approvals queue"
   },

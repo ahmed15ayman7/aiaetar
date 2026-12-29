@@ -94,7 +94,10 @@ export default async function CertificatePage({ params, searchParams }: { params
               {shown.pdfStatus === "Rendered" ? (
                 <div className="flex flex-col gap-3">
                   <iframe title={c.serial ?? c.templateName} src={`/api/backend/certificates/${c.id}/pdf`} className="aspect-[297/210] w-full rounded-md border border-line" />
-                  <a href={`/api/backend/certificates/${c.id}/pdf`} download className={`${buttonClass("outline")} self-end`}>{t("pdf")}</a>
+                  <div className="flex flex-wrap justify-end gap-3">
+                    <a href={`/api/backend/certificates/${c.id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass("outline")}>{t("fullScreen")}</a>
+                    <a href={`/api/backend/certificates/${c.id}/pdf`} download className={buttonClass("outline")}>{t("pdf")}</a>
+                  </div>
                 </div>
               ) : (
                 <div className="flex flex-col gap-3">

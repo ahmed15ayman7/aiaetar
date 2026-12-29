@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ClipboardCheck, Columns3, Download, EllipsisVertical, Eye, FileText, Filter, Pencil } from "lucide-react";
+import { ChevronDown, ClipboardCheck, Columns3, EllipsisVertical, Eye, FileText, Filter, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -16,7 +16,7 @@ export type RowAction =
   | { kind: "custom"; key: string; node: ReactNode };
 export type TableRow = { id: string; cells: ReactNode[]; texts: string[]; actions?: RowAction[] };
 
-const actionIcon = { open: Eye, edit: Pencil, pdf: Download, receipt: FileText, review: ClipboardCheck };
+const actionIcon = { open: Eye, edit: Pencil, pdf: FileText, receipt: FileText, review: ClipboardCheck };
 
 // The register's table controls: show or hide columns (remembered per table in this browser), a text filter on each
 // column, and a row expand that lists every column in full. Filters apply to the rows on the current page only, and
@@ -230,7 +230,7 @@ export function DataTable({ tableId, columns, rows, searchable = true, label, ti
                                   const Icon = actionIcon[a.kind];
                                   const label = a.kind === "edit" ? common("edit") : t(a.kind);
                                   return a.kind === "pdf" || a.kind === "receipt" ? (
-                                    <a key={a.kind} role="menuitem" className="ai-menu-i" href={a.href} {...(a.kind === "pdf" ? { download: true } : { target: "_blank", rel: "noreferrer" })}>
+                                    <a key={a.kind} role="menuitem" className="ai-menu-i" href={a.href} target="_blank" rel="noreferrer">
                                       <Icon className="ai-icon" aria-hidden />{label}
                                     </a>
                                   ) : (
