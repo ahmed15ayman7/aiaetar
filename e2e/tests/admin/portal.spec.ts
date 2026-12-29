@@ -200,6 +200,44 @@ test.describe("facility portal", () => {
     await nile.context().close();
   });
 
+  test("the general manager changes what a role and one person open", async ({ page, browser }) => {
+    await signInTo(page, "facility-gm");
+    await page.goto("/portal/users");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "عدّل الصلاحيات" }).click();
+    // The users page is not on offer to anyone else.
+    await expect(page.getByRole("switch", { name: /^المستخدمون ·/ })).toHaveCount(0);
+    await page.getByRole("switch", { name: "التعاقد والمدفوعات · مدير الجودة" }).click();
+    await page.getByRole("button", { name: "حفظ", exact: true }).click();
+    await expect(page.getByRole("button", { name: "عدّل الصلاحيات" })).toBeVisible();
+
+    const employee = page.getByRole("row").filter({ hasText: "facility-employee@" });
+    await employee.getByRole("button", { name: /^صلاحيات/ }).click();
+    await modal(page).getByRole("radio", { name: "صلاحيات خاصة" }).click();
+    await modal(page).getByLabel("المخالفات").check();
+    await modal(page).getByRole("button", { name: "احفظ الصلاحيات" }).click();
+    await expect(modal(page)).toHaveCount(0);
+    await expect(employee).toContainText("صلاحيات خاصة");
+
+    const quality = await (await browser.newContext()).newPage();
+    await signInTo(quality, "facility-quality");
+    await quality.goto("/portal/payments");
+    await expect(quality.getByRole("heading", { level: 1, name: "التعاقد والمدفوعات" })).toBeVisible();
+    await quality.context().close();
+
+    // Their portal has no home, so it opens on their first section: the findings of their own department.
+    const worker = await (await browser.newContext()).newPage();
+    await worker.goto("/portal/login");
+    await worker.waitForLoadState("networkidle");
+    await worker.locator("input[name=email]").fill("facility-employee@dev.aiaetar.local");
+    await worker.locator("input[name=password]").fill(PASSWORD);
+    await worker.locator("button[type=submit]").click();
+    await expect(worker).toHaveURL(/\/portal\/findings$/);
+    await expect(worker.getByText("NCR-", { exact: false }).first()).toBeVisible();
+    await expect(worker.locator('nav a[href="/portal/readiness"]')).toHaveCount(0);
+    await worker.context().close();
+  });
+
   test("language, theme and search work from any page", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));

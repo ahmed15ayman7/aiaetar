@@ -3465,11 +3465,22 @@
       "job": "Job title",
       "email": "Work email",
       "emailHint": "They get an invitation to choose a password.",
-      "sees": {
-        "Employee": "Sees the manuals, the assistant and their own training.",
-        "DepartmentHead": "Sees their department's findings and training, and uploads closing evidence. Choose the department.",
-        "QualityManager": "Sees everything except payments and users."
-      }
+      "whoSub": "The sections each role opens. You can change them, or give one person their own with the \"Access\" button beside their name.",
+      "whoEditing": "Saving applies at once to everyone in the role, except people with their own access. Users stay with the general manager.",
+      "editAccess": "Edit access",
+      "access": "Access",
+      "accessOf": "Access of {name}",
+      "accessSaved": "Access saved and in effect now.",
+      "saveAccess": "Save access",
+      "roleEmpty": "{role} must keep at least one section.",
+      "personEmpty": "Choose at least one section, or stop the account.",
+      "own": "Own access",
+      "likeRole": "Same as {role}",
+      "opens": "What they open",
+      "scope": "They see their own department's findings only. Training follows the role: a department head sees their department, an employee sees their own.",
+      "scopeNone": "They have no department, so no findings will show. Choose one under \"Edit\".",
+      "roleOpens": "Opens: {sections}.",
+      "roleOpensHead": "Opens: {sections}. Findings and training are their department's only, so choose the department."
     },
     "facility": {
       "title": "Facility details",
@@ -3535,6 +3546,10 @@
         },
         "facility": {
           "contacts": "Changed the contact details"
+        },
+        "access": {
+          "roles": "Changed what each role opens",
+          "user": "Changed {subject}'s access"
         }
       }
     }

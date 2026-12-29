@@ -7,10 +7,10 @@ import { canOpen, type Portal, type PortalSection } from "@/lib/portal";
 import { backendGet } from "./backend";
 import { currentUser } from "./current-user";
 
-// A portal page's first line: who is asking, and 404 for a page their role does not have.
+// A portal page's first line: who is asking, and 404 for a page that is not open to them.
 export async function portalFor(section: PortalSection): Promise<Portal> {
   const { portal } = await currentUser();
-  if (!portal?.open || !canOpen(portal.role, section)) notFound();
+  if (!portal?.open || !canOpen(portal, section)) notFound();
   return portal;
 }
 

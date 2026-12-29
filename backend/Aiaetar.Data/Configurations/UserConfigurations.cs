@@ -14,6 +14,7 @@ public class UserConfigurations : IEntityTypeConfiguration<User>
         builder.Property(x => x.PreferredLanguage).HasConversion<string>().HasMaxLength(8);
 
         builder.Property(x => x.FacilityRole).HasConversion<string>().HasMaxLength(24);
+        builder.Property(x => x.PortalSections!).AsJson().IsRequired(false);
         builder.Property(x => x.JobTitle).HasMaxLength(120);
 
         builder.HasIndex(x => x.IsActive);

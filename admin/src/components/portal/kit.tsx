@@ -3,11 +3,11 @@
 import { ChevronDown, Eye, FileText, Minus, Plus, Search, Table2, Trash2, UploadCloud, X } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useLayoutEffect, useRef, useState, ViewTransition, type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, ViewTransition, type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
 import { DateInput } from "@/components/ui";
 import type { ApiResult } from "@/lib/api";
-import { daysUntil, type PortalSection } from "@/lib/portal";
+import { daysUntil, portalHref, type PortalSection } from "@/lib/portal";
 
 export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 // A CSS variable or two on an element: --n is its place in a staggered entrance.
@@ -71,9 +71,18 @@ export const Late = ({ iso }: { iso: string }) => <small className={daysUntil(is
 export const Btn = ({ k = "", icon, busy, children, ...rest }: ComponentProps<"button"> & { k?: string; icon?: ReactNode; busy?: boolean }) => (
   <button type="button" {...rest} aria-busy={busy || undefined} className={`fp-btn ${k}`}>{busy ? <span className="fp-spin" /> : icon}{children}</button>
 );
-export const LinkBtn = ({ k = "", icon, children, ...rest }: ComponentProps<typeof Link> & { k?: string; icon?: ReactNode }) => (
-  <Link {...rest} className={`fp-btn ${k}`}>{icon}{children}</Link>
-);
+
+// The sections open to the signed-in account, given once by the shell.
+export const OpenSections = createContext<PortalSection[]>([]);
+export function useOpen() {
+  const sections = useContext(OpenSections);
+  return (section: PortalSection) => sections.includes(section);
+}
+// A link to a page of the portal, left out when that page is not open to this account.
+export function LinkBtn({ k = "", icon, children, href, ...rest }: Omit<ComponentProps<typeof Link>, "href"> & { href: string; k?: string; icon?: ReactNode }) {
+  const sections = useContext(OpenSections);
+  return sections.some((s) => portalHref(s) === href.split("?")[0]) ? <Link {...rest} href={href} className={`fp-btn ${k}`}>{icon}{children}</Link> : null;
+}
 // A file goes through the BFF; the server names it and decides how it opens.
 export function FileLink({ path, children }: { path: string; children: ReactNode }) {
   return <a className="fp-btn fp-s" href={`/api/backend/portal/${path}`} target="_blank" rel="noreferrer"><Eye className="fp-i" />{children}</a>;

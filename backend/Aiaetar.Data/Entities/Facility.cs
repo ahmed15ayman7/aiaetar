@@ -39,6 +39,9 @@ public class Facility : ISoftDeletable
     public DateOnly? ContractStartsOn { get; set; }
     public DateOnly? ContractEndsOn { get; set; }
 
+    // What each FacilityRole opens in the portal, once the general manager changed it. A role not here has the default.
+    public Dictionary<string, List<string>> PortalRoleSections { get; set; } = [];
+
     // The facility's logo (file storage exists; the upload endpoint lands with the files feature in R1b).
     public Guid? LogoFileId { get; set; }
 

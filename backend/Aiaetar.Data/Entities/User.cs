@@ -30,6 +30,8 @@ public class User : IdentityUser<Guid>
     // The one department a head sees; for the others it only says where they work.
     public Guid? DepartmentId { get; set; }
     public string? JobTitle { get; set; }
+    // The portal sections this person opens, when their general manager set them apart from their role's. Null: the role's.
+    public List<string>? PortalSections { get; set; }
 
     public DateTime? LastLoginAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

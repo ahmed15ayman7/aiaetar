@@ -12,6 +12,7 @@ using Aiaetar.Repository.Specifications.CertificateSpecifications;
 using Aiaetar.Repository.Specifications.Paginated;
 using Aiaetar.Repository.Specifications.PortalSpecifications;
 using Aiaetar.Repository.Specifications.ProgramSpecifications;
+using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.AssessmentService;
@@ -46,25 +47,31 @@ public class PortalOverviewService(
 
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 
+    // Home sums up the other sections, so each figure is left out unless its own section is open to the member. The
+    // calendar (visits, end dates) is home's own.
     public async Task<ServiceResult<PortalHomeDto>> GetHomeAsync(PortalMember member)
     {
         var now = Now;
         var today = DateOnly.FromDateTime(CairoTime.FromUtc(now));
         var assessments = await ApprovedAsync(member.FacilityId);
-        var findings = await unitOfWork.Repository<QualityFinding, Guid>()
-            .ListAllWithSpecAsync(QualityFindingWithSpecs.ForFacility(member.FacilityId, member.OnlyDepartment, PortalFindingService.Rows));
+        var findings = member.Can(PortalSections.Findings)
+            ? await unitOfWork.Repository<QualityFinding, Guid>()
+                .ListAllWithSpecAsync(QualityFindingWithSpecs.ForFacility(member.FacilityId, member.OnlyDepartment, PortalFindingService.Rows))
+            : [];
         var badges = await unitOfWork.Repository<Badge, Guid>().ListAllWithSpecAsync(BadgeWithSpecs.ForPortal(member.FacilityId));
         var certificates = await unitOfWork.Repository<Certificate, Guid>().ListAllWithSpecAsync(CertificateWithSpecs.OfFacility(member.FacilityId));
-        var trainees = await unitOfWork.Repository<Enrollment, Guid>()
-            .ListAllWithSpecAsync(EnrollmentWithSpecs.OfFacility(member.FacilityId, member.OnlyDepartment, email: null));
-        var owed = member.Role == FacilityRole.GeneralManager
+        var trainees = member.Can(PortalSections.Training)
+            ? await unitOfWork.Repository<Enrollment, Guid>()
+                .ListAllWithSpecAsync(EnrollmentWithSpecs.OfFacility(member.FacilityId, member.OnlyTraineesOf, member.OnlyTrainee))
+            : [];
+        var owed = member.Can(PortalSections.Payments)
             ? (await unitOfWork.Repository<Cohort, Guid>().ListAllWithSpecAsync(CohortWithSpecs.OfFacility(member.FacilityId)))
                 .Where(c => c is { ContractPaid: false, ContractAmount: > 0, Status: not CohortStatus.Cancelled }).ToList()
             : null;
 
         var tasks = findings.Where(f => f.Status == FindingStatus.Open)
             .Select(f => new PortalTaskDto { Kind = "Finding", Id = f.Id, Title = f.Requirement, Number = f.Number, DueOn = f.DueOn }).ToList();
-        if (member.Manages)
+        if (member.Can(PortalSections.Badges))
             tasks.AddRange(badges.Where(b => b.Status == BadgeStatus.Issued && b.ExpiresAt < now.AddDays(RenewalDays)).Select(b => new PortalTaskDto
             {
                 Kind = "Badge",
@@ -85,8 +92,8 @@ public class PortalOverviewService(
         var thisMonth = new DateOnly(today.Year, today.Month, 1);
         return ServiceResult<PortalHomeDto>.Ok(new PortalHomeDto
         {
-            Assessment = Latest(assessments),
-            Trend = Trend(assessments),
+            Assessment = member.Can(PortalSections.Readiness) ? Latest(assessments) : null,
+            Trend = member.Can(PortalSections.Readiness) ? Trend(assessments) : [],
             OpenFindings = findings.Count(f => f.Status != FindingStatus.Closed),
             OverdueFindings = findings.Count(f => f.Status != FindingStatus.Closed && f.DueOn < today),
             FindingMonths = Enumerable.Range(0, Months).Select(i => thisMonth.AddMonths(i - Months + 1)).Select(month => new PortalMonthDto
@@ -114,7 +121,7 @@ public class PortalOverviewService(
                 .Select(f => new PortalVisitDto { Kind = f.Kind.ToString(), DueOn = f.DueOn, Note = f.Note }).ToList(),
             Tasks = tasks.OrderBy(t => t.DueOn ?? DateOnly.MaxValue).ToList(),
             AmountDue = owed?.Sum(c => c.ContractAmount!.Value),
-            OpenRequests = member.Manages
+            OpenRequests = member.Can(PortalSections.Requests)
                 ? await unitOfWork.Repository<FacilityRequest, Guid>().CountWithSpecAsync(FacilityRequestWithSpecs.OpenOf(member.FacilityId))
                 : null,
             Trainees = trainees.Count,

@@ -718,6 +718,7 @@
   <data name="Manuals.Unavailable" xml:space="preserve"><value>The manual service is not available right now. Try again shortly.</value></data>
   <data name="FacilityAccounts.OwnerByInstitute" xml:space="preserve"><value>Only the institute can add or change a general manager.</value></data>
   <data name="FacilityAccounts.HeadNeedsDepartment" xml:space="preserve"><value>Choose the department this person heads.</value></data>
+  <data name="FacilityAccounts.SectionsRequired" xml:space="preserve"><value>Choose at least one portal section.</value></data>
   <data name="FacilityDepartments.NotFound" xml:space="preserve"><value>Department not found.</value></data>
   <data name="FacilityDepartments.Exists" xml:space="preserve"><value>This department already exists.</value></data>
   <data name="FacilityDepartments.InUse" xml:space="preserve"><value>People or findings belong to this department. Move them first.</value></data>

@@ -10,6 +10,7 @@ using Aiaetar.Repository.Interfaces;
 using Aiaetar.Repository.Specifications.AssessmentSpecifications;
 using Aiaetar.Repository.Specifications.IdentitySpecifications;
 using Aiaetar.Repository.Specifications.PortalSpecifications;
+using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.NotificationService;
@@ -25,6 +26,10 @@ public interface IFacilityAccountService
     Task<ServiceResult<FacilityAccountDto>> CreateAsync(Guid facilityId, CreateFacilityAccountDto dto, PortalMember? by = null);
     Task<ServiceResult<FacilityAccountDto>> UpdateAsync(Guid facilityId, Guid id, UpdateFacilityAccountDto dto, PortalMember? by = null);
     Task<ServiceResult> ResendInvitationAsync(Guid facilityId, Guid id);
+
+    Task<ServiceResult<PortalAccessDto>> GetAccessAsync(Guid facilityId);
+    Task<ServiceResult<PortalAccessDto>> SaveAccessAsync(PortalMember by, PortalAccessDto dto);
+    Task<ServiceResult<FacilityAccountDto>> SaveUserAccessAsync(PortalMember by, Guid id, SaveUserAccessDto dto);
 
     Task<ServiceResult<IReadOnlyList<FacilityDepartmentDto>>> ListDepartmentsAsync(Guid facilityId);
     Task<ServiceResult<FacilityDepartmentDto>> AddDepartmentAsync(Guid facilityId, SaveFacilityDepartmentDto dto, PortalMember? by = null);
@@ -114,6 +119,9 @@ public class FacilityAccountService(
 
         var now = Now;
         var type = user.IsActive == dto.IsActive ? "user.updated" : dto.IsActive ? "user.started" : "user.stopped";
+        // Sections given to someone in one role are not carried into the next.
+        if (user.FacilityRole != role)
+            user.PortalSections = null;
         user.FacilityRole = role;
         user.DepartmentId = dto.DepartmentId;
         user.JobTitle = string.IsNullOrWhiteSpace(dto.JobTitle) ? null : dto.JobTitle.Trim();
@@ -136,6 +144,38 @@ public class FacilityAccountService(
         await notifications.QueueInvitationAsync(user, await userManager.GeneratePasswordResetTokenAsync(user));
         await unitOfWork.SaveChangesAsync();
         return ServiceResult.Ok(localizer["Users.InvitationSent"]);
+    }
+
+    public async Task<ServiceResult<PortalAccessDto>> GetAccessAsync(Guid facilityId) =>
+        ServiceResult<PortalAccessDto>.Ok(ToAccess((await unitOfWork.Repository<Facility, Guid>().GetByIdAsync(facilityId))!));
+
+    public async Task<ServiceResult<PortalAccessDto>> SaveAccessAsync(PortalMember by, PortalAccessDto dto)
+    {
+        logger.LogInformation("User {UserId} changing what each role opens in the portal of facility {FacilityId}", by.UserId, by.FacilityId);
+        var now = Now;
+        var facility = (await unitOfWork.Repository<Facility, Guid>().GetByIdAsync(by.FacilityId))!;
+        facility.PortalRoleSections = dto.Roles.ToDictionary(r => Enum.Parse<FacilityRole>(r.Key).ToString(), r => InOrder(r.Value));
+        facility.UpdatedById = by.UserId;
+        facility.UpdatedAt = now;
+        await RecordAsync(by, "access.roles", null, now);
+        await unitOfWork.SaveChangesAsync();
+        return ServiceResult<PortalAccessDto>.Ok(ToAccess(facility), localizer["Users.Updated"]);
+    }
+
+    public async Task<ServiceResult<FacilityAccountDto>> SaveUserAccessAsync(PortalMember by, Guid id, SaveUserAccessDto dto)
+    {
+        logger.LogInformation("User {UserId} changing what account {AccountId} opens in the portal", by.UserId, id);
+        if (await LoadAsync(by.FacilityId, id) is not { } user)
+            return Fail("Users.NotFound", 404);
+        if (user.FacilityRole == FacilityRole.GeneralManager)
+            return Fail("FacilityAccounts.OwnerByInstitute", 403);
+
+        var now = Now;
+        user.PortalSections = dto.Sections is null ? null : InOrder(dto.Sections);
+        user.UpdatedAt = now;
+        await RecordAsync(by, "access.user", user.FullName, now);
+        await unitOfWork.SaveChangesAsync();
+        return ServiceResult<FacilityAccountDto>.Ok(ToDto(user), localizer["Users.Updated"]);
     }
 
     public async Task<ServiceResult<IReadOnlyList<FacilityDepartmentDto>>> ListDepartmentsAsync(Guid facilityId) =>
@@ -181,7 +221,7 @@ public class FacilityAccountService(
         return ServiceResult.Ok(localizer["FacilityDepartments.Deleted"]);
     }
 
-    private async Task RecordAsync(PortalMember? by, string type, string subject, DateTime now)
+    private async Task RecordAsync(PortalMember? by, string type, string? subject, DateTime now)
     {
         if (by is not null)
             await unitOfWork.Repository<FacilityActivity, Guid>().AddAsync(by.Did(type, subject, now));
@@ -196,6 +236,11 @@ public class FacilityAccountService(
     private static FacilityDepartmentDto ToDto(FacilityDepartment department) =>
         new() { Id = department.Id, Name = LocalizedText.Pick(department.Name, department.NameAr) };
 
+    private static List<string> InOrder(IEnumerable<string> sections) => PortalSections.Grantable.Intersect(sections).ToList();
+
+    private static PortalAccessDto ToAccess(Facility facility) =>
+        new() { Roles = PortalSections.Defaults.Keys.ToDictionary(r => r.ToString(), r => PortalSections.OfRole(facility, r).ToList()) };
+
     private static FacilityAccountDto ToDto(User user) => new()
     {
         Id = user.Id,
@@ -208,6 +253,8 @@ public class FacilityAccountService(
         IsActive = user.IsActive,
         Invited = user.PasswordHash is null,
         LastLoginAt = user.LastLoginAt,
+        Sections = PortalSections.Of(user),
+        OwnSections = user.PortalSections is not null,
     };
 
     private ServiceResult<FacilityAccountDto> Fail(string key, int statusCode)

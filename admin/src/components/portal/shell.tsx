@@ -14,7 +14,7 @@ import { canOpen, dueSoon, manages, plain, portalGroups, portalHref, portalSecti
 import { setTheme } from "@/lib/theme-actions";
 
 import { Tips } from "./charts";
-import { Avatar, Late, Menu, still, vars } from "./kit";
+import { Avatar, Late, Menu, OpenSections, still, vars } from "./kit";
 
 export const sectionIcon: Record<PortalSection, LucideIcon> = {
   home: LayoutDashboard, readiness: Gauge, findings: AlertTriangle, badges: Award, assistant: Bot, guides: BookOpen,
@@ -40,7 +40,7 @@ export function PortalShell({ portal, user, tasks, openFindings, children }: { p
   const [side, setSide] = useState(false);
   const [finding, setFinding] = useState(false);
   const alerts = dueSoon(tasks);
-  const current = (Object.keys(portalSections) as PortalSection[]).find((s) => portalHref(s) === pathname);
+  const current = portalSections.find((s) => portalHref(s) === pathname);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -69,6 +69,7 @@ export function PortalShell({ portal, user, tasks, openFindings, children }: { p
 
   const languageLabel = locale === "ar" ? "English" : "العربية";
   return (
+    <OpenSections value={portal.sections}>
     <div className="fp">
       <Intro />
       <div className="fp-shell">
@@ -77,7 +78,7 @@ export function PortalShell({ portal, user, tasks, openFindings, children }: { p
             <div className="fp-brand"><Image src="/img/seal.webp" alt="AIAETAR" width={50} height={50} unoptimized /><div><b>{portal.facility}</b>{portal.holding ? <small>{portal.holding}</small> : null}</div></div>
             <nav aria-label={t("sections")}>
               {Object.entries(portalGroups).map(([group, sections]) => {
-                const shown = sections.filter((s) => canOpen(portal.role, s));
+                const shown = sections.filter((s) => canOpen(portal, s));
                 return shown.length ? (
                   <div key={group}>
                     <h2>{t(`groups.${group}`)}</h2>
@@ -101,7 +102,7 @@ export function PortalShell({ portal, user, tasks, openFindings, children }: { p
             <span className="fp-grow" />
             <button type="button" className="fp-ib" aria-label={languageLabel} title={languageLabel} onClick={() => startTransition(async () => { await setLocale(locale === "ar" ? "en" : "ar"); router.refresh(); })}><Languages className="fp-i" /></button>
             <button type="button" className="fp-ib" aria-label={t("theme")} title={t("theme")} onClick={switchTheme}><Sun className="fp-i fp-sun" /><Moon className="fp-i fp-moon" /></button>
-            {canOpen(portal.role, "home") ? (
+            {canOpen(portal, "home") ? (
               <Menu wide button={(props) => <button type="button" className="fp-ib" aria-label={t("alerts", { count: alerts.length })} {...props}><Bell className="fp-i" />{alerts.length ? <em className="fp-dot">{alerts.length}</em> : null}</button>}>
                 {(close) => (
                   <>
@@ -138,6 +139,7 @@ export function PortalShell({ portal, user, tasks, openFindings, children }: { p
       {finding ? <Finder portal={portal} close={() => setFinding(false)} /> : null}
       <Tips />
     </div>
+    </OpenSections>
   );
 }
 
@@ -193,12 +195,12 @@ function Finder({ portal, close }: { portal: Portal; close: () => void }) {
     if (!box.current!.open) box.current!.showModal();
     let live = true;
     const add = (hits: Hit[]) => { if (live) setRecords((old) => [...old, ...hits]); };
-    if (canOpen(portal.role, "findings")) void api.get<PortalFinding[]>("portal/findings").then((r) => add((r.data ?? []).map((f) => ({ title: f.evidence, note: f.number, section: "findings", href: `/portal/findings?open=${f.id}` }))));
-    if (manages(portal.role)) void api.get<PortalTraining>("portal/training").then((r) => add([...new Set(r.data?.trainees.map((x) => x.name))].map((name) => ({ title: name, note: t("trainee"), section: "training", href: `/portal/training?q=${encodeURIComponent(name)}` }))));
+    if (canOpen(portal, "findings")) void api.get<PortalFinding[]>("portal/findings").then((r) => add((r.data ?? []).map((f) => ({ title: f.evidence, note: f.number, section: "findings", href: `/portal/findings?open=${f.id}` }))));
+    if (manages(portal.role) && canOpen(portal, "training")) void api.get<PortalTraining>("portal/training").then((r) => add([...new Set(r.data?.trainees.map((x) => x.name))].map((name) => ({ title: name, note: t("trainee"), section: "training", href: `/portal/training?q=${encodeURIComponent(name)}` }))));
     return () => { live = false; };
-  }, [portal.role, t]);
+  }, [portal, t]);
 
-  const pages: Hit[] = (Object.keys(portalSections) as PortalSection[]).filter((s) => canOpen(portal.role, s)).map((s) => ({ title: t(`nav.${s}`), note: t("section"), section: s, href: portalHref(s) }));
+  const pages: Hit[] = portalSections.filter((s) => canOpen(portal, s)).map((s) => ({ title: t(`nav.${s}`), note: t("section"), section: s, href: portalHref(s) }));
   const hits = [...pages, ...records].filter((x) => plain(`${x.title} ${x.note}`).includes(plain(query.trim()))).slice(0, 8);
   const pick = (hit?: Hit) => { if (hit) { close(); router.push(hit.href); } };
   function key(e: ReactKeyboardEvent) {

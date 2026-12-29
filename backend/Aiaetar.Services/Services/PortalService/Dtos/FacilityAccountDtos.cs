@@ -14,6 +14,22 @@ public class FacilityAccountDto
     // No password chosen yet.
     public bool Invited { get; set; }
     public DateTime? LastLoginAt { get; set; }
+
+    // The portal sections this account opens, and whether they are its own rather than its role's.
+    public required IReadOnlyList<string> Sections { get; set; }
+    public bool OwnSections { get; set; }
+}
+
+public class PortalAccessDto
+{
+    // QualityManager, DepartmentHead and Employee, each with the sections it opens. A general manager opens all of them.
+    public Dictionary<string, List<string>> Roles { get; set; } = [];
+}
+
+public class SaveUserAccessDto
+{
+    // Null: back to what the account's role opens.
+    public List<string>? Sections { get; set; }
 }
 
 public class CreateFacilityAccountDto

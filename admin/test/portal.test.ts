@@ -5,17 +5,14 @@ import { describe, expect, it } from "vitest";
 
 import ar from "../messages/ar.json";
 import en from "../messages/en.json";
-import { canOpen, competence, daysUntil, dueSoon, plain, portalSections, type PortalSection } from "../src/lib/portal";
-
-const open = (role: Parameters<typeof canOpen>[0]) => (Object.keys(portalSections) as PortalSection[]).filter((s) => canOpen(role, s));
+import { canOpen, competence, daysUntil, dueSoon, grantable, plain, portalSections } from "../src/lib/portal";
 
 describe("the facility portal", () => {
-  it("offers each role its own pages", () => {
-    expect(open("GeneralManager")).toHaveLength(12);
-    expect(open("QualityManager")).not.toContain("payments");
-    expect(open("QualityManager")).not.toContain("users");
-    expect(open("DepartmentHead")).toEqual(["home", "findings", "assistant", "guides", "training"]);
-    expect(open("Employee")).toEqual(["assistant", "guides", "training"]);
+  it("opens the sections the account came with, and never offers the users page to give away", () => {
+    expect(canOpen({ sections: ["home", "payments"] }, "payments")).toBe(true);
+    expect(canOpen({ sections: ["home", "payments"] }, "users")).toBe(false);
+    expect(grantable).toHaveLength(portalSections.length - 1);
+    expect(grantable).not.toContain("users");
   });
 
   it("counts whole days, late ones below zero", () => {

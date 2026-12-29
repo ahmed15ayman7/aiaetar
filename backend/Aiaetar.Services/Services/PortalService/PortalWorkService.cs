@@ -165,13 +165,12 @@ public class PortalWorkService(
     public async Task<ServiceResult<PortalTrainingDto>> GetTrainingAsync(PortalMember member)
     {
         var cohorts = await unitOfWork.Repository<Cohort, Guid>().ListAllWithSpecAsync(CohortWithSpecs.OfFacility(member.FacilityId));
-        // An employee sees their own rows: the trainee registered with the same email as the account.
         var trainees = await unitOfWork.Repository<Enrollment, Guid>().ListAllWithSpecAsync(EnrollmentWithSpecs.OfFacility(
-            member.FacilityId, member.OnlyDepartment, member.Role == FacilityRole.Employee ? member.Email.ToLowerInvariant() : null));
+            member.FacilityId, member.OnlyTraineesOf, member.OnlyTrainee));
         var mine = trainees.Select(e => e.CohortId).ToHashSet();
         return ServiceResult<PortalTrainingDto>.Ok(new PortalTrainingDto
         {
-            Cohorts = cohorts.Where(c => member.Role != FacilityRole.Employee || mine.Contains(c.Id)).OrderByDescending(c => c.StartDate).Select(c => new PortalCohortDto
+            Cohorts = cohorts.Where(c => member.OnlyTrainee is null || mine.Contains(c.Id)).OrderByDescending(c => c.StartDate).Select(c => new PortalCohortDto
             {
                 Id = c.Id,
                 Code = c.Code,

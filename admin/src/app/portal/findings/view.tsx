@@ -18,7 +18,7 @@ const statusTone = { Open: "bad", AwaitingVerification: "wait", Closed: "ok" } a
 const classTone = { Major: "bad", Minor: "warn", Observation: "wait", Opportunity: "ok" } as const;
 const NONE = "none";
 
-export function FindingsView({ role, findings, departments, months, open }: { role: PortalRole; findings: PortalFinding[]; departments: Department[]; months: PortalHome["findingMonths"]; open?: string }) {
+export function FindingsView({ role, findings, departments, months, open }: { role: PortalRole; findings: PortalFinding[]; departments: Department[]; months?: PortalHome["findingMonths"]; open?: string }) {
   const t = useTranslations("portal.findings");
   const names = useTranslations("findings");
   const { date } = useDates();
@@ -42,8 +42,8 @@ export function FindingsView({ role, findings, departments, months, open }: { ro
 
   return (
     <Page section="findings" title={manager ? t("title") : t("titleHead")} sub={t("sub")}>
-      <div className={manager ? "fp-g2" : ""}>
-        <FlowCard months={months} />
+      <div className={manager && months ? "fp-g2" : ""}>
+        {months ? <FlowCard months={months} /> : null}
         {manager ? (
           <Card title={t("load")} sub={average === null ? t("loadSub") : `${t("loadSub")} ${t("average", { days: average })}`} table={{ h: [t("department"), t("count")], r: load.map((d) => [d.name, d.items.length]) }}>
             {load.length ? (

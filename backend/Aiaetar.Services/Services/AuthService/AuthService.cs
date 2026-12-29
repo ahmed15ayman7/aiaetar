@@ -14,6 +14,7 @@ using Aiaetar.Data.Enums;
 using Aiaetar.Repository.Interfaces;
 using Aiaetar.Repository.Specifications.IdentitySpecifications;
 using Aiaetar.Repository.Specifications.NotificationSpecifications;
+using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Helper;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.AuthService.Dtos;
@@ -284,6 +285,7 @@ public class AuthService(
             Role = member.FacilityRole!.Value.ToString(),
             DepartmentId = member.DepartmentId,
             Department = member.Department is { } department ? LocalizedText.Pick(department.Name, department.NameAr) : null,
+            Sections = PortalSections.Of(member),
         };
     }
 

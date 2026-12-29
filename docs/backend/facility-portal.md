@@ -18,12 +18,28 @@ A facility account is a `User` with a `FacilityId` and a `FacilityRole`. It hold
 endpoint answers 403. Facility, role and department are read from the database on each request: a stopped account is
 out at once.
 
+What each role opens until the facility changes it (`PortalSections.Defaults`):
+
 | Role | Opens |
 |---|---|
 | `GeneralManager` | everything, including payments and users |
 | `QualityManager` | everything except payments and users |
 | `DepartmentHead` | home, findings and training of their department, assistant, guides |
 | `Employee` | assistant, guides, their own training |
+
+### Changing who opens what
+
+On `/portal/users` the general manager chooses the sections of each other role (`Facility.PortalRoleSections`), or gives
+one person their own (`User.PortalSections`, null: the role's). Policies check the section on every request, so a change
+counts at once; `/auth/me` carries the effective list and the admin offers only that.
+
+- The general manager opens everything, and `users` cannot be given to anyone else: whoever adds accounts could give
+  themselves any other section.
+- A section opens a page, not other people's data: heads and employees still see only their own department's findings,
+  and an employee only their own training. Moving a finding or a trainee between departments stays with the managers,
+  and the institute's uploaded reports stay hidden from the other roles.
+- Home leaves out the figures of a section that is closed. Its calendar (visits and end dates) stays.
+- Every role and person keeps at least one section; changing someone's role drops the sections set for them alone.
 
 Only the institute creates or changes a general manager (403 `FacilityAccounts.OwnerByInstitute`). The rest are added
 by the general manager or by the institute. Everyone sets their own password from an invitation.
@@ -49,6 +65,7 @@ trainees' departments and the last rejection note are cleared when it moves.
 ## Endpoints
 
 - `/api/v1/portal/...`: the portal itself. Every call is scoped to the caller's facility, never to an id they send.
+- `GET`/`PUT /api/v1/portal/access` (all three roles together) and `PUT /api/v1/portal/users/{id}/access`.
 - `/api/v1/facilities/{id}/accounts` and `/departments` (`facilities.manage`).
 - `/api/v1/facility-requests` (`facilities.view` to read, `facilities.manage` to answer).
 - `/api/v1/holdings` (`facilities.view` / `facilities.manage`).
@@ -62,4 +79,4 @@ trainees' departments and the last rejection note are cleared when it moves.
 
 ## Deploying
 
-The migration `AddFacilityPortal` is applied by hand before the new code starts; see `migrations.md`.
+The migrations `AddFacilityPortal` and `AddPortalAccess` are applied by hand before the new code starts; see `migrations.md`.

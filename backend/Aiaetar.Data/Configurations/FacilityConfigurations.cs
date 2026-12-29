@@ -20,6 +20,7 @@ public class FacilityConfigurations : IEntityTypeConfiguration<Facility>
         builder.Property(x => x.Address).HasMaxLength(300);
         builder.Property(x => x.AddressAr).HasMaxLength(300);
         builder.Property(x => x.SearchText).HasMaxLength(1000);
+        builder.Property(x => x.PortalRoleSections).AsJson();
 
         // One facility per commercial register; unregistered facilities (null) are not compared.
         builder.HasIndex(x => x.CommercialRegister).IsUnique().HasFilter("\"CommercialRegister\" IS NOT NULL AND \"DeletedAt\" IS NULL");

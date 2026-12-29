@@ -25,7 +25,7 @@ export default async function PortalLayout({ children }: { children: React.React
     const t = await getTranslations("portal.closed");
     return <AuthCard title={t("title")} sub={t("sub", { facility: me.portal.facility })}><SignOutButton /></AuthCard>;
   }
-  const home = canOpen(me.portal.role, "home") ? (await backendGet<PortalHome>("portal/home")).data : null;
+  const home = canOpen(me.portal, "home") ? (await backendGet<PortalHome>("portal/home")).data : null;
   return (
     <PortalShell portal={me.portal} user={{ name: me.fullName, email: me.email }} tasks={home?.tasks ?? []} openFindings={home?.openFindings ?? 0}>
       {children}

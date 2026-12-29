@@ -718,6 +718,7 @@
   <data name="Manuals.Unavailable" xml:space="preserve"><value>خدمة قراءة الدليل مش متاحة دلوقتي. جرّب بعد شوية.</value></data>
   <data name="FacilityAccounts.OwnerByInstitute" xml:space="preserve"><value>حساب المدير العام يضيفه المعهد أو يعدّله فقط.</value></data>
   <data name="FacilityAccounts.HeadNeedsDepartment" xml:space="preserve"><value>اختر القسم الذي يرأسه.</value></data>
+  <data name="FacilityAccounts.SectionsRequired" xml:space="preserve"><value>اختر قسماً واحداً على الأقل من أقسام البوابة.</value></data>
   <data name="FacilityDepartments.NotFound" xml:space="preserve"><value>القسم غير موجود.</value></data>
   <data name="FacilityDepartments.Exists" xml:space="preserve"><value>هذا القسم موجود بالفعل.</value></data>
   <data name="FacilityDepartments.InUse" xml:space="preserve"><value>يوجد مستخدمون أو مخالفات على هذا القسم. انقلهم أولًا.</value></data>

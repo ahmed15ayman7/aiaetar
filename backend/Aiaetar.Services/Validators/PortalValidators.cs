@@ -2,6 +2,7 @@ using FluentValidation;
 
 using Aiaetar.Data.Enums;
 using Aiaetar.Repository.Specifications.Paginated;
+using Aiaetar.Services.Authorization;
 using Aiaetar.Services.Resources;
 using Aiaetar.Services.Services.FacilityService.Dtos;
 using Aiaetar.Services.Services.PortalService.Dtos;
@@ -33,6 +34,24 @@ public class UpdateFacilityAccountDtoValidator : AbstractValidator<UpdateFacilit
         RuleFor(x => x.Role).Must(EnumRules.IsDefined<FacilityRole>).WithMessage(localizer["Validation.UnknownValue"]);
         RuleFor(x => x.DepartmentId).NotNull().WithMessage(localizer["FacilityAccounts.HeadNeedsDepartment"]).When(x => PortalRules.IsHead(x.Role));
     }
+}
+
+// All three roles together, so a save never leaves one behind. An empty list would lock the role out of a portal it can
+// still sign in to; stopping the account is the way to do that.
+public class PortalAccessDtoValidator : AbstractValidator<PortalAccessDto>
+{
+    public PortalAccessDtoValidator(IStringLocalizer<SharedResource> localizer)
+    {
+        RuleFor(x => x.Roles).Must(roles => roles.Keys.ToHashSet().SetEquals(PortalSections.Defaults.Keys.Select(r => r.ToString())))
+            .WithMessage(localizer["Validation.UnknownValue"]);
+        RuleForEach(x => x.Roles).Must(r => PortalRules.AreSections(r.Value)).WithMessage(localizer["FacilityAccounts.SectionsRequired"]);
+    }
+}
+
+public class SaveUserAccessDtoValidator : AbstractValidator<SaveUserAccessDto>
+{
+    public SaveUserAccessDtoValidator(IStringLocalizer<SharedResource> localizer) =>
+        RuleFor(x => x.Sections).Must(s => s is null || PortalRules.AreSections(s)).WithMessage(localizer["FacilityAccounts.SectionsRequired"]);
 }
 
 public class SaveFacilityDepartmentDtoValidator : AbstractValidator<SaveFacilityDepartmentDto>
@@ -122,4 +141,5 @@ public class AnswerFacilityRequestDtoValidator : AbstractValidator<AnswerFacilit
 internal static class PortalRules
 {
     public static bool IsHead(string? role) => string.Equals(role, nameof(FacilityRole.DepartmentHead), StringComparison.OrdinalIgnoreCase);
+    public static bool AreSections(List<string>? sections) => sections is { Count: > 0 } && sections.All(PortalSections.Grantable.Contains);
 }

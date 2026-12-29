@@ -30,4 +30,7 @@ public class PortalInfoDto
     public required string Role { get; set; }
     public Guid? DepartmentId { get; set; }
     public string? Department { get; set; }
+
+    // The portal sections open to this account.
+    public required IReadOnlyList<string> Sections { get; set; }
 }

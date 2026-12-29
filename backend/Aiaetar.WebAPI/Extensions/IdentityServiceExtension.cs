@@ -125,8 +125,8 @@ public static class IdentityServiceExtension
                 .RequireAuthenticatedUser()
                 .AddRequirements(new PermissionRequirement(permission.Code)));
 
-        foreach (var (name, roles) in Aiaetar.Services.Authorization.PortalPolicies.Roles)
-            authorization.AddPolicy(name, policy => policy.RequireAuthenticatedUser().AddRequirements(new AccountKindRequirement(roles)));
+        foreach (var (name, rule) in Aiaetar.Services.Authorization.PortalPolicies.Rules)
+            authorization.AddPolicy(name, policy => policy.RequireAuthenticatedUser().AddRequirements(new AccountKindRequirement(rule)));
 
         // One policy per partner scope: [Authorize(AuthenticationSchemes = ApiKeyFormat.Scheme, Policy = ApiScopes.Policy(...))].
         foreach (var scope in Aiaetar.Services.Authorization.ApiScopes.All)

@@ -54,6 +54,69 @@ public class PortalTests
     }
 
     [Fact]
+    public async Task The_general_manager_decides_what_a_role_and_a_person_open()
+    {
+        await using var factory = new ApiFactory();
+        await factory.SeedPortalAsync();
+        var client = factory.CreateClient();
+        var (gm, quality, head, employee) = (await TokenAsync(client, "facility-gm"), await TokenAsync(client, "facility-quality"), await TokenAsync(client, "facility-head"), await TokenAsync(client, "facility-employee"));
+        var users = (await Get(client, $"{Portal}/users", gm)).Body["data"]!.AsArray();
+        string UserId(string account) => Id(users.Single(u => u!["email"]!.GetValue<string>() == $"{account}@dev.aiaetar.local")!);
+        async Task<HttpStatusCode> Status(string page, string token) => (await Get(client, $"{Portal}/{page}", token)).Status;
+        Task<(HttpStatusCode Status, JsonNode Body)> Roles(Dictionary<string, string[]> roles, string token) => client.SendAsync(HttpMethod.Put, $"{Portal}/access", new { roles }, token);
+        Task<(HttpStatusCode Status, JsonNode Body)> Person(string account, string[]? sections, string token) =>
+            client.SendAsync(HttpMethod.Put, $"{Portal}/users/{UserId(account)}/access", new { sections }, token);
+
+        // Only the general manager, never the users section, never an empty portal, never one role without the others.
+        string[] some = ["assistant"];
+        (await Roles(new() { ["QualityManager"] = some, ["DepartmentHead"] = some, ["Employee"] = some }, quality)).Status.Should().Be(HttpStatusCode.Forbidden);
+        (await Person("facility-quality", ["payments"], quality)).Status.Should().Be(HttpStatusCode.Forbidden);
+        (await Roles(new() { ["QualityManager"] = ["users"], ["DepartmentHead"] = some, ["Employee"] = some }, gm)).Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await Roles(new() { ["QualityManager"] = some, ["DepartmentHead"] = [], ["Employee"] = some }, gm)).Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await Roles(new() { ["QualityManager"] = some }, gm)).Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await Person("facility-quality", ["users"], gm)).Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await Person("facility-gm", some, gm)).Status.Should().Be(HttpStatusCode.Forbidden);
+
+        // A role: the change counts on the next request, and home stops telling what the closed sections hold.
+        var (saved, access) = await Roles(new() { ["QualityManager"] = ["home", "payments"], ["DepartmentHead"] = ["home", "findings", "training", "requests"], ["Employee"] = ["assistant", "guides", "training"] }, gm);
+        saved.Should().Be(HttpStatusCode.OK, access.ToJsonString());
+        (await Status("payments", quality)).Should().Be(HttpStatusCode.OK);
+        (await Status("readiness", quality)).Should().Be(HttpStatusCode.Forbidden);
+        (await Status("requests", head)).Should().Be(HttpStatusCode.OK);
+        (await Status("manual", head)).Should().Be(HttpStatusCode.Forbidden, "neither the guides nor the assistant is open");
+        var home = (await Get(client, $"{Portal}/home", quality)).Body["data"]!;
+        home["assessment"].Should().BeNull();
+        home["trend"]!.AsArray().Should().BeEmpty();
+        home["openFindings"]!.GetValue<int>().Should().Be(0);
+        home["openRequests"].Should().BeNull();
+        home["amountDue"].Should().NotBeNull();
+
+        // A person: their own sections win over the role's, but the data is still cut to their department and themselves.
+        (await Person("facility-employee", ["home", "findings", "training"], gm)).Status.Should().Be(HttpStatusCode.OK);
+        (await Status("documents", employee)).Should().Be(HttpStatusCode.Forbidden);
+        var ofDepartment = (await Get(client, $"{Portal}/findings", head)).Body["data"]!.AsArray().Select(f => Id(f!));
+        var ofEmployee = (await Get(client, $"{Portal}/findings", employee)).Body["data"]!.AsArray();
+        ofEmployee.Should().NotBeEmpty();
+        ofEmployee.Select(f => Id(f!)).Should().BeEquivalentTo(ofDepartment, "both work in Safety");
+        (await client.SendAsync(HttpMethod.Put, $"{Portal}/findings/{Id(ofEmployee[0]!)}/department", new { departmentId = (string?)null }, employee)).Status.Should().Be(HttpStatusCode.Forbidden);
+        var (_, me) = await Get(client, "/api/v1/auth/me", employee);
+        me["data"]!["portal"]!["sections"]!.AsArray().Select(s => s!.GetValue<string>()).Should().Equal("home", "findings", "training");
+        var (_, list) = await Get(client, $"{Portal}/users", gm);
+        list["data"]!.AsArray().Single(u => Id(u!) == UserId("facility-employee"))!["ownSections"]!.GetValue<bool>().Should().BeTrue();
+
+        // Back to the role, by hand or by moving to another one; another facility never saw any of it.
+        (await Person("facility-employee", null, gm)).Status.Should().Be(HttpStatusCode.OK);
+        (await Status("findings", employee)).Should().Be(HttpStatusCode.Forbidden);
+        await Person("facility-quality", ["payments"], gm);
+        await client.SendAsync(HttpMethod.Put, $"{Portal}/users/{UserId("facility-quality")}", new { role = "Employee", isActive = true }, gm);
+        (await Status("payments", quality)).Should().Be(HttpStatusCode.Forbidden);
+        var nile = await TokenAsync(client, "nile-gm");
+        (await Get(client, $"{Portal}/access", nile)).Body["data"]!["roles"]!["QualityManager"]!.AsArray().Count.Should().Be(10);
+        (await client.SendAsync(HttpMethod.Put, $"{Portal}/users/{UserId("facility-head")}/access", new { sections = some }, nile)).Status.Should().Be(HttpStatusCode.NotFound);
+        (await Get(client, $"{Portal}/activity", gm)).Body.ToJsonString().Should().Contain("access.roles").And.Contain("access.user");
+    }
+
+    [Fact]
     public async Task A_facility_account_is_not_staff()
     {
         await using var factory = new ApiFactory();

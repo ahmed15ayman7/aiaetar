@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Legend, Life } from "@/components/portal/charts";
-import { Btn, Card, Late, LinkBtn, Page, useDates, useMoney, vars } from "@/components/portal/kit";
+import { Btn, Card, Late, LinkBtn, Page, useDates, useMoney, useOpen, vars } from "@/components/portal/kit";
 import { FlowCard, Hero, Kpi, TrendCard } from "@/components/portal/parts";
 import { sectionIcon, taskHref, taskSection, taskTone } from "@/components/portal/shell";
 import { addMonths, monthDays } from "@/lib/calendar";
@@ -15,7 +15,9 @@ export function HomeView({ portal, home, badges }: { portal: Portal; home: Porta
   const t = useTranslations("portal.home");
   const { date } = useDates();
   const money = useMoney();
+  const open = useOpen();
   const manager = manages(portal.role);
+  const kpis = [open("findings"), open("training"), open("badges"), open("payments") || open("requests")].filter(Boolean).length;
   const next = home.validity.find((v) => v.kind === "Badge");
   const renewing = badges.find((b) => b.number === next?.number);
   const accepted = renewing?.conditions.filter((c) => c.state === "Accepted").length ?? 0;
@@ -23,32 +25,31 @@ export function HomeView({ portal, home, badges }: { portal: Portal; home: Porta
     <Page
       title={manager ? portal.facility : portal.department ?? portal.facility}
       sub={t("sub", { date: date(cairoToday()) })}
-      act={manager ? <LinkBtn href="/portal/requests?new=Question" k="fp-p" icon={<Plus className="fp-i" />}>{t("newRequest")}</LinkBtn> : null}
+      act={<LinkBtn href="/portal/requests?new=Question" k="fp-p" icon={<Plus className="fp-i" />}>{t("newRequest")}</LinkBtn>}
     >
-      {!manager ? null : home.assessment ? <Hero assessment={home.assessment} /> : <Card title={t("noAssessment")}><p className="fp-pad">{t("noAssessmentSub")}</p></Card>}
-      <div className={`fp-kpis${manager ? "" : " fp-two"}`}>
-        <Kpi section="findings" label={t("findings")} value={home.openFindings} note={home.overdueFindings ? <span className="fp-late">{t("overdue", { count: home.overdueFindings })}</span> : t("noneOverdue")} />
-        <Kpi section="training" label={t("training")} value={home.traineesCompleted} unit={t("ofTrainees", { count: home.trainees })} bar={home.trainees ? (home.traineesCompleted / home.trainees) * 100 : 0} note={home.trainees ? t("trainingNote") : t("noTrainees")} />
-        {!manager ? null : (
-          <>
-            {next
-              ? <Kpi section="badges" label={t("badge")} value={Math.max(0, daysUntil(next.until))} unit={t("days")} note={renewing?.conditions.length ? t("conditions", { done: accepted, all: renewing.conditions.length }) : next.title} />
-              : <Kpi section="badges" label={t("badges")} value={0} note={t("noBadges")} />}
-            {home.amountDue != null
-              ? <Kpi section="payments" label={t("due")} value={home.amountDue} unit={t("currency")} note={home.amountDue ? t("dueNote") : t("nothingDue")} />
-              : <Kpi section="requests" label={t("requests")} value={home.openRequests ?? 0} note={t("requestsNote")} />}
-          </>
-        )}
+      {!open("readiness") ? null : home.assessment ? <Hero assessment={home.assessment} /> : <Card title={t("noAssessment")}><p className="fp-pad">{t("noAssessmentSub")}</p></Card>}
+      <div className={`fp-kpis${kpis > 2 ? "" : " fp-two"}`}>
+        {!open("findings") ? null : <Kpi section="findings" label={t("findings")} value={home.openFindings} note={home.overdueFindings ? <span className="fp-late">{t("overdue", { count: home.overdueFindings })}</span> : t("noneOverdue")} />}
+        {!open("training") ? null : <Kpi section="training" label={t("training")} value={home.traineesCompleted} unit={t("ofTrainees", { count: home.trainees })} bar={home.trainees ? (home.traineesCompleted / home.trainees) * 100 : 0} note={home.trainees ? t("trainingNote") : t("noTrainees")} />}
+        {!open("badges") ? null : next
+          ? <Kpi section="badges" label={t("badge")} value={Math.max(0, daysUntil(next.until))} unit={t("days")} note={renewing?.conditions.length ? t("conditions", { done: accepted, all: renewing.conditions.length }) : next.title} />
+          : <Kpi section="badges" label={t("badges")} value={0} note={t("noBadges")} />}
+        {home.amountDue != null
+          ? <Kpi section="payments" label={t("due")} value={home.amountDue} unit={t("currency")} note={home.amountDue ? t("dueNote") : t("nothingDue")} />
+          : home.openRequests != null ? <Kpi section="requests" label={t("requests")} value={home.openRequests} note={t("requestsNote")} /> : null}
       </div>
       <div className="fp-g32"><Tasks home={home} money={money} /><Dates home={home} /></div>
-      {manager ? (
-        <>
-          <div className="fp-g2"><TrendCard trend={home.trend} /><FlowCard months={home.findingMonths} /></div>
-          <Card title={t("life")} sub={t("lifeSub")} table={{ h: [t("document"), t("from"), t("until")], r: home.validity.map((v) => [v.title, date(v.from), date(v.until)]) }}>
-            {home.validity.length ? <><Life id="life" items={home.validity} /><Legend items={[["var(--c2)", t("valid")], ["var(--c1)", t("soon")], ["var(--bad)", t("today")]]} /></> : <p className="fp-empty">{t("noValidity")}</p>}
-          </Card>
-        </>
-      ) : <FlowCard months={home.findingMonths} />}
+      {open("readiness") || open("findings") ? (
+        <div className={open("readiness") && open("findings") ? "fp-g2" : ""}>
+          {open("readiness") ? <TrendCard trend={home.trend} /> : null}
+          {open("findings") ? <FlowCard months={home.findingMonths} /> : null}
+        </div>
+      ) : null}
+      {open("badges") ? (
+        <Card title={t("life")} sub={t("lifeSub")} table={{ h: [t("document"), t("from"), t("until")], r: home.validity.map((v) => [v.title, date(v.from), date(v.until)]) }}>
+          {home.validity.length ? <><Life id="life" items={home.validity} /><Legend items={[["var(--c2)", t("valid")], ["var(--c1)", t("soon")], ["var(--bad)", t("today")]]} /></> : <p className="fp-empty">{t("noValidity")}</p>}
+        </Card>
+      ) : null}
     </Page>
   );
 }

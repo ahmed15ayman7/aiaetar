@@ -1652,6 +1652,10 @@ namespace Aiaetar.Data.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<string>("PortalRoleSections")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
                     b.Property<string>("SearchText")
                         .IsRequired()
                         .HasMaxLength(1000)
@@ -3690,6 +3694,9 @@ namespace Aiaetar.Data.Migrations
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("PortalSections")
+                        .HasColumnType("jsonb");
 
                     b.Property<string>("PreferredLanguage")
                         .IsRequired()

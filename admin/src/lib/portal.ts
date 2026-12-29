@@ -1,24 +1,20 @@
 import { addDays } from "./calendar";
 import type { Gate, PlanRow, Score, Verdict } from "./quality";
 
-// The facility portal: who sees which page, and the shapes /api/v1/portal answers with. The API enforces the same
-// roles (PortalPolicies); this decides what is offered.
+// The facility portal: its pages and the shapes /api/v1/portal answers with. The API enforces who opens what
+// (PortalPolicies); this decides what is offered.
 export const portalRoles = ["GeneralManager", "QualityManager", "DepartmentHead", "Employee"] as const;
 export type PortalRole = (typeof portalRoles)[number];
-export type Portal = { open: boolean; facility: string; holding?: string | null; role: PortalRole; departmentId?: string | null; department?: string | null };
+export type Portal = { open: boolean; facility: string; holding?: string | null; role: PortalRole; departmentId?: string | null; department?: string | null; sections: PortalSection[] };
 
-const everyone = portalRoles;
-const heads: readonly PortalRole[] = ["GeneralManager", "QualityManager", "DepartmentHead"];
-const managers: readonly PortalRole[] = ["GeneralManager", "QualityManager"];
-const owner: readonly PortalRole[] = ["GeneralManager"];
-
-export const portalSections = {
-  home: heads, readiness: managers, findings: heads, badges: managers,
-  assistant: everyone, guides: everyone, training: everyone,
-  requests: managers, payments: owner,
-  users: owner, facility: managers, activity: managers,
-} as const satisfies Record<string, readonly PortalRole[]>;
-export type PortalSection = keyof typeof portalSections;
+// The pages, in menu order. Which ones an account opens comes with it (sections): its role's defaults, or what the
+// facility's general manager chose.
+export const portalSections = ["home", "readiness", "findings", "badges", "assistant", "guides", "training", "requests", "payments", "users", "facility", "activity"] as const;
+export type PortalSection = (typeof portalSections)[number];
+// The roles whose sections the general manager chooses; the users section is never given away.
+export const grantedRoles = ["QualityManager", "DepartmentHead", "Employee"] as const;
+export const grantable = portalSections.filter((s) => s !== "users");
+export type PortalAccess = { roles: Record<(typeof grantedRoles)[number], PortalSection[]> };
 
 export const portalGroups = {
   follow: ["home", "readiness", "findings", "badges"],
@@ -27,8 +23,9 @@ export const portalGroups = {
   admin: ["users", "facility", "activity"],
 } as const satisfies Record<string, readonly PortalSection[]>;
 
-export const canOpen = (role: PortalRole, section: PortalSection) => (portalSections[section] as readonly PortalRole[]).includes(role);
-export const manages = (role: PortalRole) => managers.includes(role);
+export const canOpen = (who: { sections: PortalSection[] }, section: PortalSection) => who.sections.includes(section);
+// Sees every department and moves work between them; the others work inside their own.
+export const manages = (role: PortalRole) => role === "GeneralManager" || role === "QualityManager";
 export const portalHref = (section: PortalSection) => (section === "home" ? "/portal" : `/portal/${section}`);
 
 export type PortalTask = { kind: "Finding" | "Badge" | "Payment"; id: string; title: string; number?: string | null; dueOn?: string | null };
@@ -84,7 +81,7 @@ export type Paged<T> = { items: T[]; totalItems: number; totalPages: number; pag
 // The institute's screens show these two as well.
 export type FacilityAccount = {
   id: string; name: string; email: string; jobTitle?: string | null; role: PortalRole; departmentId?: string | null; department?: string | null;
-  isActive: boolean; invited: boolean; lastLoginAt?: string | null;
+  isActive: boolean; invited: boolean; lastLoginAt?: string | null; sections: PortalSection[]; ownSections: boolean;
 };
 export const requestKinds = ["Question", "Training", "ContractRenewal", "BadgeRenewal", "DetailsChange", "DocumentCorrection", "ManualAddition", "Complaint"] as const;
 export const requestStatuses = ["Received", "InProgress", "Done"] as const;

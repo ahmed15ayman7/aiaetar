@@ -7,7 +7,7 @@ import { useState } from "react";
 
 import { BadgeArt } from "@/components/badge-art";
 import { useAction, useForm } from "@/components/form";
-import { Btn, Card, Code, FileField, FileLink, FormFoot, Modal, Page, Tag, useDates, useNeedsFile, vars } from "@/components/portal/kit";
+import { Btn, Card, Code, FileField, FileLink, FormFoot, Modal, Page, Tag, useDates, useNeedsFile, useOpen, vars } from "@/components/portal/kit";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { daysUntil, type PortalBadge, type PortalBadges, type PortalCondition } from "@/lib/portal";
@@ -73,13 +73,14 @@ function Renewal({ badge, sent, upload }: { badge: PortalBadge; sent: boolean; u
   const router = useRouter();
   const action = useAction();
   const { date } = useDates();
+  const open = useOpen();
   const all = badge.conditions.length;
   const given = badge.conditions.filter((c) => c.state !== "Missing").length;
   // The request says which badge it is for by its number, which is how the page knows it was already sent.
   const send = () => action.run(() => api.post("portal/requests", { kind: "BadgeRenewal", title: t("requestTitle", { badge: badge.typeName, number: badge.number ?? badge.typeName }), details: null }), t("requestSent"), () => router.refresh());
   return (
     <Card title={t("renew", { badge: badge.typeName })} sub={t("renewSub", { date: date(badge.expiresAt) })}
-      act={sent ? <Tag k="wait">{t("withInstitute")}</Tag> : <Btn k="fp-p" icon={<RefreshCw className="fp-i" />} busy={action.busy} disabled={given < all || action.busy} onClick={() => void send()}>{t("sendRenewal")}</Btn>}>
+      act={sent ? <Tag k="wait">{t("withInstitute")}</Tag> : open("requests") ? <Btn k="fp-p" icon={<RefreshCw className="fp-i" />} busy={action.busy} disabled={given < all || action.busy} onClick={() => void send()}>{t("sendRenewal")}</Btn> : null}>
       <div className="fp-prog"><span className="fp-bar"><i style={{ width: `${all ? (given / all) * 100 : 100}%`, background: "var(--c3)" }} /></span><b>{t("progress", { done: given, all })}</b></div>
       <ul className="fp-list">
         {badge.conditions.map((c, i) => {

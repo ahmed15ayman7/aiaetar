@@ -1,4 +1,4 @@
-import type { Department, FacilityAccount } from "@/lib/portal";
+import type { Department, FacilityAccount, PortalAccess } from "@/lib/portal";
 import { titled } from "@/lib/metadata";
 import { portalFor, portalGet } from "@/lib/server/portal";
 
@@ -8,6 +8,6 @@ export const generateMetadata = titled("portal.nav", "users");
 
 export default async function UsersPage() {
   await portalFor("users");
-  const [users, departments] = await Promise.all([portalGet<FacilityAccount[]>("users"), portalGet<Department[]>("departments")]);
-  return <UsersView users={users} departments={departments} />;
+  const [users, departments, access] = await Promise.all([portalGet<FacilityAccount[]>("users"), portalGet<Department[]>("departments"), portalGet<PortalAccess>("access")]);
+  return <UsersView users={users} departments={departments} access={access} />;
 }

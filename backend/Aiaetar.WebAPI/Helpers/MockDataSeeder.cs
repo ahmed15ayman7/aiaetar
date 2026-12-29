@@ -142,6 +142,8 @@ public static class MockDataSeeder
         var invited = Account("facility-invited", "Sample Invited Head", null, redSea, FacilityRole.DepartmentHead, "رئيس الإشراف", housekeeping);
         invited.PasswordHash = null;
         invited.LastLoginAt = null;
+        // This one opens the requests on top of what a department head does.
+        invited.PortalSections = [.. PortalSections.Defaults[FacilityRole.DepartmentHead], PortalSections.Requests];
         context.Users.AddRange(manager, quality, head, employee, invited,
             Account("facility-stopped", "Sample Former Head", "رئيس سابق (عينة)", redSea, FacilityRole.DepartmentHead, "رئيس المطبخ", kitchen, active: false),
             Account("nile-gm", "Sample Nile Manager", "مدير النيل (عينة)", nile, FacilityRole.GeneralManager, "المدير العام"),
