@@ -9,12 +9,13 @@ import { api } from "@/lib/api";
 
 // Open a new cohort of this programme: an open (public) one at the programme's price or an override, or a
 // contract one sold to a facility for an agreed amount.
-export function CohortForm({ programId }: { programId: string }) {
+export function CohortForm({ programId, facilities }: { programId: string; facilities: { id: string; name: string }[] }) {
   const t = useTranslations("programs");
   const common = useTranslations("common");
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [type, setType] = useState("Open");
+  const [facilityId, setFacilityId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,12 +26,15 @@ export function CohortForm({ programId }: { programId: string }) {
     const num = (name: string) => (text(name) ? Number(text(name)) : null);
     setBusy(true);
     setError(null);
-    const result = await api.post("cohorts", {
+    // A registered facility brings its own names; the cohort then shows in its portal.
+    const facility = type === "Contract" && facilityId ? await api.get<{ name: string; nameAr?: string | null }>(`facilities/${facilityId}`) : null;
+    const result = facility && !facility.success ? facility : await api.post("cohorts", {
       programId, type, status: text("status"), startDate: text("startDate"), endDate: text("endDate"),
       location: text("location") || null, locationAr: text("locationAr") || null, capacity: num("capacity"),
       fee: type === "Open" ? num("fee") : null,
-      facilityName: type === "Contract" ? text("facilityName") || null : null,
-      facilityNameAr: type === "Contract" ? text("facilityNameAr") || null : null,
+      facilityName: type === "Contract" ? facility?.data?.name ?? (text("facilityName") || null) : null,
+      facilityNameAr: type === "Contract" ? facility?.data ? facility.data.nameAr ?? null : text("facilityNameAr") || null : null,
+      facilityId: type === "Contract" ? facilityId || null : null,
       contractAmount: type === "Contract" ? num("contractAmount") : null,
       trainerIds: [],
     });
@@ -60,8 +64,12 @@ export function CohortForm({ programId }: { programId: string }) {
           <Field name="fee" label={t("cohortFee")} type="number" min={0} step="0.01" dir="ltr" hint={t("cohortFeeHint")} />
         ) : (
           <>
-            <Field name="facilityNameAr" label={t("facilityAr")} dir="rtl" maxLength={200} />
-            <Field name="facilityName" label={t("facility")} dir="ltr" maxLength={200} />
+            <Select label={t("cohortFacility")} hint={t("cohortFacilityHint")} value={facilityId} onChange={(e) => setFacilityId(e.target.value)}>
+              <option value="">{t("cohortFacilityOther")}</option>
+              {facilities.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+            </Select>
+            {facilityId ? null : <><Field name="facilityNameAr" label={t("facilityAr")} dir="rtl" maxLength={200} />
+            <Field name="facilityName" label={t("facility")} dir="ltr" maxLength={200} /></>}
             <Field name="contractAmount" label={t("contractAmount")} type="number" min={0} step="0.01" dir="ltr" />
           </>
         )}

@@ -29,7 +29,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
   if (!me.permissions.includes("programs.manage")) notFound();
 
   const { id } = await params;
-  const [t, tr, nav, result, cohorts, registration, inTest] = await Promise.all([
+  const [t, tr, nav, result, cohorts, registration, inTest, facilities] = await Promise.all([
     getTranslations("programs"),
     getTranslations("registrations"),
     getTranslations("nav"),
@@ -37,6 +37,8 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
     backendGet<{ items: Cohort[] }>(`cohorts?programId=${id}&pageSize=50`),
     backendGet<PageDetails>(`registration-pages/${id}`),
     inTestEnvironment(),
+    // shortcut: the first 100 active facilities, a search box when the register outgrows them.
+    backendGet<{ items: { id: string; name: string }[] }>("facilities?isActive=true&pageSize=100"),
   ]);
   if (!result.success || !result.data) notFound();
   const p = result.data;
@@ -115,7 +117,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
             ) : (
               <p className="muted small" style={{ margin: 0 }}>{t("noCohorts")}</p>
             )}
-            <div style={{ marginTop: 12 }}><CohortForm programId={p.id} /></div>
+            <div style={{ marginTop: 12 }}><CohortForm programId={p.id} facilities={facilities.data?.items ?? []} /></div>
           </Card>
         </div>
         <div className="stack">

@@ -77,6 +77,10 @@ public static class ProgramMappings
         EnrolledCount = enrolledCount,
         FacilityName = c.FacilityName is null ? null : LocalizedText.Pick(c.FacilityName, c.FacilityNameAr),
         ContractPaid = c.ContractPaid,
+        ContractAmount = c.ContractAmount,
+        ContractReceiptRef = c.ContractReceiptRef,
+        ContractReceiptFileId = c.ContractReceiptFileId,
+        ContractReceiptAt = c.ContractReceiptAt,
     };
 
     public static CohortDetailsDto ToDetailsDto(this Cohort c, int enrolledCount) => new()

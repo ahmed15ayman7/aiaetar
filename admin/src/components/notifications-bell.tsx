@@ -53,6 +53,12 @@ function hrefOf(item: BellItem): string {
       return "/certificates/bulk";
     case "notification.email-gave-up":
       return "/settings/emails";
+    case "facility.request-received":
+      return "/facility-requests";
+    case "facility.receipt-submitted":
+      return "/approvals?tab=pay";
+    case "facility.evidence-submitted":
+      return `/${item.payload.target === "badge" ? "badges" : "findings"}/${item.relatedId}`;
     default:
       return "/";
   }

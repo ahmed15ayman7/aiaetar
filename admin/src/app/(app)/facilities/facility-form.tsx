@@ -21,12 +21,19 @@ export type Facility = {
   phone?: string | null;
   address?: string | null;
   addressAr?: string | null;
+  holdingId?: string | null;
+  contractNumber?: string | null;
+  contractStartsOn?: string | null;
+  contractEndsOn?: string | null;
   isActive?: boolean;
 };
+export type Holding = { id: string; name: string };
+
+const optional = ["nameAr", "commercialRegister", "email", "phone", "activity", "activityAr", "address", "addressAr", "sites", "sitesAr", "holdingId", "contractNumber", "contractStartsOn", "contractEndsOn"] as const;
 
 // Register a facility or edit one. English is the required name; the Arabic one is what the Arabic UI and the
 // certificate snapshots show. The backend re-checks the duplicate commercial register, so its errorCode decides.
-export function FacilityForm({ facility }: { facility?: Facility }) {
+export function FacilityForm({ facility, holdings }: { facility?: Facility; holdings: Holding[] }) {
   const t = useTranslations("facility");
   const common = useTranslations("common");
   const router = useRouter();
@@ -47,11 +54,13 @@ export function FacilityForm({ facility }: { facility?: Facility }) {
       addressAr: rules.maxLength(values.addressAr, 300),
       sites: rules.maxLength(values.sites, 500),
       sitesAr: rules.maxLength(values.sitesAr, 500),
+      contractNumber: rules.maxLength(values.contractNumber, 50),
+      contractEndsOn: rules.endBeforeStart(values.contractStartsOn ?? "", values.contractEndsOn ?? ""),
     };
   }
 
   const form = useForm<{ id: string }>({
-    fields: ["name", "nameAr", "commercialRegister", "email", "phone", "activity", "activityAr", "address", "addressAr", "sites", "sitesAr"],
+    fields: ["name", ...optional],
     check,
     success: editing ? t("saved") : t("created"),
     autosave: editing,
@@ -63,35 +72,13 @@ export function FacilityForm({ facility }: { facility?: Facility }) {
       noValidate
       onSubmit={form.handle(async (values, data) => {
         const text = (name: string) => (values[name] ?? "").trim();
-        const result = editing
-          ? await api.put<{ id: string }>(`facilities/${facility?.id}`, {
-            name: text("name"),
-            nameAr: text("nameAr") || null,
-            commercialRegister: text("commercialRegister") || null,
-            activity: text("activity") || null,
-            activityAr: text("activityAr") || null,
-            sites: text("sites") || null,
-            sitesAr: text("sitesAr") || null,
-            email: text("email") || null,
-            phone: text("phone") || null,
-            address: text("address") || null,
-            addressAr: text("addressAr") || null,
-            isActive: data.get("isActive") === "true",
-          })
-          : await api.post<{ id: string }>("facilities", {
-            name: text("name"),
-            nameAr: text("nameAr") || null,
-            commercialRegister: text("commercialRegister") || null,
-            activity: text("activity") || null,
-            activityAr: text("activityAr") || null,
-            sites: text("sites") || null,
-            sitesAr: text("sitesAr") || null,
-            email: text("email") || null,
-            phone: text("phone") || null,
-            address: text("address") || null,
-            addressAr: text("addressAr") || null,
-          });
-        return result;
+        const body = {
+          name: text("name"),
+          ...Object.fromEntries(optional.map((name) => [name, text(name) || null])),
+        };
+        return editing
+          ? api.put<{ id: string }>(`facilities/${facility?.id}`, { ...body, isActive: data.get("isActive") === "true" })
+          : api.post<{ id: string }>("facilities", body);
       }, (data) => router.push(`/facilities/${data?.id ?? facility?.id}`))}
     >
       <div className="grid gap-5 sm:grid-cols-2">
@@ -104,6 +91,13 @@ export function FacilityForm({ facility }: { facility?: Facility }) {
         <Field label={t("activityAr")} hint={t("activityHint")} defaultValue={facility?.activityAr ?? ""} maxLength={200} dir="rtl" {...form.field("activityAr")} />
         <Field label={t("address")} hint={t("addressHint")} defaultValue={facility?.address ?? ""} maxLength={300} {...form.field("address")} />
         <Field label={t("addressAr")} hint={t("addressHint")} defaultValue={facility?.addressAr ?? ""} maxLength={300} dir="rtl" {...form.field("addressAr")} />
+        <Select label={t("holding")} hint={t("holdingHint")} defaultValue={facility?.holdingId ?? ""} {...form.field("holdingId")}>
+          <option value="">{t("noHolding")}</option>
+          {holdings.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+        </Select>
+        <Field label={t("contractNumber")} hint={t("contractHint")} defaultValue={facility?.contractNumber ?? ""} maxLength={50} dir="ltr" {...form.field("contractNumber")} />
+        <Field label={t("contractStartsOn")} type="date" defaultValue={facility?.contractStartsOn ?? ""} {...form.field("contractStartsOn")} />
+        <Field label={t("contractEndsOn")} type="date" defaultValue={facility?.contractEndsOn ?? ""} {...form.field("contractEndsOn")} />
         {editing ? (
           <Select name="isActive" label={t("stateCol")} hint={t("stateHint")} defaultValue={facility?.isActive === false ? "false" : "true"}>
             <option value="true">{t("state.active")}</option>

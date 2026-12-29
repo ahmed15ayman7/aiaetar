@@ -8,6 +8,9 @@ public class CohortQueryDto
     public Guid? TrainerId { get; set; }
     public DateOnly? From { get; set; }
     public DateOnly? To { get; set; }
+
+    // Contract cohorts whose facility uploaded a transfer receipt nobody has answered yet.
+    public bool ReceiptWaiting { get; set; }
     public int PageIndex { get; set; } = 1;
     public int PageSize { get; set; } = 25;
 }

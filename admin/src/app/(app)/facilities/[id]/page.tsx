@@ -5,8 +5,11 @@ import { Card, Detail, PageHead, StatusBadge } from "@/components/ui";
 import { day } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
-import { FacilityForm, type Facility } from "../facility-form";
+import type { Department, FacilityAccount } from "@/lib/portal";
+import { FacilityForm, type Facility, type Holding } from "../facility-form";
+import { NewHolding } from "../new-holding";
 import { FacilityActions } from "./facility-actions";
+import { PortalSection } from "./portal-section";
 import { ManualSection, type Manuals } from "./manual-section";
 import { DeleteButton } from "@/components/delete-button";
 import { PromoteButton } from "@/components/promote-button";
@@ -24,12 +27,15 @@ export default async function FacilityPage({ params }: { params: Promise<{ id: s
   const canManage = me.permissions.includes("facilities.manage");
 
   const { id } = await params;
-  const [t, nav, result, manuals, inTest] = await Promise.all([
+  const [t, nav, result, manuals, inTest, holdings, accounts, departments] = await Promise.all([
     getTranslations("facility"),
     getTranslations("nav"),
     backendGet<Details>(`facilities/${id}`),
     backendGet<Manuals>(`facilities/${id}/manual`),
     inTestEnvironment(),
+    backendGet<Holding[]>("holdings"),
+    canManage ? backendGet<FacilityAccount[]>(`facilities/${id}/accounts`) : null,
+    canManage ? backendGet<Department[]>(`facilities/${id}/departments`) : null,
   ]);
   if (!result.success || !result.data) notFound();
   const f = result.data;
@@ -56,6 +62,9 @@ export default async function FacilityPage({ params }: { params: Promise<{ id: s
             [t("phone"), f.phone ? <bdi className="font-mono" dir="ltr">{f.phone}</bdi> : null],
             [t("address"), f.address],
             [t("addressAr"), f.addressAr ? <span dir="rtl">{f.addressAr}</span> : null],
+            [t("holding"), holdings.data?.find((h) => h.id === f.holdingId)?.name],
+            [t("contractNumber"), f.contractNumber ? <bdi className="font-mono">{f.contractNumber}</bdi> : null],
+            [t("contractPeriod"), f.contractStartsOn || f.contractEndsOn ? <span className="font-mono">{day(f.contractStartsOn)} – {day(f.contractEndsOn)}</span> : null],
             [t("createdAt"), <span className="font-mono">{day(f.createdAt)}</span>],
             [t("updatedAt"), <span className="font-mono">{day(f.updatedAt)}</span>],
           ]}
@@ -64,9 +73,11 @@ export default async function FacilityPage({ params }: { params: Promise<{ id: s
 
       <ManualSection facilityId={f.id} initial={manuals.data ?? {}} canManage={canManage} />
 
+      {accounts && departments ? <PortalSection facilityId={f.id} accounts={accounts.data ?? []} departments={departments.data ?? []} /> : null}
+
       {canManage ? (
-        <Card title={t("editTitle")}>
-          <FacilityForm facility={f} />
+        <Card title={t("editTitle")} extra={<NewHolding />}>
+          <FacilityForm facility={f} holdings={holdings.data ?? []} />
         </Card>
       ) : null}
     </div>

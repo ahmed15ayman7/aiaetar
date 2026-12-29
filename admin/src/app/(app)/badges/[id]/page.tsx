@@ -98,7 +98,7 @@ export default async function BadgePage({ params }: { params: Promise<{ id: stri
           </Card>
 
           <Card title={t("conditionsTitle")} extra={<span className="font-mono text-sm text-ink-muted">{t("conditionsCount", { done: complete })}</span>}>
-            <BadgeConditions badgeId={b.id} conditions={b.conditions} editable={can.draft && b.status === "Draft"} />
+            <BadgeConditions badgeId={b.id} conditions={b.conditions} editable={can.draft && b.status === "Draft"} canAccept={can.draft} />
           </Card>
         </div>
 

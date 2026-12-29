@@ -11,11 +11,11 @@ import { api } from "@/lib/api";
 import { firstError } from "@/lib/form-errors";
 import { day } from "@/lib/format";
 
-export type Condition = { position: number; title: string; attachmentFileId?: string | null; completedAt?: string | null; isComplete: boolean };
+export type Condition = { position: number; title: string; attachmentFileId?: string | null; completedAt?: string | null; isComplete: boolean; submittedFileId?: string | null; submittedAt?: string | null };
 
 // The eight conditions of the guide, each with its own evidence. A draft takes evidence; nothing else does, and the
 // backend refuses a submission while any condition is still missing.
-export function BadgeConditions({ badgeId, conditions, editable }: { badgeId: string; conditions: Condition[]; editable: boolean }) {
+export function BadgeConditions({ badgeId, conditions, editable, canAccept }: { badgeId: string; conditions: Condition[]; editable: boolean; canAccept: boolean }) {
   const t = useTranslations("badge.conditions");
   const common = useTranslations("common");
   const router = useRouter();
@@ -48,6 +48,15 @@ export function BadgeConditions({ badgeId, conditions, editable }: { badgeId: st
     router.refresh();
   }
 
+  async function accept(position: number, fileId: string) {
+    setBusy(position);
+    const saved = await api.post(`badges/${badgeId}/conditions/${position}`, { fileId });
+    setBusy(null);
+    if (!saved.success) return failed(position, firstError(saved, common("error")));
+    toast(t("accepted"));
+    router.refresh();
+  }
+
   return (
     <div className="flex flex-col gap-3">
       {Object.keys(errors).length === 0 ? null : <Alert>{t("failed")}</Alert>}
@@ -70,9 +79,17 @@ export function BadgeConditions({ badgeId, conditions, editable }: { badgeId: st
                 ) : (
                   <p className="text-[13px] text-ink-muted">{t("missing")}</p>
                 )}
+                {c.submittedFileId ? (
+                  <a href={`/api/backend/files/${c.submittedFileId}`} target="_blank" rel="noreferrer" className="text-[13px] font-semibold text-accent-ink hover:underline">
+                    {t("submitted", { date: day(c.submittedAt) })}
+                  </a>
+                ) : null}
                 {errors[c.position] ? <p className="text-[13px] text-revoked">{errors[c.position]}</p> : null}
               </div>
             </div>
+            {canAccept && c.submittedFileId ? (
+              <Button type="button" size="sm" disabled={busy !== null} aria-label={t("acceptOf", { position: c.position })} onClick={() => void accept(c.position, c.submittedFileId!)}>{t("accept")}</Button>
+            ) : null}
             {editable ? (
               <>
                 <input

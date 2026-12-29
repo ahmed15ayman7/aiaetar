@@ -37,7 +37,8 @@ public class CohortService(
             query.Status is null ? null : Enum.Parse<CohortStatus>(query.Status, true),
             query.TrainerId,
             query.From,
-            query.To), paging);
+            query.To,
+            query.ReceiptWaiting), paging);
         var repo = unitOfWork.Repository<Cohort, Guid>();
         var cohorts = await repo.ListAllWithSpecAsync(spec);
         var total = await repo.CountWithSpecAsync(spec);

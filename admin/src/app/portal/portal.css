@@ -145,6 +145,7 @@
 @media(prefers-reduced-motion:reduce){:where(.fp) *,:where(.fp) *::before,:where(.fp) *::after{animation:none!important;transition:none!important}}
 
 /* the house controls inside the portal */
+.fp-note>b:first-child{display:block}
 .fp :is(.fp-grow,td,h2,h3,p,dd){min-width:0;overflow-wrap:anywhere}
 .fp a.fp-kpi,.fp a.fp-o{color:inherit;text-decoration:none}.fp-dlg.fp-finder{margin-top:10vh;padding:10px;width:min(620px,calc(100vw - 24px))}.fp-rail .fp-none i{border-color:#4a678f;color:#b9c6d9}
 .fp-pick{position:relative;display:block;width:100%}.fp-pick select{width:100%;height:46px;padding:0 14px;padding-inline-end:42px;border-radius:10px;border:1px solid var(--line2);background:var(--sf);color:var(--ink);font:15px var(--font);appearance:none;cursor:pointer;text-overflow:ellipsis;transition:border-color .2s,box-shadow .2s}.fp-pick select:hover{border-color:var(--ring)}.fp-pick select:focus-visible,.fp-pick select[aria-expanded=true]{outline:0;border-color:var(--gold);box-shadow:0 0 0 4px #c4854a33}.fp-pick .fp-i{position:absolute;inset-inline-end:14px;top:14px;color:var(--gold);pointer-events:none;transition:transform .25s var(--ease)}.fp-pick select[aria-expanded=true]+.fp-i{transform:rotate(180deg)}.fp-bad .fp-pick select{border-color:var(--bad)}.fp-tools .fp-pick{flex:0 1 210px}.fp-tools .fp-pick select{height:44px}.fp-pick.fp-sm select{height:38px;font-size:14px}.fp-pick.fp-sm .fp-i{top:10px}

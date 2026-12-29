@@ -159,8 +159,12 @@ public class PortalTests
         var (_, cohort) = await Get(client, $"/api/v1/cohorts/{id}", ceo);
         (await client.GetRawAsync($"/api/v1/files/{cohort["data"]!["contractReceiptFileId"]!.GetValue<string>()}", ceo)).StatusCode.Should().Be(HttpStatusCode.OK);
 
+        async Task<int> WaitingAsync() => (await Get(client, "/api/v1/cohorts?receiptWaiting=true", ceo)).Body["data"]!["totalItems"]!.GetValue<int>();
+        (await WaitingAsync()).Should().Be(1);
+
         (await client.SendAsync(HttpMethod.Post, $"/api/v1/cohorts/{id}/contract-receipt/reject", new { reason = "المبلغ غير واضح" }, ceo)).Status.Should().Be(HttpStatusCode.OK);
         var back = await PaymentAsync();
+        (await WaitingAsync()).Should().Be(0);
         back["state"]!.GetValue<string>().Should().Be("Due");
         back["rejection"]!.GetValue<string>().Should().Be("المبلغ غير واضح");
 

@@ -118,7 +118,7 @@ export function Columns({ id, data, pair, fmt = String }: { id: string; data: { 
       {data.map((d, i) => (
         <div key={i} style={vars({ "--n": i })}>
           <div className={pair ? "fp-pair" : "fp-stackd"}>
-            {d.bars.map((b, j) => (b.value || pair ? <span key={j} tabIndex={0} role="img" aria-label={b.tip.replaceAll("|", " ")} data-tip={b.tip} style={{ height: `${(b.value / max) * 100}%`, background: b.color }}>{b.value ? <em>{fmt(b.value)}</em> : null}</span> : null))}
+            {d.bars.map((b, j) => (b.value ? <span key={j} tabIndex={0} role="img" aria-label={b.tip.replaceAll("|", " ")} data-tip={b.tip} style={{ height: `${(b.value / max) * 100}%`, background: b.color }}><em>{fmt(b.value)}</em></span> : pair ? <span key={j} style={{ minHeight: 0 }} /> : null))}
           </div>
           <small>{d.label}</small>
         </div>
