@@ -34,8 +34,9 @@ public class Document : ISoftDeletable
     [MaxLength(4000)]
     public string? SummaryAr { get; set; }
 
-    // The uploaded PDF for the four reports prepared outside the system.
+    // The uploaded PDF of a document prepared outside the system, and its Arabic edition. Either one is enough.
     public Guid? SourceFileId { get; set; }
+    public Guid? SourceFileArId { get; set; }
 
     [MaxLength(32)]
     public string? Number { get; set; }

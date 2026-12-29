@@ -27,9 +27,10 @@ public class CreateDocumentDto
     public string? Summary { get; set; }
     public string? SummaryAr { get; set; }
 
-    // The four reports prepared outside the system arrive as an uploaded PDF; a manual's PDF may follow the draft.
+    // The four reports prepared outside the system arrive as an uploaded PDF, in English, Arabic or both; a manual's PDF may follow the draft.
     public Guid? FacilityId { get; set; }
     public Guid? SourceFileId { get; set; }
+    public Guid? SourceFileArId { get; set; }
 
     // Only for a manual whose QR was printed before it was drafted: the code in that QR.
     public string? VerifyCode { get; set; }
@@ -42,8 +43,9 @@ public class UpdateDocumentDto
     public string? Summary { get; set; }
     public string? SummaryAr { get; set; }
 
-    // Puts this PDF in place of the draft's current one.
+    // Each puts its PDF in place of the draft's current one in that language.
     public Guid? SourceFileId { get; set; }
+    public Guid? SourceFileArId { get; set; }
 }
 
 public class ApproveDocumentDto
@@ -85,6 +87,7 @@ public class DocumentDetailsDto
     public string? Summary { get; set; }
     public string? SummaryAr { get; set; }
     public Guid? SourceFileId { get; set; }
+    public Guid? SourceFileArId { get; set; }
     public string? Number { get; set; }
     public string? VerifyCode { get; set; }
     public string? VerifyUrl { get; set; }

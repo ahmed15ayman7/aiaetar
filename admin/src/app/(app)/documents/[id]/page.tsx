@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import QRCode from "qrcode";
+import type { ReactNode } from "react";
 
 import { Card, Detail, PageHead, StatusBadge } from "@/components/ui";
 import { day } from "@/lib/format";
@@ -10,7 +11,7 @@ import { currentUser } from "@/lib/server/current-user";
 import { CopyLink } from "@/components/copy-link";
 import { QrCode } from "@/components/qr-code";
 import { QrDownload } from "@/components/qr-download";
-import { isUploaded } from "../document-kinds";
+import { isUploaded, sourceFields } from "../document-kinds";
 import { DocumentActions } from "./document-actions";
 import { SourceFile } from "./source-file";
 import { DeleteButton } from "@/components/delete-button";
@@ -33,6 +34,7 @@ type Details = {
   summary?: string | null;
   summaryAr?: string | null;
   sourceFileId?: string | null;
+  sourceFileArId?: string | null;
   number?: string | null;
   verifyCode?: string | null;
   verifyUrl?: string | null;
@@ -117,12 +119,12 @@ export default async function DocumentPage({ params, searchParams }: { params: P
                 [t("titleAr"), d.titleAr ? <span dir="rtl">{d.titleAr}</span> : null],
                 [t("summary"), d.summary ? <span className="whitespace-pre-line">{d.summary}</span> : null],
                 [t("summaryAr"), d.summaryAr ? <span className="whitespace-pre-line" dir="rtl">{d.summaryAr}</span> : null],
-                [t("sourceFile"), d.sourceFileId || replaceable ? (
+                ...sourceFields.map((field): [string, ReactNode] => [t(field), d[field] || replaceable ? (
                   <span className="flex flex-col items-start gap-2">
-                    {d.sourceFileId ? <a href={`/api/backend/files/${d.sourceFileId}`} target="_blank" rel="noreferrer" className="text-accent-ink hover:underline">{t("openFile")}</a> : null}
-                    {replaceable ? <SourceFile id={d.id} /> : null}
+                    {d[field] ? <a href={`/api/backend/files/${d[field]}`} target="_blank" rel="noreferrer" className="text-accent-ink hover:underline">{t("openFile")}</a> : null}
+                    {replaceable ? <SourceFile id={d.id} field={field} /> : null}
                   </span>
-                ) : null],
+                ) : null]),
                 [t("issuedAt"), <span className="font-mono">{day(d.issuedAt)}</span>],
                 [t("expiresAt"), d.expiresAt ? <span className="font-mono">{day(d.expiresAt)}</span> : null],
                 [t("withdrawnAt"), d.withdrawnAt ? <span className="font-mono">{day(d.withdrawnAt)}</span> : null],
