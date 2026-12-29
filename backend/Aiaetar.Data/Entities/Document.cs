@@ -5,7 +5,7 @@ using Aiaetar.Data.Enums;
 namespace Aiaetar.Data.Entities;
 
 // Any document the institute issues that is not a certificate and not a badge. Same idea throughout: a number,
-// a QR that resolves to a public page, an approval by a second person, and the same states as a certificate.
+// a QR that resolves to a public page, an approval, and the same states as a certificate.
 public class Document : ISoftDeletable
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();

@@ -119,7 +119,7 @@ public class DocumentTests
     }
 
     [Fact]
-    public async Task The_preparer_cannot_approve_and_a_withdrawn_report_leaves_the_valid_list()
+    public async Task An_officer_without_the_permission_cannot_approve_and_a_withdrawn_report_leaves_the_valid_list()
     {
         await using var factory = new ApiFactory();
         var client = factory.CreateClient();
@@ -142,6 +142,25 @@ public class DocumentTests
         withdrawnStatus.Should().Be(HttpStatusCode.OK);
         withdrawn["data"]!["status"]!.GetValue<string>().Should().Be("Withdrawn");
         page["data"]!["status"]!.GetValue<string>().Should().Be("Withdrawn");
+    }
+
+    [Fact]
+    public async Task Whoever_may_approve_documents_approves_one_they_prepared()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (ceo, _) = await client.LoginCeoAsync();
+        var id = await UploadedReportAsync(client, ceo, await FacilityAsync(client, ceo), "InternalAudit");
+        await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/submit", new { }, ceo);
+
+        // Still never without the second factor.
+        var (wrongCode, _) = await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/approve", new { twoFactorCode = "000000" }, ceo);
+        var (status, issued) = await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/approve",
+            new { twoFactorCode = CertificateLifecycleTests.CeoCode() }, ceo);
+
+        wrongCode.Should().NotBe(HttpStatusCode.OK);
+        status.Should().Be(HttpStatusCode.OK, issued.ToJsonString());
+        issued["data"]!["status"]!.GetValue<string>().Should().Be("Issued");
     }
 
     [Theory]

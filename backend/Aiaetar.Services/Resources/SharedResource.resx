@@ -362,9 +362,6 @@
   <data name="Documents.NotIssued" xml:space="preserve">
     <value>This document is not issued.</value>
   </data>
-  <data name="Documents.SelfApproval" xml:space="preserve">
-    <value>The person who prepared a document cannot approve it.</value>
-  </data>
   <data name="Documents.VerifyNotFound" xml:space="preserve">
     <value>No document matches that code.</value>
   </data>

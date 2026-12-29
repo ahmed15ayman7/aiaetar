@@ -1,8 +1,8 @@
 # The other documents (R1b)
 
 A certificate and a badge are two kinds of document. This is the rest of the register: the documents the institute
-issues that are neither. Every one of them carries a number, a QR that resolves to a public page, an approval by a
-second person, and the same states as a certificate (`Draft`, `PendingApproval`, `Issued`, `Withdrawn`).
+issues that are neither. Every one of them carries a number, a QR that resolves to a public page, an approval with
+the second factor, and the same states as a certificate (`Draft`, `PendingApproval`, `Issued`, `Withdrawn`).
 
 ## Kinds
 
@@ -40,8 +40,12 @@ the person's name as it was at drafting, so a later rename never rewrites an iss
 
 ## Lifecycle
 
-`Draft` → `submit` → `PendingApproval` → `approve` (second factor, and never the preparer) → `Issued` → `withdraw`
+`Draft` → `submit` → `PendingApproval` → `approve` (second factor) → `Issued` → `withdraw`
 (second factor, with a reason) → `Withdrawn`.
+
+Whoever holds `documents.approve` may approve a document they prepared themselves, by the owner's decision; the audit log
+keeps both names. Certificates and badges keep the two-person rule. The second factor is the authenticator code or a
+passkey: `POST /auth/step-up/passkey` answers a single-use code that goes in `twoFactorCode`.
 
 The number is `DOC-{code}-{year}-{00001}`, allocated atomically through `DocumentSerialCounters` at approval. The
 verify code (allocated at approval too, except a manual's) is 10 characters from the QR alphabet, the same rule as certificates and badges, and resolves to
@@ -82,11 +86,10 @@ is stored as a name snapshot plus an id, so a document keeps saying what it said
 
 ## Tests
 
-`Aiaetar.WebAPI.Tests/Integration/Controllers/DocumentTests.cs` — nine tests: the transcript generated from a completed
+`Aiaetar.WebAPI.Tests/Integration/Controllers/DocumentTests.cs` — ten tests: the transcript generated from a completed
 enrollment, refusal for an enrollment that has not completed and for an unknown one, the uploaded report's PDF
-requirement and its facility requirement, the CEO approval and the public page, the preparer's approval refused and
-withdrawal visible on the page, a manual keeping its code from
-draft to public page, a printed manual bringing its own code, a file in each language, and a draft absent from the public page.
+requirement and its facility requirement, the CEO approval and the public page, the approver's own document approved, withdrawal
+visible on the page, a manual keeping its code from draft to public page, a printed manual bringing its own code, a file in each language, and a draft absent from the public page.
 
 ## Deviations and gaps
 
