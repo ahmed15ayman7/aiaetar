@@ -145,6 +145,98 @@ public class DocumentTests
     }
 
     [Fact]
+    public async Task A_manual_keeps_the_code_printed_in_it_from_the_draft_to_the_public_page()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (officer, _) = await OfficerAsync(client);
+        var (ceo, _) = await client.LoginCeoAsync();
+        var facilityId = await FacilityAsync(client, officer);
+
+        // The code is there before the PDF, and answers nothing until the manual is approved.
+        var (_, draft) = await client.SendAsync(HttpMethod.Post, Documents,
+            new { kind = "Manual", facilityId, title = "SOP manual", titleAr = "دليل الإجراءات" }, officer);
+        var id = draft["data"]!["id"]!.GetValue<string>();
+        var code = draft["data"]!["verifyCode"]!.GetValue<string>();
+        draft["data"]!["verifyUrl"]!.GetValue<string>().Should().EndWith($"/verify/document/{code}");
+        var (hidden, _) = await client.SendAsync(HttpMethod.Get, $"{Public}/{code}");
+        hidden.Should().Be(HttpStatusCode.NotFound);
+
+        var (early, earlyBody) = await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/submit", new { }, officer);
+        early.Should().Be(HttpStatusCode.Conflict);
+        earlyBody.ErrorCode().Should().Be("Documents.SourceMissing");
+        var (unknown, _) = await client.SendAsync(HttpMethod.Put, $"{Documents}/{id}", new { sourceFileId = Guid.NewGuid() }, officer);
+        unknown.Should().Be(HttpStatusCode.NotFound);
+
+        var (_, uploaded) = await client.SendFormAsync($"{Documents}/files", new Dictionary<string, string>(), SampleFiles.Pdf, "manual.pdf", officer);
+        var fileId = uploaded["data"]!["id"]!.GetValue<string>();
+        var (_, updated) = await client.SendAsync(HttpMethod.Put, $"{Documents}/{id}", new { sourceFileId = fileId }, officer);
+        updated["data"]!["sourceFileId"]!.GetValue<string>().Should().Be(fileId);
+        updated["data"]!["title"]!.GetValue<string>().Should().Be("SOP manual");
+
+        await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/submit", new { }, officer);
+        var (_, issued) = await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/approve",
+            new { twoFactorCode = CertificateLifecycleTests.CeoCode() }, ceo);
+        issued["data"]!["verifyCode"]!.GetValue<string>().Should().Be(code);
+        issued["data"]!["number"]!.GetValue<string>().Should().StartWith("DOC-MAN-");
+
+        var (_, page) = await client.SendAsync(HttpMethod.Get, $"{Public}/{code}");
+        page["data"]!["status"]!.GetValue<string>().Should().Be("Valid");
+        page["data"]!["titleAr"]!.GetValue<string>().Should().Be("دليل الإجراءات");
+        page["data"]!["kindNameAr"]!.GetValue<string>().Should().Be("دليل تشغيل");
+    }
+
+    [Fact]
+    public async Task A_manual_already_printed_brings_its_own_code_once()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (officer, _) = await OfficerAsync(client);
+        var facilityId = await FacilityAsync(client, officer);
+        Task<(HttpStatusCode Status, System.Text.Json.Nodes.JsonNode Body)> Draft(string verifyCode) =>
+            client.SendAsync(HttpMethod.Post, Documents, new { kind = "Manual", facilityId, verifyCode }, officer);
+
+        var (_, draft) = await Draft("ab12cd34ef");
+        draft["data"]!["verifyCode"]!.GetValue<string>().Should().Be("AB12CD34EF");
+
+        // Still taken once its document is deleted, and a malformed code is refused.
+        await client.SendAsync(HttpMethod.Delete, $"{Documents}/{draft["data"]!["id"]!.GetValue<string>()}", token: officer);
+        var (taken, takenBody) = await Draft("AB12CD34EF");
+        taken.Should().Be(HttpStatusCode.Conflict);
+        takenBody.ErrorCode().Should().Be("Documents.CodeTaken");
+        (await Draft("ILOU-1")).Status.Should().Be(HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
+    public async Task A_document_carries_an_Arabic_and_an_English_file_and_either_is_enough()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (officer, _) = await OfficerAsync(client);
+        var facilityId = await FacilityAsync(client, officer);
+        async Task<string> Upload(string name) =>
+            (await client.SendFormAsync($"{Documents}/files", new Dictionary<string, string>(), SampleFiles.Pdf, name, officer)).Body["data"]!["id"]!.GetValue<string>();
+        var arabic = await Upload("ar.pdf");
+        var english = await Upload("en.pdf");
+
+        var (_, draft) = await client.SendAsync(HttpMethod.Post, Documents, new { kind = "InternalAudit", facilityId, sourceFileArId = arabic }, officer);
+        var path = $"{Documents}/{draft["data"]!["id"]!.GetValue<string>()}";
+        draft["data"]!["sourceFileArId"]!.GetValue<string>().Should().Be(arabic);
+        draft["data"]!["sourceFileId"].Should().BeNull();
+
+        // The second language arrives without touching the first, and an unknown file is refused.
+        var (_, both) = await client.SendAsync(HttpMethod.Put, path, new { sourceFileId = english }, officer);
+        both["data"]!["sourceFileArId"]!.GetValue<string>().Should().Be(arabic);
+        both["data"]!["sourceFileId"]!.GetValue<string>().Should().Be(english);
+        var (unknown, _) = await client.SendAsync(HttpMethod.Put, path, new { sourceFileArId = Guid.NewGuid() }, officer);
+        unknown.Should().Be(HttpStatusCode.NotFound);
+
+        var (_, arabicOnly) = await client.SendAsync(HttpMethod.Post, Documents, new { kind = "FollowUp", facilityId, sourceFileArId = arabic }, officer);
+        var (submitted, _) = await client.SendAsync(HttpMethod.Post, $"{Documents}/{arabicOnly["data"]!["id"]!.GetValue<string>()}/submit", new { }, officer);
+        submitted.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task A_draft_is_invisible_to_the_public_page()
     {
         await using var factory = new ApiFactory();

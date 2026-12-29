@@ -28,6 +28,14 @@ public class DocumentWithSpecs : BaseSpecification<Document>
 
     public static DocumentWithSpecs ByVerifyCode(string verifyCode) => new(x => x.VerifyCode == verifyCode);
 
+    // Deleted documents included: their codes stay taken.
+    public static DocumentWithSpecs HoldingVerifyCode(string verifyCode)
+    {
+        var spec = new DocumentWithSpecs(x => x.VerifyCode == verifyCode);
+        spec.IncludeDeleted();
+        return spec;
+    }
+
     private static Expression<Func<Document, bool>> BuildListPredicate(DocumentListFilter f) =>
         x => (f.Kind == null || x.Kind == f.Kind)
             && (f.Status == null || x.Status == f.Status)

@@ -318,7 +318,7 @@ public class PromotionTests
         {
             kind = "InternalAudit",
             facilityId = facility["data"]!["id"]!.GetValue<string>(),
-            sourceFileId = uploaded["data"]!["id"]!.GetValue<string>(),
+            sourceFileArId = uploaded["data"]!["id"]!.GetValue<string>(),
         }, officer, InTest);
         var id = draft["data"]!["id"]!.GetValue<string>();
 
@@ -329,5 +329,7 @@ public class PromotionTests
         body["data"]!["records"]!.GetValue<int>().Should().Be(2, "the document and its facility");
         liveStatus.Should().Be(HttpStatusCode.OK);
         live["data"]!["status"]!.GetValue<string>().Should().Be("Draft");
+        using var file = await client.GetRawAsync($"/api/v1/files/{live["data"]!["sourceFileArId"]!.GetValue<string>()}", ceo);
+        file.StatusCode.Should().Be(HttpStatusCode.OK, "the Arabic file came along");
     }
 }

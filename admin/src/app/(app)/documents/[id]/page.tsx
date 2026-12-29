@@ -2,13 +2,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import QRCode from "qrcode";
+import type { ReactNode } from "react";
 
 import { Card, Detail, PageHead, StatusBadge } from "@/components/ui";
 import { day } from "@/lib/format";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
 import { CopyLink } from "@/components/copy-link";
+import { QrCode } from "@/components/qr-code";
+import { QrDownload } from "@/components/qr-download";
+import { isUploaded, sourceFields } from "../document-kinds";
 import { DocumentActions } from "./document-actions";
+import { SourceFile } from "./source-file";
 import { DeleteButton } from "@/components/delete-button";
 import { PromoteButton } from "@/components/promote-button";
 import { inTestEnvironment } from "@/lib/server/environment";
@@ -29,6 +34,7 @@ type Details = {
   summary?: string | null;
   summaryAr?: string | null;
   sourceFileId?: string | null;
+  sourceFileArId?: string | null;
   number?: string | null;
   verifyCode?: string | null;
   verifyUrl?: string | null;
@@ -64,6 +70,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
   const trail = canAudit ? await backendGet<AuditPage>(`audit?entity=Document&entityId=${encodeURIComponent(id)}&pageSize=50`) : null;
   const entries = trail?.success && trail.data ? (Array.isArray(trail.data) ? trail.data : (trail.data.items ?? [])) : [];
   const qr = d.verifyUrl ? await QRCode.toDataURL(d.verifyUrl, { margin: 1, width: 160, color: { dark: "#0c2c59" } }) : null;
+  const replaceable = can.draft && d.status === "Draft" && isUploaded(d.kind);
   const stamp = d.status === "Withdrawn" ? t("stampWithdrawn") : d.status === "PendingApproval" ? t("stampPending") : d.status === "Issued" ? null : t("stampDraft");
 
   return (
@@ -112,9 +119,12 @@ export default async function DocumentPage({ params, searchParams }: { params: P
                 [t("titleAr"), d.titleAr ? <span dir="rtl">{d.titleAr}</span> : null],
                 [t("summary"), d.summary ? <span className="whitespace-pre-line">{d.summary}</span> : null],
                 [t("summaryAr"), d.summaryAr ? <span className="whitespace-pre-line" dir="rtl">{d.summaryAr}</span> : null],
-                [t("sourceFile"), d.sourceFileId ? (
-                  <a href={`/api/backend/files/${d.sourceFileId}`} target="_blank" rel="noreferrer" className="text-accent-ink hover:underline">{t("openFile")}</a>
-                ) : null],
+                ...sourceFields.map((field): [string, ReactNode] => [t(field), d[field] || replaceable ? (
+                  <span className="flex flex-col items-start gap-2">
+                    {d[field] ? <a href={`/api/backend/files/${d[field]}`} target="_blank" rel="noreferrer" className="text-accent-ink hover:underline">{t("openFile")}</a> : null}
+                    {replaceable ? <SourceFile id={d.id} field={field} /> : null}
+                  </span>
+                ) : null]),
                 [t("issuedAt"), <span className="font-mono">{day(d.issuedAt)}</span>],
                 [t("expiresAt"), d.expiresAt ? <span className="font-mono">{day(d.expiresAt)}</span> : null],
                 [t("withdrawnAt"), d.withdrawnAt ? <span className="font-mono">{day(d.withdrawnAt)}</span> : null],
@@ -126,9 +136,14 @@ export default async function DocumentPage({ params, searchParams }: { params: P
           <Card title={t("verification")}>
             {d.verifyCode ? (
               <div className="flex flex-col gap-3 text-sm">
-                <p className="text-ink-muted">{t("verificationHint")}</p>
-                <p className="font-mono text-lg tracking-widest text-heading" dir="ltr">{d.verifyCode}</p>
-                {d.verifyUrl ? <a href={d.verifyUrl} target="_blank" rel="noreferrer" className="text-accent-ink hover:underline" dir="ltr">{d.verifyUrl}</a> : null}
+                <p className="text-ink-muted">{t(d.status === "Issued" || d.status === "Withdrawn" ? "verificationHint" : "verificationDraft")}</p>
+                {d.verifyUrl ? (
+                  <>
+                    <QrCode value={d.verifyUrl} logoSrc="/seal.png" caption={d.verifyCode} className="w-[160px]" />
+                    <a href={d.verifyUrl} target="_blank" rel="noreferrer" className="break-all text-accent-ink hover:underline" dir="ltr">{d.verifyUrl}</a>
+                    <span className="flex flex-wrap gap-3"><QrDownload url={d.verifyUrl} name={d.verifyCode} /><CopyLink url={d.verifyUrl} /></span>
+                  </>
+                ) : null}
               </div>
             ) : (
               <p className="text-sm text-ink-muted">{t("verificationPending")}</p>

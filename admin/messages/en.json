@@ -875,7 +875,8 @@
       "ReadinessAssessment": "Readiness assessment (RAR)",
       "InternalAudit": "Internal audit (IAR)",
       "ImplementationSupport": "Implementation support (ISR)",
-      "FollowUp": "Follow-up (FIR)"
+      "FollowUp": "Follow-up (FIR)",
+      "Manual": "Operating manual (MAN)"
     },
     "kindLabel": "Document kind"
   },
@@ -898,8 +899,12 @@
     "summaryAr": "Summary (Arabic)",
     "facility": "Facility",
     "chooseFacility": "Choose the facility",
-    "sourceFile": "The report (PDF)",
-    "sourceFileHint": "The report is prepared outside the system and uploaded as a PDF; it becomes a draft.",
+    "sourceFileId": "English file (PDF)",
+    "sourceFileArId": "Arabic file (PDF)",
+    "sourceFileHint": "The report is prepared outside the system and uploaded as a PDF; it becomes a draft. Upload both languages, or at least one.",
+    "manualFileHint": "You can leave these for now: save the draft, place its QR in the book, then upload the PDF in one or both languages from the document page before sending it for approval.",
+    "printedCode": "Printed QR code (optional)",
+    "printedCodeHint": "If the book already carries a QR, type the 10 characters at the end of its link. Otherwise leave this empty and a code is issued.",
     "uploaded": "Uploaded: {name}",
     "title": "Title",
     "titleHint": "Optional; left empty, the document takes its kind's name.",
@@ -916,6 +921,7 @@
     "withdrawalReason": "Withdrawal reason",
     "verification": "Verification page",
     "verificationHint": "The code inside the QR.",
+    "verificationDraft": "Place this QR in the book. Scanning it shows the document only once it is approved.",
     "verificationPending": "The code is issued at approval.",
     "openFile": "Open the file",
     "action": {
@@ -942,7 +948,8 @@
       "ReadinessAssessment": "Readiness assessment (RAR)",
       "InternalAudit": "Internal audit (IAR)",
       "ImplementationSupport": "Implementation support (ISR)",
-      "FollowUp": "Follow-up (FIR)"
+      "FollowUp": "Follow-up (FIR)",
+      "Manual": "Operating manual (MAN)"
     },
     "kindLabel": "Document kind",
     "tabDetails": "Details",
@@ -967,6 +974,7 @@
     "stepData": "Data",
     "stepReview": "Review",
     "howUploaded": "A PDF prepared outside the system",
+    "howManual": "For a facility: the QR comes with the draft, to print inside the book",
     "howGenerated": "Generated from a completed enrollment",
     "howWritten": "Written here",
     "reviewNote": "This saves a draft. Nothing is published until it is approved.",

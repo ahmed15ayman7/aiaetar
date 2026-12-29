@@ -1175,6 +1175,9 @@ namespace Aiaetar.Data.Migrations
                         .IsRequired()
                         .HasColumnType("bytea");
 
+                    b.Property<Guid?>("SourceFileArId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("SourceFileId")
                         .HasColumnType("uuid");
 

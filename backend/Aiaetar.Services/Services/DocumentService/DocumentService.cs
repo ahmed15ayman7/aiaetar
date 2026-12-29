@@ -108,6 +108,14 @@ public class DocumentService(
         document.TitleAr = dto.TitleAr?.Trim() ?? document.TitleAr;
         document.Summary = dto.Summary?.Trim() ?? document.Summary;
         document.SummaryAr = dto.SummaryAr?.Trim() ?? document.SummaryAr;
+        if (dto.SourceFileId is not null || dto.SourceFileArId is not null)
+        {
+            if (!document.Kind.IsUploaded() || !await AreDocumentFilesAsync(dto.SourceFileId, dto.SourceFileArId))
+                return Fail(localizer["Documents.SourceNotFound"], "Documents.SourceNotFound", 404);
+            document.SourceFileId = dto.SourceFileId ?? document.SourceFileId;
+            document.SourceFileArId = dto.SourceFileArId ?? document.SourceFileArId;
+        }
+
         document.UpdatedAt = Now;
         await unitOfWork.SaveChangesAsync();
         return ServiceResult<DocumentDetailsDto>.Ok(ToDetailsDto(document), localizer["Documents.Updated"]);
@@ -120,7 +128,7 @@ public class DocumentService(
             return NotFound(id);
         if (document.Status != DocumentStatus.Draft)
             return Fail(localizer["Documents.NotDraft"], "Documents.NotDraft", 409);
-        if (document.Kind.IsUploaded() && document.SourceFileId is null)
+        if (document.Kind.IsUploaded() && document.SourceFileId is null && document.SourceFileArId is null)
             return Fail(localizer["Documents.SourceMissing"], "Documents.SourceMissing", 409);
 
         document.Status = DocumentStatus.PendingApproval;
@@ -151,7 +159,7 @@ public class DocumentService(
         {
             var serial = await unitOfWork.NextDocumentSerialAsync(document.Kind.Code(), now.Year);
             document.Number = $"DOC-{document.Kind.Code()}-{now.Year}-{serial:00000}";
-            document.VerifyCode = NewVerifyCode();
+            document.VerifyCode ??= NewVerifyCode();
             document.Status = DocumentStatus.Issued;
             document.IssuedAt = now;
             document.UpdatedAt = now;
@@ -212,7 +220,9 @@ public class DocumentService(
         {
             Status = status,
             KindName = document.Kind.Name(),
+            KindNameAr = document.Kind.NameAr(),
             Title = document.Title,
+            TitleAr = document.TitleAr,
             HolderName = document.HolderName,
             Number = document.Number,
             IssuedAt = document.IssuedAt,
@@ -281,15 +291,19 @@ public class DocumentService(
     {
         if (dto.FacilityId is not { } facilityId)
             return (null, localizer["Documents.FacilityRequired"], "Documents.FacilityRequired", 400);
-        if (dto.SourceFileId is not { } fileId)
+        // A manual is drafted first: its QR goes into the book, and the finished PDF comes after. Submission still needs it.
+        if (dto.SourceFileId is null && dto.SourceFileArId is null && kind != DocumentKind.Manual)
             return (null, localizer["Documents.SourceMissing"], "Documents.SourceMissing", 400);
 
         var facility = await unitOfWork.Repository<Facility, Guid>().GetByIdAsync(facilityId);
         if (facility is null)
             return (null, localizer["Facilities.NotFound"], "Facilities.NotFound", 404);
-        var file = await unitOfWork.Repository<StoredFile, Guid>().GetByIdAsync(fileId);
-        if (file is null)
+        if (!await AreDocumentFilesAsync(dto.SourceFileId, dto.SourceFileArId))
             return (null, localizer["Documents.SourceNotFound"], "Documents.SourceNotFound", 404);
+
+        var printed = kind == DocumentKind.Manual && dto.VerifyCode is { Length: > 0 } code ? code.Trim().ToUpperInvariant() : null;
+        if (printed is not null && await unitOfWork.Repository<Document, Guid>().CountWithSpecAsync(DocumentWithSpecs.HoldingVerifyCode(printed)) > 0)
+            return (null, localizer["Documents.CodeTaken"], "Documents.CodeTaken", 409);
 
         var now = Now;
         return (new Document
@@ -302,7 +316,9 @@ public class DocumentService(
             TitleAr = dto.TitleAr?.Trim() ?? kind.NameAr(),
             Summary = dto.Summary?.Trim(),
             SummaryAr = dto.SummaryAr?.Trim(),
-            SourceFileId = file.Id,
+            SourceFileId = dto.SourceFileId,
+            SourceFileArId = dto.SourceFileArId,
+            VerifyCode = kind == DocumentKind.Manual ? printed ?? NewVerifyCode() : null,
             Status = DocumentStatus.Draft,
             CreatedById = callerId,
             CreatedAt = now,
@@ -366,6 +382,7 @@ public class DocumentService(
         Summary = document.Summary,
         SummaryAr = document.SummaryAr,
         SourceFileId = document.SourceFileId,
+        SourceFileArId = document.SourceFileArId,
         Number = document.Number,
         VerifyCode = document.VerifyCode,
         VerifyUrl = document.VerifyCode is null ? null : urls.Value.SiteLink($"verify/document/{document.VerifyCode}"),
@@ -375,6 +392,15 @@ public class DocumentService(
         WithdrawnAt = document.WithdrawnAt,
         WithdrawalReason = document.WithdrawalReason,
     };
+
+    // Every id given is a stored document file; one not given has nothing to check.
+    private async Task<bool> AreDocumentFilesAsync(params Guid?[] fileIds)
+    {
+        foreach (var fileId in fileIds.OfType<Guid>())
+            if (await unitOfWork.Repository<StoredFile, Guid>().GetByIdAsync(fileId) is not { Bucket: FileBucket.Documents })
+                return false;
+        return true;
+    }
 
     private Task<Document?> LoadAsync(Guid id) =>
         unitOfWork.Repository<Document, Guid>().GetByIdWithSpecAsync(new DocumentWithSpecs(id));
