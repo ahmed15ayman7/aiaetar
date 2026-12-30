@@ -40,6 +40,11 @@ public static class FacilityQualificationHtmlBuilder
             ? $"<img class=\"building\" src=\"{CertificateAssets.MarriottResidences.Value}\" alt=\"\"><div class=\"mask\"></div>"
             : $"<img class=\"mark\" src=\"{CertificateAssets.Seal.Value}\" alt=\"\">";
 
+        // shortcut: the only medal there is says ISO 50001:2018, so only that standard prints one. Add a map when a second medal exists.
+        var medal = m.Values.GetValueOrDefault("standard")?.Contains("50001") == true
+            ? $"<img class=\"medal\" src=\"{CertificateAssets.Iso50001Medal.Value}\" alt=\"ISO 50001:2018 – AIAETAR\">"
+            : "";
+
         return $$"""
             <!doctype html>
             <html lang="{{T("ar", "en")}}" dir="{{T("rtl", "ltr")}}">
@@ -85,12 +90,13 @@ public static class FacilityQualificationHtmlBuilder
             /* a value such as "ISO 50001:2018 – ..." starts with Latin letters, and would otherwise run left to right inside the Arabic line. */
             {{T(".content bdi { direction: rtl; }", "")}}
             /* two rows, so both signature lines stay level whatever is written above or under them. */
-            .signs { display: grid; grid-template-columns: 1fr 104px 1fr; grid-template-rows: 1fr auto; column-gap: 32px; }
+            .signs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: 12px; }
             .signs .top { align-self: end; }
-            .signs .mid { grid-area: 1 / 2 / 3 / 3; align-self: end; }
-            .signs .who { font-size: 16px; font-weight: 700; line-height: 1.4; color: var(--navy); }
-            .signs .role { font-size: 12px; line-height: 1.5; color: var(--muted); }
-            .signs .cap { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--gold); font-size: {{T("12.5px", "11.5px")}}; font-weight: 700; line-height: 1.5; text-wrap: balance; color: var(--gold-ink); }
+            .signs .mid { grid-area: 1 / 2 / 3 / 3; align-self: end; display: flex; gap: 8px; }
+            .signs .medal { width: 104px; height: 104px; }
+            .signs .who { font-size: {{T("16px", "14px")}}; font-weight: 700; line-height: 1.4; color: var(--navy); }
+            .signs .role { font-size: 12px; font-weight: 400; line-height: 1.5; color: var(--muted); }
+            .signs .cap { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--gold); font-size: {{T("12.5px", "10.5px")}}; font-weight: 700; line-height: 1.5; text-wrap: balance; color: var(--gold-ink); }
             .signs .num { font-size: 12.5px; font-weight: 700; line-height: 1.5; color: var(--navy); }
             .signs svg.qr { display: block; width: 104px; height: 104px; border: 1px solid var(--gold); }
             .signs .code { font-size: 9px; line-height: 1.4; letter-spacing: .04em; color: var(--muted); direction: ltr; margin-top: 3px; }
@@ -126,14 +132,14 @@ public static class FacilityQualificationHtmlBuilder
                 </div>
                 <div class="scope"><b>{{T("نطاق التأهيل:", "Scope of qualification:")}}</b> {{scope}}</div>
                 <div class="signs">
-                  <div class="top">
+                  <div></div>
+                  <div class="mid"><div>{{CertificateQrSvg.Build(m.VerifyUrl, CertificateAssets.Seal.Value)}}<div class="code">{{E(CertificateQrSvg.CodeOf(m.VerifyUrl))}}</div></div>{{medal}}</div>
+                  <div class="top role">{{T("الاسم والتوقيع والختم", "Name, signature &amp; stamp")}}</div>
+                  <div class="cap">
                     <div class="who">{{Fill("{reviewer}", m.Values)}}</div>
                     <div class="role">{{Fill("{reviewerTitle}", m.Values)}}</div>
                     <div class="num">{{(m.Values.ContainsKey("reviewerLicense") ? Fill("{reviewerLicense}", m.Values) : "")}}</div>
                   </div>
-                  <div class="mid">{{CertificateQrSvg.Build(m.VerifyUrl, CertificateAssets.Seal.Value)}}<div class="code">{{E(CertificateQrSvg.CodeOf(m.VerifyUrl))}}</div></div>
-                  <div class="top role">{{T("الاسم والتوقيع والختم", "Name, signature &amp; stamp")}}</div>
-                  <div class="cap">{{T("المراجع الفني", "Technical Reviewer")}}</div>
                   <div class="cap">{{T(E(m.InstituteNameAr), E(HeaderEn))}}<div class="num">{{ReportTemplate.Reference}}</div></div>
                 </div>
                 <div class="disclaimer">{{T(DisclaimerAr, DisclaimerEn)}}</div>

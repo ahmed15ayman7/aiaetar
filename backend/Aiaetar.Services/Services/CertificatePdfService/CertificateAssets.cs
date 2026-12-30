@@ -22,6 +22,9 @@ public static class CertificateAssets
     // The same marks as a card with a transparent outside, for the facility qualification certificate's navy panel.
     public static readonly Lazy<string> NqiEosCard = new(() => DataUri("Images.nqi-eos-card.png", "image/png"));
 
+    // The institute's own ISO 50001 qualification medal, cut out of its picture.
+    public static readonly Lazy<string> Iso50001Medal = new(() => DataUri("Images.iso-50001-medal.png", "image/png"));
+
     public static readonly Lazy<string> MarriottResidences = new(() => DataUri("Images.marriott-residences-heliopolis.jpg", "image/jpeg"));
 
     // The English facility qualification certificate's own typefaces.

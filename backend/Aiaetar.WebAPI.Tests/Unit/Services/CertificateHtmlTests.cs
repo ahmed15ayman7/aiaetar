@@ -146,6 +146,15 @@ public class CertificateHtmlTests
     }
 
     [Fact]
+    public void The_iso_50001_medal_prints_only_for_that_standard()
+    {
+        var model = Qualification(FacilityQualificationHtmlBuilder.ArabicCode);
+
+        Assert.Contains("class=\"medal\"", CertificateHtml.For(model));
+        Assert.DoesNotContain("class=\"medal\"", CertificateHtml.For(model with { Values = new Dictionary<string, string>(model.Values) { ["standard"] = "ISO 9001:2015" } }));
+    }
+
+    [Fact]
     public void Only_the_photographed_facility_gets_its_building()
     {
         var model = Qualification(FacilityQualificationHtmlBuilder.EnglishCode);
