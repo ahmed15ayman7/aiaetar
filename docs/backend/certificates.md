@@ -44,6 +44,7 @@ All 20 from the 2026 catalogue are seeded in every environment from `TemplateCat
 - **Individual templates (R1a):** TRN, ATT, DIP, QLF, TOT, AUD, CMP, SPL, APP.
 - **Organisation templates (R1b, active since the facilities registry landed):** ORG, EXC, QSE, PAR, QSA are facility
   only; IMS, QMS, EMS, OHS, FSMS, HACCP take a person or a facility.
+- **Facility qualification (added 2026-12-30):** FQA-022 prints in Arabic only and FQE-023 in English only, on their own page (`FacilityQualificationHtmlBuilder`). They are two templates, so the two copies are two certificates with their own serial and QR. Fields: `field`, `standard`, `scope`, `reviewer`, `reviewerTitle`, typed in the template's language. The building photo ships with the code for Marriott Residences Heliopolis only, matched by the facility's name; other facilities get a plain panel.
 - **Template fields:** each template declares its own fields (`field`, `scope`, `level`, `reason`, `sites`, `from`). A draft must fill every one, and unknown keys are rejected.
 
 ## Delegation

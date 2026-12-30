@@ -857,8 +857,10 @@ public class CertificateService(
             return "Eligibility: the holder attended, was assessed and earned this document (CERT-F02).";
 
         var details = string.Join("; ", fields.Where(f => !string.IsNullOrWhiteSpace(f.Value)).Select(f => $"{f.Key}={f.Value}"));
-        return $"Eligibility: the holder is entitled to this document; {template.TypeCode} is not tied to a program or an assessment."
+        var note = $"Eligibility: the holder is entitled to this document; {template.TypeCode} is not tied to a program or an assessment."
             + (details.Length > 0 ? $" Stated on the document: {details}." : "");
+        // The column holds 1000 characters and five long fields are more; the version keeps them whole.
+        return note.Length > 1000 ? $"{note[..999]}…" : note;
     }
 
     private static CertificateEvent Event(CertificateEventType type, Guid actorId, DateTime at, int? version, string? reason = null, string? note = null) =>

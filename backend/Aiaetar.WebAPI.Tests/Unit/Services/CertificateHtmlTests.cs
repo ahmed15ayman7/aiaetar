@@ -108,4 +108,44 @@ public class CertificateHtmlTests
         Assert.Contains("نسخة عرض", CertificateHtml.For(model, preview: true));
         Assert.DoesNotContain("نسخة عرض", CertificateHtml.For(model));
     }
+
+    private static CertificatePdfModel Qualification(string code) => Model(code) with
+    {
+        TemplateNameAr = "شهادة إتمام تأهيل منشأة",
+        TemplateName = "Facility Qualification Completion Certificate",
+        Intro = "hereby attests that",
+        Subject = "{field}",
+        Tail = "{standard}",
+        Values = new Dictionary<string, string> { ["field"] = "Energy & water", ["standard"] = "ISO 50001:2018", ["scope"] = "Scope text", ["reviewer"] = "R. Name", ["reviewerTitle"] = "Specialist" },
+        HolderNameAr = "ماريوت ريزيدنس هليوبوليس",
+        HolderName = "Marriott Residences Heliopolis",
+    };
+
+    [Fact]
+    public void The_facility_qualification_prints_one_language_per_template()
+    {
+        var arabic = CertificateHtml.For(Qualification(FacilityQualificationHtmlBuilder.ArabicCode));
+        var english = CertificateHtml.For(Qualification(FacilityQualificationHtmlBuilder.EnglishCode));
+
+        Assert.Contains("<div class=\"holder\">ماريوت ريزيدنس هليوبوليس</div>", System.Net.WebUtility.HtmlDecode(arabic));
+        Assert.DoesNotContain("Marriott Residences Heliopolis", arabic);
+        Assert.Contains("<div class=\"holder\">Marriott Residences Heliopolis</div>", english);
+        Assert.DoesNotMatch("[\u0600-\u06FF]", System.Net.WebUtility.HtmlDecode(english));
+        Assert.Contains("Energy &amp; water", english);
+        Assert.Contains("Rev.00", english);
+    }
+
+    [Fact]
+    public void Only_the_photographed_facility_gets_its_building()
+    {
+        var model = Qualification(FacilityQualificationHtmlBuilder.EnglishCode);
+
+        Assert.Contains("class=\"building\"", CertificateHtml.For(model));
+        Assert.DoesNotContain("class=\"building\"", CertificateHtml.For(model with { HolderName = "Red Sea Hospitality Group", HolderNameAr = "" }));
+    }
+
+    [Fact]
+    public void An_english_page_for_a_facility_with_one_name_prints_that_name() =>
+        Assert.Contains("<div class=\"holder\">Suez Marine</div>",
+            CertificateHtml.For(Qualification(FacilityQualificationHtmlBuilder.EnglishCode) with { HolderName = "", HolderNameAr = "Suez Marine" }));
 }

@@ -7,13 +7,14 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { useForm, type Values } from "@/components/form";
-import { Alert, Button, Card, Field, FieldError, StatusBadge, buttonClass } from "@/components/ui";
+import { Alert, Button, Card, Field, FieldError, Select, StatusBadge, buttonClass } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { firstError, focusFirst } from "@/lib/form-errors";
 import * as rules from "@/lib/rules";
 
-export type IssueTemplate = { code: string; typeCode: string; name: string; requiresEnrollment: boolean; fields: { key: string; label: string }[] };
+export type IssueTemplate = { code: string; typeCode: string; name: string; holderKind: string; requiresEnrollment: boolean; fields: { key: string; label: string }[] };
+export type FacilityOption = { id: string; name: string };
 type Person = { id: string; fullName: string; idNumberMasked: string };
 type Enrollment = { id: string; cohortCode: string; programTitle: string; paymentStatus: string; status: string };
 
@@ -23,7 +24,7 @@ const STEPS = ["data", "review", "send"] as const;
 // The prototype's issue journey, cut to what the backend does: numbers, QR and the signed PDF come at approval,
 // so the steps are enter the data, check the record, then save or send. One form underneath, so nothing is lost
 // moving between steps, and one set of rules underneath that, so a step refuses exactly what the API would.
-export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
+export function IssueForm({ templates, facilities }: { templates: IssueTemplate[]; facilities: FacilityOption[] }) {
   const t = useTranslations("issue");
   const common = useTranslations("common");
   const v = useTranslations("validation");
@@ -40,6 +41,8 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
   const [intent, setIntent] = useState<"draft" | "send">("draft");
   const [savedDraft, setSavedDraft] = useState<string | null>(null);
   const template = templates.find((x) => x.typeCode === typeCode);
+  const forFacility = template?.holderKind === "Facility";
+  const holderName = forFacility ? facilities.find((x) => x.id === values.facilityId)?.name : person?.fullName;
   const enrollment = enrollments?.find((e) => e.id === values.enrollmentId) ?? enrollments?.[0];
 
   // Mirrors the backend's draft rules: a template issued for a program needs a confirmed payment (blocks);
@@ -62,13 +65,14 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
       const key = `field.${f.key}`;
       found[key] = rules.first(rules.required(entered[key]), rules.maxLength(entered[key], 500));
     }
+    if (forFacility) found.facilityId = rules.required(entered.facilityId);
     if (template?.requiresEnrollment) found.enrollmentId = rules.required(entered.enrollmentId);
     found.eligible = entered.eligible ? null : { key: "required" };
     return found;
   };
 
   const form = useForm<{ id: string }>({
-    fields: ["enrollmentId", "eligibilityConfirmed"],
+    fields: ["facilityId", "enrollmentId", "eligibilityConfirmed"],
     toField: { eligibilityConfirmed: "eligible" },
     check,
     success: () => (intent === "send" ? t("sent") : t("draftSaved")),
@@ -112,7 +116,7 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
       toast(v("checkFields"), "error");
       return;
     }
-    if (step === 0 && !person) {
+    if (step === 0 && !forFacility && !person) {
       setPersonError(t("choosePerson"));
       document.getElementById("person-search")?.focus();
       toast(v("checkFields"), "error");
@@ -137,11 +141,12 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
           <form
             ref={formEl}
             onSubmit={form.handle(async (submitted) => {
-              if (!person || !template) return null;
+              if (!template || (!forFacility && !person)) return null;
               const created = await api.post<{ id: string }>("certificates", {
                 templateCode: template.typeCode,
-                personId: person.id,
-                enrollmentId: submitted.enrollmentId || null,
+                personId: forFacility ? null : person!.id,
+                facilityId: forFacility ? submitted.facilityId : null,
+                enrollmentId: forFacility ? null : submitted.enrollmentId || null,
                 fields: Object.fromEntries(template.fields.map((f) => [f.key, String(submitted[`field.${f.key}`] ?? "")])),
                 eligibilityConfirmed: submitted.eligible === "on",
               });
@@ -179,7 +184,12 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
                 <span className="ai-field-hint">{t("templateHint")}</span>
               </label>
 
-              <fieldset className="flex flex-col gap-2">
+              {forFacility ? (
+                <Select label={t("facility")} required defaultValue="" hint={t("facilityHint")} {...form.field("facilityId")}>
+                  <option value="" disabled>{t("chooseFacility")}</option>
+                  {facilities.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </Select>
+              ) : <fieldset className="flex flex-col gap-2">
                 <legend className="ai-field-label">{t("person")}</legend>
                 {person ? (
                   <div className="flex items-center justify-between gap-3 rounded-md bg-surface-sunken px-3 py-2">
@@ -221,9 +231,9 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
                     ) : null}
                   </>
                 )}
-              </fieldset>
+              </fieldset>}
 
-              {person && enrollments ? (
+              {!forFacility && person && enrollments ? (
                 enrollments.length === 0 ? (
                   template?.requiresEnrollment ? <Alert tone="warning">{t("noEnrollments")}</Alert> : null
                 ) : (
@@ -310,8 +320,8 @@ export function IssueForm({ templates }: { templates: IssueTemplate[] }) {
             <span className="text-[13px] tracking-wide text-ink-muted">AIAETAR</span>
             <b className="text-lg text-heading">{template?.name ?? "—"}</b>
             <span className="text-[13px] text-ink-muted">{t("previewAwarded")}</span>
-            <b className="text-xl text-navy">{person?.fullName ?? "—"}</b>
-            {enrollment ? <span className="text-sm text-ink">{enrollment.programTitle}</span> : null}
+            <b className="text-xl text-navy">{holderName ?? "—"}</b>
+            {enrollment && !forFacility ? <span className="text-sm text-ink">{enrollment.programTitle}</span> : null}
             {template?.fields.map((f) => values[`field.${f.key}`] ? <span key={f.key} className="text-sm text-ink">{values[`field.${f.key}`]}</span> : null)}
             <bdi className="mt-1 font-mono text-[12px] text-ink-muted">{`${template?.code ?? ""}-${new Date().getFullYear()}-·····`}</bdi>
           </div>

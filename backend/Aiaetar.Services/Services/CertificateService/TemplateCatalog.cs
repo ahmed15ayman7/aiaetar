@@ -55,6 +55,12 @@ public static class TemplateCatalog
             Lead: "Presented in recognition of visionary strategic leadership and outstanding efforts in promoting Quality Culture in the construction and development of Luxury Residences, Health Resorts, and integrated communities, advancing Institutional Excellence, and encouraging Continual Improvement and Sustainable Management Practices.",
             Subject: "{tier} — GOLD QUALITY LEADERSHIP (الريادة في نشر ثقافة الجودة)",
             Tail: ""),
+        // The facility qualification certificate, one template per language: each prints in its own language only.
+        // The layout is FacilityQualificationHtmlBuilder.
+        new("FQA", "022", "Facility Qualification Completion Certificate (Arabic)", "شهادة إتمام تأهيل منشأة", TemplateHolderKind.Facility, RequiresEnrollment: false, ValidityMonths: null, Phase: "R1b", Fields: ["field", "standard", "scope", "reviewer", "reviewerTitle"],
+            Intro: "تشهد شركة المعهد الأمريكي للتعليم التطبيقي للبحوث السياحية والإدارية (AIAETAR) بأن المنشأة", Lead: "قد أتمت متطلبات برنامج التأهيل، وفقاً لنطاق البرنامج والأدلة والوثائق التي تمت مراجعتها، في مجال", Subject: "{field}", Tail: "المرجع الفني: {standard}"),
+        new("FQE", "023", "Facility Qualification Completion Certificate", "شهادة إتمام تأهيل منشأة (إنجليزي)", TemplateHolderKind.Facility, RequiresEnrollment: false, ValidityMonths: null, Phase: "R1b", Fields: ["field", "standard", "scope", "reviewer", "reviewerTitle"],
+            Intro: "The American Institute for Applied Education for Tourism & Administrative Research (AIAETAR) hereby attests that", Lead: "has completed the requirements of the qualification program, in accordance with the program scope, reviewed evidence, and documentation, in the field of", Subject: "{field}", Tail: "Technical reference: {standard}"),
     ];
 
     // Labels for template fields, in both languages.
@@ -70,6 +76,9 @@ public static class TemplateCatalog
         ["hours"] = ("Hours", "الساعات"),
         ["to"] = ("To", "إلى"),
         ["tier"] = ("Tier", "الفئة"),
+        ["standard"] = ("Technical reference (standard)", "المرجع الفني (المواصفة)"),
+        ["reviewer"] = ("Technical reviewer", "المراجع الفني"),
+        ["reviewerTitle"] = ("Reviewer's job title", "وظيفة المراجع الفني"),
         ["org"] = ("Organisation / company", "الجهة / الشركة"),
     };
 }
