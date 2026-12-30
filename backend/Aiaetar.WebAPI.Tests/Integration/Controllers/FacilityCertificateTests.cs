@@ -39,6 +39,40 @@ public class FacilityCertificateTests
         draft["data"]!["versions"]![0]!["holderNameAr"]!.GetValue<string>().Should().Be("مجموعة البحر الأحمر للضيافة");
     }
 
+    // A facility has no person to email: that must not stop its PDF, and its name finds it in the register.
+    [Theory]
+    [InlineData("FQA", "مجموعة البحر الأحمر للضيافة")]
+    [InlineData("FQE", "Red Sea Hospitality Group")]
+    public async Task An_approved_facility_certificate_gets_its_pdf(string templateCode, string printedName)
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (officer, _) = await CertificateLifecycleTests.SignInWithTwoFactorAsync(client, "certificates@dev.aiaetar.local");
+        var (ceo, _) = await client.LoginCeoAsync();
+        var facilityId = await SeededFacilityAsync(client, officer);
+
+        // Fields at their longest: together they are longer than the history's note.
+        var (_, draft) = await client.SendAsync(HttpMethod.Post, Certificates, new
+        {
+            templateCode,
+            facilityId,
+            fields = new[] { "field", "standard", "scope", "reviewer", "reviewerTitle" }.ToDictionary(f => f, _ => new string('x', 500)),
+            eligibilityConfirmed = true,
+        }, officer);
+        var id = draft["data"]!["id"]!.GetValue<string>();
+        await client.SendAsync(HttpMethod.Post, $"{Certificates}/{id}/submit", token: officer);
+        await client.SendAsync(HttpMethod.Post, $"{Certificates}/{id}/approve", new { twoFactorCode = CertificateLifecycleTests.CeoCode() }, ceo);
+        await factory.RenderPendingPdfsAsync();
+
+        var pdf = await client.GetRawAsync($"{Certificates}/{id}/pdf", officer);
+        var (_, found) = await client.SendAsync(HttpMethod.Get, $"{Certificates}?search=red%20sea", token: officer);
+
+        draft["data"]!["events"]![0]!["note"]!.GetValue<string>().Length.Should().Be(1000);
+        pdf.StatusCode.Should().Be(HttpStatusCode.OK);
+        WebUtility.HtmlDecode(factory.PdfRenderer.LastHtml).Should().Contain($"<div class=\"holder\">{printedName}</div>");
+        found["data"]!["items"]!.AsArray().Should().Contain(c => c!["id"]!.GetValue<string>() == id);
+    }
+
     [Fact]
     public async Task Each_template_refuses_the_holder_kind_it_is_not_issued_to()
     {

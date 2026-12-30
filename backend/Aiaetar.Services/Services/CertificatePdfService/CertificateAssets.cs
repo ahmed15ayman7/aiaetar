@@ -19,6 +19,16 @@ public static class CertificateAssets
     // The same marks on a transparent ground, for the reports' navy and gold.
     public static readonly Lazy<string> NqiEosMark = new(() => DataUri("Images.nqi-eos-mark.png", "image/png"));
 
+    // The same marks as a card with a transparent outside, for the facility qualification certificate's navy panel.
+    public static readonly Lazy<string> NqiEosCard = new(() => DataUri("Images.nqi-eos-card.png", "image/png"));
+
+    public static readonly Lazy<string> MarriottResidences = new(() => DataUri("Images.marriott-residences-heliopolis.jpg", "image/jpeg"));
+
+    // The English facility qualification certificate's own typefaces.
+    public static readonly Lazy<string> EnglishFontFaces = new(() => string.Join('\n',
+        Face("Marcellus", 400, "marcellus-latin-400"),
+        Face("Open Sans", 400, "open-sans-latin-400"), Face("Open Sans", 700, "open-sans-latin-700")));
+
     public static readonly Lazy<string> FontFaces = new(() => string.Join('\n',
         Face("Cairo", 400, "cairo-arabic-400"), Face("Cairo", 700, "cairo-arabic-700"),
         Face("Cairo", 400, "cairo-latin-400"), Face("Cairo", 700, "cairo-latin-700"),

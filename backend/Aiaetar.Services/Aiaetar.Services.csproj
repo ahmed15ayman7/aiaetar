@@ -32,6 +32,7 @@
     <!-- Certificate PDF assets, embedded so rendering never depends on files next to the binary. -->
     <EmbeddedResource Include="Assets\Fonts\*.woff2" />
     <EmbeddedResource Include="Assets\Images\*.png" />
+    <EmbeddedResource Include="Assets\Images\*.jpg" />
   </ItemGroup>
 
 </Project>

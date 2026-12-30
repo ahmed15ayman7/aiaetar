@@ -15,7 +15,7 @@ export default async function GroupIssuePage() {
   const [t, nav, templates, programs] = await Promise.all([
     getTranslations("groupIssue"),
     getTranslations("nav"),
-    backendGet<(IssueTemplate & { isActive: boolean; holderKind: string })[]>("certificates/templates"),
+    backendGet<(IssueTemplate & { isActive: boolean })[]>("certificates/templates"),
     // Suggestions only: without people.view the course is typed, and the API still matches it by title.
     me.permissions.includes("people.view")
       ? backendGet<{ items: { id: string; title: string; titleAr?: string | null }[] }>("programs?pageSize=200")

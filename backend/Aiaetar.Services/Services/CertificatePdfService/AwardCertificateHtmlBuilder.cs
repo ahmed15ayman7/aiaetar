@@ -144,13 +144,13 @@ public static partial class AwardCertificateHtmlBuilder
     private static string ArabicMonth(DateTime date) =>
         $"{DateText.MonthYearAr(date)} / {date.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}";
 
-    private static string Fill(string? text, IReadOnlyDictionary<string, string> values) =>
+    internal static string Fill(string? text, IReadOnlyDictionary<string, string> values) =>
         text is null ? string.Empty : PlaceholderPattern().Replace(E(text), match =>
             values.TryGetValue(match.Groups[1].Value, out var value) && !string.IsNullOrWhiteSpace(value)
                 ? $"<bdi>{E(value)}</bdi>"
                 : "—");
 
-    private static string E(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
+    internal static string E(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
 
     [GeneratedRegex(@"\{(\w+)\}")]
     private static partial Regex PlaceholderPattern();

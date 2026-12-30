@@ -154,7 +154,8 @@ public class CertificateWithSpecs : BaseSpecification<Certificate>
             && (!f.CorrectedOnly || x.CurrentVersion > 1)
             && (f.Search == null
                 || (x.Serial != null && x.Serial.StartsWith(f.SerialSearch!))
-                || x.Person!.SearchText.Contains(f.Search));
+                || x.Person!.SearchText.Contains(f.Search)
+                || x.Facility!.SearchText.Contains(f.Search));
 }
 
 // Search is normalized (SearchNormalizer) for names; SerialSearch is the upper-cased raw term for serials.

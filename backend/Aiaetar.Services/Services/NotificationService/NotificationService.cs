@@ -90,27 +90,37 @@ public class NotificationService(
 
     public async Task QueueCertificateReadyAsync(Certificate certificate, CertificateVersion version, StoredFile pdf)
     {
-        var values = TraineeValues(certificate.Person!, version.HolderName, version.HolderNameAr)
+        // These emails are worded to a trainee; a facility's certificate is handed over by the officer.
+        if (certificate.Person is not { } person)
+        {
+            logger.LogInformation("No certificate email for {CertificateId}: the holder is a facility", certificate.Id);
+            return;
+        }
+
+        var values = TraineeValues(person, version.HolderName, version.HolderNameAr)
             .Set("program", TitleAr(certificate, version), TitleEn(certificate, version))
             .Set("serial", certificate.Serial)
             .Set("verifyUrl", (await systemSettings.GetEffectiveAsync()).VerifyUrl(certificate.VerifyCode!));
         var key = version.Number > 1 ? EmailTemplateCatalog.CertificateCorrected : EmailTemplateCatalog.CertificateReady;
 
         // Related to the version, so a re-rendered PDF (a retry) doesn't send the email twice.
-        await QueueForPersonAsync(key, certificate.Person!, values, version.Id,
+        await QueueForPersonAsync(key, person, values, version.Id,
             attachment: (pdf.Id, $"{certificate.Serial}{(version.Number > 1 ? $"-v{version.Number}" : string.Empty)}.pdf"));
     }
 
     public Task QueueExpiryReminderAsync(Certificate certificate)
     {
+        if (certificate.Person is not { } person)
+            return Task.CompletedTask; // a facility, as above
+
         var version = certificate.Shown();
         var expires = CairoTime.FromUtc(certificate.ExpiresAt!.Value);
-        var values = TraineeValues(certificate.Person!, version.HolderName, version.HolderNameAr)
+        var values = TraineeValues(person, version.HolderName, version.HolderNameAr)
             .Set("program", TitleAr(certificate, version), TitleEn(certificate, version))
             .Set("serial", certificate.Serial)
             .Set("expiresAt", DateText.Ar(expires), DateText.En(expires))
             .Set("contactUrl", Urls.SiteLink("contact"));
-        return QueueForPersonAsync(EmailTemplateCatalog.ExpiryReminder, certificate.Person!, values, certificate.Id);
+        return QueueForPersonAsync(EmailTemplateCatalog.ExpiryReminder, person, values, certificate.Id);
     }
 
     public Task QueueLostCertificatesAsync(Person person)
