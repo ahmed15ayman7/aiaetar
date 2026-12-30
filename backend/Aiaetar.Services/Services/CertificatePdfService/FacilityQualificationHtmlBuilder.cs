@@ -74,7 +74,7 @@ public static class FacilityQualificationHtmlBuilder
             .watermark { position: absolute; inset-inline-start: 423px; top: 97px; width: 600px; height: 600px; opacity: .07; }
             .content { position: absolute; inset-block: 46px 40px; inset-inline: 385px 62px; display: flex; flex-direction: column; justify-content: space-between; text-align: center; }
             .institute { font-size: {{T("15px", "13px")}}; font-weight: 700; line-height: 1.5; color: var(--gold-ink); }
-            h1 { font-family: var(--display); font-weight: {{T("700", "400")}}; font-size: {{T("58px", "42px")}}; line-height: {{T("1.2", "1.1")}}; color: var(--navy); text-wrap: balance; }
+            h1 { font-family: var(--display); font-weight: {{T("700", "400")}}; font-size: {{T("58px", "32px")}}; line-height: {{T("1.2", "1.1")}}; color: var(--navy); text-wrap: balance; }
             .line { font-size: {{T("15.5px", "13.5px")}}; line-height: {{T("1.7", "1.55")}}; text-wrap: balance; }
             .holder { font-family: var(--display); font-weight: {{T("700", "400")}}; font-size: {{holderSize}}px; line-height: 1.25; color: var(--gold-deep); text-wrap: balance; }
             .project { margin-top: 2px; font-family: var(--display); font-weight: {{T("700", "400")}}; font-size: {{(holder.Length <= 48 ? T("32px", "25px") : "20px")}}; line-height: 1.35; color: var(--navy); text-wrap: balance; }
@@ -84,10 +84,14 @@ public static class FacilityQualificationHtmlBuilder
             .scope b { color: var(--navy); }
             /* a value such as "ISO 50001:2018 – ..." starts with Latin letters, and would otherwise run left to right inside the Arabic line. */
             {{T(".content bdi { direction: rtl; }", "")}}
-            .signs { display: grid; grid-template-columns: 1fr 104px 1fr; column-gap: 32px; align-items: end; }
+            /* two rows, so both signature lines stay level whatever is written above or under them. */
+            .signs { display: grid; grid-template-columns: 1fr 104px 1fr; grid-template-rows: 1fr auto; column-gap: 32px; }
+            .signs .top { align-self: end; }
+            .signs .mid { grid-area: 1 / 2 / 3 / 3; align-self: end; }
             .signs .who { font-size: 16px; font-weight: 700; line-height: 1.4; color: var(--navy); }
             .signs .role { font-size: 12px; line-height: 1.5; color: var(--muted); }
-            .signs .cap { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--gold); font-size: 12.5px; font-weight: 700; color: var(--gold-ink); }
+            .signs .cap { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--gold); font-size: {{T("12.5px", "11.5px")}}; font-weight: 700; line-height: 1.5; text-wrap: balance; color: var(--gold-ink); }
+            .signs .num { font-size: 12.5px; font-weight: 700; line-height: 1.5; color: var(--navy); }
             .signs svg.qr { display: block; width: 104px; height: 104px; border: 1px solid var(--gold); }
             .signs .code { font-size: 9px; line-height: 1.4; letter-spacing: .04em; color: var(--muted); direction: ltr; margin-top: 3px; }
             .disclaimer { font-size: {{T("12px", "11px")}}; line-height: 1.5; text-wrap: balance; color: var(--muted); }
@@ -122,16 +126,15 @@ public static class FacilityQualificationHtmlBuilder
                 </div>
                 <div class="scope"><b>{{T("نطاق التأهيل:", "Scope of qualification:")}}</b> {{scope}}</div>
                 <div class="signs">
-                  <div>
+                  <div class="top">
                     <div class="who">{{Fill("{reviewer}", m.Values)}}</div>
                     <div class="role">{{Fill("{reviewerTitle}", m.Values)}}</div>
-                    <div class="cap">{{T("المراجع الفني", "Technical Reviewer")}}</div>
+                    <div class="num">{{(m.Values.ContainsKey("reviewerLicense") ? Fill("{reviewerLicense}", m.Values) : "")}}</div>
                   </div>
-                  <div>{{CertificateQrSvg.Build(m.VerifyUrl, CertificateAssets.Seal.Value)}}<div class="code">{{E(CertificateQrSvg.CodeOf(m.VerifyUrl))}}</div></div>
-                  <div>
-                    <div class="role">{{T("الاسم والتوقيع والختم", "Name, signature &amp; stamp")}}</div>
-                    <div class="cap">{{T("اعتماد وإصدار AIAETAR", "AIAETAR Approval &amp; Issuance")}}</div>
-                  </div>
+                  <div class="mid">{{CertificateQrSvg.Build(m.VerifyUrl, CertificateAssets.Seal.Value)}}<div class="code">{{E(CertificateQrSvg.CodeOf(m.VerifyUrl))}}</div></div>
+                  <div class="top role">{{T("الاسم والتوقيع والختم", "Name, signature &amp; stamp")}}</div>
+                  <div class="cap">{{T("المراجع الفني", "Technical Reviewer")}}</div>
+                  <div class="cap">{{T(E(m.InstituteNameAr), E(HeaderEn))}}<div class="num">{{ReportTemplate.Reference}}</div></div>
                 </div>
                 <div class="disclaimer">{{T(DisclaimerAr, DisclaimerEn)}}</div>
               </div>

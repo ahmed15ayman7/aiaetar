@@ -56,7 +56,7 @@ public class FacilityCertificateTests
         {
             templateCode,
             facilityId,
-            fields = new[] { "company", "field", "standard", "scope", "reviewer", "reviewerTitle" }.ToDictionary(f => f, _ => new string('x', 500)),
+            fields = new[] { "company", "field", "standard", "scope", "reviewer", "reviewerTitle", "reviewerLicense" }.ToDictionary(f => f, _ => new string('x', 500)),
             eligibilityConfirmed = true,
         }, officer);
         var id = draft["data"]!["id"]!.GetValue<string>();
