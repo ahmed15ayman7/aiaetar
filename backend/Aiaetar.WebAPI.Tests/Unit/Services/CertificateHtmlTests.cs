@@ -136,6 +136,16 @@ public class CertificateHtmlTests
     }
 
     [Fact]
+    public void The_company_leads_and_the_facility_prints_as_its_project()
+    {
+        var model = Qualification(FacilityQualificationHtmlBuilder.EnglishCode);
+        var html = CertificateHtml.For(model with { Values = new Dictionary<string, string>(model.Values) { ["company"] = "A & B Holding" } });
+
+        Assert.Contains("<div class=\"holder\">A &amp; B Holding</div><div class=\"project\">Project: Marriott Residences Heliopolis</div>", html);
+        Assert.DoesNotContain("class=\"project\"", CertificateHtml.For(model));
+    }
+
+    [Fact]
     public void Only_the_photographed_facility_gets_its_building()
     {
         var model = Qualification(FacilityQualificationHtmlBuilder.EnglishCode);

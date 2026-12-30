@@ -41,8 +41,8 @@ public class FacilityCertificateTests
 
     // A facility has no person to email: that must not stop its PDF, and its name finds it in the register.
     [Theory]
-    [InlineData("FQA", "مجموعة البحر الأحمر للضيافة")]
-    [InlineData("FQE", "Red Sea Hospitality Group")]
+    [InlineData("FQA", "مشروع مجموعة البحر الأحمر للضيافة")]
+    [InlineData("FQE", "Project: Red Sea Hospitality Group")]
     public async Task An_approved_facility_certificate_gets_its_pdf(string templateCode, string printedName)
     {
         await using var factory = new ApiFactory();
@@ -56,7 +56,7 @@ public class FacilityCertificateTests
         {
             templateCode,
             facilityId,
-            fields = new[] { "field", "standard", "scope", "reviewer", "reviewerTitle" }.ToDictionary(f => f, _ => new string('x', 500)),
+            fields = new[] { "company", "field", "standard", "scope", "reviewer", "reviewerTitle" }.ToDictionary(f => f, _ => new string('x', 500)),
             eligibilityConfirmed = true,
         }, officer);
         var id = draft["data"]!["id"]!.GetValue<string>();
@@ -69,7 +69,7 @@ public class FacilityCertificateTests
 
         draft["data"]!["events"]![0]!["note"]!.GetValue<string>().Length.Should().Be(1000);
         pdf.StatusCode.Should().Be(HttpStatusCode.OK);
-        WebUtility.HtmlDecode(factory.PdfRenderer.LastHtml).Should().Contain($"<div class=\"holder\">{printedName}</div>");
+        WebUtility.HtmlDecode(factory.PdfRenderer.LastHtml).Should().Contain($"<div class=\"project\">{printedName}</div>");
         found["data"]!["items"]!.AsArray().Should().Contain(c => c!["id"]!.GetValue<string>() == id);
     }
 

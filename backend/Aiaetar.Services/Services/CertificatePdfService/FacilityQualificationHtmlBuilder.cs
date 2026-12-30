@@ -25,13 +25,18 @@ public static class FacilityQualificationHtmlBuilder
 
         // The model puts the only name a facility has in HolderNameAr when there is no Arabic one.
         var holder = english && !string.IsNullOrWhiteSpace(m.HolderName) ? m.HolderName : m.HolderNameAr;
-        var holderSize = holder.Length switch { <= 30 => english ? 46 : 66, <= 48 => english ? 34 : 44, _ => 26 };
+        // The company leads and the facility is its project; a certificate drafted before the company field has the facility alone.
+        var company = m.Values.GetValueOrDefault("company");
+        var project = string.IsNullOrWhiteSpace(company) ? "" : $"<div class=\"project\">{T("مشروع", "Project:")} {E(holder)}</div>";
+        var lead = string.IsNullOrWhiteSpace(company) ? holder : company;
+        var holderSize = lead.Length switch { <= 30 => english ? 46 : project == "" ? 66 : 54, <= 48 => english ? 34 : 44, _ => 26 };
         var scope = Fill("{scope}", m.Values);
         var validity = m.ExpiresAt is { } expires ? Date(expires) : T("وفق سجل الشهادة", "Per Certificate Register");
 
         // shortcut: one building photo ships with the code and is matched by the facility's name; every other facility
         // gets the plain panel. Give Facility its own photo upload when a second one needs a picture.
-        var building = $"{m.HolderName} {m.HolderNameAr}".Contains("Marriott Residences Heliopolis", StringComparison.OrdinalIgnoreCase)
+        var building = $"{m.HolderName} {m.HolderNameAr}" is var names
+            && (names.Contains("Residences Heliopolis", StringComparison.OrdinalIgnoreCase) || names.Contains("ريزيدنس هليوبوليس"))
             ? $"<img class=\"building\" src=\"{CertificateAssets.MarriottResidences.Value}\" alt=\"\"><div class=\"mask\"></div>"
             : $"<img class=\"mark\" src=\"{CertificateAssets.Seal.Value}\" alt=\"\">";
 
@@ -56,9 +61,11 @@ public static class FacilityQualificationHtmlBuilder
             .panel .mask { position: absolute; inset: 0; background: linear-gradient(180deg, #06183a 0, #06183a 146px, rgba(12,44,89,.55) 190px, rgba(12,44,89,0) 250px, rgba(12,44,89,0) 390px, rgba(12,44,89,.5) 500px, rgba(12,44,89,.8) 630px, rgba(6,24,58,.9) 794px); }
             .panel .mark { position: absolute; left: -71px; top: 170px; width: 460px; opacity: .1; }
             .marks { position: absolute; inset-inline: 0; top: 30px; height: 108px; display: flex; direction: ltr; align-items: center; justify-content: center; gap: 16px; }
-            .marks .nqi { width: 152px; }
+            .marks .nqi { display: block; width: 152px; }
+            .marks .ref { margin-top: 4px; font-size: 14px; font-weight: 700; line-height: 1.4; text-align: center; color: var(--light); }
             .marks .seal { width: 108px; height: 108px; }
-            .data { position: absolute; inset-inline: 20px; top: 646px; display: grid; grid-template-columns: 1fr auto; gap: 14px 8px; }
+            .data { position: absolute; inset-inline: 28px; top: 646px; display: grid; grid-template-columns: 1fr auto; gap: 14px 12px; }
+            .data .wide { grid-column: 1 / -1; }
             .data i { display: block; font-style: normal; font-size: 12px; line-height: 1.5; color: var(--light); }
             .data b { display: block; font-size: 13px; line-height: 1.5; color: #fff; white-space: nowrap; }
             .rule { position: absolute; inset-block: 0; inset-inline-start: 318px; width: 5px; background: linear-gradient(180deg, #9a6c3a, #ebd190 30%, #c4854a 55%, #f5e6b8 80%, #9a6c3a); }
@@ -70,6 +77,7 @@ public static class FacilityQualificationHtmlBuilder
             h1 { font-family: var(--display); font-weight: {{T("700", "400")}}; font-size: {{T("58px", "42px")}}; line-height: {{T("1.2", "1.1")}}; color: var(--navy); text-wrap: balance; }
             .line { font-size: {{T("15.5px", "13.5px")}}; line-height: {{T("1.7", "1.55")}}; text-wrap: balance; }
             .holder { font-family: var(--display); font-weight: {{T("700", "400")}}; font-size: {{holderSize}}px; line-height: 1.25; color: var(--gold-deep); text-wrap: balance; }
+            .project { margin-top: 2px; font-family: var(--display); font-weight: {{T("700", "400")}}; font-size: {{(holder.Length <= 48 ? T("32px", "25px") : "20px")}}; line-height: 1.35; color: var(--navy); text-wrap: balance; }
             .field { font-family: {{T("inherit", "var(--display)")}}; font-size: {{T("23px", "22px")}}; font-weight: {{T("700", "400")}}; line-height: 1.35; color: var(--navy); text-wrap: balance; }
             .standard { margin-top: 4px; font-size: {{T("15px", "13.5px")}}; font-weight: 700; line-height: 1.6; color: var(--gold-ink); }
             .scope { font-size: {{T("13px", "12px")}}; line-height: {{T("1.7", "1.5")}}; text-wrap: balance; color: var(--muted); }
@@ -91,10 +99,9 @@ public static class FacilityQualificationHtmlBuilder
             <div class="sheet">
               <div class="panel">
                 {{building}}
-                <div class="marks"><img class="nqi" src="{{CertificateAssets.NqiEosCard.Value}}" alt="NQI · EOS"><img class="seal" src="{{CertificateAssets.Seal.Value}}" alt="AIAETAR"></div>
+                <div class="marks"><div><img class="nqi" src="{{CertificateAssets.NqiEosCard.Value}}" alt="NQI · EOS"><div class="ref">{{ReportTemplate.Reference}}</div></div><img class="seal" src="{{CertificateAssets.Seal.Value}}" alt="AIAETAR"></div>
                 <div class="data">
-                  <div><i>{{T("رقم الشهادة", "Certificate No.")}}</i><b><bdi>{{E(m.Serial)}}</bdi></b></div>
-                  <div><i>{{T("الرقم المرجعي", "Reference No.")}}</i><b><bdi>{{ReportTemplate.Reference}}</bdi></b></div>
+                  <div class="wide"><i>{{T("رقم الشهادة", "Certificate No.")}}</i><b><bdi>{{E(m.Serial)}}</bdi></b></div>
                   <div><i>{{T("الصلاحية", "Validity")}}</i><b><bdi>{{validity}}</bdi></b></div>
                   <div><i>{{T("تاريخ الإصدار", "Issue Date")}}</i><b><bdi>{{Date(m.IssuedAt)}}</bdi></b></div>
                 </div>
@@ -107,7 +114,7 @@ public static class FacilityQualificationHtmlBuilder
                 <div class="institute">{{T(E(m.InstituteNameAr), E(HeaderEn))}}</div>
                 <h1>{{E(T(m.TemplateNameAr, m.TemplateName))}}</h1>
                 <div class="line">{{E(m.Intro)}}</div>
-                <div class="holder">{{E(holder)}}</div>
+                <div><div class="holder">{{E(lead)}}</div>{{project}}</div>
                 <div class="line">{{E(m.Lead)}}</div>
                 <div>
                   <div class="field">{{Fill(m.Subject, m.Values)}}</div>
