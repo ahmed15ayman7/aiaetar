@@ -392,6 +392,9 @@
   <data name="Documents.CodeInvalid" xml:space="preserve">
     <value>الكود 10 حروف وأرقام، زي ما هو مكتوب في رابط الـ QR.</value>
   </data>
+  <data name="Documents.ExternalNumberTaken" xml:space="preserve">
+    <value>في شهادة مسجلة بالرقم ده. اسحبها الأول، أو استنى لحد ما تنتهي.</value>
+  </data>
   <data name="Documents.ExternalDates" xml:space="preserve">
     <value>تاريخ الانتهاء ماينفعش يكون قبل تاريخ الإصدار.</value>
   </data>

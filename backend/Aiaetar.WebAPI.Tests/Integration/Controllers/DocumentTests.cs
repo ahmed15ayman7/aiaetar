@@ -254,6 +254,44 @@ public class DocumentTests
     }
 
     [Fact]
+    public async Task Another_bodys_certificate_is_looked_up_by_its_own_number()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (officer, _) = await OfficerAsync(client);
+        var (ceo, _) = await client.LoginCeoAsync();
+        var facilityId = await FacilityAsync(client, officer);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        Task<(HttpStatusCode Status, JsonNode Body)> Draft(string number, DateOnly until) => client.SendAsync(HttpMethod.Post, Documents, new
+        {
+            kind = "ExternalCertificate", facilityId, externalIssuer = "ABC", externalNumber = number, externalIssuedOn = today.AddYears(-2), externalValidUntil = until,
+        }, officer);
+        static string Id(JsonNode body) => body["data"]!["id"]!.GetValue<string>();
+
+        // A mistyped number gives its code back once the draft is deleted or its number corrected.
+        var (_, first) = await Draft("SMP281OH&S", today.AddDays(-1));
+        first["data"]!["verifyUrl"]!.GetValue<string>().Should().EndWith("/verify/document/SMP281OHS");
+        var (taken, takenBody) = await Draft("smp 281-ohs", today);
+        // It ran out yesterday, so a renewal may take the number over.
+        taken.Should().Be(HttpStatusCode.OK, takenBody.ToJsonString());
+        var (live, liveBody) = await Draft("SMP281OH&S", today);
+        live.Should().Be(HttpStatusCode.Conflict);
+        liveBody.ErrorCode().Should().Be("Documents.ExternalNumberTaken");
+        await client.SendAsync(HttpMethod.Delete, $"{Documents}/{Id(takenBody)}", token: officer);
+        var (again, record) = await Draft("SMP999", today);
+        again.Should().Be(HttpStatusCode.OK);
+        var id = Id(record);
+        var (_, uploaded) = await client.SendFormAsync($"{Documents}/files", new Dictionary<string, string>(), SampleFiles.Pdf, "iso.pdf", officer);
+        var (_, corrected) = await client.SendAsync(HttpMethod.Put, $"{Documents}/{id}", new { externalNumber = "SMP281OH&S", sourceFileId = Id(uploaded) }, officer);
+        corrected["data"]!["verifyUrl"]!.GetValue<string>().Should().EndWith("/verify/document/SMP281OHS");
+        await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/submit", new { }, officer);
+        await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/approve", new { twoFactorCode = CertificateLifecycleTests.CeoCode() }, ceo);
+
+        foreach (var typed in new[] { "SMP281OHS", "smp281oh%26s", "SMP2810HS" })
+            (await client.SendAsync(HttpMethod.Get, $"{Public}/{typed}")).Item2["data"]!["externalNumber"]!.GetValue<string>().Should().Be("SMP281OH&S");
+    }
+
+    [Fact]
     public async Task A_manual_already_printed_brings_its_own_code_once()
     {
         await using var factory = new ApiFactory();

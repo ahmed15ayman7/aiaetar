@@ -32,7 +32,9 @@ Another body's certificate (`ExternalCertificate`) follows the manual's path: th
 on the certificate, and the finished PDF is uploaded before approval. It needs `externalIssuer`, `externalNumber`,
 `externalIssuedOn` and `externalValidUntil` (stored as `expiresAt`, the end of that day in Cairo); `summary` is its scope.
 `externalUrl` is optional, an https link on `iafcertsearch.org` only, and like everything else it can change only while
-the document is a draft. The public page names the issuer and says the institute did not issue it.
+the document is a draft. The verify code is the issuer's own number (letters and digits only), so one code works here, at the issuer and on IAF;
+a live record keeps its number (409 `Documents.ExternalNumberTaken`), and a deleted, withdrawn or expired one gives it to a renewal.
+The public page names the issuer and says the institute did not issue it.
 
 ## The transcript
 

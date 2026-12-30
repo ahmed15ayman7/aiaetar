@@ -392,6 +392,9 @@
   <data name="Documents.CodeInvalid" xml:space="preserve">
     <value>The code is 10 letters and digits, as in the QR link.</value>
   </data>
+  <data name="Documents.ExternalNumberTaken" xml:space="preserve">
+    <value>A certificate with this number is already registered. Withdraw it first, or wait until it expires.</value>
+  </data>
   <data name="Documents.ExternalDates" xml:space="preserve">
     <value>The end date cannot be before the issue date.</value>
   </data>
