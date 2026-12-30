@@ -146,12 +146,16 @@ public class CertificateHtmlTests
     }
 
     [Fact]
-    public void The_iso_50001_medal_prints_only_for_that_standard()
+    public void The_badge_and_its_colours_follow_the_standard()
     {
         var model = Qualification(FacilityQualificationHtmlBuilder.ArabicCode);
+        var iso50001 = CertificateHtml.For(model);
+        var other = CertificateHtml.For(model with { Values = new Dictionary<string, string>(model.Values) { ["standard"] = "ISO 9001:2015" } });
 
-        Assert.Contains("class=\"medal\"", CertificateHtml.For(model));
-        Assert.DoesNotContain("class=\"medal\"", CertificateHtml.For(model with { Values = new Dictionary<string, string>(model.Values) { ["standard"] = "ISO 9001:2015" } }));
+        Assert.Contains("class=\"badge\"", iso50001);
+        Assert.Contains("--gold:#c6881b", iso50001);
+        Assert.DoesNotContain("class=\"badge\"", other);
+        Assert.Contains("--gold:#c4854a", other);
     }
 
     [Fact]

@@ -19,6 +19,13 @@ public static class FacilityQualificationHtmlBuilder
     public const string DisclaimerEn =
         "This is an institutional qualification completion certificate issued by AIAETAR and does not constitute an ISO certificate, accreditation, or independent attestation issued by a certification body.";
 
+    // A badge and the golds taken from it, so changing the badge changes the page's lines and coloured text with it.
+    // Ink and Deep are text colours: keep Ink at 4.5:1 and Deep (large text) at 3:1 or more on the paper.
+    private sealed record Look(Lazy<string>? Badge, string Gold, string Ink, string Deep, string Light, string Pale, string Shine);
+
+    private static readonly Look Plain = new(null, "#c4854a", "#8a5a2b", "#9a6c3a", "#ebd190", "#ead9b8", "#f5e6b8");
+    private static readonly Look Iso50001 = new(CertificateAssets.Iso50001Badge, "#c6881b", "#8f5a00", "#ad6a11", "#f5c95c", "#f0d9a0", "#fbe6a2");
+
     public static string Build(CertificatePdfModel m, bool english, bool preview = false)
     {
         string T(string ar, string en) => english ? en : ar;
@@ -40,10 +47,9 @@ public static class FacilityQualificationHtmlBuilder
             ? $"<img class=\"building\" src=\"{CertificateAssets.MarriottResidences.Value}\" alt=\"\"><div class=\"mask\"></div>"
             : $"<img class=\"mark\" src=\"{CertificateAssets.Seal.Value}\" alt=\"\">";
 
-        // shortcut: the only medal there is says ISO 50001:2018, so only that standard prints one. Add a map when a second medal exists.
-        var medal = m.Values.GetValueOrDefault("standard")?.Contains("50001") == true
-            ? $"<img class=\"medal\" src=\"{CertificateAssets.Iso50001Medal.Value}\" alt=\"ISO 50001:2018 – AIAETAR\">"
-            : "";
+        // shortcut: ISO 50001 is the only standard with a badge. Add a look per standard here when another badge exists.
+        var look = m.Values.GetValueOrDefault("standard")?.Contains("50001") == true ? Iso50001 : Plain;
+        var badge = look.Badge is null ? "" : $"<img class=\"badge\" src=\"{look.Badge.Value}\" alt=\"\">";
 
         return $$"""
             <!doctype html>
@@ -55,7 +61,7 @@ public static class FacilityQualificationHtmlBuilder
             {{CertificateAssets.FontFaces.Value}}
             {{(english ? CertificateAssets.EnglishFontFaces.Value : "")}}
             @page { size: A4 landscape; margin: 0; }
-            :root { --navy:#0c2c59; --deep:#06183a; --gold:#c4854a; --gold-ink:#8a5a2b; --gold-deep:#9a6c3a; --light:#ebd190; --ink:#14233a; --muted:#5a6470; --paper:#fffdf8;
+            :root { --navy:#0c2c59; --deep:#06183a; --gold:{{look.Gold}}; --gold-ink:{{look.Ink}}; --gold-deep:{{look.Deep}}; --light:{{look.Light}}; --ink:#14233a; --muted:#5a6470; --paper:#fffdf8;
                     --display: {{T("'Amiri', serif", "'Marcellus', 'Amiri', serif")}}; }
             * { box-sizing: border-box; margin: 0; padding: 0; }
             html, body { width: 297mm; height: 210mm; }
@@ -73,9 +79,9 @@ public static class FacilityQualificationHtmlBuilder
             .data .wide { grid-column: 1 / -1; }
             .data i { display: block; font-style: normal; font-size: 12px; line-height: 1.5; color: var(--light); }
             .data b { display: block; font-size: 13px; line-height: 1.5; color: #fff; white-space: nowrap; }
-            .rule { position: absolute; inset-block: 0; inset-inline-start: 318px; width: 5px; background: linear-gradient(180deg, #9a6c3a, #ebd190 30%, #c4854a 55%, #f5e6b8 80%, #9a6c3a); }
+            .rule { position: absolute; inset-block: 0; inset-inline-start: 318px; width: 5px; background: linear-gradient(180deg, var(--gold-deep), var(--light) 30%, var(--gold) 55%, {{look.Shine}} 80%, var(--gold-deep)); }
             .frame { position: absolute; inset-block: 20px; inset-inline: 343px 20px; border: 1px solid var(--gold); }
-            .frame.in { inset-block: 26px; inset-inline: 349px 26px; border-color: #ead9b8; }
+            .frame.in { inset-block: 26px; inset-inline: 349px 26px; border-color: {{look.Pale}}; }
             .watermark { position: absolute; inset-inline-start: 423px; top: 97px; width: 600px; height: 600px; opacity: .07; }
             .content { position: absolute; inset-block: 46px 40px; inset-inline: 385px 62px; display: flex; flex-direction: column; justify-content: space-between; text-align: center; }
             .institute { font-size: {{T("15px", "13px")}}; font-weight: 700; line-height: 1.5; color: var(--gold-ink); }
@@ -93,7 +99,7 @@ public static class FacilityQualificationHtmlBuilder
             .signs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: 12px; }
             .signs .top { align-self: end; }
             .signs .mid { grid-area: 1 / 2 / 3 / 3; align-self: end; display: flex; gap: 8px; }
-            .signs .medal { width: 104px; height: 104px; }
+            .signs .badge { width: 104px; align-self: start; }
             .signs .who { font-size: {{T("16px", "14px")}}; font-weight: 700; line-height: 1.4; color: var(--navy); }
             .signs .role { font-size: 12px; font-weight: 400; line-height: 1.5; color: var(--muted); }
             .signs .cap { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--gold); font-size: {{T("12.5px", "10.5px")}}; font-weight: 700; line-height: 1.5; text-wrap: balance; color: var(--gold-ink); }
@@ -132,11 +138,10 @@ public static class FacilityQualificationHtmlBuilder
                 </div>
                 <div class="scope"><b>{{T("نطاق التأهيل:", "Scope of qualification:")}}</b> {{scope}}</div>
                 <div class="signs">
+                  <div class="top who">{{Fill("{reviewer}", m.Values)}}</div>
+                  <div class="mid"><div>{{CertificateQrSvg.Build(m.VerifyUrl, CertificateAssets.Seal.Value)}}<div class="code">{{E(CertificateQrSvg.CodeOf(m.VerifyUrl))}}</div></div>{{badge}}</div>
                   <div></div>
-                  <div class="mid"><div>{{CertificateQrSvg.Build(m.VerifyUrl, CertificateAssets.Seal.Value)}}<div class="code">{{E(CertificateQrSvg.CodeOf(m.VerifyUrl))}}</div></div>{{medal}}</div>
-                  <div class="top role">{{T("الاسم والتوقيع والختم", "Name, signature &amp; stamp")}}</div>
                   <div class="cap">
-                    <div class="who">{{Fill("{reviewer}", m.Values)}}</div>
                     <div class="role">{{Fill("{reviewerTitle}", m.Values)}}</div>
                     <div class="num">{{(m.Values.ContainsKey("reviewerLicense") ? Fill("{reviewerLicense}", m.Values) : "")}}</div>
                   </div>
