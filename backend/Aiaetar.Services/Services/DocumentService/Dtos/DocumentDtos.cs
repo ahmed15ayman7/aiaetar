@@ -14,7 +14,7 @@ public class DocumentQueryDto
 public class CreateDocumentDto
 {
     // ResultsTranscript, ProfessionalAssessment, ReadinessAssessment, InternalAudit, ImplementationSupport, FollowUp, Manual,
-    // InstitutionalManual.
+    // InstitutionalManual, ExternalCertificate.
     public required string Kind { get; set; }
 
     public string? Title { get; set; }
@@ -33,8 +33,15 @@ public class CreateDocumentDto
     public Guid? SourceFileId { get; set; }
     public Guid? SourceFileArId { get; set; }
 
-    // Only for a manual whose QR was printed before it was drafted: the code in that QR.
+    // Only for a kind that carries its QR, when the QR was printed before the draft: the code in that QR.
     public string? VerifyCode { get; set; }
+
+    // Only for another body's certificate: all but the IAF CertSearch link are required. Its scope is the summary.
+    public string? ExternalIssuer { get; set; }
+    public string? ExternalNumber { get; set; }
+    public DateOnly? ExternalIssuedOn { get; set; }
+    public DateOnly? ExternalValidUntil { get; set; }
+    public string? ExternalUrl { get; set; }
 }
 
 public class UpdateDocumentDto
@@ -47,6 +54,13 @@ public class UpdateDocumentDto
     // Each puts its PDF in place of the draft's current one in that language.
     public Guid? SourceFileId { get; set; }
     public Guid? SourceFileArId { get; set; }
+
+    // Another body's certificate only.
+    public string? ExternalIssuer { get; set; }
+    public string? ExternalNumber { get; set; }
+    public DateOnly? ExternalIssuedOn { get; set; }
+    public DateOnly? ExternalValidUntil { get; set; }
+    public string? ExternalUrl { get; set; }
 }
 
 public class ApproveDocumentDto
@@ -89,6 +103,10 @@ public class DocumentDetailsDto
     public string? SummaryAr { get; set; }
     public Guid? SourceFileId { get; set; }
     public Guid? SourceFileArId { get; set; }
+    public string? ExternalIssuer { get; set; }
+    public string? ExternalNumber { get; set; }
+    public DateOnly? ExternalIssuedOn { get; set; }
+    public string? ExternalUrl { get; set; }
     public string? Number { get; set; }
     public string? VerifyCode { get; set; }
     public string? VerifyUrl { get; set; }
@@ -114,5 +132,12 @@ public class PublicDocumentDto
     public DateTime? ExpiresAt { get; set; }
     public bool HasFile { get; set; }
     public bool HasFileAr { get; set; }
+    // Another body's certificate only.
+    public string? Scope { get; set; }
+    public string? ScopeAr { get; set; }
+    public string? ExternalIssuer { get; set; }
+    public string? ExternalNumber { get; set; }
+    public DateOnly? ExternalIssuedOn { get; set; }
+    public string? ExternalUrl { get; set; }
     public string Disclaimer { get; set; } = string.Empty;
 }

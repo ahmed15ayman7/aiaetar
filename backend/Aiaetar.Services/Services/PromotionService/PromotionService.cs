@@ -389,7 +389,8 @@ public class PromotionService(
         document.VerifyCode = null;
         document.Status = DocumentStatus.Draft;
         document.IssuedAt = null;
-        document.ExpiresAt = null;
+        // Another body's certificate brings its own end date.
+        document.ExpiresAt = document.Kind == DocumentKind.ExternalCertificate ? document.ExpiresAt : null;
         document.WithdrawalReason = null;
         document.WithdrawnAt = null;
         document.DeletedAt = null;

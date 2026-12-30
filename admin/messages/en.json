@@ -886,7 +886,8 @@
       "ImplementationSupport": "Implementation support (ISR)",
       "FollowUp": "Follow-up (FIR)",
       "Manual": "Operating manual (MAN)",
-      "InstitutionalManual": "Institutional manual (INS)"
+      "InstitutionalManual": "Institutional manual (INS)",
+      "ExternalCertificate": "Certificate from another body (EXT)"
     },
     "kindLabel": "Document kind"
   },
@@ -960,7 +961,8 @@
       "ImplementationSupport": "Implementation support (ISR)",
       "FollowUp": "Follow-up (FIR)",
       "Manual": "Operating manual (MAN)",
-      "InstitutionalManual": "Institutional manual (INS)"
+      "InstitutionalManual": "Institutional manual (INS)",
+      "ExternalCertificate": "Certificate from another body (EXT)"
     },
     "kindLabel": "Document kind",
     "tabDetails": "Details",
@@ -1005,7 +1007,25 @@
     "fileTooBig": "The file is over 10 MB. Compress it and try again.",
     "fileUploaded": "{name} was uploaded.",
     "titleArHint": "Shown on the document when the reader uses Arabic.",
-    "summaryHint": "Up to 4000 characters."
+    "summaryHint": "Up to 4000 characters.",
+    "howExternal": "A certificate another body issued to the facility (ISO, say): we register it, and the QR opens its details and its IAF link",
+    "externalFileHint": "You can leave this for now: save the draft, send its QR to the issuer to place on the certificate, then upload the final PDF before approval. Once approved, anyone with the QR can see the certificate.",
+    "externalTitleHint": "The standard, e.g. ISO 9001:2015 Quality Management Systems.",
+    "externalIssuer": "Issued by",
+    "externalIssuerHint": "The body that issued the certificate, not the institute.",
+    "externalNumber": "Issuer's certificate number",
+    "externalIssuedOn": "Certificate issue date",
+    "externalValidUntil": "Valid until",
+    "externalValidUntilHint": "The printed \"Valid until\" date. After it, the verification page says the certificate has expired.",
+    "externalUrl": "IAF CertSearch link",
+    "externalUrlHint": "Optional, but it has to be added before approval. It becomes a button on the verification page.",
+    "externalUrlLater": "Not added yet. Add it from Edit before approval.",
+    "scope": "Certificate scope",
+    "scopeAr": "Certificate scope (Arabic)",
+    "externalMissing": "Enter the issuer, the certificate number, the issue date and the end date.",
+    "externalDates": "The end date cannot be before the issue date.",
+    "externalUrlInvalid": "Paste the certificate's link from iafcertsearch.org, starting with https.",
+    "verificationExternal": "Send this QR to the issuer to place on the certificate. Scanning it shows the details only once it is approved."
   },
   "bulkIssues": {
     "title": "Bulk issue batches",

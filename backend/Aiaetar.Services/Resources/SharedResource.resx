@@ -392,6 +392,15 @@
   <data name="Documents.CodeInvalid" xml:space="preserve">
     <value>The code is 10 letters and digits, as in the QR link.</value>
   </data>
+  <data name="Documents.ExternalDates" xml:space="preserve">
+    <value>The end date cannot be before the issue date.</value>
+  </data>
+  <data name="Documents.ExternalUrlInvalid" xml:space="preserve">
+    <value>Paste the certificate's link from iafcertsearch.org, starting with https.</value>
+  </data>
+  <data name="Documents.ExternalDisclaimer" xml:space="preserve">
+    <value>This certificate was issued by {0}, not by AIAETAR. AIAETAR reviewed it and keeps it in its register.</value>
+  </data>
   <data name="Documents.Disclaimer" xml:space="preserve">
     <value>A document issued by AIAETAR. Its validity can be checked on this page.</value>
   </data>

@@ -22,6 +22,10 @@ public enum DocumentKind
 
     // The facility's institutional manual (its policies, governance and structure). Drafted and printed the same way.
     InstitutionalManual = 8,
+
+    // A facility's certificate that another body issued (an ISO certificate, say). The institute only registers it:
+    // the page behind its QR names the issuer, and links to the issuer's entry in IAF CertSearch.
+    ExternalCertificate = 9,
 }
 
 public static class DocumentKindCodes
@@ -35,6 +39,7 @@ public static class DocumentKindCodes
         DocumentKind.ImplementationSupport => "ISR",
         DocumentKind.Manual => "MAN",
         DocumentKind.InstitutionalManual => "INS",
+        DocumentKind.ExternalCertificate => "EXT",
         _ => "FIR",
     };
 
@@ -47,6 +52,7 @@ public static class DocumentKindCodes
         DocumentKind.ImplementationSupport => "System-implementation support report",
         DocumentKind.Manual => "Operating manual",
         DocumentKind.InstitutionalManual => "Institutional manual",
+        DocumentKind.ExternalCertificate => "Certificate from another body",
         _ => "Follow-up and improvement report",
     };
 
@@ -59,15 +65,18 @@ public static class DocumentKindCodes
         DocumentKind.ImplementationSupport => "تقرير دعم تطبيق النظام",
         DocumentKind.Manual => "دليل تشغيل",
         DocumentKind.InstitutionalManual => "الدليل المؤسسي",
+        DocumentKind.ExternalCertificate => "شهادة من جهة خارجية",
         _ => "تقرير المتابعة والتحسين",
     };
 
-    // The books written for a facility: the QR is printed inside, so the code comes with the draft and the PDF after it.
-    public static bool IsBook(this DocumentKind kind) => kind is DocumentKind.Manual or DocumentKind.InstitutionalManual;
+    // The books written for a facility, and another body's certificate: the QR is printed inside, so the code comes
+    // with the draft and the PDF after it, and whoever scans the QR may read that PDF.
+    public static bool CarriesQr(this DocumentKind kind) => kind is
+        DocumentKind.Manual or DocumentKind.InstitutionalManual or DocumentKind.ExternalCertificate;
 
-    // The four reports and the books: prepared outside the system and uploaded as a PDF.
+    // The four reports, the books and another body's certificate: prepared outside the system and uploaded as a PDF.
     public static bool IsUploaded(this DocumentKind kind) => kind is
         DocumentKind.ReadinessAssessment or DocumentKind.InternalAudit
         or DocumentKind.ImplementationSupport or DocumentKind.FollowUp
-        || kind.IsBook();
+        || kind.CarriesQr();
 }

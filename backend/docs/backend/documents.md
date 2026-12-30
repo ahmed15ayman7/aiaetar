@@ -16,6 +16,7 @@ the second factor, and the same states as a certificate (`Draft`, `PendingApprov
 | `FollowUp` | `FIR` | Facility | Prepared outside, uploaded as a PDF. |
 | `Manual` | `MAN` | Facility | An operating manual written for the facility, uploaded as a PDF once its QR is printed in it. |
 | `InstitutionalManual` | `INS` | Facility | The facility's institutional manual, drafted and uploaded the same way. |
+| `ExternalCertificate` | `EXT` | Facility | A certificate another body issued (ISO, say). The institute only registers it. |
 
 The four uploaded reports cannot be drafted without their PDF: upload it through `POST /documents/files` first, then
 send its file id as `sourceFileId` (English) or `sourceFileArId` (Arabic). A document may carry both; one is enough. Submission refuses a report whose PDF is missing.
@@ -26,6 +27,12 @@ finished PDF, and put its id on the draft with `PUT /documents/{id}` (`sourceFil
 kind's draft). When the book was printed first, send the
 code in its QR as `verifyCode` on creation (409 `Documents.CodeTaken` if a document ever held it). Approval keeps the code. The book's own code (`AIAETAR-…`) belongs in the title, so a reader can compare
 the page with the cover. This register does not feed the assistant: that is the PDF uploaded on the facility's page.
+
+Another body's certificate (`ExternalCertificate`) follows the manual's path: the draft gives the QR, the issuer places it
+on the certificate, and the finished PDF is uploaded before approval. It needs `externalIssuer`, `externalNumber`,
+`externalIssuedOn` and `externalValidUntil` (stored as `expiresAt`, the end of that day in Cairo); `summary` is its scope.
+`externalUrl` is optional, an https link on `iafcertsearch.org` only, and like everything else it can change only while
+the document is a draft. The public page names the issuer and says the institute did not issue it.
 
 ## The transcript
 
@@ -57,7 +64,7 @@ verify code (allocated at approval too, except a manual's) is 10 characters from
 in public words (`Valid`, `Withdrawn`, `Expired`), the kind name, the title, the holder, the number and the dates.
 A draft or a document waiting for approval is not on the page at all: it answers 404.
 
-`GET /api/v1/public/documents/{code}/file?lang=ar|en` answers a manual's PDF (`Manual`, `InstitutionalManual`) while it
+`GET /api/v1/public/documents/{code}/file?lang=ar|en` answers the PDF of a kind that carries its QR (`Manual`, `InstitutionalManual`, `ExternalCertificate`) while it
 is issued, so whoever has the code can read and download it; `hasFile` and `hasFileAr` say which languages exist. The
 site shows it as a flipbook in the visitor's language. The four reports never open there: they are about the facility.
 
@@ -89,12 +96,14 @@ site shows it as a flipbook in the visitor's language. The four reports never op
 `AddDocuments` creates `Documents` and `DocumentSerialCounters`. No foreign key to people or facilities: the holder
 is stored as a name snapshot plus an id, so a document keeps saying what it said when it was issued.
 
+`AddExternalCertificate` adds the four nullable `External*` columns.
+
 ## Tests
 
-`Aiaetar.WebAPI.Tests/Integration/Controllers/DocumentTests.cs` — eleven tests: the transcript generated from a completed
+`Aiaetar.WebAPI.Tests/Integration/Controllers/DocumentTests.cs` — the transcript generated from a completed
 enrollment, refusal for an enrollment that has not completed and for an unknown one, the uploaded report's PDF
 requirement and its facility requirement, the CEO approval and the public page, the approver's own document approved, withdrawal
-visible on the page, a manual keeping its code from draft to public page, a printed manual bringing its own code, a file in each language, only a manual in force opening its file in public, and a draft absent from the public page.
+visible on the page, a manual keeping its code from draft to public page, a printed manual bringing its own code, a file in each language, only a manual in force opening its file in public, another body's certificate from draft to public page, and a draft absent from the public page.
 
 ## Deviations and gaps
 

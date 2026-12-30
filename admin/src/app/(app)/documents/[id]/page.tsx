@@ -35,6 +35,10 @@ type Details = {
   summaryAr?: string | null;
   sourceFileId?: string | null;
   sourceFileArId?: string | null;
+  externalIssuer?: string | null;
+  externalNumber?: string | null;
+  externalIssuedOn?: string | null;
+  externalUrl?: string | null;
   number?: string | null;
   verifyCode?: string | null;
   verifyUrl?: string | null;
@@ -70,6 +74,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
   const trail = canAudit ? await backendGet<AuditPage>(`audit?entity=Document&entityId=${encodeURIComponent(id)}&pageSize=50`) : null;
   const entries = trail?.success && trail.data ? (Array.isArray(trail.data) ? trail.data : (trail.data.items ?? [])) : [];
   const qr = d.verifyUrl ? await QRCode.toDataURL(d.verifyUrl, { margin: 1, width: 160, color: { dark: "#0c2c59" } }) : null;
+  const external = d.kind === "ExternalCertificate";
   const replaceable = can.draft && d.status === "Draft" && isUploaded(d.kind);
   const stamp = d.status === "Withdrawn" ? t("stampWithdrawn") : d.status === "PendingApproval" ? t("stampPending") : d.status === "Issued" ? null : t("stampDraft");
 
@@ -86,8 +91,15 @@ export default async function DocumentPage({ params, searchParams }: { params: P
               fields={[
                 { name: "title", label: t("title"), value: d.title, max: 200 },
                 { name: "titleAr", label: t("titleAr"), value: d.titleAr, max: 200, rtl: true },
-                { name: "summary", label: t("summary"), value: d.summary, max: 4000, long: true },
-                { name: "summaryAr", label: t("summaryAr"), value: d.summaryAr, max: 4000, rtl: true, long: true },
+                { name: "summary", label: t(external ? "scope" : "summary"), value: d.summary, max: 4000, long: true },
+                { name: "summaryAr", label: t(external ? "scopeAr" : "summaryAr"), value: d.summaryAr, max: 4000, rtl: true, long: true },
+                ...(external ? [
+                  { name: "externalIssuer", label: t("externalIssuer"), value: d.externalIssuer, max: 200 },
+                  { name: "externalNumber", label: t("externalNumber"), value: d.externalNumber, max: 64 },
+                  { name: "externalIssuedOn", label: t("externalIssuedOn"), value: d.externalIssuedOn, max: 10, type: "date" },
+                  { name: "externalValidUntil", label: t("externalValidUntil"), value: d.expiresAt?.slice(0, 10), max: 10, type: "date" },
+                  { name: "externalUrl", label: t("externalUrl"), value: d.externalUrl, max: 512, type: "url" },
+                ] : []),
               ]}
             />
             <DeleteButton path={`documents/${d.id}`} back="/documents" />
@@ -117,8 +129,12 @@ export default async function DocumentPage({ params, searchParams }: { params: P
                 [t("holder"), d.holderName],
                 [t("holderAr"), d.holderNameAr ? <span dir="rtl">{d.holderNameAr}</span> : null],
                 [t("titleAr"), d.titleAr ? <span dir="rtl">{d.titleAr}</span> : null],
-                [t("summary"), d.summary ? <span className="whitespace-pre-line">{d.summary}</span> : null],
-                [t("summaryAr"), d.summaryAr ? <span className="whitespace-pre-line" dir="rtl">{d.summaryAr}</span> : null],
+                [t(external ? "scope" : "summary"), d.summary ? <span className="whitespace-pre-line">{d.summary}</span> : null],
+                [t(external ? "scopeAr" : "summaryAr"), d.summaryAr ? <span className="whitespace-pre-line" dir="rtl">{d.summaryAr}</span> : null],
+                [t("externalIssuer"), d.externalIssuer],
+                [t("externalNumber"), d.externalNumber ? <bdi className="font-mono">{d.externalNumber}</bdi> : null],
+                [t("externalIssuedOn"), d.externalIssuedOn ? <span className="font-mono">{day(d.externalIssuedOn)}</span> : null],
+                [t("externalUrl"), d.externalUrl ? <a href={d.externalUrl} target="_blank" rel="noreferrer" className="break-all text-accent-ink hover:underline" dir="ltr">{d.externalUrl}</a> : external && d.status === "Draft" ? t("externalUrlLater") : null],
                 ...sourceFields.map((field): [string, ReactNode] => [t(field), d[field] || replaceable ? (
                   <span className="flex flex-col items-start gap-2">
                     {d[field] ? <a href={`/api/backend/files/${d[field]}`} target="_blank" rel="noreferrer" className="text-accent-ink hover:underline">{t("openFile")}</a> : null}
@@ -136,7 +152,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
           <Card title={t("verification")}>
             {d.verifyCode ? (
               <div className="flex flex-col gap-3 text-sm">
-                <p className="text-ink-muted">{t(d.status === "Issued" || d.status === "Withdrawn" ? "verificationHint" : "verificationDraft")}</p>
+                <p className="text-ink-muted">{t(d.status === "Issued" || d.status === "Withdrawn" ? "verificationHint" : external ? "verificationExternal" : "verificationDraft")}</p>
                 {d.verifyUrl ? (
                   <>
                     <QrCode value={d.verifyUrl} logoSrc="/seal.png" caption={d.verifyCode} className="w-[160px]" />

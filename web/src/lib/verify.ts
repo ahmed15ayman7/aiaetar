@@ -46,13 +46,20 @@ export async function verifyByCode(code: string): Promise<{ status: Verification
   return { status, records: certificate ? [{ status, certificate }] : [] };
 }
 
-// What the system says about any other document it issues: a transcript, a report or a facility's manual.
+// What the system says about any other document it issues: a transcript, a report or a facility's manual. The scope and the
+// external fields come only with a certificate another body issued, which the institute registers.
 export type VerifiedDocument = {
   status: "Valid" | "Expired" | "Withdrawn";
   kindName: string;
   kindNameAr: string;
   hasFile?: boolean;
   hasFileAr?: boolean;
+  scope?: string | null;
+  scopeAr?: string | null;
+  externalIssuer?: string | null;
+  externalNumber?: string | null;
+  externalIssuedOn?: string | null;
+  externalUrl?: string | null;
   title: string;
   titleAr?: string | null;
   holderName: string;
