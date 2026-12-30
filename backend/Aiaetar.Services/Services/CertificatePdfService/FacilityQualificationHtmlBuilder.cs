@@ -64,6 +64,7 @@ public static class FacilityQualificationHtmlBuilder
             .rule { position: absolute; inset-block: 0; inset-inline-start: 318px; width: 5px; background: linear-gradient(180deg, #9a6c3a, #ebd190 30%, #c4854a 55%, #f5e6b8 80%, #9a6c3a); }
             .frame { position: absolute; inset-block: 20px; inset-inline: 343px 20px; border: 1px solid var(--gold); }
             .frame.in { inset-block: 26px; inset-inline: 349px 26px; border-color: #ead9b8; }
+            .watermark { position: absolute; inset-inline-start: 423px; top: 97px; width: 600px; height: 600px; opacity: .07; }
             .content { position: absolute; inset-block: 46px 40px; inset-inline: 385px 62px; display: flex; flex-direction: column; justify-content: space-between; text-align: center; }
             .institute { font-size: {{T("15px", "13px")}}; font-weight: 700; line-height: 1.5; color: var(--gold-ink); }
             h1 { font-family: var(--display); font-weight: {{T("700", "400")}}; font-size: {{T("58px", "42px")}}; line-height: {{T("1.2", "1.1")}}; color: var(--navy); text-wrap: balance; }
@@ -101,6 +102,7 @@ public static class FacilityQualificationHtmlBuilder
               <div class="rule"></div>
               <div class="frame"></div>
               <div class="frame in"></div>
+              <img class="watermark" src="{{CertificateAssets.Seal.Value}}" alt="">
               <div class="content">
                 <div class="institute">{{T(E(m.InstituteNameAr), E(HeaderEn))}}</div>
                 <h1>{{E(T(m.TemplateNameAr, m.TemplateName))}}</h1>
