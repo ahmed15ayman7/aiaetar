@@ -1014,6 +1014,7 @@
     "externalIssuer": "Issued by",
     "externalIssuerHint": "The body that issued the certificate, not the institute.",
     "externalNumber": "Issuer's certificate number",
+    "externalNumberHint": "As printed on the certificate. It is also the verification code here.",
     "externalIssuedOn": "Certificate issue date",
     "externalValidUntil": "Valid until",
     "externalValidUntilHint": "The printed \"Valid until\" date. After it, the verification page says the certificate has expired.",

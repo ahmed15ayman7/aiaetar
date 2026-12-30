@@ -121,7 +121,12 @@ public class DocumentService(
         if (document.Kind == DocumentKind.ExternalCertificate)
         {
             document.ExternalIssuer = dto.ExternalIssuer?.Trim() ?? document.ExternalIssuer;
-            document.ExternalNumber = dto.ExternalNumber?.Trim() ?? document.ExternalNumber;
+            if (dto.ExternalNumber?.Trim() is { Length: > 0 } number && number != document.ExternalNumber)
+            {
+                document.ExternalNumber = number;
+                if (!await TakeNumberAsCodeAsync(document))
+                    return Fail(localizer["Documents.ExternalNumberTaken"], "Documents.ExternalNumberTaken", 409);
+            }
             document.ExternalIssuedOn = dto.ExternalIssuedOn ?? document.ExternalIssuedOn;
             document.ExpiresAt = dto.ExternalValidUntil is { } until ? EndOf(until) : document.ExpiresAt;
             document.ExternalUrl = dto.ExternalUrl?.Trim() ?? document.ExternalUrl;
@@ -163,6 +168,9 @@ public class DocumentService(
         var verified = await stepUp.VerifyAsync(callerId, dto.TwoFactorCode);
         if (!verified.Success)
             return verified.AsFailure<DocumentDetailsDto>();
+
+        if (document.VerifyCode is null && document.Kind == DocumentKind.ExternalCertificate && !await TakeNumberAsCodeAsync(document))
+            return Fail(localizer["Documents.ExternalNumberTaken"], "Documents.ExternalNumberTaken", 409);
 
         var now = Now;
         await using var transaction = await unitOfWork.BeginTransactionAsync();
@@ -267,8 +275,7 @@ public class DocumentService(
     // What a code answers in public: never a draft or a document still waiting for approval.
     private async Task<Document?> FindPublicAsync(string code)
     {
-        var normalized = new string(code.ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray())
-            .Replace('O', '0').Replace('I', '1').Replace('L', '1');
+        var normalized = Normalize(code);
         var document = await unitOfWork.Repository<Document, Guid>().GetByIdWithSpecAsync(DocumentWithSpecs.ByVerifyCode(normalized));
         return document?.Status is DocumentStatus.Draft or DocumentStatus.PendingApproval ? null : document;
     }
@@ -343,13 +350,13 @@ public class DocumentService(
         if (!await AreDocumentFilesAsync(dto.SourceFileId, dto.SourceFileArId))
             return (null, localizer["Documents.SourceNotFound"], "Documents.SourceNotFound", 404);
 
-        var printed = kind.CarriesQr() && dto.VerifyCode is { Length: > 0 } code ? code.Trim().ToUpperInvariant() : null;
+        var external = kind == DocumentKind.ExternalCertificate;
+        var printed = kind.CarriesQr() && !external && dto.VerifyCode is { Length: > 0 } code ? code.Trim().ToUpperInvariant() : null;
         if (printed is not null && await unitOfWork.Repository<Document, Guid>().CountWithSpecAsync(DocumentWithSpecs.HoldingVerifyCode(printed)) > 0)
             return (null, localizer["Documents.CodeTaken"], "Documents.CodeTaken", 409);
 
-        var external = kind == DocumentKind.ExternalCertificate;
         var now = Now;
-        return (new Document
+        var document = new Document
         {
             Kind = kind,
             ExternalIssuer = external ? dto.ExternalIssuer?.Trim() : null,
@@ -371,7 +378,10 @@ public class DocumentService(
             CreatedById = callerId,
             CreatedAt = now,
             UpdatedAt = now,
-        }, null, null, 200);
+        };
+        return external && !await TakeNumberAsCodeAsync(document)
+            ? (null, localizer["Documents.ExternalNumberTaken"], "Documents.ExternalNumberTaken", 409)
+            : (document, null, null, 200);
     }
 
     private async Task<(Document? Document, string? Error, string? ErrorCode, int StatusCode)> FormAsync(
@@ -437,7 +447,7 @@ public class DocumentService(
         ExternalUrl = document.ExternalUrl,
         Number = document.Number,
         VerifyCode = document.VerifyCode,
-        VerifyUrl = document.VerifyCode is null ? null : urls.Value.SiteLink($"verify/document/{document.VerifyCode}"),
+        VerifyUrl = document.VerifyCode is null ? null : urls.Value.SiteLink($"verify/document/{PrintedCode(document)}"),
         Status = document.Status.ToString(),
         IssuedAt = document.IssuedAt,
         ExpiresAt = document.ExpiresAt,
@@ -462,6 +472,43 @@ public class DocumentService(
 
     private static TEnum? ParseOrNull<TEnum>(string? value) where TEnum : struct, Enum =>
         Enum.TryParse<TEnum>(value, ignoreCase: true, out var parsed) ? parsed : null;
+
+    // Another body's certificate is looked up here by the number its issuer and IAF know it by: one code everywhere.
+    // A record that no longer speaks for that number (deleted, withdrawn or run out) gives it up, so a renewal under the
+    // same number keeps the printed QR. False when a live record holds it.
+    private async Task<bool> TakeNumberAsCodeAsync(Document document)
+    {
+        var code = Normalize(document.ExternalNumber!);
+        // shortcut: a number that does not fit the 16-character column gets a random code; widen the column if one turns up.
+        if (code.Length is < 4 or > 16 || !code.All(char.IsAsciiLetterOrDigit))
+        {
+            document.VerifyCode = NewVerifyCode();
+            return true;
+        }
+
+        var holder = await unitOfWork.Repository<Document, Guid>().GetByIdWithSpecAsync(DocumentWithSpecs.HoldingVerifyCode(code));
+        if (holder is not null && holder.Id != document.Id)
+        {
+            if (holder.Kind != DocumentKind.ExternalCertificate
+                || (holder.DeletedAt is null && holder.Status != DocumentStatus.Withdrawn && !(holder.ExpiresAt < Now)))
+                return false;
+            holder.VerifyCode = null;
+            // The code is unique, so the old record lets go before the new one takes it.
+            await unitOfWork.SaveChangesAsync();
+        }
+
+        document.VerifyCode = code;
+        return true;
+    }
+
+    // Letters people misread are stored as digits; a link shows the issuer's own number instead.
+    private static string? PrintedCode(Document document) =>
+        document is { Kind: DocumentKind.ExternalCertificate, ExternalNumber: { } number } && Normalize(number) == document.VerifyCode
+            ? new string(number.ToUpperInvariant().Where(char.IsAsciiLetterOrDigit).ToArray())
+            : document.VerifyCode;
+
+    private static string Normalize(string code) =>
+        new string(code.ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray()).Replace('O', '0').Replace('I', '1').Replace('L', '1');
 
     private static string NewVerifyCode() =>
         new(Enumerable.Range(0, 10).Select(_ => Crockford[RandomNumberGenerator.GetInt32(Crockford.Length)]).ToArray());

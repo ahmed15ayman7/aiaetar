@@ -275,11 +275,11 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label={t("title")} hint={t(external ? "externalTitleHint" : "titleHint")} maxLength={200} value={v.title} onChange={set("title")} {...form.field("title")} />
             <Field label={t("titleAr")} hint={t("titleArHint")} dir="rtl" maxLength={200} value={v.titleAr} onChange={set("titleAr")} {...form.field("titleAr")} />
-            {carriesQr(kind) ? <Field label={t("printedCode")} hint={t("printedCodeHint")} dir="ltr" maxLength={10} value={v.verifyCode} onChange={set("verifyCode")} {...form.field("verifyCode")} /> : null}
+            {carriesQr(kind) && !external ? <Field label={t("printedCode")} hint={t("printedCodeHint")} dir="ltr" maxLength={10} value={v.verifyCode} onChange={set("verifyCode")} {...form.field("verifyCode")} /> : null}
             {external ? (
               <>
                 <Field label={t("externalIssuer")} hint={t("externalIssuerHint")} required maxLength={200} value={v.externalIssuer} onChange={set("externalIssuer")} {...form.field("externalIssuer")} />
-                <Field label={t("externalNumber")} required dir="ltr" maxLength={64} value={v.externalNumber} onChange={set("externalNumber")} {...form.field("externalNumber")} />
+                <Field label={t("externalNumber")} hint={t("externalNumberHint")} required dir="ltr" maxLength={64} value={v.externalNumber} onChange={set("externalNumber")} {...form.field("externalNumber")} />
                 <Field label={t("externalIssuedOn")} type="date" required value={v.externalIssuedOn} onChange={set("externalIssuedOn")} {...form.field("externalIssuedOn")} />
                 <Field label={t("externalValidUntil")} type="date" required hint={t("externalValidUntilHint")} value={v.externalValidUntil} onChange={set("externalValidUntil")} {...form.field("externalValidUntil")} />
                 <Field label={t("externalUrl")} type="url" dir="ltr" hint={t("externalUrlHint")} maxLength={512} value={v.externalUrl} onChange={set("externalUrl")} {...form.field("externalUrl")} />

@@ -1014,6 +1014,7 @@
     "externalIssuer": "الجهة المصدرة",
     "externalIssuerHint": "الجهة اللي أصدرت الشهادة، مش المعهد.",
     "externalNumber": "رقم الشهادة عند الجهة",
+    "externalNumberHint": "زي ما هو مكتوب في الشهادة. هو نفسه كود التحقق عندنا.",
     "externalIssuedOn": "تاريخ إصدار الشهادة",
     "externalValidUntil": "سارية حتى",
     "externalValidUntilHint": "تاريخ Valid until المكتوب. بعده صفحة التحقق بتقول إنها منتهية.",
