@@ -132,7 +132,7 @@ public class CertificateHtmlTests
         Assert.Contains("<div class=\"holder\">Marriott Residences Heliopolis</div>", english);
         Assert.DoesNotMatch("[\u0600-\u06FF]", System.Net.WebUtility.HtmlDecode(english));
         Assert.Contains("Energy &amp; water", english);
-        Assert.Contains("Rev.00", english);
+        Assert.Contains("NQI TC 347/231", english);
     }
 
     [Fact]

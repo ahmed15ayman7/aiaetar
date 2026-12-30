@@ -58,7 +58,7 @@ public static class FacilityQualificationHtmlBuilder
             .marks { position: absolute; inset-inline: 0; top: 30px; height: 108px; display: flex; direction: ltr; align-items: center; justify-content: center; gap: 16px; }
             .marks .nqi { width: 152px; }
             .marks .seal { width: 108px; height: 108px; }
-            .data { position: absolute; inset-inline: 28px; top: 646px; display: grid; grid-template-columns: 172px 1fr; gap: 14px 12px; }
+            .data { position: absolute; inset-inline: 20px; top: 646px; display: grid; grid-template-columns: 1fr auto; gap: 14px 8px; }
             .data i { display: block; font-style: normal; font-size: 12px; line-height: 1.5; color: var(--light); }
             .data b { display: block; font-size: 13px; line-height: 1.5; color: #fff; white-space: nowrap; }
             .rule { position: absolute; inset-block: 0; inset-inline-start: 318px; width: 5px; background: linear-gradient(180deg, #9a6c3a, #ebd190 30%, #c4854a 55%, #f5e6b8 80%, #9a6c3a); }
@@ -94,7 +94,7 @@ public static class FacilityQualificationHtmlBuilder
                 <div class="marks"><img class="nqi" src="{{CertificateAssets.NqiEosCard.Value}}" alt="NQI · EOS"><img class="seal" src="{{CertificateAssets.Seal.Value}}" alt="AIAETAR"></div>
                 <div class="data">
                   <div><i>{{T("رقم الشهادة", "Certificate No.")}}</i><b><bdi>{{E(m.Serial)}}</bdi></b></div>
-                  <div><i>{{T("المراجعة", "Revision")}}</i><b><bdi>Rev.{{m.Version - 1:00}}</bdi></b></div>
+                  <div><i>{{T("الرقم المرجعي", "Reference No.")}}</i><b><bdi>{{ReportTemplate.Reference}}</bdi></b></div>
                   <div><i>{{T("الصلاحية", "Validity")}}</i><b><bdi>{{validity}}</bdi></b></div>
                   <div><i>{{T("تاريخ الإصدار", "Issue Date")}}</i><b><bdi>{{Date(m.IssuedAt)}}</bdi></b></div>
                 </div>
