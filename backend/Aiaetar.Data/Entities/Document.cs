@@ -38,6 +38,16 @@ public class Document : ISoftDeletable
     public Guid? SourceFileId { get; set; }
     public Guid? SourceFileArId { get; set; }
 
+    // Another body's certificate only: who issued it, under what number and when, and its page in IAF CertSearch.
+    // Its scope is the summary, and the day it runs out is ExpiresAt.
+    [MaxLength(200)]
+    public string? ExternalIssuer { get; set; }
+    [MaxLength(64)]
+    public string? ExternalNumber { get; set; }
+    public DateOnly? ExternalIssuedOn { get; set; }
+    [MaxLength(512)]
+    public string? ExternalUrl { get; set; }
+
     [MaxLength(32)]
     public string? Number { get; set; }
     [MaxLength(16)]

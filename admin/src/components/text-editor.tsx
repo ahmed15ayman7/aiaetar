@@ -11,7 +11,7 @@ import { Button, Field, Textarea } from "@/components/ui";
 import { api } from "@/lib/api";
 import * as rules from "@/lib/rules";
 
-type TextField = { name: string; label: string; value?: string | null; max: number; rtl?: boolean; long?: boolean };
+type TextField = { name: string; label: string; value?: string | null; max: number; rtl?: boolean; long?: boolean; type?: string };
 
 // Correcting the free text of a draft (a badge's scope, a document's title and summary): a dialog that PUTs the
 // fields it shows. An empty field is sent as null, which the API reads as "none".
@@ -41,7 +41,7 @@ export function TextEditor({ path, title, fields }: { path: string; title: strin
         >
           {fields.map((f) => {
             const props = { label: f.label, maxLength: f.max, defaultValue: f.value ?? "", dir: f.rtl ? "rtl" : undefined, ...form.field(f.name) };
-            return f.long ? <Textarea key={f.name} {...props} /> : <Field key={f.name} {...props} />;
+            return f.long ? <Textarea key={f.name} {...props} /> : <Field key={f.name} type={f.type} {...props} />;
           })}
           <FormFooter form={form} submit={common("save")} cancel={{ label: common("cancel"), onClick: () => setOpen(false) }} />
         </form>

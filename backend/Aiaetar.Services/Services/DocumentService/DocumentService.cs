@@ -118,6 +118,16 @@ public class DocumentService(
             document.SourceFileId = dto.SourceFileId ?? document.SourceFileId;
             document.SourceFileArId = dto.SourceFileArId ?? document.SourceFileArId;
         }
+        if (document.Kind == DocumentKind.ExternalCertificate)
+        {
+            document.ExternalIssuer = dto.ExternalIssuer?.Trim() ?? document.ExternalIssuer;
+            document.ExternalNumber = dto.ExternalNumber?.Trim() ?? document.ExternalNumber;
+            document.ExternalIssuedOn = dto.ExternalIssuedOn ?? document.ExternalIssuedOn;
+            document.ExpiresAt = dto.ExternalValidUntil is { } until ? EndOf(until) : document.ExpiresAt;
+            document.ExternalUrl = dto.ExternalUrl?.Trim() ?? document.ExternalUrl;
+            if (document.ExternalIssuedOn is { } issued && document.ExpiresAt < EndOf(issued))
+                return Fail(localizer["Documents.ExternalDates"], "Documents.ExternalDates", 400);
+        }
 
         document.UpdatedAt = Now;
         await unitOfWork.SaveChangesAsync();
@@ -214,6 +224,7 @@ public class DocumentService(
             _ => expired ? "Expired" : "Valid",
         };
 
+        var external = document.Kind == DocumentKind.ExternalCertificate;
         return ServiceResult<PublicDocumentDto>.Ok(new PublicDocumentDto
         {
             Status = status,
@@ -227,7 +238,13 @@ public class DocumentService(
             ExpiresAt = document.ExpiresAt,
             HasFile = PublicFileId(document, arabic: false) is not null,
             HasFileAr = PublicFileId(document, arabic: true) is not null,
-            Disclaimer = localizer["Documents.Disclaimer"],
+            Scope = external ? document.Summary : null,
+            ScopeAr = external ? document.SummaryAr : null,
+            ExternalIssuer = document.ExternalIssuer,
+            ExternalNumber = document.ExternalNumber,
+            ExternalIssuedOn = document.ExternalIssuedOn,
+            ExternalUrl = document.ExternalUrl,
+            Disclaimer = external ? localizer["Documents.ExternalDisclaimer", document.ExternalIssuer!] : localizer["Documents.Disclaimer"],
         });
     }
 
@@ -240,10 +257,10 @@ public class DocumentService(
             : ServiceResult<FileDownload>.Ok(download with { FileName = $"AIAETAR-{document!.Number}-{(arabic ? "ar" : "en")}.pdf" });
     }
 
-    // A manual is a book its readers open from the QR printed in it. The other uploaded kinds are reports about the
+    // A manual or a certificate is opened from the QR printed in it. The other uploaded kinds are reports about the
     // facility (an internal audit, a readiness assessment), so their files stay inside. Nothing opens after withdrawal.
     private static Guid? PublicFileId(Document document, bool arabic) =>
-        document.Kind.IsBook() && document.Status == DocumentStatus.Issued
+        document.Kind.CarriesQr() && document.Status == DocumentStatus.Issued
             ? arabic ? document.SourceFileArId : document.SourceFileId
             : null;
 
@@ -316,8 +333,8 @@ public class DocumentService(
     {
         if (dto.FacilityId is not { } facilityId)
             return (null, localizer["Documents.FacilityRequired"], "Documents.FacilityRequired", 400);
-        // A manual is drafted first: its QR goes into the book, and the finished PDF comes after. Submission still needs it.
-        if (dto.SourceFileId is null && dto.SourceFileArId is null && !kind.IsBook())
+        // A kind that carries its QR is drafted first: the QR goes into it, and the finished PDF comes after. Submission still needs it.
+        if (dto.SourceFileId is null && dto.SourceFileArId is null && !kind.CarriesQr())
             return (null, localizer["Documents.SourceMissing"], "Documents.SourceMissing", 400);
 
         var facility = await unitOfWork.Repository<Facility, Guid>().GetByIdAsync(facilityId);
@@ -326,14 +343,20 @@ public class DocumentService(
         if (!await AreDocumentFilesAsync(dto.SourceFileId, dto.SourceFileArId))
             return (null, localizer["Documents.SourceNotFound"], "Documents.SourceNotFound", 404);
 
-        var printed = kind.IsBook() && dto.VerifyCode is { Length: > 0 } code ? code.Trim().ToUpperInvariant() : null;
+        var printed = kind.CarriesQr() && dto.VerifyCode is { Length: > 0 } code ? code.Trim().ToUpperInvariant() : null;
         if (printed is not null && await unitOfWork.Repository<Document, Guid>().CountWithSpecAsync(DocumentWithSpecs.HoldingVerifyCode(printed)) > 0)
             return (null, localizer["Documents.CodeTaken"], "Documents.CodeTaken", 409);
 
+        var external = kind == DocumentKind.ExternalCertificate;
         var now = Now;
         return (new Document
         {
             Kind = kind,
+            ExternalIssuer = external ? dto.ExternalIssuer?.Trim() : null,
+            ExternalNumber = external ? dto.ExternalNumber?.Trim() : null,
+            ExternalIssuedOn = external ? dto.ExternalIssuedOn : null,
+            ExternalUrl = external && dto.ExternalUrl is { Length: > 0 } ? dto.ExternalUrl.Trim() : null,
+            ExpiresAt = external && dto.ExternalValidUntil is { } until ? EndOf(until) : null,
             HolderFacilityId = facility.Id,
             HolderName = facility.Name,
             HolderNameAr = facility.NameAr,
@@ -343,7 +366,7 @@ public class DocumentService(
             SummaryAr = dto.SummaryAr?.Trim(),
             SourceFileId = dto.SourceFileId,
             SourceFileArId = dto.SourceFileArId,
-            VerifyCode = kind.IsBook() ? printed ?? NewVerifyCode() : null,
+            VerifyCode = kind.CarriesQr() ? printed ?? NewVerifyCode() : null,
             Status = DocumentStatus.Draft,
             CreatedById = callerId,
             CreatedAt = now,
@@ -408,6 +431,10 @@ public class DocumentService(
         SummaryAr = document.SummaryAr,
         SourceFileId = document.SourceFileId,
         SourceFileArId = document.SourceFileArId,
+        ExternalIssuer = document.ExternalIssuer,
+        ExternalNumber = document.ExternalNumber,
+        ExternalIssuedOn = document.ExternalIssuedOn,
+        ExternalUrl = document.ExternalUrl,
         Number = document.Number,
         VerifyCode = document.VerifyCode,
         VerifyUrl = document.VerifyCode is null ? null : urls.Value.SiteLink($"verify/document/{document.VerifyCode}"),
@@ -417,6 +444,9 @@ public class DocumentService(
         WithdrawnAt = document.WithdrawnAt,
         WithdrawalReason = document.WithdrawalReason,
     };
+
+    // A certificate is good through the whole of its last day, in Cairo.
+    private static DateTime EndOf(DateOnly day) => CairoTime.ToUtc(day.ToDateTime(new TimeOnly(23, 59, 59)));
 
     // Every id given is a stored document file; one not given has nothing to check.
     private async Task<bool> AreDocumentFilesAsync(params Guid?[] fileIds)

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { BadgeCheck, ShieldAlert, ShieldX } from "lucide-react";
+import { BadgeCheck, ExternalLink, ShieldAlert, ShieldX } from "lucide-react";
 import { cache } from "react";
 
 import { Flipbook } from "@/components/verify/flipbook";
-import { verifyDocument } from "@/lib/verify";
+import { verifyDocument, type VerifiedDocument } from "@/lib/verify";
 
 // The page behind the QR of every document that is not a certificate or a badge, a facility's manual included. It
 // asks the system on each request, so a document withdrawn a minute ago does not still read as valid here.
@@ -30,10 +30,11 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
 
   const title = `${found.titleAr || found.title} · ${found.holderName}`;
   const description = [
-    banner[found.status].titleAr,
+    bannerOf(found).titleAr,
     ...(found.titleAr && found.titleAr !== found.title ? [found.title] : []),
-    `رقم الوثيقة ${found.number}`,
-    ...(found.issuedAt ? [`صدرت ${date(found.issuedAt)}`] : []),
+    ...(found.externalIssuer ? [`صادرة عن ${found.externalIssuer}`] : []),
+    found.externalNumber ? `رقم الشهادة ${found.externalNumber}` : `رقم الوثيقة ${found.number}`,
+    ...(issued(found) ? [`صدرت ${date(issued(found)!)}`] : []),
     ...(found.expiresAt ? [`صالحة حتى ${date(found.expiresAt)}`] : []),
   ].join(" · ");
   const images = found.hasFile || found.hasFileAr ? [{ url: `/api/document-cover/${encodeURIComponent(code)}`, width: 1200, height: 630, alt: title }] : [];
@@ -55,19 +56,32 @@ const banner = {
   Unavailable: { icon: ShieldAlert, title: "Verification is unavailable, try again in a moment", titleAr: "خدمة التحقق غير متاحة الآن، حاول بعد قليل", tone: "border-amber-500/40 bg-amber-500/10 text-amber-300" },
 };
 
+// Another body's certificate is only registered here, so the page never says the institute issued or withdrew it.
+const external = {
+  Valid: { ...banner.Valid, title: "Certificate is registered with AIAETAR", titleAr: "هذه الشهادة مسجلة لدى المعهد وسارية" },
+  Expired: { ...banner.Expired, title: "Certificate has expired", titleAr: "هذه الشهادة منتهية الصلاحية" },
+  Withdrawn: { ...banner.Withdrawn, title: "AIAETAR no longer lists this certificate", titleAr: "أُلغي تسجيل هذه الشهادة لدى المعهد" },
+};
+
+const bannerOf = (doc: VerifiedDocument) => (doc.externalIssuer ? external : banner)[doc.status];
+const issued = (doc: VerifiedDocument) => doc.externalIssuedOn ?? doc.issuedAt;
+
 const date = (value: string) => new Date(value).toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric" });
 
 export default async function VerifyDocumentPage({ params }: { params: Promise<{ code: string }> }) {
   const { code, found } = await find((await params).code);
   const doc = typeof found === "string" ? null : found;
-  const { icon: Icon, title, titleAr, tone } = banner[typeof found === "string" ? found : found.status];
+  const { icon: Icon, title, titleAr, tone } = typeof found === "string" ? banner[found] : bannerOf(found);
   const rows = doc
     ? [
         ["Document | الوثيقة", `${doc.kindName} | ${doc.kindNameAr}`],
         ["Issued to | صادرة إلى", doc.holderName],
-        ["Document No. | رقم الوثيقة", doc.number],
+        ["Issued by | الجهة المصدرة", doc.externalIssuer],
+        ["Certificate No. | رقم الشهادة", doc.externalNumber],
+        ["Scope | المجال", [doc.scope, doc.scopeAr].filter(Boolean).join(" | ")],
+        [doc.externalIssuer ? "AIAETAR Register No. | رقم القيد بالمعهد" : "Document No. | رقم الوثيقة", doc.number],
         ["Verification Code | رمز التحقق", code],
-        ["Issued | تاريخ الإصدار", doc.issuedAt ? date(doc.issuedAt) : null],
+        ["Issued | تاريخ الإصدار", issued(doc) ? date(issued(doc)!) : null],
         ["Valid Until | صالحة حتى", doc.expiresAt ? date(doc.expiresAt) : null],
       ].filter(([, value]) => value)
     : [];
@@ -106,6 +120,14 @@ export default async function VerifyDocumentPage({ params }: { params: Promise<{
                 </div>
               ))}
             </dl>
+            {doc.externalUrl ? (
+              <div className="px-6 pt-5 text-center">
+                <a href={doc.externalUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#ebd190] px-5 py-2.5 font-heading text-sm font-bold text-[#0c2c59] hover:bg-white">
+                  <ExternalLink className="size-4 shrink-0" aria-hidden />
+                  Check it on IAF CertSearch | تحقق منها في IAF
+                </a>
+              </div>
+            ) : null}
             <p className="px-6 py-4 text-center text-xs text-slate-400" dir="auto">{doc.disclaimer}</p>
           </div>
         ) : null}

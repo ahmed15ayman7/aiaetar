@@ -11,12 +11,14 @@ import { FormFooter, useForm, type Values } from "@/components/form";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import * as rules from "@/lib/rules";
-import { documentKinds, isBook, isUploaded, sourceFields, type DocumentKind, type SourceField } from "./document-kinds";
+import { carriesQr, documentKinds, isIafLink, isUploaded, sourceFields, type DocumentKind, type SourceField } from "./document-kinds";
 import { uploadSource } from "./upload-source";
 
 type Enrollment = { id: string; personName: string; cohortCode: string; programTitle: string };
 type Facility = { id: string; name: string };
 type Person = { id: string; fullName: string; email?: string | null };
+
+const externalFields = ["externalIssuer", "externalNumber", "externalIssuedOn", "externalValidUntil", "externalUrl"] as const;
 
 // Draft a document. The kind decides the form: a transcript is generated from a completed enrollment, the
 // professional assessment is written here, and the reports arrive as the PDF prepared outside the system. A manual
@@ -31,7 +33,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
   const [people, setPeople] = useState<Person[]>([]);
   const [searching, setSearching] = useState(false);
   const [step, setStep] = useState(0);
-  const [v, setV] = useState({ enrollmentId: "", facilityId: "", summary: "", summaryAr: "", title: "", titleAr: "", verifyCode: "" });
+  const [v, setV] = useState({ enrollmentId: "", facilityId: "", summary: "", summaryAr: "", title: "", titleAr: "", verifyCode: "", externalIssuer: "", externalNumber: "", externalIssuedOn: "", externalValidUntil: "", externalUrl: "" });
   const set = (name: keyof typeof v) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [name]: e.target.value }));
   // A step gate ("choose an enrollment first") is not a field error: it belongs to the step, not to a value.
   const [gate, setGate] = useState<string | null>(null);
@@ -46,9 +48,10 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
     summaryAr: rules.maxLength(values.summaryAr, 4000),
     verifyCode: rules.maxLength(values.verifyCode, 10),
   });
-  const form = useForm<{ id: string }>({ fields: ["title", "titleAr", "summary", "summaryAr", "verifyCode"], check, success: t("created") });
+  const form = useForm<{ id: string }>({ fields: ["title", "titleAr", "summary", "summaryAr", "verifyCode", ...externalFields], check, success: t("created") });
   const busy = form.busy || uploading;
-  const lacksFile = isUploaded(kind) && !isBook(kind) && !sourceFields.some((x) => files[x]);
+  const external = kind === "ExternalCertificate";
+  const lacksFile = isUploaded(kind) && !carriesQr(kind) && !sourceFields.some((x) => files[x]);
 
   async function search(text: string) {
     setSearching(true);
@@ -78,6 +81,11 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
       if (isUploaded(kind) && !v.facilityId) return t("chooseFacility");
     }
     if (from === 2 && lacksFile) return t("chooseFile");
+    if (from === 2 && external) {
+      if (externalFields.some((x) => x !== "externalUrl" && !v[x].trim())) return t("externalMissing");
+      if (v.externalValidUntil < v.externalIssuedOn) return t("externalDates");
+      if (!isIafLink(v.externalUrl.trim())) return t("externalUrlInvalid");
+    }
     return null;
   }
   function go(to: number) {
@@ -119,7 +127,12 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
       }
       body.facilityId = text("facilityId");
       for (const field of sourceFields) body[field] = files[field]?.id ?? null;
-      if (isBook(kind)) body.verifyCode = text("verifyCode") || null;
+      if (carriesQr(kind)) body.verifyCode = text("verifyCode") || null;
+      if (external) {
+        for (const field of externalFields) body[field] = text(field) || null;
+        body.summary = text("summary") || null;
+        body.summaryAr = text("summaryAr") || null;
+      }
     }
     const result = await api.post<{ id: string }>("documents", body);
     if (result.success) {
@@ -167,7 +180,7 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
               className={`rounded-lg border px-4 py-3 text-start ${kind === k ? "border-accent bg-surface-sunken text-heading" : "border-line text-ink hover:bg-surface-sunken"}`}
             >
               <span className="block font-semibold">{t(`kindNames.${k}`)}</span>
-              <span className="block text-[13px] text-ink-muted">{t(k === "InstitutionalManual" ? "howInstitutional" : k === "Manual" ? "howManual" : isUploaded(k) ? "howUploaded" : k === "ResultsTranscript" ? "howGenerated" : "howWritten")}</span>
+              <span className="block text-[13px] text-ink-muted">{t(k === "ExternalCertificate" ? "howExternal" : k === "InstitutionalManual" ? "howInstitutional" : k === "Manual" ? "howManual" : isUploaded(k) ? "howUploaded" : k === "ResultsTranscript" ? "howGenerated" : "howWritten")}</span>
             </button>
           ))}
         </div>
@@ -255,14 +268,25 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
                   </div>
                 ))}
               </div>
-              <p className="text-[13px] text-ink-muted">{t(isBook(kind) ? "manualFileHint" : "sourceFileHint")}</p>
+              <p className="text-[13px] text-ink-muted">{t(external ? "externalFileHint" : carriesQr(kind) ? "manualFileHint" : "sourceFileHint")}</p>
             </div>
           ) : null}
           {kind === "ResultsTranscript" ? <p className="rounded-lg bg-surface-sunken px-4 py-3 text-sm text-ink-muted">{t("transcriptNote")}</p> : null}
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field label={t("title")} hint={t("titleHint")} maxLength={200} value={v.title} onChange={set("title")} {...form.field("title")} />
+            <Field label={t("title")} hint={t(external ? "externalTitleHint" : "titleHint")} maxLength={200} value={v.title} onChange={set("title")} {...form.field("title")} />
             <Field label={t("titleAr")} hint={t("titleArHint")} dir="rtl" maxLength={200} value={v.titleAr} onChange={set("titleAr")} {...form.field("titleAr")} />
-            {isBook(kind) ? <Field label={t("printedCode")} hint={t("printedCodeHint")} dir="ltr" maxLength={10} value={v.verifyCode} onChange={set("verifyCode")} {...form.field("verifyCode")} /> : null}
+            {carriesQr(kind) ? <Field label={t("printedCode")} hint={t("printedCodeHint")} dir="ltr" maxLength={10} value={v.verifyCode} onChange={set("verifyCode")} {...form.field("verifyCode")} /> : null}
+            {external ? (
+              <>
+                <Field label={t("externalIssuer")} hint={t("externalIssuerHint")} required maxLength={200} value={v.externalIssuer} onChange={set("externalIssuer")} {...form.field("externalIssuer")} />
+                <Field label={t("externalNumber")} required dir="ltr" maxLength={64} value={v.externalNumber} onChange={set("externalNumber")} {...form.field("externalNumber")} />
+                <Field label={t("externalIssuedOn")} type="date" required value={v.externalIssuedOn} onChange={set("externalIssuedOn")} {...form.field("externalIssuedOn")} />
+                <Field label={t("externalValidUntil")} type="date" required hint={t("externalValidUntilHint")} value={v.externalValidUntil} onChange={set("externalValidUntil")} {...form.field("externalValidUntil")} />
+                <Field label={t("externalUrl")} type="url" dir="ltr" hint={t("externalUrlHint")} maxLength={512} value={v.externalUrl} onChange={set("externalUrl")} {...form.field("externalUrl")} />
+                <Field label={t("scope")} maxLength={4000} value={v.summary} onChange={set("summary")} {...form.field("summary")} />
+                <Field label={t("scopeAr")} dir="rtl" maxLength={4000} value={v.summaryAr} onChange={set("summaryAr")} {...form.field("summaryAr")} />
+              </>
+            ) : null}
           </div>
         </>
       ) : null}
@@ -276,6 +300,9 @@ export function DocumentForm({ enrollments, facilities }: { enrollments: Enrollm
             <dd>{holderLabel}</dd>
             <dt className="text-ink-muted">{t("title")}</dt>
             <dd>{v.title || t(`kindNames.${kind}`)}</dd>
+            {external ? externalFields.map((field) => v[field] ? (
+              <Fragment key={field}><dt className="text-ink-muted">{t(field)}</dt><dd className="break-all"><bdi>{v[field]}</bdi></dd></Fragment>
+            ) : null) : null}
             {sourceFields.map((field) => files[field] ? (
               <Fragment key={field}><dt className="text-ink-muted">{t(field)}</dt><dd><bdi>{files[field].name}</bdi></dd></Fragment>
             ) : null)}

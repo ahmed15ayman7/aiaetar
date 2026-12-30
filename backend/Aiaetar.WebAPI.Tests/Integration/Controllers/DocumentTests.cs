@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 
 using Aiaetar.WebAPI.Tests.Common;
 
@@ -205,6 +206,51 @@ public class DocumentTests
         page["data"]!["status"]!.GetValue<string>().Should().Be("Valid");
         page["data"]!["titleAr"]!.GetValue<string>().Should().Be("دليل الإجراءات");
         page["data"]!["kindNameAr"]!.GetValue<string>().Should().Be(kindNameAr);
+    }
+
+    [Fact]
+    public async Task Another_bodys_certificate_names_its_issuer_and_links_to_iaf_and_never_reads_as_issued_here()
+    {
+        await using var factory = new ApiFactory();
+        var client = factory.CreateClient();
+        var (officer, _) = await OfficerAsync(client);
+        var (ceo, _) = await client.LoginCeoAsync();
+        var facilityId = await FacilityAsync(client, officer);
+        const string iaf = "https://www.iafcertsearch.org/certified-entity/abc";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        Task<(HttpStatusCode Status, JsonNode Body)> Draft(string? issuer, DateOnly until, string? url) => client.SendAsync(HttpMethod.Post, Documents, new
+        {
+            kind = "ExternalCertificate", facilityId, title = "ISO 9001:2015", summary = "Real estate", externalIssuer = issuer,
+            externalNumber = "X-1", externalIssuedOn = today.AddYears(-1), externalValidUntil = until, externalUrl = url,
+        }, officer);
+
+        foreach (var (issuer, until, url) in new (string?, DateOnly, string?)[]
+        {
+            (null, today, iaf), ("ABC", today.AddYears(-2), iaf), ("ABC", today, "https://example.com/iafcertsearch.org"),
+            ("ABC", today, "https://iafcertsearch.org.example.com/x"), ("ABC", today, "javascript:alert(1)"), ("ABC", today, "http://www.iafcertsearch.org/x"),
+        })
+            ((int)(await Draft(issuer, until, url)).Status).Should().BeOneOf(400, 422);
+
+        // The link may come later, while it is still a draft.
+        var (_, draft) = await Draft("ABC Global", today.AddMonths(1), null);
+        var id = draft["data"]!["id"]!.GetValue<string>();
+        var code = draft["data"]!["verifyCode"]!.GetValue<string>();
+        var (_, uploaded) = await client.SendFormAsync($"{Documents}/files", new Dictionary<string, string>(), SampleFiles.Pdf, "iso.pdf", officer);
+        (await client.SendAsync(HttpMethod.Put, $"{Documents}/{id}", new { externalValidUntil = today.AddYears(-3) }, officer)).Item1.Should().Be(HttpStatusCode.BadRequest);
+        (await client.SendAsync(HttpMethod.Put, $"{Documents}/{id}", new { externalUrl = iaf, sourceFileId = uploaded["data"]!["id"]!.GetValue<string>() }, officer)).Item1.Should().Be(HttpStatusCode.OK);
+        await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/submit", new { }, officer);
+        var (_, issued) = await client.SendAsync(HttpMethod.Post, $"{Documents}/{id}/approve", new { twoFactorCode = CertificateLifecycleTests.CeoCode() }, ceo);
+        issued["data"]!["number"]!.GetValue<string>().Should().StartWith("DOC-EXT-");
+
+        var page = (await client.SendAsync(HttpMethod.Get, $"{Public}/{code}")).Item2["data"]!;
+        page["status"]!.GetValue<string>().Should().Be("Valid");
+        page["externalIssuer"]!.GetValue<string>().Should().Be("ABC Global");
+        page["externalNumber"]!.GetValue<string>().Should().Be("X-1");
+        page["externalUrl"]!.GetValue<string>().Should().Be(iaf);
+        page["scope"]!.GetValue<string>().Should().Be("Real estate");
+        page["expiresAt"]!.GetValue<DateTime>().Date.Should().Be(today.AddMonths(1).ToDateTime(TimeOnly.MinValue));
+        page["disclaimer"]!.GetValue<string>().Should().Contain("ABC Global");
+        page["hasFile"]!.GetValue<bool>().Should().BeTrue();
     }
 
     [Fact]

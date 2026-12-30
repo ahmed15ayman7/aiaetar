@@ -886,7 +886,8 @@
       "ImplementationSupport": "دعم تنفيذ (ISR)",
       "FollowUp": "متابعة (FIR)",
       "Manual": "دليل تشغيل (MAN)",
-      "InstitutionalManual": "الدليل المؤسسي (INS)"
+      "InstitutionalManual": "الدليل المؤسسي (INS)",
+      "ExternalCertificate": "شهادة من جهة خارجية (EXT)"
     },
     "kindLabel": "نوع الوثيقة"
   },
@@ -960,7 +961,8 @@
       "ImplementationSupport": "دعم تنفيذ (ISR)",
       "FollowUp": "متابعة (FIR)",
       "Manual": "دليل تشغيل (MAN)",
-      "InstitutionalManual": "الدليل المؤسسي (INS)"
+      "InstitutionalManual": "الدليل المؤسسي (INS)",
+      "ExternalCertificate": "شهادة من جهة خارجية (EXT)"
     },
     "kindLabel": "نوع الوثيقة",
     "tabDetails": "التفاصيل",
@@ -1005,7 +1007,25 @@
     "fileTooBig": "الملف أكبر من 10 ميجا. اضغطه وجرب تاني.",
     "fileUploaded": "اترفع {name}.",
     "titleArHint": "بيظهر على الوثيقة لما القارئ يستخدم العربية.",
-    "summaryHint": "لحد 4000 حرف."
+    "summaryHint": "لحد 4000 حرف.",
+    "howExternal": "شهادة أصدرتها جهة تانية للمنشأة (زي ISO): بنسجلها عندنا والـ QR بيفتح بياناتها ولينك IAF",
+    "externalFileHint": "ممكن تسيبه دلوقتي: احفظ المسودة، ابعت الـ QR للجهة المصدرة تحطه في الشهادة، وبعدها ارفع الـ PDF النهائي قبل الاعتماد. بعد الاعتماد، أي حد معاه الـ QR يقدر يشوف الشهادة.",
+    "externalTitleHint": "اسم المواصفة، زي ISO 9001:2015 Quality Management Systems.",
+    "externalIssuer": "الجهة المصدرة",
+    "externalIssuerHint": "الجهة اللي أصدرت الشهادة، مش المعهد.",
+    "externalNumber": "رقم الشهادة عند الجهة",
+    "externalIssuedOn": "تاريخ إصدار الشهادة",
+    "externalValidUntil": "سارية حتى",
+    "externalValidUntilHint": "تاريخ Valid until المكتوب. بعده صفحة التحقق بتقول إنها منتهية.",
+    "externalUrl": "لينك الشهادة في IAF CertSearch",
+    "externalUrlHint": "اختياري، بس لازم يتحط قبل الاعتماد. بيظهر زرار في صفحة التحقق.",
+    "externalUrlLater": "لسه ماتضافش. ضيفه من «تعديل» قبل الاعتماد.",
+    "scope": "مجال الشهادة",
+    "scopeAr": "مجال الشهادة بالعربية",
+    "externalMissing": "اكتب الجهة المصدرة ورقم الشهادة وتاريخ الإصدار وتاريخ الانتهاء.",
+    "externalDates": "تاريخ الانتهاء ماينفعش يكون قبل تاريخ الإصدار.",
+    "externalUrlInvalid": "حط لينك الشهادة من موقع iafcertsearch.org، ويبدأ بـ https.",
+    "verificationExternal": "ابعت الـ QR ده للجهة المصدرة تحطه في الشهادة. اللي هيمسحه هيلاقي بياناتها بعد الاعتماد بس."
   },
   "bulkIssues": {
     "title": "دفعات الإصدار الجماعي",

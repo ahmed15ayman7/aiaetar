@@ -392,6 +392,15 @@
   <data name="Documents.CodeInvalid" xml:space="preserve">
     <value>الكود 10 حروف وأرقام، زي ما هو مكتوب في رابط الـ QR.</value>
   </data>
+  <data name="Documents.ExternalDates" xml:space="preserve">
+    <value>تاريخ الانتهاء ماينفعش يكون قبل تاريخ الإصدار.</value>
+  </data>
+  <data name="Documents.ExternalUrlInvalid" xml:space="preserve">
+    <value>حط لينك الشهادة من موقع iafcertsearch.org، ويبدأ بـ https.</value>
+  </data>
+  <data name="Documents.ExternalDisclaimer" xml:space="preserve">
+    <value>الشهادة دي صادرة عن {0}، مش عن المعهد. المعهد راجعها وسجّلها عنده.</value>
+  </data>
   <data name="Documents.Disclaimer" xml:space="preserve">
     <value>وثيقة صادرة عن المعهد الأمريكي للتعليم التطبيقي. يمكن التحقق من صحتها من الصفحة دي.</value>
   </data>
