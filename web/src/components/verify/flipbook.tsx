@@ -167,7 +167,11 @@ export function Flipbook({ source, name, files }: { source: string; name: string
       className={full ? "fixed inset-0 z-[100] flex flex-col bg-[#071a36]" : "mt-6 flex flex-col overflow-hidden rounded-2xl border border-[#c4854a]/30 bg-black/20 shadow-2xl"}
     >
       {lang !== locale ? <p className="px-4 pt-3 text-center text-sm text-slate-300">{t.only}</p> : null}
-      <div className={full ? "min-h-0 flex-1 p-2 sm:p-4" : "h-[min(75vh,640px)] p-3 sm:p-6"}>
+      {/* A landscape file, such as a certificate, takes its own height: a phone would show it in the middle of an empty box. */}
+      <div
+        className={full ? "min-h-0 flex-1 p-2 sm:p-4" : ratio > 1 ? "max-h-[75vh] p-3 sm:p-6" : "h-[min(75vh,640px)] p-3 sm:p-6"}
+        style={!full && ratio > 1 ? { aspectRatio: ratio } : undefined}
+      >
         <div
           ref={stage}
           dir="ltr"

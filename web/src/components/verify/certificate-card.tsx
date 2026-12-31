@@ -3,6 +3,7 @@ import { BadgeCheck, CalendarDays, FileText, MapPin, ShieldAlert, ShieldX, User 
 import type { VerifiedRecord } from "@/lib/verify";
 import { CertificatePreview } from "./certificate-preview";
 import { DownloadPdf } from "./download-pdf";
+import { Flipbook } from "./flipbook";
 
 // One verified certificate, exactly as the system returned it. Shared by the search page and the QR page so both
 // show the same thing; no hooks, so either can render it.
@@ -54,6 +55,8 @@ export function CertificateCard({ record }: { record: VerifiedRecord }) {
   const b = banner[status] ?? banner.Valid;
   const Icon = status === "Revoked" ? ShieldX : status === "Valid" ? BadgeCheck : ShieldAlert;
 
+  // One record in both languages is named after neither.
+  const title = c.pdfEnUrl ? c.title.replace(/ \(Arabic\)$/, "") : c.title;
   const source = `/api/verify-pdf/${encodeURIComponent(c.verifyCode)}`;
   const downloads = (
     <>
@@ -80,7 +83,7 @@ export function CertificateCard({ record }: { record: VerifiedRecord }) {
           <p className="font-heading text-xs font-bold uppercase tracking-widest text-[#c4854a]">
             American Institute of Applied Education | المعهد الأمريكي للتعليم التطبيقي
           </p>
-          <p className="font-heading text-2xl font-extrabold text-[#ebd190]" dir="auto">{c.title}</p>
+          <p className="font-heading text-2xl font-extrabold text-[#ebd190]" dir="auto">{title}</p>
           {c.facilityName ? <p className="font-heading text-sm text-slate-300" dir="auto">{c.facilityName}</p> : null}
         </div>
 
@@ -121,6 +124,13 @@ export function CertificateCard({ record }: { record: VerifiedRecord }) {
         </div>
         )}
       </div>
+
+      {/* A certificate in two files has no preview picture: it is read here, in the site's language. */}
+      {c.pdfEnUrl ? (
+        <div className="lg:-mx-32">
+          <Flipbook source={source} name={c.serial} files={["ar", "en"]} />
+        </div>
+      ) : null}
 
       <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs text-slate-500">
         <MapPin className="size-3.5" aria-hidden />
