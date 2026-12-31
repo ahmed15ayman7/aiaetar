@@ -60,6 +60,17 @@ test("a ready certificate is uploaded in two languages and its QR opens it after
   await expect(visitor.getByText("هذه الشهادة أصيلة وصادرة عن المعهد")).toBeVisible();
   await expect(visitor.getByRole("link", { name: /Arabic PDF/ })).toBeVisible();
   if (process.env.SHOTS) await visitor.screenshot({ path: `${process.env.SHOTS}/verify.png`, fullPage: true });
+  // The certificate itself is shown, in the site's language.
+  const asked: string[] = [];
+  visitor.on("request", (r) => { if (r.url().includes("/api/verify-pdf/")) asked.push(new URL(r.url()).search); });
+  for (const lang of ["en", "ar"] as const) {
+    await visitor.evaluate((locale) => localStorage.setItem("aiaetar-locale", JSON.stringify({ state: { locale }, version: 0 })), lang);
+    asked.length = 0;
+    await visitor.reload();
+    await expect(visitor.getByRole("img", { name: lang === "ar" ? "صفحة 1" : "Page 1" })).toBeVisible();
+    expect(new Set(asked)).toEqual(new Set([`?lang=${lang}`]));
+  }
+
   const [arabic, english] = await visitor.evaluate(async (c) => Promise.all(["", "?lang=en"].map(async (q) => (await fetch(`/api/verify-pdf/${c}${q}`)).text())), printed);
   expect(arabic.startsWith("%PDF")).toBe(true);
   expect(english.startsWith("%PDF")).toBe(true);
