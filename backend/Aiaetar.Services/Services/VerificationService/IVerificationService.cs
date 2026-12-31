@@ -12,7 +12,7 @@ public interface IVerificationService
     Task<ServiceResult<VerificationResultDto>> VerifyPdfAsync(Stream content, VerificationContext context);
 
     // Public downloads, for valid and expired certificates only.
-    Task<ServiceResult<FileDownload>> GetPdfAsync(string code);
+    Task<ServiceResult<FileDownload>> GetPdfAsync(string code, bool english = false);
     Task<ServiceResult<FileDownload>> GetPreviewAsync(string code);
 
     // Lost certificate: always the same answer; an email goes out only if the number is registered with an email.

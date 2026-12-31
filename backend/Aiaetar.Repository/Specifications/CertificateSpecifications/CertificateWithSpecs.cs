@@ -77,6 +77,14 @@ public class CertificateWithSpecs : BaseSpecification<Certificate>
     // VerifyCode and Serial serve both lookups.
     public static CertificateWithSpecs ByVerifyCode(string code) => ForVerification(x => x.Serial != null && x.VerifyCode == code);
 
+    // Whoever holds a code, deleted ones included: their codes stay taken.
+    public static CertificateWithSpecs HoldingVerifyCode(string code)
+    {
+        var spec = new CertificateWithSpecs(x => x.VerifyCode == code);
+        spec.IncludeDeleted();
+        return spec;
+    }
+
     public static CertificateWithSpecs BySerial(string serial) => ForVerification(x => x.Serial != null && x.Serial == serial);
 
     // Verification by ID number: only the person's certificates that are currently valid.

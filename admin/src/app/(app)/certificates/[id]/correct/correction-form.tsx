@@ -10,17 +10,23 @@ import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { focusFirst } from "@/lib/form-errors";
 import * as rules from "@/lib/rules";
+import { sourceFields } from "../../../documents/document-kinds";
+import { uploadSource } from "../../../documents/upload-source";
 
 export type Current = {
   holderName: string; holderNameAr?: string | null; programTitle?: string | null; programTitleAr?: string | null;
   hours?: number | null; startDate?: string | null; endDate?: string | null;
+  sourceFileId?: string | null; sourceFileArId?: string | null;
 };
 
 const REASONS = ["name", "program", "date", "other"];
 
 export function CorrectionForm({ id, current }: { id: string; current: Current }) {
   const t = useTranslations("correction");
+  const doc = useTranslations("document");
   const common = useTranslations("common");
+  // A certificate uploaded as a file is corrected in that file: every language it has needs its new one.
+  const replaced = [...sourceFields].reverse().filter((field) => current[field]);
   const v = useTranslations("validation");
   const toast = useToast();
   const router = useRouter();
@@ -60,10 +66,11 @@ export function CorrectionForm({ id, current }: { id: string; current: Current }
           const file = data.get("file");
           // A file is not a text value, so it is the one field the shared checks cannot see: it is refused here, in
           // the same place and the same words as every other required field.
-          if (!(file instanceof File) || file.size === 0) {
-            const message = v("required");
-            form.setErrors({ file: message });
-            focusFirst({ file: message });
+          const missing = [...replaced, "file"].filter((name) => { const f = data.get(name); return !(f instanceof File) || f.size === 0; });
+          if (missing.length || !(file instanceof File)) {
+            const errors = Object.fromEntries(missing.map((name) => [name, v("required")]));
+            form.setErrors(errors);
+            focusFirst(errors);
             toast(v("checkFields"), "error");
             return null;
           }
@@ -71,6 +78,18 @@ export function CorrectionForm({ id, current }: { id: string; current: Current }
           upload.set("file", file);
           const stored = await api.upload<{ id: string }>("certificates/files", upload);
           if (!stored.success || !stored.data) return stored;
+          const sources: Record<string, string> = {};
+          for (const field of replaced) {
+            const source = await uploadSource(data.get(field) as File, "certificates/files");
+            if (!("id" in source)) {
+              const message = "problem" in source ? doc(source.problem) : source.message ?? common("error");
+              form.setErrors({ [field]: message });
+              focusFirst({ [field]: message });
+              toast(message, "error");
+              return null;
+            }
+            sources[field] = source.id;
+          }
           const hours = changed(values, "hours");
           return api.post(`certificates/${id}/corrections`, {
             holderName: changed(values, "holderName"),
@@ -82,6 +101,7 @@ export function CorrectionForm({ id, current }: { id: string; current: Current }
             endDate: changed(values, "endDate"),
             reason: `${t(`reasonType.${values.reasonType}`)}: ${(values.reason ?? "").trim()}`,
             supportingDocumentFileId: stored.data.id,
+            ...sources,
             supportingDocumentRef: changed(values, "documentRef"),
           });
         }, () => router.push(`/certificates/${id}`))}
@@ -101,6 +121,21 @@ export function CorrectionForm({ id, current }: { id: string; current: Current }
             <Field type="date" label={t("endDate")} defaultValue={current.endDate ?? ""} hint={t("endDateHint")} {...form.field("endDate")} />
           </div>
         </div>
+
+        {replaced.length ? (
+          <>
+            <h2 className="text-lg font-bold text-heading">{t("files")}</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {replaced.map((field) => (
+                <label key={field} className="flex flex-col gap-1.5">
+                  <span className="text-sm font-semibold text-ink">{doc(field)}</span>
+                  <FileInput id={`f-${field}`} name={field} accept="application/pdf" aria-invalid={form.errors[field] ? true : undefined} aria-describedby={form.errors[field] ? `f-${field}-error` : undefined} className="text-sm" />
+                  <FieldError name={field} error={form.errors[field]} />
+                </label>
+              ))}
+            </div>
+          </>
+        ) : null}
 
         <h2 className="text-lg font-bold text-heading">{t("reason")}</h2>
         <div

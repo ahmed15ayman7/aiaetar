@@ -555,6 +555,9 @@
   <data name="Validation.SessionMinutes" xml:space="preserve"><value>Session length must be between {0} and {1} minutes.</value></data>
   <data name="Settings.Updated" xml:space="preserve"><value>Settings saved.</value></data>
   <data name="Notifications.InAppNotFound" xml:space="preserve"><value>That notification no longer exists.</value></data>
+  <data name="Certificates.CodeTaken" xml:space="preserve"><value>This code already belongs to another certificate.</value></data>
+  <data name="Certificates.FileUnusable" xml:space="preserve"><value>This file cannot be used. Upload the certificate as a PDF that has no password and is not digitally signed yet.</value></data>
+  <data name="Certificates.CorrectedFileRequired" xml:space="preserve"><value>This certificate was uploaded as a file. Upload the corrected file in each language it has.</value></data>
   <data name="Certificates.QrNotIssued" xml:space="preserve"><value>This certificate has no QR yet: the verification code is minted when it is approved.</value></data>
   <data name="Integrations.NameRequired" xml:space="preserve">
     <value>A party needs a name in both languages.</value>

@@ -17,6 +17,7 @@ public interface ICertificateService
 
     Task<ServiceResult<CertificateDetailsDto>> CreateDraftAsync(Guid callerId, CreateCertificateDraftDto dto);
     Task<ServiceResult<CertificateDetailsDto>> UpdateDraftAsync(Guid callerId, Guid id, UpdateCertificateDraftDto dto);
+    Task<ServiceResult<CertificateDetailsDto>> SetFilesAsync(Guid callerId, Guid id, CertificateFilesDto dto);
     Task<ServiceResult<CertificateDetailsDto>> SubmitAsync(Guid callerId, Guid id);
 
     // Someone other than the preparer, with a fresh 2FA code. Reserves the serial on first approval.

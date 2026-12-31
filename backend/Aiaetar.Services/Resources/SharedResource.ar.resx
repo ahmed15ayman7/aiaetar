@@ -555,6 +555,9 @@
   <data name="Validation.SessionMinutes" xml:space="preserve"><value>مدة الجلسة يجب أن تكون بين {0} و{1} دقيقة.</value></data>
   <data name="Settings.Updated" xml:space="preserve"><value>تم حفظ الإعدادات.</value></data>
   <data name="Notifications.InAppNotFound" xml:space="preserve"><value>الإشعار ده مش موجود.</value></data>
+  <data name="Certificates.CodeTaken" xml:space="preserve"><value>الكود ده مستخدم في شهادة تانية.</value></data>
+  <data name="Certificates.FileUnusable" xml:space="preserve"><value>الملف ده ماينفعش. ارفع الشهادة PDF من غير كلمة سر، ومش متوقّعة رقميًا قبل كده.</value></data>
+  <data name="Certificates.CorrectedFileRequired" xml:space="preserve"><value>الشهادة دي مرفوعة كملف. ارفع الملف بعد التصحيح بكل لغة موجودة فيها.</value></data>
   <data name="Certificates.QrNotIssued" xml:space="preserve"><value>لا يوجد رمز QR لهذه الشهادة بعد: يُولَّد رمز التحقق عند اعتمادها.</value></data>
   <data name="Integrations.NameRequired" xml:space="preserve">
     <value>الجهة محتاجة اسم بالعربي والإنجليزي.</value>

@@ -19,4 +19,5 @@ public sealed record VerificationSnapshot(
     DateTime? RevokedAt,
     int Version,
     Guid? PdfFileId,
-    Guid? PreviewFileId);
+    Guid? PreviewFileId,
+    Guid? PdfEnFileId = null);

@@ -54,6 +54,14 @@ export function CertificateCard({ record }: { record: VerifiedRecord }) {
   const b = banner[status] ?? banner.Valid;
   const Icon = status === "Revoked" ? ShieldX : status === "Valid" ? BadgeCheck : ShieldAlert;
 
+  const source = `/api/verify-pdf/${encodeURIComponent(c.verifyCode)}`;
+  const downloads = (
+    <>
+      {c.pdfUrl ? <DownloadPdf url={c.pdfUrl} source={source} filename={`AIAETAR-${c.serial}.pdf`} label={c.pdfEnUrl ? "Arabic PDF | الشهادة بالعربية" : "Download PDF | تحميل الشهادة"} /> : null}
+      {c.pdfEnUrl ? <DownloadPdf url={c.pdfEnUrl} source={`${source}?lang=en`} filename={`AIAETAR-${c.serial}-en.pdf`} label="English PDF | الشهادة بالإنجليزية" /> : null}
+    </>
+  );
+
   return (
     <div className="mt-8">
       <div className={`mb-6 flex items-center gap-3 rounded-2xl border px-5 py-4 ${b.tone}`}>
@@ -89,9 +97,7 @@ export function CertificateCard({ record }: { record: VerifiedRecord }) {
 
         {c.previewUrl ? (
           <CertificatePreview src={c.previewUrl} alt={`${c.title} · ${c.holderName} · ${c.serial}`}>
-          {c.pdfUrl ? (
-            <DownloadPdf url={c.pdfUrl} source={`/api/verify-pdf/${encodeURIComponent(c.verifyCode)}`} filename={`AIAETAR-${c.serial}.pdf`} label="Download PDF | تحميل الشهادة" />
-          ) : null}
+          {downloads}
           {c.linkedInUrl ? (
             <a href={c.linkedInUrl} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/5">
               Add to LinkedIn | أضف إلى لينكدإن
@@ -103,9 +109,7 @@ export function CertificateCard({ record }: { record: VerifiedRecord }) {
           </CertificatePreview>
         ) : (
         <div className="flex flex-wrap items-center justify-center gap-3 border-t border-white/10 px-6 py-4">
-          {c.pdfUrl ? (
-            <DownloadPdf url={c.pdfUrl} source={`/api/verify-pdf/${encodeURIComponent(c.verifyCode)}`} filename={`AIAETAR-${c.serial}.pdf`} label="Download PDF | تحميل الشهادة" />
-          ) : null}
+          {downloads}
           {c.linkedInUrl ? (
             <a href={c.linkedInUrl} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/5">
               Add to LinkedIn | أضف إلى لينكدإن

@@ -846,6 +846,13 @@ namespace Aiaetar.Data.Migrations
                     b.Property<int>("PdfAttempts")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("PdfEnFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PdfEnSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("PdfError")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
@@ -886,6 +893,12 @@ namespace Aiaetar.Data.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<Guid?>("SourceFileArId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SourceFileId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateOnly?>("StartDate")
                         .HasColumnType("date");
 
@@ -912,6 +925,8 @@ namespace Aiaetar.Data.Migrations
                         .HasColumnType("jsonb");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PdfEnSha256");
 
                     b.HasIndex("PdfSha256");
 

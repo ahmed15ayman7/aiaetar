@@ -62,6 +62,11 @@ export function programCode(value: string): RuleError {
   return /^[A-Za-z0-9-]{3,32}$/.test(value) ? null : fail("programCode");
 }
 
+// Documents.CodeInvalid: CreateCertificateDraftDtoValidator, ten Crockford Base32 characters (no I, L, O or U).
+export function printedCode(value: string): RuleError {
+  return /^\s*[0-9A-HJKMNP-TV-Z]{10}\s*$/i.test(value) ? null : fail("printedCode");
+}
+
 // Validation.InvalidUrl: absolute, https, with a host (SystemSettingsValidators.BeAnAbsoluteHttpsUrl).
 export function httpsUrl(value: string): RuleError {
   try {

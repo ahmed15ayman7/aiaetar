@@ -138,7 +138,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
                 ...sourceFields.map((field): [string, ReactNode] => [t(field), d[field] || replaceable ? (
                   <span className="flex flex-col items-start gap-2">
                     {d[field] ? <a href={`/api/backend/files/${d[field]}`} target="_blank" rel="noreferrer" className="text-accent-ink hover:underline">{t("openFile")}</a> : null}
-                    {replaceable ? <SourceFile id={d.id} field={field} /> : null}
+                    {replaceable ? <SourceFile path={`documents/${d.id}`} field={field} /> : null}
                   </span>
                 ) : null]),
                 [t("issuedAt"), <span className="font-mono">{day(d.issuedAt)}</span>],

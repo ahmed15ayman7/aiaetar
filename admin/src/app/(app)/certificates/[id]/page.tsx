@@ -7,6 +7,8 @@ import { QrCode as DesignQr } from "@/components/qr-code";
 import { Alert, Card, PageHead, StatusBadge, buttonClass } from "@/components/ui";
 import { backendGet } from "@/lib/server/backend";
 import { currentUser } from "@/lib/server/current-user";
+import { sourceFields } from "../../documents/document-kinds";
+import { SourceFile } from "../../documents/[id]/source-file";
 import { CertificateActions } from "./certificate-actions";
 import { RetryPdf } from "./retry-pdf";
 import { DeleteButton } from "@/components/delete-button";
@@ -15,6 +17,7 @@ import { inTestEnvironment } from "@/lib/server/environment";
 
 type Version = {
   number: number; state: string; holderName: string; holderNameAr?: string | null; programTitle?: string | null; hours?: number | null;
+  sourceFileId?: string | null; sourceFileArId?: string | null; hasPdfEn?: boolean;
   pdfStatus: string; pdfSha256?: string | null; correctionReason?: string | null; returnReason?: string | null; preparedAt: string; decidedAt?: string | null;
 };
 type Certificate = {
@@ -35,8 +38,8 @@ export default async function CertificatePage({ params, searchParams }: { params
   const c = result.data;
   if (!c) notFound();
 
-  const [t, list, nav, correction, inTest] = await Promise.all([
-    getTranslations("certificate"), getTranslations("certificates"), getTranslations("nav"), getTranslations("correction"), inTestEnvironment(),
+  const [t, doc, list, nav, correction, inTest] = await Promise.all([
+    getTranslations("certificate"), getTranslations("document"), getTranslations("certificates"), getTranslations("nav"), getTranslations("correction"), inTestEnvironment(),
   ]);
   const tab = TABS.find((x) => x === asked) ?? "preview";
   // What the world sees: the approved current version, or the latest while nothing is approved yet.
@@ -45,6 +48,10 @@ export default async function CertificatePage({ params, searchParams }: { params
   const correcting = pending && pending.number > 1;
   const lastReturned = [...c.versions].reverse().find((v) => v.returnReason);
   const can = (p: string) => me.permissions.includes(p);
+  // The files the approver is asked to approve, or the ones the draft still waits for.
+  const editable = can("certificates.draft") && ["Draft", "Returned"].includes(c.status);
+  const waiting = pending ?? (["Draft", "Returned"].includes(c.status) ? c.versions[c.versions.length - 1] : undefined);
+  const waitingFiles = waiting ? [...sourceFields].reverse().filter((field) => editable || waiting[field]) : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -89,6 +96,21 @@ export default async function CertificatePage({ params, searchParams }: { params
             ))}
           </nav>
 
+          {waiting && waitingFiles.length ? (
+            <Card title={t("readyFiles")}>
+              <div className="grid gap-5 sm:grid-cols-2">
+                {waitingFiles.map((field) => (
+                  <div key={field} className="flex flex-col gap-2">
+                    <span className="text-sm font-semibold text-ink">{doc(field)}</span>
+                    {waiting[field] ? <a href={`/api/backend/files/${waiting[field]}`} target="_blank" rel="noreferrer" className="text-sm text-accent-ink hover:underline">{doc("openFile")}</a> : null}
+                    {editable ? <SourceFile path={`certificates/${c.id}/files`} store="certificates/files" field={field} /> : null}
+                  </div>
+                ))}
+              </div>
+              {editable ? <p className="mt-3 text-[13px] text-ink-muted">{t("readyFilesHint")}</p> : null}
+            </Card>
+          ) : null}
+
           {tab === "preview" ? (
             <Card>
               {shown.pdfStatus === "Rendered" ? (
@@ -97,6 +119,7 @@ export default async function CertificatePage({ params, searchParams }: { params
                   <div className="flex flex-wrap justify-end gap-3">
                     <a href={`/api/backend/certificates/${c.id}/pdf`} target="_blank" rel="noreferrer" className={buttonClass("outline")}>{t("fullScreen")}</a>
                     <a href={`/api/backend/certificates/${c.id}/pdf`} download className={buttonClass("outline")}>{t("pdf")}</a>
+                    {shown.hasPdfEn ? <a href={`/api/backend/certificates/${c.id}/pdf?lang=en`} target="_blank" rel="noreferrer" className={buttonClass("outline")}>{t("pdfEn")}</a> : null}
                   </div>
                 </div>
               ) : (
@@ -200,10 +223,12 @@ export default async function CertificatePage({ params, searchParams }: { params
                   </div>
                 ) : null}
                 <code className="w-full break-all rounded-md bg-surface-sunken px-3 py-2 text-[13px]" dir="ltr">{c.verifyUrl}</code>
-                <a href={c.verifyUrl} target="_blank" rel="noreferrer" className={buttonClass("navy")}>
-                  <QrCode size={16} aria-hidden />
-                  {t("openVerify")}
-                </a>
+                {c.serial ? (
+                  <a href={c.verifyUrl} target="_blank" rel="noreferrer" className={buttonClass("navy")}>
+                    <QrCode size={16} aria-hidden />
+                    {t("openVerify")}
+                  </a>
+                ) : <p className="text-[13px] text-ink-muted">{t("qrDraft")}</p>}
               </div>
             </Card>
           ) : null}

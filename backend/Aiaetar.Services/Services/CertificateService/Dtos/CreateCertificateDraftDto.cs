@@ -16,4 +16,12 @@ public class CreateCertificateDraftDto
 
     // CERT-F02: attendance and assessment confirmed by the preparer. Required before submitting.
     public bool EligibilityConfirmed { get; set; }
+
+    // A code whose QR is already printed on the artwork; empty lets the system make one.
+    public string? VerifyCode { get; set; }
+
+    // The certificate designed outside the system, uploaded first with POST /certificates/files. Without them the
+    // template is printed.
+    public Guid? SourceFileId { get; set; }
+    public Guid? SourceFileArId { get; set; }
 }

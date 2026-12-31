@@ -11,7 +11,8 @@ import type { SourceField } from "../document-kinds";
 import { uploadSource } from "../upload-source";
 
 // Puts a PDF on a draft, or a newer one in its place: a manual's PDF is finished only after its QR is printed in it.
-export function SourceFile({ id, field }: { id: string; field: SourceField }) {
+// `path` is the draft it goes on and `store` the upload of its register.
+export function SourceFile({ path, field, store }: { path: string; field: SourceField; store?: string }) {
   const t = useTranslations("document");
   const common = useTranslations("common");
   const router = useRouter();
@@ -20,10 +21,10 @@ export function SourceFile({ id, field }: { id: string; field: SourceField }) {
 
   async function upload(file: File) {
     setBusy(true);
-    const stored = await uploadSource(file);
+    const stored = await uploadSource(file, store);
     const failure = !("id" in stored)
       ? ("problem" in stored ? t(stored.problem) : stored.message ?? common("error"))
-      : await api.put(`documents/${id}`, { [field]: stored.id }).then((r) => (r.success ? null : r.message ?? common("error")));
+      : await api.put(path, { [field]: stored.id }).then((r) => (r.success ? null : r.message ?? common("error")));
     setBusy(false);
     toast(failure ?? t("fileUploaded", { name: file.name }), failure ? "error" : undefined);
     if (!failure) router.refresh();

@@ -329,6 +329,10 @@
     }
   },
   "certificate": {
+    "readyFiles": "Ready certificate files",
+    "readyFilesHint": "Place the QR on this page in your design and upload the PDF. If nothing is uploaded, the template is printed. The file is digitally signed after approval.",
+    "pdfEn": "English copy",
+    "qrDraft": "Scanning this code shows the certificate only once it is approved.",
     "details": "Document details",
     "template": "Template",
     "version": "Version",
@@ -416,9 +420,12 @@
     "qrPng": "PNG 1200px"
   },
   "issue": {
+    "ready": "Ready-designed certificate (optional)",
+    "readyHint": "Leave this empty to print the template. To use your own design: save a draft first, take the QR from its page into both files, then upload them on that page before sending for approval. Arabic and English share one QR.",
+    "printedCodeHint": "If the design already carries a QR, type the 10 characters at the end of its link. Otherwise leave this empty and a code is issued.",
     "title": "Issue a document",
     "open": "Issue a document",
-    "subtitle": "It is saved as a draft. The number, verification code and signed PDF are made when the Chief Executive approves it.",
+    "subtitle": "It is saved as a draft. Its verification code comes with it; the number and signed PDF are made when the Chief Executive approves it.",
     "template": "Document type",
     "person": "Trainee",
     "facility": "Facility",
@@ -462,7 +469,7 @@
       "Completed": "Completed",
       "Withdrawn": "Withdrawn"
     },
-    "sendNote": "“Save as draft” keeps it with you to edit. “Save and send” sends it to the Chief Executive; the number, verification code and PDF are made when it is approved.",
+    "sendNote": "“Save as draft” keeps it with you to edit. “Save and send” sends it to the Chief Executive; the number and PDF are made when it is approved. The verification code comes with the draft.",
     "sendFailed": "The draft was saved, but sending it for approval was refused: {message}",
     "openDraft": "Open the draft",
     "preview": "Live preview",
@@ -478,6 +485,7 @@
     "choosePerson": "Choose the trainee before continuing."
   },
   "correction": {
+    "files": "Corrected certificate files",
     "title": "Correct the document (v{version})",
     "notice": "A correction keeps the number and the QR, and goes to approval. The current version stays valid until then.",
     "details": "Corrected details",
@@ -1890,6 +1898,7 @@
     "reasonNotAccepted": "The mail server refused the message. The raw text is below."
   },
   "validation": {
+    "printedCode": "The code is 10 letters and digits, as in the QR link.",
     "required": "This field is required.",
     "invalidEmail": "Enter a valid email address.",
     "maxLength": "Must be {max} characters or fewer.",

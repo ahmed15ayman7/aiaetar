@@ -47,12 +47,12 @@ public class PublicVerificationController(IVerificationService verificationServi
         return new ResultActionResult<VerificationResultDto>(await verificationService.VerifyPdfAsync(content, HttpContext.GetVerificationContext()));
     }
 
-    // Valid and expired certificates only.
+    // Valid and expired certificates only. lang=en is the English copy of a certificate uploaded in both languages.
     [HttpGet("{code}/pdf")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DownloadPdf(string code) =>
-        new FileResultActionResult(await verificationService.GetPdfAsync(code));
+    public async Task<IActionResult> DownloadPdf(string code, [FromQuery] string? lang) =>
+        new FileResultActionResult(await verificationService.GetPdfAsync(code, english: lang == "en"));
 
     // The watermarked preview image.
     [HttpGet("{code}/preview")]

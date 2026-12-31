@@ -317,6 +317,8 @@ public class PromotionService(
             PersonId = certificate.PersonId,
             FacilityId = certificate.FacilityId,
             EnrollmentId = enrollmentId,
+            // Its own code, kept when it is activated again. The ready files stay in test: they carry the test QR.
+            VerifyCode = existing.FirstOrDefault()?.VerifyCode ?? CertificateService.CertificateService.NewVerifyCode(),
             CreatedById = callerId,
             CreatedAt = now,
             UpdatedAt = now,

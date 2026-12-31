@@ -68,7 +68,7 @@ public class CertificatePdfService(
         return rendered;
     }
 
-    public async Task<ServiceResult<FileDownload>> GetPdfAsync(Guid certificateId, int? version)
+    public async Task<ServiceResult<FileDownload>> GetPdfAsync(Guid certificateId, int? version, bool english = false)
     {
         var certificate = await unitOfWork.Repository<Certificate, Guid>().GetByIdWithSpecAsync(new CertificateWithSpecs(certificateId));
         if (certificate is null)
@@ -80,7 +80,10 @@ public class CertificatePdfService(
         if (target is null)
             return ServiceResult<FileDownload>.NotFound(localizer["Certificates.PdfNotFound"], "Certificates.PdfNotFound");
 
-        if (target.PdfStatus != PdfStatus.Rendered || target.PdfFileId is not { } fileId)
+        if (target.PdfStatus == PdfStatus.Rendered && english && target.PdfEnFileId is null)
+            return ServiceResult<FileDownload>.NotFound(localizer["Certificates.PdfNotFound"], "Certificates.PdfNotFound");
+
+        if (target.PdfStatus != PdfStatus.Rendered || (english ? target.PdfEnFileId : target.PdfFileId) is not { } fileId)
         {
             var code = target.PdfStatus == PdfStatus.Failed ? "Certificates.PdfFailed" : "Certificates.PdfPending";
             return ServiceResult<FileDownload>.Conflict(localizer[code], code);
@@ -89,7 +92,7 @@ public class CertificatePdfService(
         var download = await fileService.OpenTrustedAsync(fileId);
         return download is null
             ? ServiceResult<FileDownload>.NotFound(localizer["Files.NotFound"], "Files.NotFound")
-            : ServiceResult<FileDownload>.Ok(download with { FileName = $"{certificate.Serial}-v{target.Number}.pdf" });
+            : ServiceResult<FileDownload>.Ok(download with { FileName = $"{certificate.Serial}-v{target.Number}{(english ? "-en" : "")}.pdf" });
     }
 
     public async Task<ServiceResult<FileDownload>> GetQrAsync(Guid certificateId, string format, CancellationToken cancellationToken = default)
@@ -98,13 +101,13 @@ public class CertificatePdfService(
         if (certificate is null)
             return ServiceResult<FileDownload>.NotFound(localizer["Certificates.NotFound", certificateId], "Certificates.NotFound");
 
-        // A draft has no code yet, so it has no QR: the code is minted at approval, and the QR carries it.
-        if (certificate.VerifyCode is not { } code || certificate.Serial is not { } serial)
+        // Drafts made before codes came with the draft get theirs at approval.
+        if (certificate.VerifyCode is not { } code)
             return ServiceResult<FileDownload>.Conflict(localizer["Certificates.QrNotIssued"], "Certificates.QrNotIssued");
 
         var verifyUrl = (await systemSettings.GetEffectiveAsync()).VerifyUrl(code);
         var svg = CertificateQrSvg.Build(verifyUrl, CertificateAssets.Seal.Value, sizeMm: QrPrintMillimetres);
-        var stem = $"{serial}-qr";
+        var stem = $"{certificate.Serial ?? code}-qr";
 
         if (string.Equals(format, "png", StringComparison.OrdinalIgnoreCase))
         {
@@ -141,6 +144,36 @@ public class CertificatePdfService(
         return ServiceResult.Ok(localizer["Certificates.PdfQueued"]);
     }
 
+    public async Task<bool> CanSignAsync(params Guid?[] fileIds)
+    {
+        foreach (var fileId in fileIds.OfType<Guid>())
+        {
+            if (await unitOfWork.Repository<StoredFile, Guid>().GetByIdAsync(fileId) is not { Bucket: FileBucket.Documents, ContentType: "application/pdf" })
+                return false;
+            try
+            {
+                await signer.SignAsync(await ReadAsync(fileId));
+            }
+            catch (Exception ex)
+            {
+                // Locked with a password, or damaged: whatever the reason, the job would fail the same way.
+                logger.LogWarning(ex, "Uploaded certificate {FileId} cannot be signed", fileId);
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private async Task<byte[]> ReadAsync(Guid fileId)
+    {
+        var download = await fileService.OpenTrustedAsync(fileId) ?? throw new FileNotFoundException($"File {fileId} is missing from storage.");
+        await using var content = download.Content;
+        using var buffer = new MemoryStream();
+        await content.CopyToAsync(buffer);
+        return buffer.ToArray();
+    }
+
     private async Task<bool> RenderOneAsync(Guid versionId, CancellationToken cancellationToken)
     {
         var version = await unitOfWork.Repository<CertificateVersion, Guid>().GetByIdWithSpecAsync(new CertificateVersionWithSpecs(versionId));
@@ -151,17 +184,32 @@ public class CertificatePdfService(
         var certificate = version.Certificate;
         try
         {
-            var model = BuildModel(certificate, version, await systemSettings.GetEffectiveAsync());
-            var pdf = await signer.SignAsync(await renderer.RenderAsync(CertificateHtml.For(model), cancellationToken));
-            var png = await renderer.RenderPreviewAsync(CertificateHtml.For(model, preview: true), cancellationToken);
+            byte[] pdf;
+            byte[]? pdfEn = null, png = null;
+            if ((version.SourceFileArId ?? version.SourceFileId) is { } uploaded)
+            {
+                // shortcut: no preview picture of an uploaded certificate, the public page offers its PDFs; draw page one if the institute asks.
+                pdf = await signer.SignAsync(await ReadAsync(uploaded));
+                if (version is { SourceFileArId: not null, SourceFileId: { } english })
+                    pdfEn = await signer.SignAsync(await ReadAsync(english));
+            }
+            else
+            {
+                var model = BuildModel(certificate, version, await systemSettings.GetEffectiveAsync());
+                pdf = await signer.SignAsync(await renderer.RenderAsync(CertificateHtml.For(model), cancellationToken));
+                png = await renderer.RenderPreviewAsync(CertificateHtml.For(model, preview: true), cancellationToken);
+            }
 
             var stem = $"{certificate.Serial}/v{version.Number}-{Guid.CreateVersion7():N}";
             var name = $"{certificate.Serial}-v{version.Number}";
             var file = await fileService.StageGeneratedAsync(FileBucket.Certificates, $"{stem}.pdf", pdf, "application/pdf", $"{name}.pdf");
-            var preview = await fileService.StageGeneratedAsync(FileBucket.Certificates, $"{stem}.png", png, "image/png", $"{name}.png");
+            var fileEn = pdfEn is null ? null : await fileService.StageGeneratedAsync(FileBucket.Certificates, $"{stem}-en.pdf", pdfEn, "application/pdf", $"{name}-en.pdf");
+            var preview = png is null ? null : await fileService.StageGeneratedAsync(FileBucket.Certificates, $"{stem}.png", png, "image/png", $"{name}.png");
 
             tracked.PdfFileId = file.Id;
-            tracked.PreviewFileId = preview.Id;
+            tracked.PdfEnFileId = fileEn?.Id;
+            tracked.PdfEnSha256 = fileEn?.Sha256;
+            tracked.PreviewFileId = preview?.Id;
             tracked.PdfSha256 = file.Sha256;
             tracked.PdfStatus = PdfStatus.Rendered;
             tracked.PdfError = null;

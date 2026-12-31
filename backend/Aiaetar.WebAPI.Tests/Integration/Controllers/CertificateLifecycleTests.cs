@@ -98,9 +98,11 @@ public class CertificateLifecycleTests
             return await client.SendAsync(request);
         }
 
-        // A draft has no verification code yet, and the QR carries the code, so there is nothing to download.
+        // The code comes with the draft, so its QR can go into artwork made outside; it has no serial to be named by yet.
+        var (_, drafted) = await client.SendAsync(HttpMethod.Get, $"{Certificates}/{id}", token: officer);
         var draft = await DownloadAsync($"{Certificates}/{id}/qr");
-        draft.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        draft.StatusCode.Should().Be(HttpStatusCode.OK);
+        draft.Content.Headers.ContentDisposition!.FileName.Should().Be($"{drafted["data"]!["verifyCode"]!.GetValue<string>()}-qr.svg");
 
         var (_, approved) = await client.SendAsync(HttpMethod.Post, $"{Certificates}/{id}/approve", new { twoFactorCode = CeoCode() }, ceo);
         var serial = approved["data"]!["serial"]!.GetValue<string>();

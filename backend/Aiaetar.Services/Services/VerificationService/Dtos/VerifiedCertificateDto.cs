@@ -28,6 +28,9 @@ public class VerifiedCertificateDto
     public string? PdfUrl { get; set; }
     public string? PreviewUrl { get; set; }
 
+    // The English copy, when the certificate was uploaded in both languages; PdfUrl is then the Arabic.
+    public string? PdfEnUrl { get; set; }
+
     // LinkedIn "Add to profile", for valid certificates only.
     public string? LinkedInUrl { get; set; }
 }

@@ -18,6 +18,10 @@ public class CorrectionDto
     // CERT-F06: the supporting document, uploaded first with POST /certificates/files. Required.
     public Guid? SupportingDocumentFileId { get; set; }
 
+    // The corrected files. Required in every language the current version was uploaded in.
+    public Guid? SourceFileId { get; set; }
+    public Guid? SourceFileArId { get; set; }
+
     // Optional reference printed on it (memo number, letter reference).
     public string? SupportingDocumentRef { get; set; }
 }

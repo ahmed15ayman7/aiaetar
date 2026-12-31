@@ -37,6 +37,15 @@ public partial class PadesPdfSigner_SignAsyncTests
     }
 
     [Fact]
+    public async Task A_pdf_that_is_already_signed_is_refused_instead_of_broken()
+    {
+        var (signer, _) = CreateSigner();
+        var signed = await signer.SignAsync(await new FakePdfRenderer().RenderAsync("<html></html>", TestContext.Current.CancellationToken));
+
+        await signer.Invoking(s => s.SignAsync(signed)).Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
     public async Task Changing_one_byte_after_signing_breaks_the_signature()
     {
         var (signer, _) = CreateSigner();
