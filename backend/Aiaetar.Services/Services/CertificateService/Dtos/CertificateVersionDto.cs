@@ -18,6 +18,12 @@ public class CertificateVersionDto
     public string? SupportingDocumentRef { get; set; }
     public Guid? SupportingDocumentFileId { get; set; }
 
+    public Guid? SourceFileId { get; set; }
+    public Guid? SourceFileArId { get; set; }
+
+    // A second, English PDF beside the main one: GET /{id}/pdf?lang=en.
+    public bool HasPdfEn { get; set; }
+
     // The signed PDF: None until approved, then Pending → Rendered (or Failed after 5 attempts).
     public required string PdfStatus { get; set; }
     public string? PdfSha256 { get; set; }

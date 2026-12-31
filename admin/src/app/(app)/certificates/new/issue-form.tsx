@@ -6,12 +6,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { FileInput } from "@/components/file-input";
 import { useForm, type Values } from "@/components/form";
 import { Alert, Button, Card, Field, FieldError, Select, StatusBadge, buttonClass } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { firstError, focusFirst } from "@/lib/form-errors";
 import * as rules from "@/lib/rules";
+import { sourceFields, type SourceField } from "../../documents/document-kinds";
+import { uploadSource } from "../../documents/upload-source";
 
 export type IssueTemplate = { code: string; typeCode: string; name: string; holderKind: string; requiresEnrollment: boolean; fields: { key: string; label: string }[] };
 export type FacilityOption = { id: string; name: string };
@@ -26,6 +29,7 @@ const STEPS = ["data", "review", "send"] as const;
 // moving between steps, and one set of rules underneath that, so a step refuses exactly what the API would.
 export function IssueForm({ templates, facilities }: { templates: IssueTemplate[]; facilities: FacilityOption[] }) {
   const t = useTranslations("issue");
+  const doc = useTranslations("document");
   const common = useTranslations("common");
   const v = useTranslations("validation");
   const toast = useToast();
@@ -40,6 +44,8 @@ export function IssueForm({ templates, facilities }: { templates: IssueTemplate[
   const [values, setValues] = useState<Record<string, string>>({});
   const [intent, setIntent] = useState<"draft" | "send">("draft");
   const [savedDraft, setSavedDraft] = useState<string | null>(null);
+  const [files, setFiles] = useState<Partial<Record<SourceField, { id: string; name: string }>>>({});
+  const [uploading, setUploading] = useState(false);
   const template = templates.find((x) => x.typeCode === typeCode);
   const forFacility = template?.holderKind === "Facility";
   const holderName = forFacility ? facilities.find((x) => x.id === values.facilityId)?.name : person?.fullName;
@@ -67,12 +73,13 @@ export function IssueForm({ templates, facilities }: { templates: IssueTemplate[
     }
     if (forFacility) found.facilityId = rules.required(entered.facilityId);
     if (template?.requiresEnrollment) found.enrollmentId = rules.required(entered.enrollmentId);
+    if (entered.verifyCode) found.verifyCode = rules.printedCode(entered.verifyCode);
     found.eligible = entered.eligible ? null : { key: "required" };
     return found;
   };
 
   const form = useForm<{ id: string }>({
-    fields: ["facilityId", "enrollmentId", "eligibilityConfirmed"],
+    fields: ["facilityId", "enrollmentId", "verifyCode", "eligibilityConfirmed"],
     toField: { eligibilityConfirmed: "eligible" },
     check,
     success: () => (intent === "send" ? t("sent") : t("draftSaved")),
@@ -84,6 +91,18 @@ export function IssueForm({ templates, facilities }: { templates: IssueTemplate[
     for (const [key, value] of new FormData(formEl.current).entries()) out[key] = typeof value === "string" ? value : "";
     return out;
   };
+
+  async function upload(field: SourceField, file: File) {
+    setUploading(true);
+    const stored = await uploadSource(file, "certificates/files");
+    setUploading(false);
+    if (!("id" in stored)) {
+      toast("problem" in stored ? doc(stored.problem) : stored.message ?? common("error"), "error");
+      return;
+    }
+    setFiles((x) => ({ ...x, [field]: { id: stored.id, name: file.name } }));
+    toast(doc("fileUploaded", { name: file.name }));
+  }
 
   async function find(query: string) {
     if (!query.trim()) return;
@@ -149,6 +168,9 @@ export function IssueForm({ templates, facilities }: { templates: IssueTemplate[
                 enrollmentId: forFacility ? null : submitted.enrollmentId || null,
                 fields: Object.fromEntries(template.fields.map((f) => [f.key, String(submitted[`field.${f.key}`] ?? "")])),
                 eligibilityConfirmed: submitted.eligible === "on",
+                verifyCode: submitted.verifyCode?.trim() || null,
+                sourceFileId: files.sourceFileId?.id ?? null,
+                sourceFileArId: files.sourceFileArId?.id ?? null,
               });
               // A duplicate is a refusal that still carries a body: the API answers 409 AlreadyExists and puts the existing
               // certificate in data, so data alone would read that refusal as a save. The submit below would then go to the
@@ -255,6 +277,30 @@ export function IssueForm({ templates, facilities }: { templates: IssueTemplate[
               {template?.fields.map((f) => (
                 <Field key={`${typeCode}.${f.key}`} label={f.label} hint={t("fieldHint")} required maxLength={500} {...form.field(`field.${f.key}`)} />
               ))}
+
+              <fieldset className="flex flex-col gap-4 border-t border-line pt-5">
+                <legend className="sr-only">{t("ready")}</legend>
+                <div>
+                  <span className="ai-field-label">{t("ready")}</span>
+                  <p className="text-[13px] text-ink-muted">{t("readyHint")}</p>
+                </div>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  {[...sourceFields].reverse().map((field) => (
+                    <div key={field} className="flex flex-col gap-2">
+                      <span className="text-sm font-semibold text-ink">{doc(field)}</span>
+                      <FileInput
+                        accept="application/pdf"
+                        aria-label={doc(field)}
+                        disabled={uploading}
+                        onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void upload(field, file); }}
+                        className="text-sm text-ink"
+                      />
+                      {files[field] ? <span className="text-sm text-valid">{doc("uploaded", { name: files[field].name })}</span> : null}
+                    </div>
+                  ))}
+                </div>
+                <Field label={doc("printedCode")} hint={t("printedCodeHint")} dir="ltr" maxLength={10} {...form.field("verifyCode")} />
+              </fieldset>
             </div>
 
             <div hidden={step !== 1} className="flex flex-col gap-4">
@@ -295,12 +341,13 @@ export function IssueForm({ templates, facilities }: { templates: IssueTemplate[
             {Object.keys(form.errors).length ? (
               <p role="status" className="text-[13px] font-semibold text-revoked">{v("checkFields")}</p>
             ) : null}
-            <div className="flex flex-wrap justify-end gap-3">
+            {/* As in FormFooter: a press must not blur the field first, or its error moves the button away from the click. */}
+            <div className="flex flex-wrap justify-end gap-3" onMouseDown={(e) => e.preventDefault()}>
               {step > 0 && !savedDraft ? <Button type="button" variant="outline" onClick={() => setStep(step - 1)}>{common("back")}</Button> : null}
               {savedDraft ? (
                 <Link href={`/certificates/${savedDraft}`} className={buttonClass("primary")}>{t("openDraft")}</Link>
               ) : step < 2 ? (
-                <Button type="button" onClick={next} disabled={step === 1 && !eligible}>{t(`next.${STEPS[step + 1]}`)}</Button>
+                <Button type="button" onClick={next} disabled={uploading || (step === 1 && !eligible)}>{t(`next.${STEPS[step + 1]}`)}</Button>
               ) : (
                 <>
                   <Button type="submit" variant="outline" disabled={form.busy} onClick={() => setIntent("draft")}>{t("saveDraft")}</Button>

@@ -100,7 +100,8 @@ public class VerificationService(
         return ServiceResult<VerificationResultDto>.Ok(ToResult(result, snapshot, await systemSettings.GetEffectiveAsync()));
     }
 
-    public Task<ServiceResult<FileDownload>> GetPdfAsync(string code) => DownloadAsync(code, s => s.PdfFileId, "pdf");
+    public Task<ServiceResult<FileDownload>> GetPdfAsync(string code, bool english) =>
+        english ? DownloadAsync(code, s => s.PdfEnFileId, "en.pdf") : DownloadAsync(code, s => s.PdfFileId, "pdf");
 
     public Task<ServiceResult<FileDownload>> GetPreviewAsync(string code) => DownloadAsync(code, s => s.PreviewFileId, "png");
 
@@ -383,7 +384,8 @@ public class VerificationService(
             facility ? cohort!.FacilityName : null, facility ? cohort!.FacilityNameAr : null,
             c.IssuedAt, c.ExpiresAt, c.SuspendedAt, c.RevokedAt, c.CurrentVersion,
             shown.State == CertificateVersionState.Approved ? shown.PdfFileId : null,
-            shown.State == CertificateVersionState.Approved ? shown.PreviewFileId : null);
+            shown.State == CertificateVersionState.Approved ? shown.PreviewFileId : null,
+            shown.State == CertificateVersionState.Approved ? shown.PdfEnFileId : null);
     }
 
     private VerificationResult StatusOf(VerificationSnapshot s) => s.Status switch
@@ -419,6 +421,7 @@ public class VerificationService(
                 certificate.IssuedAt = s.IssuedAt;
                 certificate.ExpiresAt = s.ExpiresAt;
                 certificate.PdfUrl = s.PdfFileId is null ? null : $"{urls.Value.Api.TrimEnd('/')}{ApiBase}/{s.VerifyCode}/pdf";
+                certificate.PdfEnUrl = s.PdfEnFileId is null ? null : $"{urls.Value.Api.TrimEnd('/')}{ApiBase}/{s.VerifyCode}/pdf?lang=en";
                 certificate.PreviewUrl = s.PreviewFileId is null ? null : $"{urls.Value.Api.TrimEnd('/')}{ApiBase}/{s.VerifyCode}/preview";
                 if (result == VerificationResult.Valid)
                     certificate.LinkedInUrl = LinkedInUrl(s, verifyUrl);

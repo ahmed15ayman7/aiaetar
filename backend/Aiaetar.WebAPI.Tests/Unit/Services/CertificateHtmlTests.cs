@@ -132,7 +132,30 @@ public class CertificateHtmlTests
         Assert.Contains("<div class=\"holder\">Marriott Residences Heliopolis</div>", english);
         Assert.DoesNotMatch("[\u0600-\u06FF]", System.Net.WebUtility.HtmlDecode(english));
         Assert.Contains("Energy &amp; water", english);
-        Assert.Contains("Rev.00", english);
+        Assert.Contains("NQI TC 347/231", english);
+    }
+
+    [Fact]
+    public void The_company_leads_and_the_facility_prints_as_its_project()
+    {
+        var model = Qualification(FacilityQualificationHtmlBuilder.EnglishCode);
+        var html = CertificateHtml.For(model with { Values = new Dictionary<string, string>(model.Values) { ["company"] = "A & B Holding" } });
+
+        Assert.Contains("<div class=\"holder\">A &amp; B Holding</div><div class=\"project\">Project: Marriott Residences Heliopolis</div>", html);
+        Assert.DoesNotContain("class=\"project\"", CertificateHtml.For(model));
+    }
+
+    [Fact]
+    public void The_badge_and_its_colours_follow_the_standard()
+    {
+        var model = Qualification(FacilityQualificationHtmlBuilder.ArabicCode);
+        var iso50001 = CertificateHtml.For(model);
+        var other = CertificateHtml.For(model with { Values = new Dictionary<string, string>(model.Values) { ["standard"] = "ISO 9001:2015" } });
+
+        Assert.Contains("class=\"badge\"", iso50001);
+        Assert.Contains("--gold:#c6881b", iso50001);
+        Assert.DoesNotContain("class=\"badge\"", other);
+        Assert.Contains("--gold:#c4854a", other);
     }
 
     [Fact]

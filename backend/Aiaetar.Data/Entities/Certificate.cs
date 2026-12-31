@@ -21,7 +21,8 @@ public class Certificate : ISoftDeletable
     [MaxLength(32)]
     public string? Serial { get; set; }
 
-    // 10 random Base32 characters, set at first approval. The QR points to /verify/{VerifyCode}. Unique.
+    // 10 Base32 characters, set with the draft so the QR can go into artwork made outside the system: random, or the
+    // code already printed. The QR points to /verify/{VerifyCode}, which answers only after approval. Unique.
     [MaxLength(16)]
     public string? VerifyCode { get; set; }
 

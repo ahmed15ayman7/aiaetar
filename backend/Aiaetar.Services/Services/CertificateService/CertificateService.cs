@@ -46,6 +46,7 @@ public class CertificateService(
     IOptions<UrlSettings> urls,
     IStringLocalizer<SharedResource> localizer,
     IWebhookOutbox webhooks,
+    ICertificatePdfService pdfs,
     ILogger<CertificateService> logger) : ICertificateService
 {
     public const int MaxBulk = 200;
@@ -201,9 +202,16 @@ public class CertificateService(
             }
         }
 
+        var printed = dto.VerifyCode is { Length: > 0 } code ? code.Trim().ToUpperInvariant() : null;
+        if (printed is not null && await unitOfWork.Repository<Certificate, Guid>().CountWithSpecAsync(CertificateWithSpecs.HoldingVerifyCode(printed)) > 0)
+            return Fail(localizer["Certificates.CodeTaken"], "Certificates.CodeTaken", 409);
+        if (!await pdfs.CanSignAsync(dto.SourceFileId, dto.SourceFileArId))
+            return Fail(localizer["Certificates.FileUnusable"], "Certificates.FileUnusable", 400);
+
         var now = Now;
         var certificate = new Certificate
         {
+            VerifyCode = printed ?? NewVerifyCode(),
             TemplateId = template.Id,
             PersonId = person?.Id,
             FacilityId = facility?.Id,
@@ -216,6 +224,8 @@ public class CertificateService(
             ? Snapshot(facility, dto.Fields, dto.EligibilityConfirmed, callerId, now)
             : Snapshot(person!, enrollment, dto.Fields, dto.EligibilityConfirmed, callerId, now);
         version.Number = 1;
+        version.SourceFileId = dto.SourceFileId;
+        version.SourceFileArId = dto.SourceFileArId;
         certificate.Versions.Add(version);
         certificate.Events.Add(Event(CertificateEventType.Drafted, callerId, now, 1, note: AttestationNote(template, dto.Fields)));
 
@@ -266,6 +276,30 @@ public class CertificateService(
         version.PreparedAt = now;
         version.UpdatedAt = now;
         certificate.Events.Add(Event(CertificateEventType.Edited, callerId, now, version.Number, note: AttestationNote(certificate.Template!, dto.Fields)));
+        return await SaveAsync(certificate, localizer["Certificates.Updated"]);
+    }
+
+    public async Task<ServiceResult<CertificateDetailsDto>> SetFilesAsync(Guid callerId, Guid id, CertificateFilesDto dto)
+    {
+        logger.LogInformation("User {CallerId} putting the ready files on certificate draft {CertificateId}", callerId, id);
+        var certificate = await LoadAsync(id);
+        if (certificate is null)
+            return NotFound(id);
+
+        var version = certificate.Latest();
+        if (certificate.Status != CertificateStatus.Draft || version.State is not (CertificateVersionState.Draft or CertificateVersionState.Returned))
+            return Fail(localizer["Certificates.NotEditable"], "Certificates.NotEditable", 409);
+        if (!await pdfs.CanSignAsync(dto.SourceFileId, dto.SourceFileArId))
+            return Fail(localizer["Certificates.FileUnusable"], "Certificates.FileUnusable", 400);
+
+        var now = Now;
+        version.SourceFileId = dto.SourceFileId ?? version.SourceFileId;
+        version.SourceFileArId = dto.SourceFileArId ?? version.SourceFileArId;
+        // Whoever chose the file prepared this version, so they are not the one who approves it.
+        version.PreparedById = callerId;
+        version.PreparedAt = now;
+        version.UpdatedAt = now;
+        certificate.Events.Add(Event(CertificateEventType.Edited, callerId, now, version.Number, note: "Ready certificate file uploaded."));
         return await SaveAsync(certificate, localizer["Certificates.Updated"]);
     }
 
@@ -441,6 +475,13 @@ public class CertificateService(
         // A returned correction is reworked in place; otherwise a new version starts from the current one.
         var now = Now;
         var basis = certificate.Shown();
+
+        // The old file still says what is being corrected, so every language it was uploaded in needs its new one.
+        if ((basis.SourceFileId is not null && dto.SourceFileId is null) || (basis.SourceFileArId is not null && dto.SourceFileArId is null))
+            return Fail(localizer["Certificates.CorrectedFileRequired"], "Certificates.CorrectedFileRequired", 400);
+        if (!await pdfs.CanSignAsync(dto.SourceFileId, dto.SourceFileArId))
+            return Fail(localizer["Certificates.FileUnusable"], "Certificates.FileUnusable", 400);
+
         var version = latest.State == CertificateVersionState.Returned && latest.Number > 1
             ? latest
             : new CertificateVersion { Number = latest.Number + 1, HolderName = basis.HolderName, CreatedAt = now };
@@ -458,6 +499,8 @@ public class CertificateService(
         version.CorrectionReason = dto.Reason.Trim();
         version.SupportingDocumentRef = string.IsNullOrWhiteSpace(dto.SupportingDocumentRef) ? null : dto.SupportingDocumentRef.Trim();
         version.SupportingDocumentFileId = document.Id;
+        version.SourceFileId = dto.SourceFileId;
+        version.SourceFileArId = dto.SourceFileArId;
         version.PreparedById = callerId;
         version.PreparedAt = now;
 
@@ -572,6 +615,8 @@ public class CertificateService(
             ? $"AIAETAR-{template.TypeCode}-{year}-{next:0000}"
             : $"{template.Code}-{year}-{next:00000}";
 
+    public static string NewVerifyCode() => RandomNumberGenerator.GetString(VerifyAlphabet, VerifyCodeLength);
+
     // Applies an approval to a loaded, tracked certificate. Callers hold a transaction around it and save.
     private async Task ApproveOneAsync(Certificate certificate, Guid approverId, Guid? onBehalfOf, DateTime now)
     {
@@ -582,7 +627,7 @@ public class CertificateService(
             var template = certificate.Template!;
             var next = await unitOfWork.NextCertificateSerialAsync(template.Code, now.Year);
             certificate.Serial = SerialFor(template, now.Year, next);
-            certificate.VerifyCode = RandomNumberGenerator.GetString(VerifyAlphabet, VerifyCodeLength);
+            certificate.VerifyCode ??= NewVerifyCode();
             certificate.IssuedAt = now;
 
             var validity = certificate.Enrollment?.Cohort?.Program?.ValidityMonths ?? template.ValidityMonths;

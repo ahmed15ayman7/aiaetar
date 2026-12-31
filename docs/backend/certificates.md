@@ -24,7 +24,8 @@ Draft ──submit──▶ PendingApproval ──approve (someone else + 2FA co
 | Separation of duties | The approver can never be the one who prepared that version. Enforced by the server even for someone holding both permissions or a delegation. |
 | Approval security | `certificates.approve`, a 2FA session, and a fresh 2FA code (step-up). |
 | Numbering | `{type}-{template}-{year}-{5 digits}`, e.g. `TRN-001-2026-00045`. Reserved at the first approval from a counter per template per year: one atomic upsert, verified with 50 concurrent calls on Postgres giving 1–50 with no duplicates. The counter and the certificate commit together, so a failed approval doesn't burn a number. |
-| Verification code | 10 random Crockford Base32 characters (no I, L, O or U), about 50 bits. Unique. The QR on the PDF points to `/verify/{code}`; the details response carries that full link as `verifyUrl` (`{Urls:Site}/verify/{code}`), so the admin shows the same QR. |
+| Verification code | 10 random Crockford Base32 characters (no I, L, O or U), about 50 bits. Unique. It comes with the draft, or is typed in when a QR is already printed (`verifyCode`), and answers in public only after approval. The QR on the PDF points to `/verify/{code}`; the details response carries that full link as `verifyUrl` (`{Urls:Site}/verify/{code}`), so the admin shows the same QR. |
+| Ready-designed certificate | Optional: PDFs made outside the system, Arabic and/or English (`sourceFileArId`, `sourceFileId`; `PUT /{id}/files` on a draft). The template is then not printed: the job signs the uploaded files, `/pdf` is the Arabic (or the only) one and `/pdf?lang=en` the English beside it. Both hashes answer "verify by file". The public page shows no preview picture for them. A file that cannot be signed (password, damaged, already signed) is refused at upload, and a correction needs the new file in every language the certificate has. Email and the facility portal carry the main file. Activating a test certificate in live gives it a new code and leaves its files behind, because they carry the test QR. |
 | Snapshot | A draft freezes the name in both languages, program title, hours and cohort dates. Editing a draft takes a fresh snapshot; an approved version never changes. |
 | Payment before a draft | Program-based templates (TRN, ATT, DIP, TOT) need the trainee's registration, and its payment must be confirmed: `409 Certificates.PaymentNotConfirmed`. |
 | Eligibility (CERT-F02) | The preparer ticks "attendance and assessment confirmed" before submitting; the system doesn't compute them. |
@@ -44,7 +45,7 @@ All 20 from the 2026 catalogue are seeded in every environment from `TemplateCat
 - **Individual templates (R1a):** TRN, ATT, DIP, QLF, TOT, AUD, CMP, SPL, APP.
 - **Organisation templates (R1b, active since the facilities registry landed):** ORG, EXC, QSE, PAR, QSA are facility
   only; IMS, QMS, EMS, OHS, FSMS, HACCP take a person or a facility.
-- **Facility qualification (added 2026-12-30):** FQA-022 prints in Arabic only and FQE-023 in English only, on their own page (`FacilityQualificationHtmlBuilder`). They are two templates, so the two copies are two certificates with their own serial and QR. Fields: `field`, `standard`, `scope`, `reviewer`, `reviewerTitle`, typed in the template's language. The building photo ships with the code for Marriott Residences Heliopolis only, matched by the facility's name; other facilities get a plain panel.
+- **Facility qualification (added 2026-12-30):** FQA-022 prints in Arabic only and FQE-023 in English only, on their own page (`FacilityQualificationHtmlBuilder`). They are two templates, so the two copies are two certificates with their own serial and QR. Fields: `company` (printed large, with the facility under it as its project), `field`, `standard`, `scope`, `reviewer`, `reviewerTitle`, `reviewerLicense`, typed in the template's language. The building photo ships with the code for Residences Heliopolis only, matched by the facility's name in either language; other facilities get a plain panel. When `standard` names 50001 the ISO 50001 badge prints beside the QR and the page takes its golds; each badge and its colours are one `Look` in that builder.
 - **Template fields:** each template declares its own fields (`field`, `scope`, `level`, `reason`, `sites`, `from`). A draft must fill every one, and unknown keys are rejected.
 
 ## Delegation
@@ -64,6 +65,7 @@ All 20 from the 2026 catalogue are seeded in every environment from `TemplateCat
 | POST, PUT | `/`, `/{id}`; POST `/{id}/submit` | `certificates.draft` |
 | POST | `/{id}/approve` (2FA code), `/{id}/return` (reason) | `certificates.approve` |
 | POST | `/bulk-approve/preview`, `/bulk-approve` | `certificates.approve` |
+| PUT | `/{id}/files` | `certificates.draft` |
 | POST | `/{id}/corrections` | `certificates.draft` |
 | POST | `/{id}/suspend`, `/{id}/reinstate`, `/{id}/revoke` (2FA code each) | `certificates.revoke` |
 | GET, POST, DELETE | `/delegations` | `certificates.delegate` |

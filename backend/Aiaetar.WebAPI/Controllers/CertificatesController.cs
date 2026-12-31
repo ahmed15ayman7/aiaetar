@@ -83,6 +83,14 @@ public class CertificatesController(ICertificateService certificateService, IGro
     public async Task<IActionResult> UpdateDraft(Guid id, [FromBody] UpdateCertificateDraftDto dto) =>
         new ResultActionResult<CertificateDetailsDto>(await certificateService.UpdateDraftAsync(User.GetUserId(), id, dto));
 
+    // The certificate designed outside the system, in one language or both, put on a draft once its QR is in it.
+    [HttpPut("{id:guid}/files")]
+    [Authorize(Policy = Permissions.CertificatesDraft)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> SetFiles(Guid id, [FromBody] CertificateFilesDto dto) =>
+        new ResultActionResult<CertificateDetailsDto>(await certificateService.SetFilesAsync(User.GetUserId(), id, dto));
+
     [HttpPost("{id:guid}/submit")]
     [Authorize(Policy = Permissions.CertificatesDraft)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -141,14 +149,15 @@ public class CertificatesController(ICertificateService certificateService, IGro
         new ResultActionResult<CertificateDetailsDto>(await certificateService.RevokeAsync(User.GetUserId(), id, dto));
 
     // The signed PDF of an approved version (the current one by default). 409 while it's still being made.
+    // lang=en is the English copy of a certificate uploaded in both languages.
     [HttpGet("{id:guid}/pdf")]
     [Authorize(Policy = Permissions.CertificatesView)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> GetPdf(Guid id, [FromQuery] int? version) =>
-        new FileResultActionResult(await pdfService.GetPdfAsync(id, version), inline: true);
+    public async Task<IActionResult> GetPdf(Guid id, [FromQuery] int? version, [FromQuery] string? lang) =>
+        new FileResultActionResult(await pdfService.GetPdfAsync(id, version, english: lang == "en"), inline: true);
 
-    // The certificate's QR on its own: the same design QR the PDF draws, as SVG or PNG, named by serial.
+    // The certificate's QR on its own: the same design QR the PDF draws, as SVG or PNG, named by serial (by code on a draft).
     [HttpGet("{id:guid}/qr")]
     [Authorize(Policy = Permissions.CertificatesView)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -163,7 +172,8 @@ public class CertificatesController(ICertificateService certificateService, IGro
     public async Task<IActionResult> RetryPdf(Guid id, [FromQuery] int? version) =>
         new ResultActionResult(await pdfService.RetryAsync(User.GetUserId(), id, version));
 
-    // A correction's supporting document (CERT-F06): JPEG, PNG or PDF up to 10 MB. Send its id with the correction.
+    // A correction's supporting document (CERT-F06) or a ready certificate: JPEG, PNG or PDF up to 10 MB. Its id is
+    // then sent with the correction or the draft.
     [HttpPost("files")]
     [Authorize(Policy = Permissions.CertificatesDraft)]
     [RequestSizeLimit(UploadLimits.DocumentRequestBytes)]

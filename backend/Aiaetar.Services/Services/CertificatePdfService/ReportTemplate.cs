@@ -19,7 +19,7 @@ public sealed record ReportCover(
 // facility's logos, the same header and footer on every inner page, and the back cover. Portrait A4.
 public static class ReportTemplate
 {
-    private const string Reference = "NQI TC 347/231";
+    internal const string Reference = "NQI TC 347/231";
 
     public static string Build(ReportCover cover, string body, string styles = "")
     {

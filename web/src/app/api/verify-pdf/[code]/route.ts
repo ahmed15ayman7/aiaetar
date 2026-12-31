@@ -2,13 +2,13 @@
 // alike without a cross-origin permission. It only relays what the system's public endpoint returns for a code.
 const BASE = (process.env.BACKEND_URL ?? "https://api.aiaetar.com").replace(/\/+$/, "");
 
-export async function GET(_request: Request, { params }: { params: Promise<{ code: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   if (!/^[A-Za-z0-9-]{4,32}$/.test(code)) return new Response("Not found", { status: 404 });
 
   let upstream: Response;
   try {
-    upstream = await fetch(`${BASE}/api/v1/public/verify/${encodeURIComponent(code)}/pdf`, { cache: "no-store" });
+    upstream = await fetch(`${BASE}/api/v1/public/verify/${encodeURIComponent(code)}/pdf${new URL(request.url).searchParams.get("lang") === "en" ? "?lang=en" : ""}`, { cache: "no-store" });
   } catch {
     return new Response("The system is not reachable right now.", { status: 502 });
   }

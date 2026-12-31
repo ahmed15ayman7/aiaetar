@@ -45,7 +45,11 @@ public sealed partial class PadesPdfSigner(SigningCertificateProvider certificat
         PadesSubFilter.CopyTo(laidOut, at);
 
         // 3. Sign exactly the byte range PDFsharp declared (everything except the /Contents slot).
-        var match = ByteRangePattern().Match(Encoding.Latin1.GetString(laidOut));
+        // An uploaded file may bring a signature of its own: rewriting the file broke it, and its range is not ours.
+        var ranges = ByteRangePattern().Matches(Encoding.Latin1.GetString(laidOut));
+        if (ranges.Count != 1)
+            throw new InvalidOperationException("The PDF is already signed.");
+        var match = ranges[0];
         var (offset1, length1, offset2, length2) = (int.Parse(match.Groups[1].Value), int.Parse(match.Groups[2].Value),
             int.Parse(match.Groups[3].Value), int.Parse(match.Groups[4].Value));
         var signedBytes = new byte[length1 + length2];

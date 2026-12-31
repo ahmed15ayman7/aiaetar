@@ -29,7 +29,7 @@ public class CertificateVersionWithSpecs : BaseSpecification<CertificateVersion>
     // Verification by upload: the version whose signed PDF has this SHA-256 (indexed), with its certificate.
     public static CertificateVersionWithSpecs ByPdfSha256(string sha256)
     {
-        var spec = new CertificateVersionWithSpecs(x => x.PdfSha256 == sha256);
+        var spec = new CertificateVersionWithSpecs(x => x.PdfSha256 == sha256 || x.PdfEnSha256 == sha256);
         spec.AddInclude(x => x.Certificate!);
         return spec;
     }

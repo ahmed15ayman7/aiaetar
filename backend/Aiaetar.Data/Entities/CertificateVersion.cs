@@ -33,6 +33,11 @@ public class CertificateVersion
     public string? SupportingDocumentRef { get; set; }
     public Guid? SupportingDocumentFileId { get; set; }
 
+    // The certificate designed outside the system, in one language or both. When set, the job signs these files
+    // instead of printing the template.
+    public Guid? SourceFileId { get; set; }
+    public Guid? SourceFileArId { get; set; }
+
     public Guid PreparedById { get; set; }
     public DateTime PreparedAt { get; set; } = DateTime.UtcNow;
     public DateTime? SubmittedAt { get; set; }
@@ -48,6 +53,9 @@ public class CertificateVersion
     public PdfStatus PdfStatus { get; set; } = PdfStatus.None;
     public Guid? PdfFileId { get; set; }
     public string? PdfSha256 { get; set; }
+    // The signed English copy, when both languages were uploaded; the one above is then the Arabic.
+    public Guid? PdfEnFileId { get; set; }
+    public string? PdfEnSha256 { get; set; }
     public int PdfAttempts { get; set; }
     public string? PdfError { get; set; }
     public DateTime? PdfRenderedAt { get; set; }

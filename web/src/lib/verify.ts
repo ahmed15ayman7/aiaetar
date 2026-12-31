@@ -15,6 +15,8 @@ export type VerifiedCertificate = {
   verifyUrl: string;
   pdfUrl?: string | null;
   previewUrl?: string | null;
+  // The English copy of a certificate that has both; pdfUrl is then the Arabic.
+  pdfEnUrl?: string | null;
   linkedInUrl?: string | null;
 };
 
